@@ -6,7 +6,12 @@
 <header><a href="https://lab.assembl.co.nz/">assembl.lab</a><a href="https://lab.assembl.co.nz/brief/">Build a sales tool ↗</a></header>
 <main><article><canvas aria-label="Rotatable axonometric drawing of your louvre roof and its shadow"></canvas><div><small>01 / OUTDOOR LIVING</small><h1>Louvre Studio</h1><small id="size"></small></div><span id="hint"><button id="turn">Rotate 45°</button> <button id="view">View from above</button></span></article>
 <aside><small>INDICATIVE SUPPLY ONLY · NZD</small><div class="line"><b id="price" aria-live="polite"></b><button id="save">Save baseline</button></div><small id="delta">Save a baseline to compare changes.</small>
-<hr><label>Width <output></output><input type="range" id="width" min="2" max="6" step=".1" value="4"></label>
+<hr><details open><summary><b>Design from a brief</b></summary>
+<label>What would you like to cover?<textarea rows="3" id="request" maxlength="300">4.5 × 3 m in Carbon, motorised with LEDs. Budget $11,000</textarea></label>
+<small>Only this field goes to Anthropic when you choose AI. Leave out personal details. Local mode uses simple rules on this device.</small>
+<div class="line" style="margin:10px 0"><button id="suggest" style="background:#29392b;color:white">Read with AI</button><button id="local">Read locally</button></div>
+<div id="proposal" role="status"></div><button id="apply" hidden>Apply to roof</button>
+</details><hr><label>Width <output></output><input type="range" id="width" min="2" max="6" step=".1" value="4"></label>
 <label>Projection <output></output><input type="range" id="depth" min="2" max="4" step=".1" value="3"></label>
 <label>Blade opening <output></output><input type="range" id="angle" min="0" max="90" value="35"></label>
 <label>Sun elevation <output></output><input type="range" id="sun" min="15" max="85" value="52"></label>
@@ -68,6 +73,57 @@ function draw(w,d,a,s){
 }
 $('turn').onclick=()=>{yaw+=Math.PI/4;update()};$('view').onclick=()=>{topView=!topView;$('view').textContent=topView?'Angled view':'View from above';update()};
 $('save').onclick=()=>{baseline=total;$('save').textContent='Reset baseline';update()};
+
+let generation=0,proposed;
+function clearOffer(){generation++;proposed=null;$('apply').hidden=true;$('proposal').textContent=''}
+function localParse(raw){
+ const q=raw.toLowerCase().replace(/,/g,''),o={};
+ const m=q.match(/(\d+(?:\.\d+)?)\s*(mm|m)?\s*[×x]\s*(\d+(?:\.\d+)?)\s*(mm|m)?\b/);
+ if(m){o.width=+m[1]/((m[2]||m[4])==='mm'?1000:1);o.depth=+m[3]/((m[4]||m[2])==='mm'?1000:1)}
+ const b=q.match(/(?:budget\s*(?:of\s*)?(?:nzd\s*)?\$?|\$|nzd\s*)(\d+(?:\.\d+)?)\s*(k)?\b/);
+ if(b)o.budget=+b[1]*(b[2]?1000:1);
+ if(/\b(manual|no motor|without motor)\b/.test(q))o.motor=false;
+ else if(/\b(motor|motorised|motorized|electric)\b/.test(q))o.motor=true;
+ if(/\b(leds?|lights?|lighting)\b/.test(q))o.light=!/\b(no|without|remove|omit)\s+(?:leds?|lights?|lighting)/.test(q);
+ for(const f of ['Carbon','Bronze','Chalk'])if(q.includes(f.toLowerCase()))o.finish=f;
+ return o
+}
+function preview(o,source){
+ if(!o||typeof o!=='object'||Array.isArray(o))throw Error();
+ const fields=[],obj={};
+ for(const [k,min,max] of [['width',2,6],['depth',2,4],['budget',1,10000000]]){
+ if(!(k in o))continue;
+ const n=o[k];if(!Number.isFinite(n)||n<min||n>max||(k!=='budget'&&!Number.isInteger(n*10))){
+ $('proposal').textContent=source+' · Check '+k+'. Use '+min+' to '+max+(k==='budget'?' NZD.':' m in 0.1 m steps.');return}
+ obj[k]=n;fields.push(k+' '+(k==='budget'?money(n):n+' m'))
+ }
+ for(const k of ['motor','light'])if(typeof o[k]==='boolean'){obj[k]=o[k];fields.push(k==='motor'?(o[k]?'motorised':'manual'):(o[k]?'LEDs':'no LEDs'))}
+ if(['Carbon','Bronze','Chalk'].includes(o.finish)){obj.finish=o.finish;fields.push(o.finish)}
+ if(!fields.length){$('proposal').textContent=source+' · No recognised options. Try 4 × 3 m, Chalk, manual.';return}
+ const w=obj.width??+$('width').value,d=obj.depth??+$('depth').value,m=obj.motor??$('motor').checked,l=obj.light??$('light').checked,b=obj.budget??+$('budget').value;
+ const cost=quote(w,d,m,l).reduce((x,y)=>x+y);
+ $('proposal').textContent=source+' · '+fields.join(' · ')+'. Other settings stay unchanged. Sample total '+money(cost)+' ('+money(cost-total)+' change). '+(b?(cost>b?money(cost-b)+' over budget.':money(b-cost)+' remaining.'):'');
+ proposed=obj;$('apply').hidden=false
+}
+$('local').onclick=()=>{clearOffer();preview(localParse($('request').value),'Local rules')};
+$('suggest').onclick=async()=>{
+ clearOffer();const id=generation,q=$('request').value.trim();
+ if(q.length<3){$('proposal').textContent='Enter your roof preferences first.';return}
+ $('suggest').disabled=true;$('proposal').textContent='Reading your brief…';
+ try{
+ const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'louvre',question:q}),signal:AbortSignal.timeout(16000)});
+ if(!r.ok)throw Error();const data=await r.json();
+ if(id===generation)preview(JSON.parse(data.answer.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')),'AI suggestion')
+ }catch{if(id===generation)preview(localParse(q),'AI unavailable · Local rules')}
+ finally{$('suggest').disabled=false}
+};
+$('apply').onclick=()=>{
+ if(!proposed)return;
+ baseline=total;
+ for(const [k,v] of Object.entries(proposed))$(k)[typeof v==='boolean'?'checked':'value']=v;
+ clearOffer();update();$('proposal').textContent='Applied. Compare the new estimate with your previous roof above.'
+};
+
 let start;cv.onpointerdown=e=>{start=[e.clientX,yaw];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(start){yaw=start[1]+(e.clientX-start[0])*.012;update()}};cv.onlostpointercapture=()=>start=null;
-document.addEventListener('input',update);window.addEventListener('resize',update);update()
+document.addEventListener('input',e=>{clearOffer();if(e.target.id!=='request')update()});window.addEventListener('resize',update);update()
 </script></html>
