@@ -20,7 +20,7 @@ function start(){
  // The small walk uses the same approved source as Lab, but on this
  // connection. Only the full studio link crosses to the other site.
  const to=location.origin
- const href=new URL(studioPath+(local?'walk.html?room=2&v=agency6':'walk?room=2&v=agency6'),to)
+ const href=new URL(studioPath+(local?'walk.html?room=2&v=agency7':'walk?room=2&v=agency7'),to)
  let motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
  // The camera enters once. Once the visitor takes over, scroll continues
  // from the last presented survey position, including a partial entrance.

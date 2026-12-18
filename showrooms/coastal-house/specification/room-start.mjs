@@ -39,5 +39,5 @@ export function loadRoom(){
     hint('preload','/shared/design/finishes.webp','image')
     if(globalThis.DecompressionStream)hint('preload','../daylight.bin','fetch')
   }
-  return Promise.all([import('../render.mjs?v=depth5'),import('./installation.mjs?v=depth5')])
+  return Promise.all([import('../render.mjs?v=detail6'),import('./installation.mjs?v=depth5')])
 }

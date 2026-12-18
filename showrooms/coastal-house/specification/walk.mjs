@@ -1,7 +1,7 @@
 // Embedded Coastal House. Public agency controls can request a camera or
 // activation. Material data and personal selections never enter this frame.
 import {fresh,roomFor,stageNames} from '../../shared/specification.mjs'
-import {loadRoom} from './room-start.mjs?v=depth5'
+import {loadRoom} from './room-start.mjs?v=detail6'
 import {movement} from './move.mjs'
 import {code,readEye} from './navigation.mjs'
 

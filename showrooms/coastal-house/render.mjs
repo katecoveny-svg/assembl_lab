@@ -41,6 +41,19 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
   let waiting=opening==='embedded',queued=false,presentTimer=0,pending=null,afterPresent=null,coalesce=0
   const embedded=opening==='embedded'
   const room=buildRoom(request,atelier,embedded)
+  // Sharpen grazing-angle surfaces without increasing the motion buffer.
+  const sampleCount=Math.min(innerWidth<710?4:8,renderer.capabilities.getMaxAnisotropy())
+  if(sampleCount>1)room.scene.traverse(o=>{
+    if(!o.isMesh)return
+    for(const m of [].concat(o.material||[])){
+      for(const texture of [m.map,m.normalMap,m.roughnessMap]){
+        if(texture?.isTexture && texture.generateMipmaps && texture.anisotropy<sampleCount && !texture.isVideoTexture){
+          texture.anisotropy=sampleCount
+          texture.needsUpdate=true
+        }
+      }
+    }
+  })
   let route,azimuth=39,elevation=42,repaint=false,recording=false
   const gl=renderer.getContext(),extension=gl.getExtension('WEBGL_debug_renderer_info')
   const software=extension&&/SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
@@ -133,12 +146,12 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
       if(w<4||h<4)return
       // A paused or reduced-motion room may draw just one frame after
       // movement. Restore resolution before sizing that final frame.
-      if(!s.moving)pixelCap=Math.min(2,devicePixelRatio||1)
+      if(!s.moving)pixelCap=Math.min(2,Math.max(embedded&&!software?1.2:1,devicePixelRatio||1))
       // Avoid the conspicuous jump to a soft buffer on every pan or
       // tracking shot. Keep bounded targets on 4K and software renderers.
       const travel=embedded&&!software?(w<710?1160000:2380000):(w<710?620000:1350000)
       const pixels=s.presentation&&!s.moving?(w<710?2100000:6400000):
-        s.moving?travel:s.mode?1160000:4200000
+        s.moving?travel:s.mode?1160000:embedded&&!software?(w<710?1800000:5400000):4200000
       const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
       if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)
