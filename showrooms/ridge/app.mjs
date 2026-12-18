@@ -1,0 +1,146 @@
+const $=id=>document.getElementById(id)
+const views=['Ridge House','Living room','Kitchen','Upper suite','The bay']
+const presets={cladding:0,frame:0,sofa:0,dusk:true,open:false,dim:88}
+const cfg={...presets}
+const palette=[
+  ['cladding','Timber cladding',['Charred','Cedar','Smoked'],['#302d2d','#aa6845','#805944']],
+  ['frame','Window frames',['Graphite','Bronze','Chalk'],['#2d2827','#95734a','#efe5d4']],
+  ['sofa','Upholstery',['Oat','Clay','Olive'],['#dfcbae','#ad5234','#687559']]
+]
+const params=new URLSearchParams(location.search)
+for(const key of Object.keys(cfg)){
+  if(!params.has(key))continue
+  const n=Number(params.get(key))
+  if(!Number.isInteger(n)||n<0)continue
+  if(typeof cfg[key]==='boolean')cfg[key]=!!n
+  else if(n<=(key==='dim'?100:2))cfg[key]=n
+}
+let view,stop=/^[0-4]$/.test(params.get('view'))?Number(params.get('view')):0,focus
+const nav=[...document.querySelectorAll('[data-stop]')]
+const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value))
+function select(id,enter=true){
+  stop=id
+  if(id===1&&enter&&!cfg.open){cfg.open=true;update('open')}
+  nav.forEach((el,i)=>pressed(el,i===id))
+  $('name').textContent=views[id]
+  $('caption').textContent=id?'Ridge House  /  Waiheke Island':'Waiheke Island  /  Concept'
+  $('tip').textContent=id?'Drag to look around':'Drag to orbit · Scroll to zoom'
+  view?.goto(id)
+}
+nav.forEach((btn,i)=>btn.onclick=()=>select(i))
+$('reset').onclick=()=>select(stop,false)
+$('retry').onclick=()=>location.reload()
+$('day').onclick=()=>{cfg.dusk=!cfg.dusk;update('dusk')}
+$('doors').onclick=()=>{cfg.open=!cfg.open;update('open')}
+$('dim').oninput=e=>{cfg.dim=Number(e.target.value);update('dim')}
+$('original').onclick=()=>{Object.assign(cfg,presets);update()}
+for(const [key,title,names,colors] of palette){
+  const row=document.createElement('fieldset')
+  const legend=document.createElement('legend')
+  legend.textContent=title
+  const set=document.createElement('div')
+  names.forEach((name,n)=>{
+    const btn=document.createElement('button')
+    const chip=document.createElement('i')
+    btn.id=key+n
+    const file=key==='cladding'?(n?'cedar':'charred'):key==='sofa'?'rough_linen':''
+    chip.style.backgroundColor=colors[n]
+    if(file){
+      chip.style.backgroundImage='url(/agency-home/pavilion/assets/'+file+'.webp)'
+      chip.style.backgroundBlendMode='soft-light'
+    }
+    btn.append(chip,name)
+    btn.onclick=()=>{cfg[key]=n;update(key)}
+    set.append(btn)
+  })
+  row.append(legend,set);$('palettes').append(row)
+}
+function schedule(){
+  return [
+    ...palette.map(([key,title,names])=>[title,names[cfg[key]]]),
+    ['Living sliders',cfg.open?'Stacked open':'Closed'],
+    ['Interior lights',cfg.dim+'%'],
+    ['Setting',cfg.dusk?'Dusk':'Daylight']
+  ]
+}
+function update(key){
+  view?.update(key)
+  for(const [name,,names] of palette)names.forEach((_,n)=>pressed($(name+n),n===cfg[name]))
+  $('day').querySelector('span').textContent=cfg.dusk?'Daylight':'Dusk'
+  $('doors').querySelector('span').textContent=cfg.open?'Close doors':'Open doors'
+  $('level').value=cfg.dim+'%';$('dim').value=cfg.dim
+  $('details').replaceChildren()
+  for(const [name,value] of schedule()){
+    const dt=document.createElement('dt'),dd=document.createElement('dd')
+    dt.textContent=name;dd.textContent=value
+    $('details').append(dt,dd)
+  }
+  $('manual').hidden=true;$('message').textContent=''
+}
+function panel(brief){
+  if($('sheet').hidden)focus=document.activeElement
+  $('sheet').hidden=false
+  $('options').hidden=brief;$('summary').hidden=!brief
+  pressed($('finishes'),!brief);pressed($('notes'),brief)
+  $('sheet').scrollTop=0
+  $(brief?'notes':'finishes').focus({preventScroll:true})
+}
+$('finishes').onclick=$('design').onclick=()=>panel(false)
+$('review').onclick=$('notes').onclick=$('brief').onclick=()=>panel(true)
+function close(){
+  if($('sheet').hidden)return
+  $('sheet').hidden=true;focus?.focus?.({preventScroll:true})
+}
+$('dismiss').onclick=close
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
+if(!document.fullscreenEnabled)$('expand-view').hidden=true
+$('expand-view').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{$('expand-view').hidden=true}
+}
+document.addEventListener('fullscreenchange',()=>$('expand-view').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Enter full screen'))
+function link(){
+  const url=new URL(location.pathname,location.origin)
+  for(const [key,value] of Object.entries(cfg))url.searchParams.set(key,Number(value))
+  url.searchParams.set('view',stop)
+  return url.toString()
+}
+$('share').onclick=async()=>{
+  try{await navigator.clipboard.writeText(link());$('message').textContent='View link copied.'}
+  catch{$('manual').value=link();$('manual').hidden=false;$('manual').select()}
+}
+$('budget').oninput=e=>{
+  const digits=e.target.value.replace(/[^0-9]/g,'').slice(0,11)
+  e.target.value=digits?Number(digits).toLocaleString('en-NZ'):''
+}
+$('save').onclick=()=>{
+  const budget=$('budget').value,request=$('request').value.trim()
+  const text=[
+    'RIDGE HOUSE  /  WAIHEKE ISLAND','Architectural concept by assembl.',
+    'Three levels of concrete and timber on a coastal hillside.','',
+    'FINISHES & PREFERENCES',...schedule().map(pair=>pair.join('   —   ')),
+    'Selected view   —   '+views[stop],
+    budget?'Budget target   —   NZ$'+budget:'',
+    request?'\nNOTES FOR THE DESIGNER\n'+request:'',
+    '\nTO CONFIRM WITH THE DESIGNER',
+    'Check site access, engineering, sun exposure and consent requirements.',
+    'Confirm finish samples, dimensions and supplier prices before costing.',
+    'This visual study does not include an estimate or construction drawings.',
+    '\nOPEN THE 3D STUDY',link()
+  ].join('\n')
+  const a=document.createElement('a')
+  a.download='Ridge-House-brief.txt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+update()
+select(stop,false)
+try{
+  const mod=await import('./view.mjs?v=r1')
+  view=await mod.createView($('screen'),cfg)
+  select(stop,false)
+  requestAnimationFrame(()=>{$('loading').hidden=true})
+  addEventListener('pagehide',e=>{if(!e.persisted)view.dispose()})
+}catch(error){
+  console.error(error)
+  $('loading').hidden=true;$('failure').hidden=false
+}

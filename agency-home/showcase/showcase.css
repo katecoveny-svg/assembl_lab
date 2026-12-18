@@ -920,3 +920,28 @@ html[data-feature=summer] #special-study{background:linear-gradient(175deg,#5083
   .hero .sub-acts #pilot {padding-inline:.96em}
   .hero #walk-focus svg {display:none}
 }
+
+/* The pavilion handles all inputs in its own viewport. */
+.walk-focus .hero .sub-acts{display:none!important}
+.walk-focus .hero::after{display:none}
+.walk-focus .hero #walk-focus{background:#171a19db;border:1px solid #ffffff50;color:white;padding:0 16px;min-height:46px;font-size:14px}
+.walk-focus .hero #walk-panel{margin:0;top:max(16px,4.5svh,env(safe-area-inset-top))}
+@media(max-width:780px){.walk-focus .hero #walk-panel{top:max(16px,env(safe-area-inset-top))}}
+
+/* Keep the name of the open view visible as examples scroll. */
+#buyer[data-view="work"] .services,
+#buyer[data-view="services"] > :is(.paths,.other-studies,.more,p),
+#buyer:not([data-view]) #switch-view {display:none}
+#buyer .dialog-head{gap:10px}
+#buyer-title{margin-right:auto}
+#switch-view{min-height:44px;padding:0 8px;font-weight:500}
+#buyer .services{gap:18px 30px}
+#buyer .service-intro,.service-footer{grid-column:1/-1}
+#buyer .service-intro{color:#322e2c;font-size:clamp(1.03rem,1.46vw,1.3rem);line-height:1.4;margin-bottom:.45em}
+#buyer .services article{border-top-color:#c5b8b2}
+#buyer .services h3{color:#532e34}
+#buyer .services article p{margin-bottom:.55em}
+.services a,.services button{display:inline-flex;align-items:center;min-height:44px;margin-top:auto;font-weight:535;text-underline-offset:.28em;text-decoration:underline;text-decoration-color:#a58c89}
+.service-footer{border-top:1px solid #c5b8b2;display:flex;align-items:center;flex-wrap:wrap;gap:0 2em;padding-top:10px}
+@media(max-width:820px){#buyer .services{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:630px){#buyer .services{grid-template-columns:minmax(0,1fr);gap:12px}#buyer .dialog-head{padding-bottom:.7rem}#buyer-title{font-size:clamp(1.35rem,6.8vw,2rem)}#switch-view{font-size:.9rem;padding:0}}

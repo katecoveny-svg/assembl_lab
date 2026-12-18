@@ -14,12 +14,33 @@ const samples=[
  [DEFAULT_BRIEF,DEFAULT_BUDGET],
  ['A plunge pool, a charcoal pavilion for four, timber decking and a coastal garden.',82000],
  ['No pool. A 7 × 4 m oak pavilion for twelve with a stone terrace and 110 native plants.',75000],
- ['A 10 × 2.5 m lap pool, a cedar pavilion for six and 60 coastal plants.',118000]
+ ['A 10 × 2.5 m lap pool, a cedar pavilion for six and 60 coastal plants.',118000],
+ ['Winter sun. 6 × 3 m pool, 5 × 4 m cedar pavilion for six, 80 native plants.',120000]
 ]
 const body=document.body
 // A Studio visit is a product preview on a reference site. Do not
 // feed its supply cost or measurements into the pavilion budget solver.
-let preview
+let preview,pick
+let sky='summer'
+const sun={summer:58,winter:22,dusk:5}
+function setSky(name){
+ sky=Object.hasOwn(sun,name)?name:'summer'
+ $('sky').value=sky
+ stage?.sky(sun[sky],sky==='dusk')
+}
+function skyNote(){
+ const name={winter:'Winter sun',summer:'Summer sun',dusk:'Dusk'}[sky]
+ return name+' · '+sun[sky]+'° above the horizon. Illustrative light on a level site. Check actual shade against the site orientation, terrain and neighbours.'
+}
+const dining=p=>p.pavilion?.seats===6
+function furniture(p){
+ const list=dining(p)?pick?.lines():null
+ return list?.length?['',...list,'Compare with the generic dining allowance and deduct any replaced items.']:[]
+}
+function selected(){
+ $('estimate-text').hidden=true
+ label('printProducts',furniture(plan).join('\n').trim())
+}
 let stage,volume,plan,timer,toastTimer,flat=false,evening=false,paused=false
 let shared=false,revision=0,drawn=false,previousAmount
 let edits={},original,budget
@@ -73,6 +94,9 @@ function designURL(p){
   return location.origin+location.pathname+'?'+params
  }
  const params=new URLSearchParams({v:1,b:p.budget,s:p.paving,n:p.garden.count,g:p.garden.style})
+ if(sky!=='summer')params.set('light',sky)
+ const codes=dining(p)&&pick?.getCodes()
+ if(codes)params.set('products',codes)
  if(p.pool)params.set('pool',[p.pool.length,p.pool.width,p.pool.depth].join(','))
  if(p.pavilion)params.set('pavilion',[p.pavilion.width,p.pavilion.depth,p.pavilion.seats,p.pavilion.finish].join(','))
  return location.origin+location.pathname+'#'+params
@@ -112,13 +136,13 @@ function estimateBrief(p){
    'Please confirm pricing, span, site measurements, foundations and wind exposure. List any installation costs separately.',
    '',...link].join('\n')
  }
- const review=['Please check site measurements, access, drainage and installation costs.']
+ const review=['Please confirm availability, pricing, site measurements, access, drainage and installation costs.']
  if(p.pool)review.push('Confirm excavation, pool barriers and equipment.')
  if(p.pavilion)review.push('Check connections, foundations and wind exposure.')
  const balance=p.remaining<0?'Over budget by NZ'+money(-p.remaining):'Remaining budget NZ'+money(p.remaining)
- return ['Outdoor living · preliminary enquiry',p.summary,'Budget NZ'+money(p.budget)+' · Concept NZ'+money(p.total),
+ return ['Outdoor living · preliminary enquiry',p.summary,skyNote(),'Budget NZ'+money(p.budget)+' · Concept NZ'+money(p.total),
   balance,'',...p.items.map(r=>r.label+' · '+r.qty+' '+r.unit+' × '+money(r.rate)+' = '+money(r.cost)),
-  '',...p.warnings,...p.changes,...review,'',siteNote,'',...link].join('\n')
+  ...furniture(p),'',...p.warnings,...p.changes,...review,'',siteNote,'',...link].join('\n')
 }
 $('copy-estimate').onclick=async()=>{
  const brief=estimateBrief(plan)
@@ -151,6 +175,11 @@ function renderBill(){
   return
  }
  label('summary',plan.summary)
+ label('sunNote',skyNote());show('sunNote')
+ if(!dining(plan))pick?.clear()
+ show('products',dining(plan))
+ show('toProducts',dining(plan)&&!!pick)
+ selected()
  const items=$('items');items.replaceChildren()
  for(const row of plan.items){
   const item=node('div'),name=node('div',row.label)
@@ -300,6 +329,7 @@ function flush(){
 function fallback(reason){
  if(preview){show('tune',false);show('settings',false);closePanel()}
  flat=true;body.classList.add('flat')
+ if(!preview)$('sky').setAttribute('aria-label','Light to check in the quote. Plan view does not show shadows.')
  stage=null;show('loading',false)
  show('plan');show('fallback');label('fallback',reason)
  drawPlan()
@@ -312,6 +342,17 @@ async function render(animate,keep=false){
 }
 function submit(brief,amount,restored){
  clearTimeout(timer)
+ if(restored){
+  const params=new URLSearchParams(location.hash.slice(1,500))
+  setSky(params.get('light'))
+  pick?.restore(params.get('products'))
+ }else{
+  if(brief!==original){
+   pick?.clear()
+   const season=brief.toLowerCase().match(/\b(winter|summer|dusk)\b/)
+   if(season)setSky(season[1])
+  }
+ }
  original=brief;budget=amount
  edits={}
  plan=restored||design(original,budget)
@@ -352,10 +393,22 @@ $('close').onclick=closePanel
 $('tune').onclick=$('settings').onclick=()=>panel('settings')
 $('costs').onclick=$('bill').onclick=()=>panel('bill')
 $('print').onclick=()=>window.print()
+function jump(target,focus){
+ $(target).scrollIntoView({block:'start'})
+ $(target).querySelector(focus)?.focus({preventScroll:true})
+}
+$('toProducts').onclick=()=>jump('products','input')
+$('toBuilder').onclick=()=>jump('builder','a')
 addEventListener('beforeprint',()=>{diagram($('plan'),plan)})
 addEventListener('keydown',e=>{if(e.key==='Escape'){closePanel();clean(false);show('toast',false)}})
 $('closer').onclick=()=>stage?.zoom(.84)
 $('further').onclick=()=>stage?.zoom(1.19)
+$('sky').onchange=()=>{
+ setSky($('sky').value)
+ renderBill();updateLink()
+ if(!flat&&!body.classList.contains('open'))toast(skyNote(),4200)
+ else if(flat)toast('Light noted for your quote. Plan view does not show shadows.')
+}
 $('light').onclick=()=>{
  evening=!evening;stage?.evening(evening)
  $('light').querySelector('span').textContent=evening?'Dusk':'Day'
@@ -391,7 +444,11 @@ const events={
 function openDesign(){
  const restored=fromURL()
  if(restored){shared=true;fold(true);submit(textFor(restored),restored.budget,restored)}
- else submit(...samples[0])
+ else{
+  const winter=new URLSearchParams(location.search).get('example')==='winter'
+  setSky(winter?'winter':'summer')
+  submit(...samples[winter?4:0])
+ }
 }
 async function start(){
  if(new URLSearchParams(location.search).get('louvre')==='1'){
@@ -407,6 +464,13 @@ async function start(){
    return
   }
  }else{
+  show('light',false);show('skyControl');show('builder');show('nextSteps')
+  try{
+   const {shortlist}=await import('./products.mjs?v=nz1')
+   pick=shortlist($('products'),()=>{selected();updateLink()})
+  }catch{
+   $('products').append(node('small','Product references are unavailable. You can still prepare a brief.'))
+  }
   makeControls();openDesign()
   addEventListener('hashchange',openDesign)
  }
@@ -415,9 +479,10 @@ async function start(){
   fallback('Plan view · WebGL 2 unavailable');return
  }
  try{
-  const [{world},{poolVolume},roof]=await Promise.all([import('./world.mjs?v=roof1'),
+  const [{world},{poolVolume},roof]=await Promise.all([import('./world.mjs?v=winter1'),
     import('./pool.mjs?v=sun3'),preview?import('/louvre-studio/canopy.mjs?v=deck1'):null])
   stage=world(canvas,events,roof?.makeRoof);volume=poolVolume
+  if(!preview)setSky(sky)
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)show('motion',false)
   refresh()
   await render(!preview)

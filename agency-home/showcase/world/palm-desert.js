@@ -668,7 +668,7 @@ function scrubBelt(T,low,contact,uniforms){
   return mesh
 }
 
-export function desert({T,group,low,tex}){
+export function desert({T,group,low,tex,sun}){
   const rock=tex('rock_face_03.webp'),gravel=tex('sandy_gravel.webp')
   const field=cirrusMap(T),relief=reliefMap(T),contact=groundContact(T)
   const twigMap=twigs(T,low)
@@ -686,7 +686,7 @@ export function desert({T,group,low,tex}){
     update(t,evening=0){
       uniforms.clock.value=t
       uniforms.dusk.value=evening
-      uniforms.sun.value.set(16,20-18*evening,12).normalize()
+      uniforms.sun.value.copy(sun.position).normalize()
     },
     dispose(){twigMap.dispose();field.dispose();relief.dispose();contact.map.dispose()}
   }

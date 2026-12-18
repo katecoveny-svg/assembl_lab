@@ -168,3 +168,20 @@ input[type=range]{accent-color:var(--ink);margin:0;width:100%;height:28px}
  .roof h1{display:none}
  .roof #track{gap:4px}
 }
+
+#skyControl{position:relative;display:flex;align-items:center;height:44px}
+#sky{appearance:none;-webkit-appearance:none;border-radius:40px;height:100%;padding:0 31px 0 16px}
+#sky option{color:var(--ink);background:var(--paper)}
+#skyControl svg{pointer-events:none;position:absolute;right:11px;width:14px;fill:none;stroke:currentColor;stroke-width:1.5}
+#sunNote,#builder{font-size:13px;line-height:1.42;color:#506452}
+#sunNote{margin:-8px 0 15px}
+#builder{border-top:1px solid var(--rule);margin-top:16px}
+#builder a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--ink);text-underline-offset:3px}
+#printProducts{display:none;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1000px){#skyControl{height:39px}#sky{font-size:14px;padding:0 23px 0 12px}#skyControl svg{right:7px;width:12px}}
+@media screen and (max-width:395px){body:not(.roof) h1{display:none}}
+@media print{#products,#builder{display:none!important}#printProducts:not(:empty){display:block;font-size:12px}#sunNote{font-size:12px;margin:0 0 6px}}
+
+#nextSteps{margin:-11px 0 6px;display:flex;gap:17px}
+#nextSteps button{font-size:14px;min-height:40px;text-decoration:underline;text-underline-offset:3px}
+@media print{#nextSteps{display:none!important}}

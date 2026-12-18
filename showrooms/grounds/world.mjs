@@ -2,7 +2,7 @@ import * as T from 'three'
 import {daylight} from './daylight.mjs?v=sun3'
 import {environment} from './engine.mjs?v=sun3'
 import {layout} from './plan.mjs'
-import {site} from './site.mjs?v=roof1'
+import {site} from './site.mjs?v=winter1'
 import {planting} from './planting.mjs?v=sun3'
 import {pool} from './pool.mjs?v=sun3'
 import {deck} from './deck.mjs?v=sun3'
@@ -45,7 +45,7 @@ export function world(canvas,events,makeRoof){
  const graphics=renderer.getContext()
  const hint=graphics.getExtension('WEBGL_debug_renderer_info')
  const soft=hint&&/swiftshader|llvmpipe|software/i.test(graphics.getParameter(hint.UNMASKED_RENDERER_WEBGL))
- let parts=[],plan,box,water,building=false,t=0,last=0,anim=0,progress=1,mood=0,dusk=0
+ let parts=[],plan,box,water,building=false,t=0,last=0,anim=0,progress=1,mood=0,dusk=0,sunHeight=58
  let ticket=0,pause=false,raf=0,request=true,away=false,freeze=0
  let w=0,h=0,frameBudget=0,scale=1,submitted=0
  const focus=V(),nextFocus=V(),offset=V(),ray=new T.Raycaster(),mouse=new T.Vector2()
@@ -236,9 +236,14 @@ export function world(canvas,events,makeRoof){
   events.ready(newPlan)
  }
  function sunAngle(){
-  const angle=T.MathUtils.degToRad(plan.louvre.sun*(1-mood)+5*mood)
+  const angle=T.MathUtils.degToRad((plan.louvre?.sun??sunHeight)*(1-mood)+5*mood)
   const r=32*Math.cos(angle)
-  engine.sun.position.set(-.6*r,32*Math.sin(angle),-.8*r)
+  if(plan.louvre)engine.sun.position.set(-.6*r,32*Math.sin(angle),-.8*r)
+  else{
+   // Keep the bearing and light distance fixed as the shadow length changes.
+   const scale=r/Math.hypot(26,12)
+   engine.sun.position.set(-26*scale,32*Math.sin(angle),12*scale)
+  }
  }
  function frame(now){
   raf=0
@@ -269,7 +274,7 @@ export function world(canvas,events,makeRoof){
    if(Math.abs(mood-dusk)<.001)mood=dusk
    engine.light(mood)
   }
-  if(plan.louvre)sunAngle()
+  sunAngle()
   shade.progress(progress)
   moveCamera(dt)
   for(const {root,work,start,end} of parts){
@@ -294,6 +299,11 @@ export function world(canvas,events,makeRoof){
  return {build,goto,replay,zoom,resize,
   adjustRoof(){
    parts.find(part=>part.key==='pavilion')?.work.adjust?.()
+   shadow();water?.invalidate?.();redraw()
+  },
+  sky(degrees,night){
+   if(!night)sunHeight=degrees
+   dusk=night?1:0
    shadow();water?.invalidate?.();redraw()
   },
   evening(on){dusk=on?1:0;redraw()},

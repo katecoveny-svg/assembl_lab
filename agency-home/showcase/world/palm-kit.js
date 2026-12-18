@@ -75,14 +75,30 @@ export function environment({canvas,low,reduced,coast=false}){
   scene.environment=radiance(data);scene.environmentRotation.y=.7;shadow()
  }).catch(()=>{hemi.intensity=1.3;shadow()}))
  const night=new T.Color(0x534557),sunset=new T.Color(0xff9c59)
+ const blueHour=new T.Color(0x847997),bounce=new T.Color(0xd29d82)
  function light(evening){
-  sun.position.set(coast?-26:16,20-evening*(coast?17.2:18),12)
+  if(!coast){
+   // Rake light through the open pavilion. The mountain shader, pool and
+   // cached shadow map all follow this same physical direction.
+   sun.position.set(11,13.55-11.3*evening,16.5)
+   sun.color.set(0xffd697).lerp(sunset,evening)
+   sun.intensity=5.06-4.4*evening
+   scene.environmentIntensity=.63-.465*evening
+   hemi.color.set(0xb7d7ff).lerp(blueHour,evening)
+   hemi.groundColor.set(0xffc89f).lerp(bounce,evening)
+   hemi.intensity=.72-.30*evening
+   scene.fog.color.set(0xf3ccaa).lerp(night,evening)
+   renderer.toneMappingExposure=1.05+.19*evening
+   shadow()
+   return
+  }
+  sun.position.set(-26,20-evening*17.2,12)
   sun.color.set(0xffebcd).lerp(sunset,evening)
-  sun.intensity=coast?3.25-evening*2.65:3.65-evening*2.87
+  sun.intensity=3.25-evening*2.65
   scene.environmentIntensity=.84-.665*evening
   hemi.color.set(0xdcecff).lerp(night,evening)
   hemi.intensity=.71-.39*evening
-  scene.fog.color.set(coast?0xc6d7dc:0xe7c79f).lerp(night,evening)
+  scene.fog.color.set(0xc6d7dc).lerp(night,evening)
   renderer.toneMappingExposure=1+.22*evening
   shadow()
  }
@@ -106,6 +122,49 @@ export function court(ctx){
  const {group,tex,low}=ctx
  const basin=pool({...ctx,layout:{pool:{x:-1,z:5.2,x0:-5.7,x1:3.7,z0:3.1,z1:7.3}},
   plan:{pool:{length:9.4,width:4.2,depth:1.52}}})
+ // This enclosed courtyard shelters the pool from wind. Attenuate only
+ // the ambient swells before the shared shader adds the three touch wakes.
+ const water=basin.surface.material
+ const sheltered=source=>source.replace(/(for\(int i=0;i<3;i\+\+\)\{\s*float t=clock-wakes)/,'v*=.39;\n    $1')
+ water.vertexShader=sheltered(water.vertexShader)
+ water.fragmentShader=sheltered(water.fragmentShader)
+  // Bunch refracted sunlight beneath each passing crest. Match the
+  // speed, phase and decay of the shared surface displacement. At rest
+  // the uniform branches skip this calculation for the whole pool.
+  .replace('float direct=diffuse*lit',`
+    for(int j=0;j<3;j++){
+     float age=clock-wakes[j].z;
+     if(age>0. && age<5.){
+      float ray=length(entry.xz-wakes[j].xy)-1.24*age;
+      float amp=exp(-5.8*ray*ray-.62*age)*smoothstep(0.,.12,age);
+      float crest=amp*sin(19.*ray);
+      lace+=min(1.,d)*.43*crest/(1.-.55*crest);
+     }
+    }
+    lace=max(-.9,lace);
+    float direct=diffuse*lit`)
+  .replace('clamp(st,.001,.999),.24','clamp(st,.001,.999),-.35')
+  .replace('vec3(.782,.226,.184)','vec3(.682,.231,.254)')
+  .replace('vec3(.006,.086,.127)','vec3(.009,.085,.094)')
+  .replace('vec3(.002,.035,.071)','vec3(.004,.031,.049)')
+ // A planar reflection is sampled in world space. Reuse its original
+ // projection through small camera movements on mobile. Changing light,
+ // zoom, fabric, size or a substantial move must re-render immediately.
+ const {surface}=basin
+ const reflect=surface.onBeforeRender
+ const eye=new T.Vector3(),orientation=new T.Quaternion(),lens=new T.Matrix4(),fabric=new T.Color()
+ let stale=true,lastTime=-1,lastDusk=-1
+ function invalidate(){stale=true;basin.invalidate()}
+ if(low)surface.onBeforeRender=(renderer,scene,camera)=>{
+  const t=water.uniforms.clock.value,e=water.uniforms.evening.value
+  if(!stale&&e===lastDusk&&fabric.equals(ctx.swatch)&&!renderer.shadowMap.needsUpdate&&
+    t>=lastTime&&t-lastTime<.08&&lens.equals(camera.projectionMatrix)&&
+    eye.distanceToSquared(camera.position)<.0004&&
+    Math.abs(orientation.dot(camera.quaternion))>.999985)return
+  reflect(renderer,scene,camera)
+  stale=false;lastDusk=e;lastTime=t;fabric.copy(ctx.swatch)
+  eye.copy(camera.position);orientation.copy(camera.quaternion);lens.copy(camera.projectionMatrix)
+ }
  const area=(x0,x1,z0,z1,inside=false)=>{
   const w=x1-x0,d=z1-z0
   const tiling=inside?1.15:1.45
@@ -132,6 +191,7 @@ export function court(ctx){
    normalScale:new T.Vector2(.218,.218)
   })
   material.onBeforeCompile=shader=>{
+   shader.uniforms.patioDusk=water.uniforms.evening
    shader.vertexShader='varying vec2 pFloor, seam;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
      #include <uv_vertex>
      pFloor=(instanceMatrix*vec4(position,1.)).xz;
@@ -140,7 +200,7 @@ export function court(ctx){
      vMapUv=pFloor*vec2(.32,.42)+cutOffset;
      vNormalMapUv=pFloor*.83+cutOffset;
    `)
-   shader.fragmentShader='varying vec2 pFloor, seam;\n'+shader.fragmentShader
+   shader.fragmentShader='uniform float patioDusk;varying vec2 pFloor, seam;\n'+shader.fragmentShader
     .replace('#include <map_fragment>',`
      vec3 vein=texture2D(map,vMapUv).rgb;
      vec3 crossCut=texture2D(map,vMapUv.yx*1.46).rgb;
@@ -152,6 +212,9 @@ export function court(ctx){
      float gap=min(8.49-abs(pFloor.x),pFloor.y+7.);
      float contact=mix(1.,.61+.39*smoothstep(.0,.55,gap),inset);
      float ledge=length(max(abs(pFloor-vec2(-1.,5.2))-vec2(4.98,2.38),0.));
+     // Reflected light from the pool falls away over the travertine.
+     float falloff=max(0.,1.-ledge*.64);
+     totalEmissiveRadiance+=vein*vec3(.002,.021,.026)*falloff*falloff*patioDusk;
      diffuseColor.rgb*=contact*(1.-.095*inset)*mix(.62,1.,smoothstep(0.,.077,ledge));`)
   }
   return material
@@ -162,6 +225,6 @@ export function court(ctx){
  area(-10,-5.7,3.1,7.3)
  area(3.7,10,3.1,7.3)
  area(-10,10,7.3,11)
- return {surface:basin.surface,ripple:basin.ripple,invalidate:basin.invalidate,
+ return {surface,ripple:basin.ripple,invalidate,
   update(t,e){basin.update(t,1,e)},dispose:basin.dispose}
 }

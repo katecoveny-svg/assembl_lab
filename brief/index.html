@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Plan an AI sales tool or 3D configurator | assembl</title>
-<meta name="description" content="Choose a sales problem, explore an interactive example and draft a pilot brief for your New Zealand business.">
+<title>Build a project brief | assembl</title>
+<meta name="description" content="Turn customer insight into a project brief for strategy, service design, marketing, software, interactive 3D, delivery or a commercial pitch.">
 <link rel="canonical" href="https://lab.assembl.co.nz/brief/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="assembl">
-<meta property="og:title" content="Plan an AI sales tool or 3D configurator | assembl"><meta property="og:url" content="https://lab.assembl.co.nz/brief/">
+<meta property="og:title" content="Build a project brief | assembl"><meta property="og:url" content="https://lab.assembl.co.nz/brief/">
 <meta property="og:image" content="https://lab.assembl.co.nz/media/work/waiheke-poster.jpg"><meta property="og:locale" content="en_NZ">
 <meta name="theme-color" content="#FFFDFB">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -303,6 +303,15 @@ main { position: relative; z-index: 1; }
 <style>
 #plan{scroll-margin-top:90px;margin-bottom:clamp(58px,9vw,130px);background:#f3efe9;color:#252721;padding:clamp(18px,4vw,62px);font:500 17px/1.48 var(--sans)}
 #plan .choices,#plan .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,80px)}
+#plan .choices{row-gap:20px;align-items:start}
+#plan .result{font-size:16px;line-height:1.42}
+#plan .result strong{display:block;margin-bottom:3px}
+#plan #review{margin-top:6px}
+#plan #agent-rule{margin-top:14px}
+#plan .actions{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;margin:16px 0 6px}
+#plan .actions #email{margin:0}
+#plan #copy{min-height:46px;padding:0 6px;background:transparent;border:0;font:inherit;text-decoration:underline;text-underline-offset:5px;cursor:pointer;color:inherit}
+#plan #notice:not(:empty){font-weight:600;margin-bottom:4px}
 #plan .pair{padding-top:32px;margin-top:32px;border-top:1px solid #cec6bb}
 #plan label,#plan .mono{font-size:14px;font-weight:600}
 #plan select,#plan textarea{display:block;width:100%;font:400 16px/1.4 var(--sans);padding:13px;border:1px solid #bfb9b2;background:#fffdfb;color:inherit;margin-top:8px;box-sizing:border-box}
@@ -336,9 +345,9 @@ main { position: relative; z-index: 1; }
 </header>
 <main id="doc" class="wk">
 <header class="wk-head">
-  <p class="kick mono">assembl / AI + 3D for NZ businesses</p>
-<h1>What’s the question you answer on every sales call?</h1>
-<p class="lede">Choose where sales slow down. Try a working example, then edit a brief for a pilot using your own product data.</p>
+  <p class="kick mono">assembl / Project brief</p>
+  <h1>Where do your customers get stuck?</h1>
+  <p class="lede">Choose a problem and the help you need. Use what customers tell you to plan a campaign, improve a service or test a product. Edit the brief before you share it.</p>
 </header>
 <section id="plan" aria-label="Project brief builder">
   <div class="choices">
@@ -353,11 +362,28 @@ main { position: relative; z-index: 1; }
     </label>
     <label>We spend too long
       <select id="need">
-        <option data-key="quote">Collecting details for a quote</option>
+        <option data-key="quote">Preparing a quote</option>
         <option data-key="options">Explaining the options</option>
         <option data-key="proposals">Reworking proposals</option>
+        <option data-key="campaigns">Following up ad leads</option>
+        <option data-key="funding">Choosing what to fund</option>
+        <option data-key="handoffs">Passing on enquiries</option>
       </select>
     </label>
+    <label>What we need from assembl
+      <select id="service" aria-describedby="output">
+        <option value="discovery">Discovery workshop</option>
+        <option value="journeys">Service design</option>
+        <option value="case">Business case</option>
+        <option value="software" selected>Working prototype</option>
+        <option value="delivery">Delivery plan</option>
+        <option value="pitch">Proposal or pitch</option>
+      </select>
+    </label>
+    <div class="result" aria-live="polite" aria-atomic="true">
+      <strong id="offer">Working software &amp; interactive 3D prototypes</strong>
+      <p id="output">Build a prototype that lets customers try the options. Watch where they hesitate and improve it before a wider launch.</p>
+    </div>
   </div>
   <div class="pair">
     <div aria-live="polite">
@@ -366,15 +392,22 @@ main { position: relative; z-index: 1; }
       <a id="demo" href="https://lab.assembl.co.nz/louvre-studio/" target="_blank" rel="noopener" aria-describedby="demo-note">Try Louvre Studio ↗</a>
       <small id="demo-note">Size the roof and see its sample supply cost. Installation is excluded. Opens in a new tab.</small>
       <a id="grounds" href="https://lab.assembl.co.nz/showrooms/grounds/" target="_blank" rel="noopener" aria-label="Explore a garden and pool in Grounds (new tab)">Explore a garden and pool in Grounds ↗</a>
-      <p class="mono pilot">Proposed pilot for your business</p>
-      <p id="idea">Compare open and covered decks. AI could flag missing measurements. Your approved pricing rules would calculate the difference for staff to check.</p>
+      <p class="mono pilot">An idea for your pilot</p>
+      <p id="idea">Compare open and covered decks. An AI agent could flag missing measurements. Approved pricing rules would calculate the difference for staff to check.</p>
+      <p class="mono pilot">Who checks the work?</p>
+      <p id="review">A UX designer, developer and product owner. Watch customers complete the task and check the result against approved product rules.</p>
+      <small id="agent-rule">If we use AI agents, they can gather context from approved sources and prepare drafts. A person must approve each action. Record who approved it and what happened.</small>
     </div>
     <div>
-      <label for="pitch">Your editable pilot brief</label>
-      <textarea id="pitch" rows="10" maxlength="1200" aria-describedby="draft-note">We sell outdoor living projects. Could we test how customers compare an open deck with a covered deck? We want to know which measurements are missing before we quote.</textarea>
-      <small id="draft-note">Switch choices without losing edits in this tab. Nothing is sent automatically.</small>
+      <label for="pitch">Your editable project brief</label>
+      <textarea id="pitch" rows="15" maxlength="1800" aria-describedby="draft-note">We sell outdoor living projects. Could we test how customers compare an open deck with a covered deck? We want to know which measurements are missing before we quote. Our product owner should check the result against our price list.</textarea>
+      <small id="draft-note">This builder uses templates in your browser. Each combination keeps its own edits in this tab. Nothing is sent automatically.</small>
       <noscript><small>Enable JavaScript to change the example. Otherwise copy your edited brief into your email.</small></noscript>
-      <a id="email" href="mailto:assembl@assembl.co.nz">Open email draft ↗</a>
+      <div class="actions">
+        <a id="email" href="mailto:assembl@assembl.co.nz">Open email draft ↗</a>
+        <button type="button" id="copy" hidden>Copy brief</button>
+      </div>
+      <small id="notice" role="status"></small>
       <small>Review and send in your email app, or copy your brief to assembl@assembl.co.nz.</small>
     </div>
   </div>
@@ -391,50 +424,115 @@ main { position: relative; z-index: 1; }
     homes: ['Which kitchen finishes fit our allowance?', 'two kitchen finish schemes', 'plans, preferred finishes and budget', 'a finishes schedule, allowances and upgrade prices', 'Specification Studio', 'Compare timber, stone and upholstery in the same house.', 'showrooms/coastal-house/specification/'],
     other: ['Which package would you recommend for us?', 'available packages', 'priorities, timing and budget', 'a list of packages, eligibility rules and prices', 'the Lab', 'Explore the collection of interactive studies.', '']
   }
+  const service = el('service')
+  const offers = {
+    discovery: {
+      name: 'Strategy & discovery workshops',
+      output: 'Bring customer interviews and sales data to a workshop. Agree on one opportunity, a first test and a measure of success.',
+      roles: 'Marketing, frontline staff and the project sponsor',
+      check: 'Check the priority against customer feedback and record what we still need to learn.',
+      need: 'campaigns'
+    },
+    journeys: {
+      name: 'Agentic customer journeys & service design',
+      output: 'Map one enquiry in a service blueprint. Show staff handoffs and what the agent does. Test the customer experience when a person takes over.',
+      roles: 'A service designer, frontline staff and the service owner',
+      check: 'Test a missing detail and a request for human help. Confirm who picks each one up.',
+      need: 'handoffs'
+    },
+    case: {
+      name: 'Business cases & recommendations',
+      output: 'Compare the cost, risk and likely benefit of each option, including keeping things as they are. Recommend what to fund and why.',
+      roles: 'Finance, customer research and the budget owner',
+      check: 'Separate customer evidence from assumptions. Recheck the recommendation if uptake is lower than expected.',
+      need: 'funding'
+    },
+    software: {
+      name: 'Working software & interactive 3D prototypes',
+      output: 'Build a prototype that lets customers try the options. Watch where they hesitate and improve it before a wider launch.',
+      roles: 'A UX designer, developer and product owner',
+      check: 'Watch customers complete the task and check the result against approved product rules.',
+      need: 'quote'
+    },
+    delivery: {
+      name: 'Delivery & collaboration',
+      output: 'Make a delivery plan with owners, milestones and quality checks. Agree how teams and suppliers will make decisions together.',
+      roles: 'The delivery lead, suppliers and service owner',
+      check: 'Name who accepts the work, approves release and handles customer issues after launch.',
+      need: 'handoffs'
+    },
+    pitch: {
+      name: 'Proposals & pitches',
+      output: 'Turn the customer need into a pitch and commercial plan. Set out the offer, scope, costs, timing and decision you want from the buyer.',
+      roles: 'The account lead, delivery team and commercial manager',
+      check: 'Verify the claims, margin and exclusions before anyone presents an offer.',
+      need: 'proposals'
+    }
+  }
+  const agentRule = el('agent-rule').textContent
   const params = new URLSearchParams(location.search)
-  for (const control of [sector, need]) {
-    const match = Array.from(control.options).find(o => o.dataset.key === params.get(control.id))
+  const selected = control => control.selectedOptions[0].dataset.key || control.value
+  function choose(control, value) {
+    const match = Array.from(control.options).find(o => (o.dataset.key || o.value) === value)
     if (match) control.selectedIndex = match.index
   }
+  choose(service, params.get('service'))
+  choose(sector, params.get('sector'))
+  choose(need, params.get('need') || offers[service.value].need)
   let key, lastTemplate
-  const selected = control => control.options[control.selectedIndex].dataset.key
   function mail() {
     const body = pitch.value.toWellFormed?.() ?? pitch.value.replace(/[\uD800-\uDFFF]/gu, '�')
-    el('email').href = 'mailto:assembl@assembl.co.nz?subject=Assembl%20pilot%20brief&body=' + encodeURIComponent(body)
+    const subject = 'Assembl brief · ' + offers[service.value].name
+    el('email').href = 'mailto:assembl@assembl.co.nz?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
   }
   function show(restore = false) {
-    const sectorKey = selected(sector), problem = selected(need)
-    const next = sectorKey + '-' + problem
+    const sectorKey = selected(sector), problem = selected(need), offer = offers[service.value]
+    // Existing pilot history entries used the sector and problem alone.
+    const next = sectorKey + '-' + problem + (service.value === 'software' ? '' : '-' + service.value)
     if (restore) {
-      // A browser may independently restore the selectors and textarea on Back.
       if (key === next || pitch.value !== lastTemplate) drafts.set(next, pitch.value)
     } else if (key) drafts.set(key, pitch.value)
     key = next
     const [question, options, details, inputs, title, instructions, url] = demos[sectorKey]
-    const [idea, metric] = {
+    const [idea, metric, evidence] = {
       quote: [sectorKey === 'outdoor'
-        ? 'Compare open and covered decks. AI could flag missing measurements. Your approved pricing rules would calculate the difference for staff to check.'
-        : 'AI could ask for ' + details + ' and flag any gaps for your estimator.',
-        'the share of enquiries ready to quote without a follow-up'],
-      options: ['Buyers could compare ' + options + ' in 3D. AI could explain the trade-offs using your approved specifications.',
-        'the share of buyers who need help choosing'],
-      proposals: ['Buyers could revise their choices. AI could summarise the changes and your pricing rules would calculate a revised estimate for staff review.',
-        'staff minutes spent revising each proposal']
+        ? 'Compare open and covered decks. An AI agent could flag missing measurements. Approved pricing rules would calculate the difference for staff to check.'
+        : 'An AI agent could check enquiries for ' + details + ' and flag gaps for the estimator.',
+        'the share of enquiries ready to quote without a follow-up', 'recent quote requests'],
+      options: ['Let buyers compare ' + options + '. Test which differences they understand and where they need advice.',
+        'the share of buyers who need help choosing', 'questions from buyers'],
+      proposals: ['Let buyers revise their choices. An AI agent could summarise changes to ' + options + ' for staff to review before revising the price.',
+        'staff minutes spent revising each proposal', 'earlier proposals and requested changes'],
+      campaigns: ['Test an ad that answers the customer’s question. Let people compare ' + options + ' before they ask for a call.',
+        'qualified enquiries per advertising dollar', 'campaign costs and customer responses'],
+      funding: ['Compare the current process with a guided choice between ' + options + '. Estimate the staff time saved and the cost to build and run it.',
+        'staff time per enquiry', 'time spent on recent enquiries'],
+      handoffs: ['Follow one enquiry from marketing to sales. An AI agent could brief the sales team on ' + details + ' so customers only have to tell us once.',
+        'how often customers repeat information', 'customer feedback and handover notes']
     }[problem]
+    el('offer').textContent = offer.name
+    el('output').textContent = offer.output
+    el('review').textContent = offer.roles + '. ' + offer.check
     el('question').textContent = '“' + question + '”'
     el('idea').textContent = idea
     el('demo').href = 'https://lab.assembl.co.nz/' + url
     el('demo').textContent = 'Try ' + title + ' ↗'
     el('demo-note').textContent = instructions + ' Opens in a new tab.'
     el('grounds').hidden = sectorKey !== 'outdoor'
+    el('notice').textContent = ''
     lastTemplate = [
       'Our business · ' + sector.value,
       'We spend too long ' + need.value.toLowerCase() + '.',
       'Customers ask “' + question + '”',
       '',
-      'Could we test a tool to compare ' + options + ' using ' + details + '?',
-      'For the pilot we’d need ' + inputs + '.',
+      'What we need · ' + offer.name,
+      offer.output,
+      'Pilot idea · ' + idea,
+      'Bring ' + evidence + ', plus ' + inputs + '.',
       'We’d measure ' + metric + ' against the previous month.',
+      '',
+      'Review · ' + offer.roles + '. ' + offer.check,
+      agentRule,
       '',
       'Our current process · '
     ].join('\n')
@@ -447,23 +545,33 @@ main { position: relative; z-index: 1; }
   function remember() {
     clearTimeout(timer)
     drafts.set(key, pitch.value)
-    const pilot = {sector: selected(sector), need: selected(need), drafts: [...drafts]}
+    const pilot = {sector: selected(sector), need: selected(need), service: service.value, drafts: [...drafts]}
     try { history.replaceState({...history.state, assemblPilot: pilot}, '') }
     catch { /* In-memory drafts still work if history writes are limited. */ }
   }
   function resume() {
     const saved = history.state?.assemblPilot
     if (!saved) return show(true)
-    for (const control of [sector, need]) {
-      const match = Array.from(control.options).find(o => o.dataset.key === saved[control.id])
-      if (match) control.selectedIndex = match.index
-    }
+    for (const control of [sector, need, service]) choose(control, saved[control.id])
     for (const [id, text] of saved.drafts) drafts.set(id, text)
     key = undefined
     show()
   }
-  sector.onchange = need.onchange = () => { show(); remember() }
+  sector.onchange = need.onchange = service.onchange = () => { show(); remember() }
+  el('copy').hidden = false
+  el('copy').onclick = async () => {
+    const text = pitch.value
+    try {
+      await navigator.clipboard.writeText(text)
+      if (pitch.value === text) el('notice').textContent = 'Brief copied.'
+    } catch {
+      pitch.focus()
+      pitch.select()
+      el('notice').textContent = 'Brief selected. Use your device’s Copy command.'
+    }
+  }
   pitch.oninput = () => {
+    el('notice').textContent = ''
     mail()
     clearTimeout(timer)
     timer = setTimeout(remember, 400)
@@ -494,6 +602,7 @@ main { position: relative; z-index: 1; }
     <h2 id="f-waiheke">A house on Waiheke Island</h2>
     <p>Concrete and dark timber, set into a bush hillside, at dusk.</p>
     <p class="tag mono">Visualisation · not a photograph</p>
+    <a class="wk-link" href="https://lab.assembl.co.nz/showrooms/ridge/">Explore Waiheke Ridge in interactive 3D&nbsp;↗</a>
   </div>
 </article>
 
@@ -530,7 +639,7 @@ main { position: relative; z-index: 1; }
 <footer class="site-foot">
   <div class="sf-in">
     <p class="sf-mark"><a href="/" aria-label="assembl lab home">assembl<span>.</span></a></p>
-    <p class="sf-line">AI sales tools and interactive 3D. Tāmaki Makaurau Auckland, Aotearoa New Zealand.</p>
+    <p class="sf-line">Strategy, marketing, service design, AI and interactive 3D. Tāmaki Makaurau Auckland, Aotearoa New Zealand.</p>
     <nav class="sf-nav" aria-label="Footer">
       <div><p class="mono">assembl</p><a href="#plan">Build a brief</a><a href="https://lab.assembl.co.nz/">Lab</a><a href="#films">Films</a></div>
       <div><p class="mono">Contact</p><a href="mailto:assembl@assembl.co.nz">Start a conversation</a><span>Tāmaki Makaurau Auckland</span></div>

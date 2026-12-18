@@ -8,11 +8,19 @@ const examples = {
   inside: ['Interior specification', 'Inside the', 'coastal house', 'Compare two finishes in the same light. Save your choices for the builder.']
 }
 
-const interests = ['Interactive 3D', 'Architecture', 'Strategy', 'Creative', 'Paid media', 'AI agents']
+const interests = ['Interactive 3D', 'Architecture', 'Strategy', 'Service design', 'Campaigns', 'AI agents']
+const offers = [
+  ['discovery','Strategy &amp; discovery','We bring your team into a workshop with customer feedback and sales data. Together we choose one problem worth solving and a way to measure progress.', 'Plan a workshop'],
+  ['journeys','Service design &amp; agentic AI','We map the steps from first enquiry to follow-up. A service blueprint shows what an agent prepares, who can approve an action and what gets recorded.', 'Map a customer journey'],
+  ['case','Business cases','We compare options, costs and assumptions against what happens today. Your team gets a recommendation and the evidence behind it.', 'Compare options'],
+  ['software','Software &amp; interactive 3D','We build working prototypes your customers can try. A buyer can change a design, check a budget and give sales a clearer brief.', 'Scope a prototype'],
+  ['delivery','Campaigns &amp; delivery','We bring design, media and engineering together to launch the service and advertise it. We track which enquiries turn into sales and how long each quote takes.', 'Plan delivery'],
+  ['pitch','Proposals &amp; pitches','We turn the business case into a pitch with a working example, cost assumptions, milestones and a clear decision for the people funding it.', 'Shape a pitch']
+]
 const services = `<section class="services" aria-label="Agency services">
-  <article><h3>Marketing &amp; advertising</h3><p>We find out which customers you’re missing, develop the campaign, buy the media and track which ads bring in business.</p><button type="button" data-service="Strategy">Plan a campaign ↗</button></article>
-  <article><h3>Websites &amp; interactive 3D</h3><p>When a brochure can’t explain the options, we let people configure a product, compare prices and send their choices to sales.</p><button type="button" data-service="Interactive 3D">Build a sales tool ↗</button></article>
-  <article><h3>Agentic AI</h3><p>We build AI agents that check for missing details, draft replies and flag decisions for your team. You set the rules.</p><button type="button" data-service="AI agents">Discuss a workflow ↗</button></article>
+  <p class="service-intro">Based in Aotearoa, we help businesses use customer insight to decide what to build, how to market it and where AI can help.</p>
+  ${offers.map(([key,title,detail,action])=>`<article><h3>${title}</h3><p>${detail}</p><a href="/work/?service=${key}#plan">${action} ↗</a></article>`).join('')}
+  <div class="service-footer"><button type="button" data-service="AI agents">Discuss an AI workflow ↗</button><a href="https://lab.assembl.co.nz/showrooms/grounds/?example=winter">Try the $120,000 outdoor brief ↗</a></div>
 </section>`
 
 export function agencyCopy(template) {
@@ -25,8 +33,8 @@ export function agencyCopy(template) {
   set('<script type="importmap">{"imports":','<script type="importmap">{"scopes":{"/assets/vendor/three/addons/":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/","three/addons/geometries/RoundedBoxGeometry.js":"/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/assets/vendor/three/addons/utils/BufferGeometryUtils.js"},"/showrooms/grounds/":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/","three/addons/geometries/RoundedBoxGeometry.js":"/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/assets/vendor/three/addons/utils/BufferGeometryUtils.js"}},"imports":')
   set('<div id="walk-panel"', '<button id="light-switch" type="button" aria-pressed="false" hidden>View at dusk</button>\n      <div id="walk-panel"')
   set('data-rail="Coastal House"', 'data-rail="assembl"')
-  set('Selected <span>work</span>', 'What we do')
-  set('<p>Try a studio or ', services + '<p>Which question comes up on every sales call? <br>Try a demo below or ')
+  set('Selected <span>work</span></h2>', 'What we do</h2><button id="switch-view" type="button">Work ↗</button>')
+  set('<p>Try a studio or ', services + '<p>Try these working examples or ')
   for (const [id, [topic, first, second, copy]] of Object.entries(examples)) {
     const pattern = new RegExp('(<section [^>]*id="'+id+'"[^>]*>)[\\s\\S]*?<p class="say">.*?</p>')
     set(pattern, `$1
@@ -40,12 +48,12 @@ export function agencyCopy(template) {
   set('Follow a blue maomao through the kelp forests of the Hauraki Gulf.', 'Start at the aquarium. Open the reef to explore a Hauraki Gulf kelp forest with your class.')
   set('See how a timber cabinet sits against a stone bench at full scale.', 'Let buyers compare timber and stone together before they order a kitchen.')
   set(/(<div class="chips"[^>]*>)[\s\S]*?<\/div>/, '$1\n' + interests.map(name => `        <button type="button" class="chip-btn" aria-pressed="false">${name}</button>`).join('\n') + '\n      </div>')
-  set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/room-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
+  set(/\/showcase\/estuary-(wide|tablet)\.jpg/g, (_, shape) => '/showcase/stills/pavilion-day-' + (shape === 'tablet' ? 'tall' : 'wide') + '.webp')
   set('width="1920" height="1080"', 'width="2160" height="1215"')
   set(/(\/showcase\/(?:main\.js|entry\.js|showcase\.css))\?v=[\w.-]+/g, '$1?v=spatial1')
-  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=orbit3')
-  set(/\/showcase\/entry\.js\?v=spatial1/g,'/showcase/entry.js?v=orbit3')
-  set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=brief4')
+  set(/\/showcase\/main\.js\?v=spatial1/g,'/showcase/main.js?v=ps7')
+  set(/\/showcase\/entry\.js\?v=spatial1/g,'/showcase/entry.js?v=ps7')
+  set('/showcase/showcase.css?v=spatial1','/showcase/showcase.css?v=ps7')
   set('Garden Bloom still views','Garden viewpoints')
   set(/data-destination="pool" href="[^"]+">Design a pool <i/,'href="https://lab.assembl.co.nz/showrooms/grounds/">Build from a brief <i')
   set('data-rail="Enquire"','data-rail="Finale"')
@@ -76,6 +84,6 @@ export function agencyCopy(template) {
     <button type="button" id="scatter">Scatter</button>
   </section>
   <div id="garden-views"`)
-  set('</body>', '<script type="module" src="/showcase/services.js?v=agency6"></script></body>')
+  set('</body>', '<script type="module" src="/showcase/services.js?v=ps7"></script></body>')
   return html
 }
