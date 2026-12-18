@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#153a40">
-<title>Summer in Palm Springs and Wānaka · assembl.</title>
-<meta name="description" content="Walk through a Palm Springs house or a timber launch at Lake Wānaka in 3D. Try different fabrics and leather in the sun.">
+<title>Summer in the Bay of Islands and Wānaka · assembl.</title>
+<meta name="description" content="Walk through a Bay of Islands pavilion or a timber launch at Lake Wānaka in 3D. Try different fabrics and leather in the sun.">
 <style>
 @font-face{font-family:Instrument;src:url('/lab/v3/instrument.woff') format('woff');font-weight:400 700;font-display:swap}
 :root{
@@ -119,7 +119,7 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
 <header>
   <a href="https://www.assembl.co.nz/" aria-label="Assembl home"><img id="logo" alt="assembl."></a>
   <nav aria-label="Choose a location">
-    <a href="?scene=pool" data-place="pool">Palm Springs</a><span aria-hidden="true">/</span>
+    <a href="?scene=pool" data-place="pool">Bay of Islands</a><span aria-hidden="true">/</span>
     <a href="?scene=launch" data-place="launch">Wānaka</a>
   </nav>
   <aside>
@@ -147,7 +147,7 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
     </div>
   </div>
 </footer>
-<noscript>Enable JavaScript to explore Palm Springs and Wānaka in 3D.</noscript>
+<noscript>Enable JavaScript to explore Bay of Islands and Wānaka in 3D.</noscript>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
 <script type="module">
 const $=id=>document.getElementById(id)
@@ -155,7 +155,7 @@ const stage=$('stage'),footer=document.querySelector('footer'),message=$('messag
 const places=[...document.querySelectorAll('[data-place]')]
 const root=(location.hostname.startsWith('lab.')||location.hostname.endsWith('.assembl-lab.pages.dev'))?'/agency-home':''
 $('logo').src=root+'/pavilion/assets/wordmark.svg'
-const pool={title:'Desert house',change:'Stripes',colours:['Tangerine','Lagoon','Citron'],dyes:['#e86732','#198c95','#b4b24a']}
+const pool={title:'Butterfly House',change:'Stripes',colours:['Tangerine','Lagoon','Citron'],dyes:['#e86732','#198c95','#b4b24a']}
 const launch={title:'At the jetty',change:'Change leather',colours:['Lagoon','Terracotta','Ivory'],dyes:['#9bcdca','#b85936','#f0e4ca']}
 const scenes={pool,launch}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -323,7 +323,7 @@ async function openScene(){
   try{
     next.gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
     if(!next.gl)throw Error('WebGL 2 unavailable')
-    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=ps7')
+    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=bay1')
     if(ticket!==serial){discard(next);return}
     const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
     if(ticket!==serial){discard(next);return}
@@ -351,7 +351,7 @@ async function openScene(){
     $('passage').hidden=id!=='pool'
     $('hint').textContent=id==='pool'?'Drag to look around · Tap the floor to step':'Drag to explore · Tap the water'
     if(id==='pool')walkUI()
-    document.title=info.title+' · '+(id==='pool'?'Palm Springs':'Wānaka')+' · assembl.'
+    document.title=info.title+' · '+(id==='pool'?'Bay of Islands':'Wānaka')+' · assembl.'
     document.querySelector('h1').textContent=info.title
     $('label').textContent=info.change
     colour()

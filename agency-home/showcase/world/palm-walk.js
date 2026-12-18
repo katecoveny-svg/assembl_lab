@@ -6,9 +6,9 @@ const tau=Math.PI*2
 const routes={
  springs:[
   // step, x, z, eye, bearing from -Z, pitch
-  [0,5.42,10.87,1.55,-.48,-.045],
+  [0,5.81,10.83,1.69,-.59,-.057],
   [.14,4.91,7.05,1.54,-.59,-.058],
-  [.29,4.72,3.28,1.58,-.73,.014],
+  [.29,4.72,3.28,1.58,-1.18,-.018],
   [.37,4.39,1.95,1.59,-.88,.01],
   [.48,1.99,1.38,1.59,-.88,-.055],
   [.56,.38,.74,1.57,-.63,-.067],
@@ -62,7 +62,7 @@ export function passage(ctx,name,options={}){
  function travel(target=paused??(goal>.5?0:1)){
   paused=null
   from=s;goal=limit(target,0,1)
-  anim=0;duration=Math.max(1.1,Math.abs(s-goal)*(coast?9:13.4))
+  anim=0;duration=Math.max(1.1,Math.abs(s-goal)*(coast?9:17.6))
   run=1;active=true
   shift=0;pan=Math.round(yaw/tau)*tau;pitch=0;zoom=1
   if(reduced){s=goal;run=0}
@@ -104,7 +104,7 @@ export function passage(ctx,name,options={}){
   const drift=ease(intro)*(1-s)
   const offset=side*(coast?.28:.64)
   const widthScale=aspect<1?Math.min(1,(1-aspect)*2):0
-  const orbit=heading+yaw+drift*.114
+  const orbit=heading+yaw+drift*.114-(coast?0:.235*widthScale*(1-ease(limit(s/.32,0,1))))
   const el=limit(angle+tilt+(run?.002*Math.sin(clock*4):0)+.024*widthScale,-1.44,1.44)
   const bob=run?.011*Math.sin(7*clock)*Math.sin(Math.PI*anim):0
   camera.position.set(x+offset-drift*(coast?.66:1.57),h+bob-.18*drift,z)
