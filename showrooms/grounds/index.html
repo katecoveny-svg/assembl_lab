@@ -7,9 +7,9 @@
 <title>Grounds · Garden, pool &amp; pavilion — assembl.</title>
 <meta name="description" content="Describe your garden, pool and pavilion, set an NZD budget and watch a 3D concept take shape in your browser.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="./grounds.css?v=deck2">
+<link rel="stylesheet" href="./grounds.css?v=winter1">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script type="module" src="./app.mjs?v=deck2"></script>
+<script type="module" src="./app.mjs?v=winter1"></script>
 </head>
 <body>
 <main>
@@ -23,6 +23,10 @@
 <button aria-pressed="true">Site</button><button>Pool</button><button>Pavilion</button><button>Garden</button><button>Plan</button>
 </nav>
 <div class="actions">
+<label id="skyControl" class="glass" hidden title="Compare illustrative light on this level site">
+<select id="sky" aria-label="Illustrative light"><option value="summer">Summer</option><option value="winter">Winter</option><option value="dusk">Dusk</option></select>
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+</label>
 <button class="glass real" id="light" aria-label="Dusk" aria-pressed="false" title="Switch between day and dusk">
 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Day</span></button>
 <button class="glass" id="share" title="Copy design link" aria-label="Copy design link"><svg viewBox="0 0 24 24"><path d="m9 15 6-6m-4-2 3-3a4.25 4.25 0 0 1 6 6l-3 3m-4 4-3 3a4.25 4.25 0 0 1-6-6l3-3"/></svg><span>Share</span></button>
@@ -39,7 +43,7 @@
 <a id="studioLink" class="glass" hidden>Edit in Louvre Studio ↗</a>
 <form id="briefForm" class="paper">
 <div class="line"><label for="brief">Your brief</label>
-<select id="example" aria-label="Try an example"><option value="" selected disabled>Examples</option><option value="0">Entertain for eight</option><option value="1">Plunge pool</option><option value="2">Summer lunches</option><option value="3">Swim lengths</option></select>
+<select id="example" aria-label="Try an example"><option value="" selected disabled>Examples</option><option value="4">Winter sun · NZ$120k</option><option value="0">Entertain for eight</option><option value="1">Plunge pool</option><option value="2">Summer lunches</option><option value="3">Swim lengths</option></select>
 <button type="button" id="fold" aria-label="Minimise brief" title="Minimise brief">−</button></div>
 <textarea id="brief" rows="3" required maxlength="900" spellcheck="true" aria-label="Design brief" placeholder="Try a plunge pool, a pavilion for six and coastal planting…"></textarea>
 <div class="line bottom"><label class="amount" for="budget"><span>Budget <small>NZ$</small></span><input id="budget" type="text" required inputmode="numeric" maxlength="16" autocomplete="off" aria-label="Budget in NZ dollars"></label>
@@ -48,7 +52,7 @@
 <button id="edit" class="glass" hidden><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zm10-10 4 4"/></svg>Edit brief</button>
 </section>
 <section id="estimate" class="glass" aria-label="Concept estimate">
-<button id="costs" aria-label="View indicative estimate"><small>Indicative estimate</small><strong id="total">…</strong><span id="left"></span></button>
+<button id="costs" aria-label="View indicative estimate"><small>Indicative estimate ↗</small><strong id="total">…</strong><span id="left"></span></button>
 <button id="tune" aria-label="Adjust design"><svg viewBox="0 0 24 24"><path d="M3 6h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="17" r="3"/></svg>Adjust</button>
 </section>
 <section class="real timeline">
@@ -65,11 +69,19 @@
 <div id="adjustments"></div>
 <div id="details" hidden>
 <p id="summary"></p>
+<p id="sunNote" hidden></p>
+<div id="nextSteps" hidden><button id="toProducts">Dining options ↓</button><button id="toBuilder">Local builder ↓</button></div>
 <div id="items"></div>
 <p id="disclaimer"></p>
+<div id="products"></div>
+<p id="printProducts"></p>
 <button id="copy-estimate" class="primary">Copy brief for a quote</button>
 <textarea id="estimate-text" hidden readonly rows="5" aria-label="Copy estimate and design link"></textarea>
 <button id="print">Print / save PDF ↗</button>
+<div id="builder" hidden>
+<a href="https://www.nzcb.nz/find-your-builder/" rel="noopener noreferrer" target="_blank">Find a local builder ↗</a>
+<small>Search New Zealand Certified Builders by location. Check availability, site conditions and pricing directly. Your brief stays here.</small>
+</div>
 </div>
 <ul id="messages"></ul>
 </div>

@@ -1,8 +1,8 @@
 // Desert courtyard. Everything shares one floor datum and a single folded
 // roof line. Work in metres, with the open frontage looking down +Z.
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=sun3'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps7'
 
-export function house({T,group,low,tex}){
+export function house({T,group,low,tex,shadow}){
   const pi=Math.PI,turn=2*pi
   const V=(...args)=>new T.Vector3(...args)
   let seed=72519
@@ -12,19 +12,20 @@ export function house({T,group,low,tex}){
   const path='/architecture/house/materials/'
   const walnutMap=tex(path+'walnut_veneer-diff.webp')
   const redwood=tex('cedar.webp')
-  const timber=stain(0xffddb8,.48,0,{map:redwood,bumpMap:redwood,bumpScale:.004})
-  const walnut=stain(0xffeedb,.38,0,{map:walnutMap,bumpMap:walnutMap,bumpScale:.003})
+  const timber=stain(0xffc191,.43,0,{map:redwood,bumpMap:redwood,bumpScale:.004})
+  const walnut=stain(0xffdfb4,.39,0,{map:walnutMap,bumpMap:walnutMap,bumpScale:.003})
   walnut.color.multiplyScalar(1.33)
   const quartz=stain(0xfff7df,.44,0,{map:tex(path+'Travertine009-diff.webp'),normalMap:tex('/agency-home/showcase/tex/limestone-nrm.webp',1,1,true),normalScale:new T.Vector2(.136,.136)})
   const ivory=stain(0xfff8e9,.79,0,{normalMap:tex('plastered_wall_04-n.webp',1,1,true),normalScale:new T.Vector2(.32,.32)})
   const rock=stain(0xffebcf,.83,0,{map:tex('studio-limestone.webp'),normalMap:tex('rock_face_03-normal.webp',1,1,true),normalScale:new T.Vector2(.58,.58)})
-  const steel=stain(0x292523,.39,.58),brass=stain(0xd4a665,.31,.71)
+  const steel=stain(0x403c2d,.38,.62),brass=stain(0xeabc79,.29,.73)
   const enamel=stain(0x17191b,.28,.27)
-  const glass=stain(0xc1d4d5,.055,.05,{transparent:true,depthWrite:false,opacity:.074,side:T.DoubleSide,forceSinglePass:true})
+  const glass=stain(0xb0d7cc,.055,.05,{transparent:true,depthWrite:false,opacity:.074,side:T.DoubleSide,forceSinglePass:true})
   const porcelain=stain(0xffffff,.26)
   const paint=stain(0xffffff,.77)
   const glow=stain(0xffe2b3,.56,0,{emissive:0xffb76e,emissiveIntensity:.55})
-  const batches=new Map()
+  const batches=new Map(),doorParts=new Map()
+  let bin=batches
   const piece=(m,g,x,y,z,tint=1,colour=0xffffff)=>{
     if(g.index)g=g.toNonIndexed()
     const {position,normal,uv}=g.attributes
@@ -37,8 +38,8 @@ export function house({T,group,low,tex}){
     g.setAttribute('color',new T.BufferAttribute(colors,3))
     if(!uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(position.count*2),2))
     g.translate(x,y,z)
-    if(!batches.has(m))batches.set(m,[])
-    batches.get(m).push(g)
+    if(!bin.has(m))bin.set(m,[])
+    bin.get(m).push(g)
   }
   // Width, height, depth. Sloping parts shear in Y so each meeting edge
   // remains plumb at the valley and all the joints close from either side.
@@ -77,7 +78,7 @@ export function house({T,group,low,tex}){
     piece(porcelain,new T.LatheGeometry(path.map(([r,h])=>new T.Vector2(width*r,height*h)),low?12:22),x,y,z,1,colour)
   }
   const valley=.65
-  const pitch=x=>x<valley?-.177:.151
+  const pitch=x=>x<valley?-.215:.196
   const height=x=>3.08+(x-valley)*pitch(x)
   function rake(m,a,b,y,z,h,d,tint=1){
     const x=(a+b)*.5
@@ -99,7 +100,10 @@ export function house({T,group,low,tex}){
     rake(paint,a,b,.134,-3.055,.198,8.99,.033)
     rake(ivory,a,b,.245,-3.055,.03,9, .88)
     for(const z of [1.45,-7.55]){
-      rake(ivory,a,b,.125,z,.241,.06)
+      rake(ivory,a,b,.143,z,.205,.075)
+      rake(steel,a,b,.016,z,.048,.063)
+      rake(brass,a,b,-.007,z,.009,.083)
+      rake(timber,a,b,-.043,z-(z>0?.084:-.084),.083,.081)
       rake(steel,a,b,.265,z,.026,.083)
       rake(steel,a,b,-.022,z,.03,.061)
     }
@@ -164,8 +168,8 @@ export function house({T,group,low,tex}){
         for(const y of [.79,1.35])box(brass,u,y,z+.042,.024,.024,.052)
       }
     }
-    // Open diamond breeze blocks. The diagonal ribs are solid casts and
-    // let the real sun and garden show through each opening.
+    // Perforated concrete elbows rotate in pairs to form an open sunburst.
+    // Square webs carry the cap. Real voids let slivers of sunlight through.
     const a=8.501*s,k=.407
     for(let j=0;j<=6;j++){
       box(ivory,a,j*k+.028,-.89,.204,.055,7*k+.055,0,.9)
@@ -174,9 +178,16 @@ export function house({T,group,low,tex}){
         const c=-.89+k*(i-3.5)
         box(ivory,a,j*k+k*.5+.028,c,.204,k-.055,.055)
         if(i===7)continue
-        for(const dir of [-1,1])for(const top of [-1,1]){
-          const g=new T.BoxGeometry(.163,.045,.262).rotateX(dir*top*pi/4)
-          piece(ivory,g,a,j*k+.028+k*(.5+top*.237),c+k*(.5+dir*.237),.89+.09*rand())
+        const angle=((j&1)?2:0)+((i+j)&1?1:0)
+        const x=a,y=j*k+.028+k*.5,z=c+k*.5
+        // A tube with flat ends, rotated to face outwards.
+        const profile=[.119,.128,.17,.18,.18,.17,.128,.119,.119]
+        const offsets=[-.077,-.087,-.087,-.078,.078,.087,.087,.077,-.077]
+        const part=new T.LatheGeometry(profile.map((r,n)=>new T.Vector2(r,offsets[n])),low?10:16)
+        piece(ivory,part.rotateZ(pi/2),x,y,z,.864+.118*rand())
+        for(const d of [0,1]){
+          const t=angle*pi*.5+d*pi*.5+pi*.25
+          piece(ivory,new T.BoxGeometry(.163,.085,.038).rotateX(t),x,y+.202*Math.cos(t),z+.202*Math.sin(t),.9)
         }
       }
     }
@@ -270,25 +281,105 @@ export function house({T,group,low,tex}){
 
   // A wall of flush, book-matched casework. The sink aperture is cut into
   // four pieces of stone with an inset bowl, drain and swan-neck mixer.
-  box(walnut,4.842,1.392,-6.928,7.042,2.784,.134)
+  // Fisher & Paykel OB60SDPTDX2. Cabinet datum is the bottom of the
+  // fascia, with the glazing at z=0. Chassis + fascia depth 565 mm.
+  const ox=2.231,oy=.997,oz=-6.403
+  const hinge=new T.Group()
+  hinge.name='OB60SDPTDX2 • door'
+  hinge.position.set(ox,oy+.027,oz)
+  group.add(hinge)
+  const stainless=stain(0xe3e1d8,.25,.72)
+  const ovenLight={value:0}
+  const ovenGlass=stain(0x181b1e,.12,.12)
+  const enamelLiner=stain(0x494747,.31,.25)
+  const tinted=stain(0x172023,.09,.17,{transparent:true,depthWrite:false,opacity:.56,side:T.DoubleSide,forceSinglePass:true})
+  function appliance(){
+    const panel=(m,x,y,z,w,h,d,r=0)=>box(m,ox+x,oy+y,oz+z,w,h,d,r)
+    panel(enamel,0,.294,-.559,.556,.575,.012)
+    for(const sign of [-1,1]){
+      panel(enamel,sign*.265,.252,-.287,.026,.47,.534)
+      panel(enamel,sign*.275,.25,-.021,.046,.466,.008)
+      panel(enamelLiner,sign*.248,.245,-.243,.009,.401,.399)
+      for(let n=0;n<5;n++)panel(stainless,sign*.237,.114+.065*n,-.238,.013,.006,.36)
+    }
+    for(const h of [.036,.458]){
+      panel(enamelLiner,0,h,-.249,.504,.018,.398)
+      panel(enamel,0,h,-.022,.504,.037,.008)
+    }
+    panel(enamelLiner,0,.247,-.448,.493,.422,.012)
+    rod(enamel,ox,oy+.252,oz-.437,.129,.012,.129,28,pi/2)
+    for(let i=0;i<6;i++)piece(enamelLiner,new T.TorusGeometry(.034+i*.018,.004,4,24),ox,oy+.252,oz-.428)
+    for(const h of [.121,.316]){
+      for(let i=-8;i<=8;i++)panel(stainless,.027*i,h,-.229,.003,.004,.34)
+      for(const z of [-.059,-.399])panel(stainless,0,h,z,.475,.006,.006)
+    }
+    // Recessed ceramic socket, grille and clips on the tray runners.
+    panel(enamelLiner,.134,.445,-.207,.081,.019,.087,.006)
+    for(let i=0;i<8;i++){
+      const t=pi*i*.25
+      piece(enamelLiner,new T.BoxGeometry(.011,.114,.008).rotateZ(-t),ox+.069*Math.sin(t),oy+.252+.069*Math.cos(t),oz-.422)
+    }
+    for(const sign of [-1,1])for(const z of [-.083,-.383])
+      panel(stainless,sign*.236,.244,z,.005,.31,.005)
+    panel(ovenGlass,0,.548,-.01,.596,.1,.02,.002)
+    panel(stainless,0,.588,.0005,.596,.02,.003)
+    panel(stainless,0,.499,0,.596,.003,.003)
+    panel(stainless,0,.006,-.01,.596,.012,.02)
+    panel(enamel,0,.492,-.012,.593,.011,.012)
+    panel(steel,0,.538,.001,.123,.069,.002)
+    panel(ovenGlass,0,.538,.003,.118,.064,.002)
+    rod(stainless,ox+.22,oy+.537,oz+.013,.027,.026,.026,24,pi/2)
+    rod(steel,ox+.22,oy+.537,oz+.026,.022,.002,.022,24,pi/2)
+    panel(stainless,.22,.557,.028,.002,.008,.002)
+    for(let n=0;n<24;n++){
+      const a=n*pi/12
+      panel(stainless,.22+.024*Math.sin(a),.537+.024*Math.cos(a),.026,.001,.001,.0015)
+    }
+    // A low-power clock in the dark display, with no image texture.
+    for(const [i,bits] of [6,91,102,109].entries()){
+      const x=(i-1.5)*.015+(i>1?.003:-.003)
+      for(const [n,[u,v]] of [[0,1],[1,.5],[1,-.5],[0,-1],[-1,-.5],[-1,.5],[0,0]].entries())
+        if(bits&(1<<n))panel(glow,x+u*.005,.538+v*.01,.0045,u?.001:.009,u?.009:.001,.001)
+    }
+    for(const y of [.534,.542])panel(glow,0,y,.0045,.002,.002,.001)
+    // Local coordinates for a 475 mm drop-down door. Its top edge
+    // lands 460 mm beyond the closed plane at ninety degrees.
+    bin=doorParts
+    for(const sign of [-1,1]){
+      box(ovenGlass,sign*.254,.2225,-.01,.088,.475,.020,.002)
+      box(ovenGlass,0,.2225+sign*.196,-.01,.42,.083,.02,.002)
+      box(stainless,sign*.254,.437,.013,.022,.018,.028,.002)
+    }
+    box(tinted,0,.2225,-.004,.422,.311,.007)
+    for(const sign of [-1,1]){
+      box(enamel,.217*sign,.2225,-.022,.018,.326,.009,.003)
+      box(enamel,0,.2225+sign*.162,-.022,.434,.018,.009,.003)
+    }
+    box(stainless,0,.437,.034,.565,.016,.016,.003)
+    box(stainless,0,-.006,-.001,.596,.018,.003)
+    bin=batches
+  }
+  box(walnut,5.45,1.392,-6.928,5.826,2.784,.134)
+  box(walnut,1.929,1.392,-6.982,1.216,2.784,.016)
   box(steel,4.842,.061,-6.714,6.927,.118,.376)
   const left=2.537,right=7.11,mid=(left+right)*.5
   const workWidth=right-left
   for(const [a,b] of [[1.355,left],[right,8.358]]){
     const x=(a+b)/2,w=(b-a)*.5
-    box(walnut,x,1.449,-6.701,b-a-.009,2.68,.488,.006,.52)
+    if(x<left){
+      box(walnut,1.638,1.449,-6.701,.563,2.68,.488,.006,.52)
+      box(walnut,ox,.55,-6.701,.596,.884,.488,0,.55)
+      box(walnut,ox,2.195,-6.701,.596,1.185,.488,0,.55)
+    }else box(walnut,x,1.449,-6.701,b-a-.009,2.68,.488,.006,.52)
     for(const side of [-1,1]){
       const u=x+side*w*.5
       box(walnut,u,2.486,-6.433,w-.007,.592,.046,.004)
       if(x<left&&side===1){
-        box(enamel,u,1.296,-6.414,w-.004,.72,.054,.008)
-        box(steel,u,1.261,-6.383,w-.046,.412,.019)
-        box(brass,u,1.512,-6.365,w-.073,.025,.029,.004)
-        for(const s of [-1,1])rod(brass,u+.171*s,1.595,-6.37,.025,.032,.025,12,pi*.5)
-        box(walnut,u,.525,-6.434,w-.008,.802,.046,.004)
-        box(walnut,u,1.924,-6.434,w-.008,.508,.046,.004)
+        appliance()
+        box(walnut,ox,.555,-6.434,.596,.867,.046,.004)
+        box(walnut,ox,1.893,-6.434,.596,.578,.046,.004)
       }else{
-        box(walnut,u,1.147,-6.434,w-.008,2.049,.046,.004,.89+rand()*.15)
+        box(walnut,x<left?u-.008:u,1.147,-6.434,w-.008,2.049,.046,.004,.89+rand()*.15)
         box(brass,x+.061*side,1.137,-6.385,.018,.687,.047,.004)
       }
     }
@@ -337,17 +428,58 @@ export function house({T,group,low,tex}){
     material.customProgramCacheKey=()=>source
     material.onBeforeCompile=shader=>{
       shader.uniforms.roomDusk=dusk
+      shader.uniforms.ovenLight=ovenLight
       shader.vertexShader='varying vec3 roomPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
-        'roomPoint=transformed;\n#include <project_vertex>')
-      shader.fragmentShader='varying vec3 roomPoint;uniform float roomDusk;\n'+shader.fragmentShader
+        'roomPoint=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
+      shader.fragmentShader='varying vec3 roomPoint;uniform float roomDusk, ovenLight;\n'+shader.fragmentShader
         .replace('#include <opaque_fragment>',source+'\n#include <opaque_fragment>')
     }
   }
+  // The cavity light is local to its liner, wire shelves and metalwork.
+  // Falloff uses the fitting position in metres, including the moving door.
+  const lamp=`
+    vec3 toBulb=vec3(2.365,1.412,-6.61)-roomPoint;
+    float lampD=dot(toBulb,toBulb);
+    float beam=max(0.,dot(normal,normalize(mat3(viewMatrix)*toBulb)));
+    float shine=max(0.,dot(reflect(-normalize(vViewPosition),normal),normalize(mat3(viewMatrix)*toBulb)));
+    vec3 incandescent=vec3(1.,.52,.181)*ovenLight/(lampD+.004);
+  `
+  shade(enamelLiner,lamp+`
+    vec3 corner=max(abs(roomPoint-vec3(2.231,1.244,-6.641))-vec3(.213,.174,.181),vec3(0.));
+    float seal=1.-.56*smoothstep(.028,.042,length(corner));
+    outgoingLight+=incandescent*(.0014+.008*beam+.09*pow(shine,14.))*seal;
+  `)
+  shade(stainless,lamp+`
+    vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+    float band=exp(-26.*pow(abs(ray.x+.19),2.))+.65*exp(-80.*pow(abs(ray.x-.46),2.));
+    outgoingLight+=vec3(.13,.13,.12)*(.39+band)*(1.-.65*roomDusk);
+    outgoingLight+=incandescent*(.007+.034*beam+.08*pow(shine,12.));
+  `)
+  shade(ovenGlass,`
+    vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+    float sky=smoothstep(-.18,.34,ray.y+.27*ray.x);
+    outgoingLight+=vec3(.014,.019,.021)*sky*(1.-.6*roomDusk);
+  `)
+  // Warm reflected pools of light on the redwood follow the hanging
+  // lamps and downlights. No extra per-frame scene lights or textures.
+  shade(timber,`
+    if(roomPoint.y>3.0){
+      vec2 p=roomPoint.xz;
+      vec2 island=p-vec2(clamp(3.38+1.27*floor((p.x-3.38)/1.27+.5),3.38,5.92),-4.57);
+      vec2 spot=vec2((fract((p.x+.4)/1.77+.5)-.5)*1.77,min(abs(p.y-.95),abs(p.y+6.052)));
+      float bounce=.41*exp(-.83*dot(island,island))+.33*exp(-4.3*dot(spot,spot));
+      outgoingLight+=diffuseColor.rgb*vec3(1.,.55,.235)*(.04+roomDusk)*(.104+bounce);
+    }
+  `)
   shade(glass,`
     float edge=1.-abs(dot(normal,normalize(vViewPosition)));
     diffuseColor.a+=.72*pow(max(0.,edge),4.7)+.063*smoothstep(2.45,3.6,roomPoint.y);
     vec3 bounced=reflectedLight.indirectSpecular+reflectedLight.directSpecular;
-    outgoingLight=outgoingLight*.21+bounced/max(diffuseColor.a,.065);
+    vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+    float upper=smoothstep(-.04,.32,ray.y);
+    vec3 tint=mix(vec3(.06,.119,.123),vec3(.3,.49,.64),upper);
+    outgoingLight=outgoingLight*.22+bounced/max(diffuseColor.a,.065)+tint*(.4-.29*roomDusk);
+    diffuseColor.a+=.024+.036*upper;
   `)
   shade(ivory,`
     if(roomPoint.z < -6.8 && roomPoint.x<0. && roomPoint.y<2.81){
@@ -380,16 +512,22 @@ export function house({T,group,low,tex}){
       float lightFall=max(0.,dot(normal,mat3(viewMatrix)*(source/range)));
       outgoingLight+=diffuseColor.rgb*vec3(1.,.582,.295)*wash*lightFall*max(0.,source.y/range)/(range+.05);
   `)
-  for(const [material,parts] of batches){
+  for(const [set,target] of [[batches,group],[doorParts,hinge]])for(const [material,parts] of set){
     const geo=mergeGeometries(parts,false)
     for(const g of parts)g.dispose()
     const mesh=new T.Mesh(geo,material)
     mesh.name='Butterfly house'
-    mesh.castShadow=mesh.receiveShadow=material!==glass&&material!==glow
-    group.add(mesh)
+    mesh.castShadow=mesh.receiveShadow=material!==glass&&material!==glow&&material!==tinted
+    target.add(mesh)
   }
   batches.clear()
-  return {update(t,evening){
+  doorParts.clear()
+  return {setOven(open){
+    if(!!open===!!ovenLight.value)return
+    hinge.rotation.x=open?pi*.5:0
+    ovenLight.value=open?1:0
+    shadow?.()
+  },update(t,evening){
     glow.emissiveIntensity=.39+3.6*evening
     dusk.value=evening
   }}

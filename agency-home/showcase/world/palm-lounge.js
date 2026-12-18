@@ -1,5 +1,5 @@
-import {pillows,upholstery} from './palm-daybed.js?v=sun3'
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=sun3'
+import {pillows,upholstery} from './palm-daybed.js?v=ps7'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps7'
 
 // A crescent of reeded upholstery wraps around a pair of offset pebble tables.
 export function lounge({T,group,low,tex,swatch}){
@@ -150,6 +150,27 @@ export function lounge({T,group,low,tex,swatch}){
   const a=-1.101+i*.551
   sweep('cloth',white,a,a+.548,1.796,.411,.319,.133)
  }
+ // Screen-printed cotton lumbar cushion. Draw the print once in cloth
+ // space so the piping, folds and weave stay independent of its colour.
+ const screen=document.createElement('canvas')
+ screen.width=screen.height=192
+ const ink=screen.getContext('2d')
+ ink.fillStyle='#fae6be';ink.fillRect(0,0,192,192)
+ for(let j=0;j<2;j++)for(let i=0;i<2;i++){
+  const x=96*i,y=96*j
+  ink.save()
+  ink.beginPath();ink.rect(x,y,96,96);ink.clip()
+  const colors=['#b95328','#dd852b','#f8d696','#28615a','#402919']
+  colors.forEach((color,k)=>{
+   ink.fillStyle=color;ink.beginPath()
+   ink.arc(x+(j?96:0),y+(i?96:0),95-k*17,0,tau)
+   ink.fill()
+  })
+  ink.restore()
+ }
+ const print=new T.CanvasTexture(screen)
+ print.wrapS=print.wrapT=T.RepeatWrapping;print.colorSpace=T.SRGBColorSpace
+ materials.cotton=gloss(.84,{...linen,map:print})
  const cushion=pillows(T,low,grid,piece,tube)
  // Two unequal clusters and a quiet space in the middle. Bias each back
  // toward the channel upholstery and leave room for its neighbour.
@@ -159,7 +180,7 @@ export function lounge({T,group,low,tex,swatch}){
   [.877,.465,.397,.216,-.417,-.18,white]]
  for(const [a,w,h,d,lean,tilt,c] of scatter){
   const [x,y,z]=radial(a,1.946,.454+h*.421)
-  cushion(abs(a)>.8?'accent':'cloth',c,x,y,z,w,h,d,lean,-a,tilt,a*6)
+  cushion(abs(a)>.8?'accent':abs(a)<.1?'cotton':'cloth',c,x,y,z,w,h,d,lean,-a,tilt,a*6)
  }
  for(const s of [-1,1]){
   const [x,y,z]=radial(1.057*s,1.8,.52)
@@ -233,7 +254,7 @@ export function lounge({T,group,low,tex,swatch}){
  turn('brass',brass,.75,.42,[[.075,.311],[.169,.368],[.173,.388],[.146,.357],[0,.321]])
  for(let j=0;j<4;j++)ell('matte',j===1?0xd7881e:0xeec345,.753+.071*sin(1.57*j),.384,.42+.068*cos(1.57*j),.041,.041,.052,j*.65)
  // Chrome and bronze arc lamp on a vein-cut travertine foot.
- anchor(-7.605,-3.49,-.36)
+ anchor(-7.605,-2.46,-.825)
  shade(0,.003,0,1.17,1.17)
  turn('stone',white,0,0,[[0,0],[.205,0],[.205,.239],[.192,.252],[0,.252]])
  tube('brass',0xae926b,[[0,.245,0],[0,1.22,0],[.055,1.79,0],[.264,2.095,0],[.633,2.198,0],[1.04,2.11,0],[1.265,1.894,0],[1.276,1.825,0]],.017,31)
@@ -267,6 +288,145 @@ export function lounge({T,group,low,tex,swatch}){
    if(!low)tube('matte',0x697633,[0,.32,.59,.86].map(u=>leaf(u,.5)),.0012,5)
   }
  }
+ // Coral 800, David Trubridge • https://davidtrubridge.com/products/coral
+ // Parametric interpretation of the 60 bent bamboo components. A snub
+ // dodecahedron gives each piece one long finger to a pentagonal joint and
+ // four shorter ones to triangular joints. All dimensions are in metres.
+ const px=-4.95,py=2.13,pz=-3.22,roofPitch=.215,drop=3.08+(.65-px)*roofPitch-py
+ anchor(px,pz,0,py)
+ materials.bamboo=gloss(.52,{side:T.FrontSide,emissive:0xffac56,map:tex('cedar.webp')})
+ materials.opal=gloss(.32,{emissive:0xffdcab})
+ const axes=[up,V(0,-1,0)],centres=[],joins=[],spokes=[]
+ for(let i=0;i<10;i++)axes.push(V(2*cos(pi*i/5),i%2?-1:1,2*sin(pi*i/5)).normalize())
+ for(const v of axes){
+  const ids=[]
+  for(const w of axes)if(abs(w.dot(v)-1/Math.sqrt(5))<1e-6){
+   const a=.40561097,b=.39956864
+   const ray=w.clone().projectOnPlane(v).normalize().applyAxisAngle(v,b)
+   ids.push(centres.length)
+   centres.push(v.clone().multiplyScalar(cos(a)).addScaledVector(ray,sin(a)))
+   spokes.push([])
+  }
+  joins.push({axis:v,ids})
+ }
+ const adjacent=(i,j)=>centres[i].distanceToSquared(centres[j])<.216
+ for(let i=0;i<60;i++)for(let j=i+1;j<60;j++)if(adjacent(i,j)){
+  for(let k=j+1;k<60;k++)if(adjacent(i,k)&&adjacent(j,k)){
+   joins.push({axis:centres[i].clone().add(centres[j]).add(centres[k]).normalize(),ids:[i,j,k]})
+  }
+ }
+ for(const {axis,ids} of joins){
+  ids.forEach((id,k)=>spokes[id].push({axis,level:.3975-.0016*k}))
+  rod('matte',ivory,axis.clone().multiplyScalar(.398).toArray(),axis.clone().multiplyScalar(.4).toArray(),.005,.0045,low?5:8)
+ }
+ const silhouettes=[],pos=[],norm=[],uv=[],index=[],shading=[]
+ for(const [id,n] of centres.entries()){
+  const U=spokes[id][0].axis.clone().projectOnPlane(n).normalize(),W=n.clone().cross(U)
+  const polar=a=>U.clone().multiplyScalar(cos(a)).addScaledVector(W,sin(a))
+  const arms=spokes[id].map(({axis,level})=>({angle:Math.atan2(axis.dot(W),axis.dot(U)),axis,level})).sort((a,b)=>a.angle-b.angle)
+  const outline=[],half=.0175
+  const base=n.clone().multiplyScalar(.399)
+  for(let k=0;k<5;k++){
+   const {angle,axis,level}=arms[k],next=arms[(k+1)%5]
+   const end=axis.clone().multiplyScalar(level)
+   const a=polar(angle),b=polar(angle+pi/2)
+   const flank=s=>base.clone().addScaledVector(a,.053).addScaledVector(b,half*s).setLength(.398)
+   outline.push(flank(-1))
+   const steps=low?4:7
+   for(let j=0;j<=steps;j++)outline.push(end.clone().addScaledVector(polar(angle+pi*(j/steps-.5)),half).setLength(level))
+   outline.push(flank(1))
+   const theta=((next.angle-angle+tau)%tau)*.5
+   const gap=base.clone().addScaledVector(polar(angle+theta),half/sin(theta)+.004).setLength(.399)
+   outline.push(gap)
+  }
+  if(!low&&n.y<.09)silhouettes.push(outline)
+  // Independent normals on each face preserve the thin charred cut edges
+  // without softening the bamboo. Grain runs parallel to the long finger.
+  function vertex(p,d,f){
+   uv.push(id*.27+p.dot(U)*2.8,id*.17+p.dot(W)*3.8)
+   pos.push(...p.toArray());norm.push(...d.toArray());shading.push(f)
+   return shading.length-1
+  }
+  const inner=p=>p.clone().addScaledVector(n,-.00148)
+  const ring=[base,...outline]
+  for(const inside of [false,true]){
+   const start=shading.length
+   for(const p of ring)vertex(inside?inner(p):p,p.clone().normalize().multiplyScalar(inside?-1:1),inside?.23:1.12+.075*sin(id*3.79))
+   for(let j=0;j<outline.length;j++){
+    const s=start+1+j,t=start+1+(j+1)%outline.length
+    if(inside)index.push(start,t,s);else index.push(start,s,t)
+   }
+  }
+  for(let j=0;j<outline.length;j++){
+   const p=outline[j],q=outline[(j+1)%outline.length],d=q.clone().sub(p).cross(n).normalize()
+   const s=vertex(p,d,.16)
+   vertex(inner(p),d,.16);vertex(q,d,.16);vertex(inner(q),d,.16)
+   index.push(s,s+1,s+2,s+2,s+1,s+3)
+  }
+ }
+ const shell=new T.BufferGeometry()
+ shell.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ shell.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+ shell.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ shell.setIndex(index)
+ piece('bamboo',shell,0xffebbe,0,0,0,1,1,i=>shading[i]*2.7)
+ piece('matte',new T.CylinderGeometry(.066,.066,.043,20).rotateZ(-Math.atan(roofPitch)),black,0,drop-.019,0)
+ rod('matte',black,[0,.401,0],[0,drop-.023,0],.0035)
+ turn('brass',brass,0,0,[[0,.388],[.023,.39],[.023,.401],[.009,.405],[.007,.421],[0,.422]])
+ rod('matte',ivory,[0,.063,0],[0,.394,0],.003)
+ turn('brass',brass,0,0,[[0,.039],[.021,.039],[.021,.083],[.008,.09],[0,.09]])
+ ell('opal',ivory,0,0,0,.049,.051,.049)
+ const pendantLight=new T.PointLight(0xffbc74,0,4.35,2)
+ pendantLight.position.set(px,py,pz)
+ pendantLight.name='David Trubridge • Coral 800'
+ group.add(pendantLight)
+ // The shade also acts as a gobo. Project the lower hemisphere of the
+ // model once into a small penumbra map. This avoids six shadow passes
+ // per frame and preserves sunlight and the independent floor lamp.
+ let gobo=null
+ if(!low){
+  const mask=document.createElement('canvas')
+  mask.width=mask.height=192
+  const c=mask.getContext('2d')
+  c.beginPath()
+  for(const outline of silhouettes){
+   for(const [i,p] of outline.entries()){
+    const s=96/(p.length()-p.y)
+    if(i===0)c.moveTo(96+p.x*s,96+p.z*s);else c.lineTo(96+p.x*s,96+p.z*s)
+   }
+   c.closePath()
+  }
+  c.fillStyle='#fff'
+  c.filter='blur(1.8px)'
+  c.fill()
+  gobo=new T.CanvasTexture(mask)
+  gobo.flipY=false
+  const direct='getPointLightInfo( pointLight, geometryPosition, directLight );'
+  const lighting=T.ShaderChunk.lights_fragment_begin.replace(direct,direct+`
+   {
+    vec3 lampView=(viewMatrix*vec4(coralPos,1.)).xyz;
+    if(length(pointLight.position-lampView)<.01){
+     vec3 ray=normalize((geometryPosition-lampView)*mat3(viewMatrix));
+     vec2 uv=.5+.5*ray.xz/max(.25,1.-ray.y);
+     float cut=texture2D(coralGobo,uv).a;
+     directLight.color*=1.-cut*.7*(1.-smoothstep(-.34,0.,ray.y));
+    }
+   }`)
+  for(const m of [materials.rug,materials.stone,materials.cloth,materials.hide,materials.accent,materials.china,materials.cotton]){
+   m.onBeforeCompile=shader=>{
+    shader.uniforms.coralPos={value:pendantLight.position}
+    shader.uniforms.coralGobo={value:gobo}
+    shader.fragmentShader='uniform sampler2D coralGobo; uniform vec3 coralPos;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',lighting)
+   }
+  }
+ }
+ let lit=true,hour=0
+ function illuminate(){
+  pendantLight.intensity=lit?2.4+5.4*hour:0
+  materials.bamboo.emissiveIntensity=lit?.235+.225*hour:0
+  materials.opal.emissiveIntensity=lit?3+3.5*hour:0
+ }
+ illuminate()
  for(const [type,list] of batches){
   const geom=mergeGeometries(list)
   const mesh=new T.Mesh(geom,materials[type])
@@ -276,5 +436,14 @@ export function lounge({T,group,low,tex,swatch}){
   group.add(mesh)
   for(const g of list)g.dispose()
  }
- return {dispose(){stamp.dispose()},update(t,evening){light.intensity=.46+4.9*evening;materials.glow.emissiveIntensity=1+evening*2.2}}
+ return {
+  dispose(){stamp.dispose();print.dispose();gobo?.dispose()},
+  get pendantOn(){return lit},
+  pendant(on=!lit){lit=!!on;illuminate();return lit},
+  update(t,evening){
+   light.intensity=.46+4.9*evening
+   materials.glow.emissiveIntensity=1+evening*2.2
+   if(hour!==evening){hour=evening;illuminate()}
+  }
+ }
 }

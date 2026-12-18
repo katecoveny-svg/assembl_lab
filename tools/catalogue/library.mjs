@@ -139,17 +139,34 @@ export function archive(data) {
 const reliefCredit = '<p>Relief adapted from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>. New Zealand terrain data © 2011 Crown copyright, Land Information New Zealand and the New Zealand Government. Global ETOPO1 terrain data from NOAA. GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>.</p>';
 const waterfrontCredit = '<p>Auckland waterfront photography adapted from <a href="https://data.linz.govt.nz/layer/121852-auckland-0075m-urban-aerial-photos-index-tiles-2024-2025/">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> via LINZ. Licensed by Auckland Council under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>';
 
-export function close(data, credits = '') {
+const serviceBriefs = arrow => `    <section class="lab-project" id="services" aria-labelledby="project-title">
+      <div>
+        <p class="lib-label">Work with assembl</p>
+        <h2 id="project-title">Where shall we start?</h2>
+        <p class="lib-close__p">Choose a service to start an editable brief, or describe the problem in your own words.</p>
+        <a class="lib-btn" href="/brief/">Build a project brief ${arrow}</a>
+      </div>
+      <nav class="lab-services" aria-label="Start a brief by service">
+        <a href="/brief/?service=discovery#plan"><strong>Strategy &amp; discovery workshops</strong>${arrow}<span>Use customer research and business data to decide what to tackle first.</span></a>
+        <a href="/brief/?service=journeys#plan"><strong>Agentic customer journeys &amp; service design</strong>${arrow}<span>Map where AI hands over to staff in a service blueprint. Test it with customers.</span></a>
+        <a href="/brief/?service=case#plan"><strong>Business cases &amp; recommendations</strong>${arrow}<span>Compare options and show the assumptions behind costs and expected returns.</span></a>
+        <a href="/brief/?service=software#plan"><strong>Working software &amp; interactive 3D prototypes</strong>${arrow}<span>Test a working product with customers before investing in a wider rollout.</span></a>
+        <a href="/brief/?service=delivery#plan"><strong>Delivery &amp; collaboration</strong>${arrow}<span>Agree who owns each decision and what evidence they need for sign-off.</span></a>
+        <a href="/brief/?service=pitch#plan"><strong>Proposals &amp; pitches</strong>${arrow}<span>Give clients a campaign or product idea they can try during the pitch.</span></a>
+      </nav>
+    </section>`;
+
+export function close(data, credits = '', homeArrow = '') {
   const more = (data.more || []).map((m) => `<li><a href="${m.url}">${esc(m.label)}</a></li>`).join('');
   return `<footer class="lib-close">
   <div class="lib-close__in">
-    <h2>What would you like your client to see?</h2>
+${homeArrow ? serviceBriefs(homeArrow) : `    <h2>What would you like your client to see?</h2>
     <p class="lib-close__p">Tell us about your plans or products and the choices you want to show.</p>
-    <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Discuss a project</a>
+    <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Discuss a project</a>`}
     <details class="lib-fold"><summary>Data sources</summary>${credits}<p>${data.sources || ''}</p></details>
     <details class="lib-fold"><summary>More from the lab</summary><ul role="list">${credits ? '<li><a href="https://www.assembl.co.nz/">assembl.co.nz</a></li>' : ''}${more}</ul></details>
   </div>
-  <p class="lib-foot lib-label"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
+  <p class="lib-foot lib-label"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">${homeArrow ? 'AI + 3D for business' : 'What we do'}</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
 </footer>`;
 }
 
@@ -190,6 +207,58 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck5">
+  <style>
+    /* Match the Lab's paper, type scale and line drawings. The examples
+       are plain links and cost no additional scenes or image requests. */
+    #business {
+      padding:clamp(42px,4.6vw,92px) var(--lib-gut);
+      background:var(--lib-paper);
+    }
+    .lab-purpose, .lab-project, .lab-paths, .lab-services { display:grid; gap:clamp(20px,3vw,60px); }
+    .lab-purpose { grid-template-columns:1.4fr 1fr; align-items:center; }
+    .lab-purpose .lib-label, .lab-project .lib-label { margin:0 0 14px; color:var(--lib-rose); }
+    .lab-purpose h2 { max-width:13ch; font-size:clamp(2.35rem,4.7vw,6rem); text-wrap:balance; }
+    .lab-purpose p:not(.lib-label), .lab-project .lib-close__p {
+      color:var(--lib-body); margin:0 0 .35em; max-width:46ch;
+      font-size:clamp(1.03rem,1.3vw,1.48rem); line-height:1.42; text-wrap:pretty;
+    }
+    .lab-paths { grid-template-columns:repeat(3,1fr); margin-top:clamp(24px,3.4vw,60px); }
+    .lab-paths a, .lab-services a { border-top:1px solid var(--lib-line); text-decoration:none; }
+    .lab-paths a { display:grid; grid-template-rows:auto 1fr auto; position:relative; padding:22px 0 0; }
+    .lab-paths h3 { font-size:clamp(1.55rem,2.22vw,3rem); text-wrap:balance; }
+    .lab-paths p, .lab-services span {
+      font-size:clamp(.97rem,1.1vw,1.3rem); line-height:1.46; color:var(--lib-body); text-wrap:pretty;
+    }
+    .lab-paths p { margin:.6em 0 .4em; max-width:40ch; }
+    .lab-paths .lib-btn { justify-self:start; }
+    .lab-paths a:is(:focus-visible,:hover) .lib-btn { color:var(--lib-rose); border-color:transparent; }
+    .lab-paths svg.study { width:clamp(62px,6.1vw,115px); height:auto; stroke-width:1.2; stroke-linejoin:round; }
+    .lab-paths .subject { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .lab-project { grid-template-columns:1fr 2.08fr; padding-bottom:18px; }
+    .lab-project .lib-close__p { margin-top:1em; }
+    .lab-services { grid-template-columns:1fr 1fr; row-gap:16px; }
+    .lab-services a { display:block; position:relative; padding:1em 0 .4em; }
+    .lab-services strong { display:block; font-size:clamp(1.15rem,1.42vw,1.8rem); font-weight:500; line-height:1.16; letter-spacing:-.03em; padding-right:1.5em; }
+    .lab-services svg { position:absolute; right:0; top:1.27em; }
+    .lab-services span { display:block; margin-top:.4em; max-width:39ch; }
+    .lab-services a:is(:hover,:focus-visible) strong { text-decoration:underline; text-underline-offset:.23em; }
+    @media (max-width:1020px) {
+      .lab-project { grid-template-columns:1fr; }
+      .lab-project .lib-close__p { max-width:55ch; }
+    }
+    @media (max-width:650px) { .lib-home .home-link[href="#business"] { display:none; } }
+    @media (max-width:880px) {
+      .lab-purpose { grid-template-columns:1fr 1fr; }
+      .lab-paths .subject { flex-direction:column-reverse; align-items:start; }
+    }
+    @media (max-width:720px) {
+      .lab-purpose, .lab-paths, .lab-services { grid-template-columns:1fr; gap:14px; }
+      .lab-paths .subject { flex-direction:row; align-items:center; }
+      .lab-paths a { padding:16px 0 5px; }
+      .lab-paths p { max-width:56ch; margin:.2em 0 0; }
+      .lab-purpose p:not(.lib-label) { margin-bottom:0; }
+    }
+  </style>
   <script src="/lab/ui/home.js?v=deck5" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
@@ -248,12 +317,13 @@ export function homePage(data) {
     }
   })
   const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
-  return `${head({ home: true, title: 'assembl lab | Working 3D tools you can open in your browser', desc: data.description, canonical: 'https://lab.assembl.co.nz/' })}
+  return `${head({ home: true, title: 'assembl lab | Interactive tools and prototypes for business', desc: 'Try working examples built in Aotearoa. Explore a house in 3D, compare sample costs or see what a customer needs to confirm before requesting a quote.', canonical: 'https://lab.assembl.co.nz/' })}
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
 <header class="lib-nav">
   <nav class="lib-nav__in" aria-label="Lab">
     <a class="lib-word" href="/" aria-label="assembl lab, home"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
+    <a class="home-link" href="#business">For business</a>
     <a class="home-link" href="#yacht">Yacht</a>
     <a class="home-link" href="#studios">Studios</a>
     <a class="home-link" href="#auckland">LiDAR</a>
@@ -340,8 +410,62 @@ export function homePage(data) {
       </nav>
     </details>
   </div>
+  <section id="business" aria-labelledby="business-title">
+    <div class="lab-purpose">
+      <div>
+        <p class="lib-label">Working examples · Built in Aotearoa</p>
+        <h2 id="business-title">What slows down a sale?</h2>
+      </div>
+      <div>
+        <p>We turn business intelligence and customer insight into campaigns, working software and service experiences.</p>
+        <a class="lib-btn" href="#services">Plan a project with assembl ↓</a>
+      </div>
+    </div>
+    <div class="lab-paths">
+      <a href="/louvre-studio/">
+        <div class="subject">
+          <h3>Compare costs</h3>
+          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
+            <path fill="#f0d5bd" stroke="none" d="M8 37 50 45 84 33 43 26Z"/>
+            <path fill="#fffdfb" d="M8 17 40 4 84 12 51 26Z"/>
+            <path d="M14 18 46 5M21 19 53 7M28 21 60 8M35 22 67 9M42 24 74 10M48 25 81 12M8 17v3l43 9 33-14v-3M51 26v3M10 20v23m40-14v24M82 16v23M40 27v5"/>
+          </svg>
+        </div>
+        <p>Save a motorised roof. Switch to manual blades and see how the sample supply cost changes.</p>
+        <span class="lib-btn">Try Louvre Studio ${arrow}</span>
+      </a>
+      <a href="/showrooms/ridge/">
+        <div class="subject">
+          <h3>See the design</h3>
+          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
+            <circle cx="67" cy="16" r="13" fill="#efc5af" stroke="none"/>
+            <path d="M1 49 26 41 53 46 91 31"/>
+            <path fill="#dce5dc" d="M10 31 48 37 84 26V39L48 52 10 45Z"/>
+            <path fill="#fffdfb" d="M16 33V16L47 9 66 12V26L37 36Z"/>
+            <path d="M11 17 47 8 70 11 37 20 11 17ZM37 20v16m-2-15v14m-9-16v15m19-16v15m10-18v14M4 30l45 7 39-13M48 37v15M15 32v14m9-13v14m9-12v14m29-16v14m13-18v13"/>
+          </svg>
+        </div>
+        <p>Walk through a Waiheke house in 3D. Compare finishes by day and at dusk.</p>
+        <span class="lib-btn">Explore Ridge House ${arrow}</span>
+      </a>
+      <a href="/louvre-studio/?width=4.2&amp;depth=3&amp;finish=Carbon&amp;light=1#review">
+        <div class="subject">
+          <h3>Check an enquiry</h3>
+          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
+            <path fill="#ecdada" stroke="none" d="M15 11 47 4 55 43 23 51Z"/>
+            <path fill="#fffdfb" d="M28 5h28l10 10v37H28z"/>
+            <path d="M56 5v10h10M35 21h22m-22 7h17m-17 7h13m-13 7h10"/>
+            <circle cx="66" cy="39" r="12.5" fill="#dce5dc"/>
+            <path d="m60 39 4 4 8-9"/>
+          </svg>
+        </div>
+        <p>Choose “Review brief” to catch missing measurements before your team signs off.</p>
+        <span class="lib-btn">Check a sample brief ${arrow}</span>
+      </a>
+    </div>
+  </section>
   <section id="studios" aria-labelledby="studio-label">
-    <div class="shelf-title"><div><p class="lib-label">Interactive studies · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
+    <div class="shelf-title"><div><p class="lib-label">3D sales tools · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
     <div class="choose" role="group" aria-label="Filter studios" hidden>
       ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
     </div></div>
@@ -410,7 +534,7 @@ export function homePage(data) {
   <a class="directory" href="/catalogue/">All tools <span class="lib-label">${entries(data).length} tools + archive</span>${arrow}</a>
   <noscript><p><a href="/tamaki-from-the-air/#flight">Open the flight</a> · <a href="/tamaki-from-the-air/#lidar-about">What is LiDAR?</a></p></noscript>
 </main>
-${close(data, credits)}
+${close(data, credits, arrow)}
 </body>
 </html>
 `;

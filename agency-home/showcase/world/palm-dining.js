@@ -1,6 +1,6 @@
 // A travertine galley and a poolside dining nook. Everything is built in
 // metres, then batched once per material for the whole room.
-import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=sun3'
+import {RoundedBoxGeometry,mergeGeometries} from './palm-kit.js?v=ps7'
 
 export function dining({T,group,low,tex,swatch}){
   const {PI,sin,cos,abs,max}=Math, tau=2*PI
@@ -63,7 +63,7 @@ export function dining({T,group,low,tex,swatch}){
   }
   const bins=new Map(),placement=new T.Matrix4()
   const pose=(x,y,z,a=0)=>placement.makeRotationY(a).setPosition(x,y,z)
-  const ivory=0xfff7dc,linenWhite=0xfff8e7,bronze=0xc79254,edge=0x34271f,walnut=0xffdac1
+  const ivory=0xfff7dc,linenWhite=0xfff8e7,bronze=0xe4ae65,edge=0x38372b,walnut=0xffcca1
   const segments=low?12:22
   function part(kind,tint,g,x=0,y=0,z=0){
     const pos=g.attributes.position,norm=g.attributes.normal,uv=g.attributes.uv
@@ -157,7 +157,7 @@ export function dining({T,group,low,tex,swatch}){
     const seat=stool?.655:.447,r=stool?.19:.235,leg=stool?.162:.193
     const inset=stool?.104:.142,foot=stool?.158:.18
     const pad=stool?'silk':'accent'
-    const tint=stool?linenWhite:0xffffff
+    const tint=stool?0xd6985e:0xffffff
     shadow(0,.006,0,.95,1.02)
     for(const a of [-1,1])for(const b of [-1,1]){
       const X=a*leg,Z=b*foot
@@ -248,14 +248,18 @@ export function dining({T,group,low,tex,swatch}){
   // A spun brass cap and a chalk-white opal lens under a bronze saucer.
   // Cable lengths follow the lifted east wing of the butterfly roof.
   for(const x of [3.38,4.65,5.92]){
-    const high=3.08+(x-.65)*.151+.02
+    const high=3.08+(x-.65)*.196+.02
     pose(x,0,-4.57)
     rod('brass',edge,[0,2.13,0],[0,high,0],.0065)
     rod('brass',edge,[0,high-.061,0],[0,high,0],.062,.062,14)
     turn('brass',bronze,0,0,0,[[.032,1.996],[.039,2.01],[.031,2.062],[.023,2.15],[.019,2.167],[0,2.168]])
     turn('opal',0xfff7de,0,0,0,[[0,1.783],[.054,1.789],[.121,1.821],[.163,1.872],[.177,1.925],[.168,1.977],[.12,2.017],[.034,2.025]],low?16:28)
-    turn('brass',0x5b493a,0,0,0,[[.029,2.025],[.26,1.951],[.292,1.925],[.294,1.932],[.273,1.965],[.206,1.998],[.093,2.046],[.027,2.05]],low?20:32)
+    turn('brass',0x54533b,0,0,0,[[.029,2.025],[.26,1.951],[.292,1.925],[.294,1.932],[.273,1.965],[.206,1.998],[.093,2.046],[.027,2.05]],low?20:32)
     ring('brass',bronze,0,1.931,0,.293,.005,low?20:32)
+    // Vented collar and stepped spun-metal canopy.
+    turn('brass',edge,0,0,0,[[.034,2.058],[.12,2.033],[.13,2.041],[.04,2.085],[.028,2.085]],low?16:28)
+    ring('brass',bronze,0,2.041,0,.129,.003,low?16:28)
+    for(let n=0;n<4;n++)ring('brass',bronze,0,2.094+.011*n,0,.03,.003,low?12:18)
   }
 
   // A single cast tulip pedestal carries a round walnut top. The near
@@ -330,7 +334,7 @@ export function dining({T,group,low,tex,swatch}){
   return {
     update(t,evening){
       mats.opal.emissiveIntensity=.37+evening*1.85
-      incandescent.value=.16+evening*1.04
+      incandescent.value=.12+evening*1.24
     },
     dispose(){soft.dispose()}
   }

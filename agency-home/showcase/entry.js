@@ -1,6 +1,6 @@
 // This module owns the first room independently of the rest of the journey.
-// Only the camera and the requested lighting are passed to Lab.
-import {fresh,pack,studioPath} from '/showrooms/shared/specification.mjs'
+// The publisher and the Lab use the same Palm Springs modules.
+import {studioPath} from '/showrooms/shared/specification.mjs'
 
 const root=document.documentElement, $=id=>document.getElementById(id)
 const qs=new URLSearchParams(location.search)
@@ -20,7 +20,7 @@ function start(){
  // The small walk uses the same approved source as Lab, but on this
  // connection. Only the full studio link crosses to the other site.
  const to=location.origin
- const href=new URL(studioPath+(local?'walk.html?room=2&v=agency7':'walk?room=2&v=agency7'),to)
+ const href=new URL((local?'/showcase/house.html?v=ps7':'/showcase/house?v=ps7'),to)
  let motion=!reduced&&!qs.has('stills')&&!navigator.connection?.saveData
  // The camera enters once. Once the visitor takes over, scroll continues
  // from the last presented survey position, including a partial entrance.
@@ -33,7 +33,7 @@ function start(){
  // image only while the cover itself is visible.
  function cover(){
    if(ready||wrap.hidden||coverLight===light)return
-   const src='/showcase/stills/room-'+(light?'dusk':'day')
+   const src='/showcase/stills/pavilion-'+(light?'dusk':'day')
    const tall=wrap.querySelector('picture source'),wide=wrap.querySelector('picture img')
    // Update the current source first. Otherwise changing the inactive
    // source can re-request the outgoing image on a rapid second tap.
@@ -53,13 +53,9 @@ function start(){
    }
  }
  let supports=!!window.WebGL2RenderingContext
- function address(t,where){
-   const spec=fresh()
-   spec.t=t;spec.light=light
-   if(t>375&&t<859)spec.focus=t<610?2:3
-   const dest=new URL(target)
-   if(t||where||light)dest.hash='spec='+pack(spec)+(where?'&eye='+where:'')
-   for(const link of links)link.href=dest.href
+ // Keep the separate Coastal House finish studio independent of this pavilion.
+ function address(){
+   for(const link of links)link.href=target.href
  }
  // The public Studio is a separate site. Hint its small HTML once the
  // requested walk starts, with no camera, selections or referring URL.
@@ -94,7 +90,7 @@ function start(){
    frame.inert=!active
    frame.tabIndex=active?0:-1
    button.setAttribute('aria-pressed',String(active))
-   label.textContent=active?'Back to the journey':'Explore the room'
+   label.textContent=active?'Back to the journey':'Explore pavilion'
    if(active){
      focusWhenReady=!ready
      if(ready)frame.focus({preventScroll:true})
@@ -108,11 +104,8 @@ function start(){
    const pending=mounted&&!ready
    panel.hidden=!supports||depth>.024
    // Show the retry action even when an automatic launch failed.
-   const conceal=motion&&!ready&&!focusWhenReady&&!failed
-   const visibility=conceal?'hidden':''
-   if(button.style.visibility!==visibility)button.style.visibility=visibility
-   button.disabled=pending
-   const name=active?'Back to the journey':failed?'Retry 3D room':pending?'Opening room…':'Explore the room'
+   button.disabled=pending&&focusWhenReady
+   const name=active?'Back to the journey':failed?'Retry pavilion':pending?'assembling…':'Explore pavilion'
    if(label.textContent!==name)label.textContent=name
  }
  function release(){
@@ -152,11 +145,17 @@ function start(){
  addEventListener('message',event=>{
    if(!mounted||event.source!==frame.contentWindow||event.origin!==to)return
    const m=event.data
+   if(m?.type==='assembl-room-time'){
+     light=Number(!!m.evening)
+     switcher.setAttribute('aria-pressed',String(!!light))
+     switcher.textContent=light?'View by day':'View at dusk'
+     return
+   }
    if(m?.type==='assembl-room-exit'){if(active)focus(false,true);return}
    if(m?.type==='assembl-room-error'){fail();return}
    if(m?.type==='assembl-room-loading'&&!ready&&['scene','materials','draw'].includes(m.stage)){
      watchdog()
-     if(m.stage==='scene')hintStudio()
+     if(m.stage==='scene'&&active)hintStudio()
      performance.mark('assembl-room-'+m.stage)
      return
    }
@@ -181,10 +180,28 @@ function start(){
      // The direct Studio link remains usable during loading.
      // A transient frame, network or context failure must not permanently
      // lock a supported browser out of the walkthrough. Retry only on tap.
-     failed=false;forced=true;focusWhenReady=true;load();return
+     failed=false;forced=true;focusWhenReady=true;load();controls();return
    }
    focus(true)
  }
+ // A tap on an unobstructed part of the house also enters the walk.
+ // Preserve normal page scroll, links, menus and text selection.
+ let touch
+ addEventListener('pointerdown',e=>{
+   touch=null
+   if(!e.isPrimary||e.button!==0||active||!ready||panel.hidden||depth>.014)return
+   if(root.classList.contains('scene-only')||e.target.closest('dialog,button,a,input,textarea,select,summary,header,h1,p,nav'))return
+   touch=[e.pointerId,e.clientX,e.clientY,scrollY]
+ })
+ addEventListener('pointerup',e=>{
+   if(touch&&touch[0]===e.pointerId&&Math.hypot(e.clientX-touch[1],e.clientY-touch[2],scrollY-touch[3])<6&&
+      !active&&ready&&!panel.hidden&&depth<.014&&!document.querySelector('dialog[open]')){
+     // Wait until after the click so a tap cannot operate a newly visible control.
+     setTimeout(()=>{if(ready&&!active&&!panel.hidden&&depth<.014)focus(true)},0)
+   }
+   touch=null
+ })
+ addEventListener('pointercancel',()=>{touch=null})
  addEventListener('keydown',event=>{if(event.key==='Escape'&&active)focus(false,true)})
  document.addEventListener('visibilitychange',()=>{
    if(!document.hidden&&depth<.014&&(forced||motion))load()

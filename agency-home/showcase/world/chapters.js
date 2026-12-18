@@ -106,7 +106,7 @@ export function createChapters({low,reduced,hasGL}){
       return
     }
     const {createSummer,createFinale}=await (current==='finale'?import('./constellation.js?v=orbit3'):
-      locationName==='pool'?import('./summer-pool.js?v=brief4'):import('./summer-launch.js?v=summer2'))
+      locationName==='pool'?import('./summer-pool.js?v=ps7'):import('./summer-launch.js?v=summer2'))
     if(token!==ticket)return
     const canvas=document.createElement('canvas')
     host.append(canvas)

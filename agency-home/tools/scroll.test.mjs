@@ -183,5 +183,5 @@ test('the published page keeps the agency, sales brief, studio and enquiry toget
   }
   assert.match(html, /id="pilot" href="\/work\/">Build a brief/)
   assert.equal((html.match(/id="pilot"/g)||[]).length,1)
-  assert.ok(html.includes('What do customers ask before you can quote?'))
+  assert.ok(html.includes('Where do customers get stuck? What would help your team?'))
 })

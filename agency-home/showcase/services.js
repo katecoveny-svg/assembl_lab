@@ -3,16 +3,29 @@
 const dialog = document.querySelector('#buyer')
 const services = document.querySelector('#services')
 if (services && dialog?.showModal) {
-  services.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    dialog.showModal()
+  const swap = document.querySelector('#switch-view')
+  function view(isWork) {
+    dialog.dataset.view = isWork ? 'work' : 'services'
+    document.querySelector('#buyer-title').textContent = isWork ? 'Our work' : 'What we do'
+    swap.textContent = isWork ? 'Services ↗' : 'Work ↗'
+    if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
-  })
-  document.querySelector('#examples').addEventListener('click', () => {
-    if (!dialog.open) return
-    const heading = dialog.querySelector('.dialog-head')
-    dialog.scrollTop = Math.max(0, dialog.querySelector('.paths').offsetTop - heading.offsetHeight - 56)
+  }
+  swap.addEventListener('click', () => view(dialog.dataset.view !== 'work'))
+  for (const link of [services, document.querySelector('#examples')]) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
+      event.preventDefault()
+      view(link !== services)
+    })
+  }
+  dialog.querySelector('[data-open-pavilion]').addEventListener('click', event => {
+    const enter = document.querySelector('#walk-focus')
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+        !enter?.offsetWidth || enter.disabled || enter.getAttribute('aria-pressed') === 'true') return
+    event.preventDefault()
+    dialog.close()
+    enter.click()
   })
   for (const action of dialog.querySelectorAll('[data-service]')) {
     action.addEventListener('click', () => {

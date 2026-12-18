@@ -40,7 +40,7 @@ const journey=async()=>{
    await cover.decode()
    const shape=width/height
    const variant=shape<=29/30?'tall':'wide'
-   test(cover.currentSrc.endsWith('/showcase/stills/room-day-'+variant+'.webp'),'opening image')
+   test(cover.currentSrc.endsWith('/showcase/stills/pavilion-day-'+variant+'.webp'),'opening image')
    test(cover.complete&&cover.naturalWidth>=(variant==='tall'?1080:2160),'missing full opening image')
    test(q('.hero h1').textContent.trim()==='assembl what’s possible.','brand missing')
    test(q('.discipline').textContent.includes('marketing & advertising agency') && q('.hero .sub').textContent.includes('AI agents'),'agency positioning')

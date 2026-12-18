@@ -1,30 +1,33 @@
 // Palm Springs · a freestanding, modelled house in metre coordinates.
 // Architectural surfaces use tiled material maps. All viewpoints share one world.
 import {daylight} from '/showrooms/grounds/daylight.mjs?v=sun3'
-import {environment,court} from './palm-kit.js?v=sun3'
-import {passage,clearScene} from './palm-walk.js?v=sun3'
-import {house} from './palm-house.js?v=sun3'
-import {terrace} from './palm-terrace.js?v=sun3'
-import {dining} from './palm-dining.js?v=sun3'
-import {lounge} from './palm-lounge.js?v=sun3'
-import {desert} from './palm-desert.js?v=brief4'
-import {oasis} from './palm-oasis.js?v=brief4'
+import {environment,court} from './palm-kit.js?v=ps7'
+import {passage,clearScene} from './palm-walk.js?v=ps7'
+import {house} from './palm-house.js?v=ps7'
+import {terrace} from './palm-terrace.js?v=ps7'
+import {dining} from './palm-dining.js?v=ps7'
+import {lounge} from './palm-lounge.js?v=ps7'
+import {desert} from './palm-desert.js?v=ps7'
+import {life} from './palm-life.js?v=ps7'
+import {oasis} from './palm-oasis.js?v=ps7'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
  const walk=passage(ctx,'springs')
  const shade=daylight(ctx),pieces=[shade],solids=[],ground=[]
  const colors=[0xe86732,0x198c95,0xb4b24a].map(c=>new T.Color(c))
- let water,dye=0,evening=0,mood=0,scale=1,w=1,h=1,slow=0,dead=false
+ let room,galley,water,dye=0,evening=0,mood=0,scale=1,w=1,h=1,slow=0,dead=false
  function dispose(){if(!dead){dead=true;clearScene(ctx,pieces)}}
  try{
-  for(const builder of [desert,court,house,lounge,dining,terrace,oasis]){
+  for(const builder of [desert,court,house,lounge,dining,terrace,oasis,life]){
    const group=new T.Group()
    scene.add(group)
    if([house,lounge,dining,terrace].includes(builder))solids.push(group)
    if(builder===court)ground.push(group)
    const part=builder({...ctx,group})
    if(builder===court)water=part
+   if(builder===house)galley=part
+   if(builder===lounge)room=part
    pieces.push(part)
    if(builder===house||builder===dining)await new Promise(resolve=>setTimeout(resolve,0))
   }
@@ -43,20 +46,56 @@ export async function createSummer(options){
   evening=mood=Number(!!+v.dusk);ctx.light(mood)
   dye=colors[+v.fabric]?+v.fabric:0;ctx.swatch.copy(colors[dye])
  }
+ // Product views use the same geometry, reflection and shadows as the walk.
+ // Orbit a real target, maintaining the distance to it and the lens angle.
+ const details={
+  flower:[[2.04,1.18,8.94],[1.88,1.12,8.63],43,65],
+  lounge:[[-2.85,1.66,-1.91],[-4.95,1.99,-3.22],44,62],
+  kitchen:[[1.98,1.46,-4.98],[2.231,1.25,-6.32],43,69]
+ }
+ let detail=null
+ function inspect(key){
+  const spec=details[key]
+  detail=null
+  if(spec){
+   walk.stop()
+   const [pos,target,wide,tall]=spec
+   const centre=new T.Vector3(...target)
+   const offset=new T.Vector3(...pos).sub(centre)
+   detail={centre,offset,wide,tall,turn:0,pitch:0,range:1}
+  }
+  water.invalidate()
+ }
+ function orbit(x,y){
+  if(!detail)return walk.move(x,y)
+  detail.turn=T.MathUtils.clamp(detail.turn-x*1.85,-.52,.52)
+  detail.pitch=T.MathUtils.clamp(detail.pitch+y*1.2,-.32,.32)
+ }
+ const orbitAxis=new T.Vector3(0,1,0)
  function render(t,dt){
   if(dead)return
-  walk.update(dt)
+  if(!detail)walk.update(dt)
+  else{
+   const {centre,offset,turn,pitch,range,wide,tall}=detail
+   camera.position.copy(offset).applyAxisAngle(orbitAxis,turn).multiplyScalar(range)
+   camera.position.y+=pitch*offset.length()
+   camera.position.add(centre)
+   camera.lookAt(centre)
+   camera.fov=w<h?tall:wide
+   camera.updateProjectionMatrix()
+   camera.updateMatrixWorld()
+  }
   if(mood!==evening){
    mood+=(evening-mood)*(reduced?1:Math.min(1,dt*4))
    if(Math.abs(mood-evening)<.002)mood=evening
    ctx.light(mood)
   }
   for(const part of pieces)part?.update?.(t,mood)
-  renderer.render(scene,camera)
-  if(dt>0&&dt<.35&&scale===1){
+  if(!reduced&&dt>0&&dt<.16&&scale===1){
    slow=Math.max(0,slow+(dt>.062?1:-.54))
-   if(slow>16){scale=.76;resize(w,h)}
+   if(slow>16){scale=.88;resize(w,h)}
   }
+  renderer.render(scene,camera)
  }
  function tap(x,y){
   const hit=walk.hit(x,y,[water.surface])
@@ -65,7 +104,11 @@ export async function createSummer(options){
   walk.step(walk.progress+(walk.progress>.92?-.15:.125))
  }
  return {render,save,restore,resize,dispose,tap,walk,
-  move:walk.move,zoom:walk.zoom,reset:walk.reset,
+  get transitioning(){return mood!==evening||(!detail&&walk.moving)},
+  inspect,move:orbit,zoom(r){if(detail)detail.range=T.MathUtils.clamp(detail.range*r,.8,1.29);else walk.zoom(r)},
+  reset(){inspect(null);walk.reset()},
+  setOven(on){galley?.setOven(on);water.invalidate()},
+  pendant(on){room?.pendant(on);water.invalidate()},
   fabric(){dye=(dye+1)%3;ctx.swatch.copy(colors[dye]);water.invalidate()},
   dusk(){evening=1-evening;if(reduced){mood=evening;ctx.light(mood)}},
   travel(){if(walk.touring)walk.stop();else walk.travel()}
