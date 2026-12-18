@@ -348,5 +348,10 @@ async function start(){
  }catch{await diagramView()}
  finally{show('opening',false)}
 }
+if(query.get('example')==='deck' && !$('request').value){
+ $('request').value=example
+ document.querySelector('#start h2').textContent='Can we cover this deck for $11,000?'
+ $('briefForm').previousElementSibling.textContent='Sample enquiry · Choose “Read brief” to check the suggested design and supply cost before applying it.'
+}
 render()
 start()
