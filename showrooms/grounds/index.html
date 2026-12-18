@@ -7,9 +7,9 @@
 <title>Grounds · Garden, pool &amp; pavilion — assembl.</title>
 <meta name="description" content="Describe your garden, pool and pavilion, set an NZD budget and watch a 3D concept take shape in your browser.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="./grounds.css?v=winter1">
+<link rel="stylesheet" href="./grounds.css?v=winter2">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<script type="module" src="./app.mjs?v=winter1"></script>
+<script type="module" src="./app.mjs?v=winter2"></script>
 </head>
 <body>
 <main>
@@ -51,6 +51,9 @@
 </form>
 <button id="edit" class="glass" hidden><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zm10-10 4 4"/></svg>Edit brief</button>
 </section>
+<div id="shortcuts" class="glass" hidden>
+<button id="exploreProducts">NZ products</button><button id="findBuilder" aria-label="Find a local builder">Builder</button>
+</div>
 <section id="estimate" class="glass" aria-label="Concept estimate">
 <button id="costs" aria-label="View indicative estimate"><small>Indicative estimate ↗</small><strong id="total">…</strong><span id="left"></span></button>
 <button id="tune" aria-label="Adjust design"><svg viewBox="0 0 24 24"><path d="M3 6h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="17" r="3"/></svg>Adjust</button>
@@ -68,12 +71,20 @@
 <div class="scroll">
 <div id="adjustments"></div>
 <div id="details" hidden>
+<small id="proposed" hidden></small>
 <p id="summary"></p>
 <p id="sunNote" hidden></p>
-<div id="nextSteps" hidden><button id="toProducts">Dining options ↓</button><button id="toBuilder">Local builder ↓</button></div>
+<div id="nextSteps" hidden><button id="toProducts">NZ products ↓</button><button id="toBuilder">Local builder ↓</button></div>
 <div id="items"></div>
 <p id="disclaimer"></p>
+<div id="productPath" hidden>
+<small id="changedProducts" role="status" hidden></small>
+<div id="productIntro" hidden>
+<small id="productReason"></small>
+<button id="chooseSeats">Review pavilion seating →</button>
+</div>
 <div id="products"></div>
+</div>
 <p id="printProducts"></p>
 <button id="copy-estimate" class="primary">Copy brief for a quote</button>
 <textarea id="estimate-text" hidden readonly rows="5" aria-label="Copy estimate and design link"></textarea>
@@ -85,7 +96,7 @@
 </div>
 <ul id="messages"></ul>
 </div>
-<div class="sheetTotal"><strong></strong><span></span></div>
+<div class="sheetTotal"><div><strong></strong><small id="included" hidden></small></div><span></span></div>
 </aside>
 <div id="toast" role="status" hidden></div>
 <div id="loading" class="glass" role="status">assembling</div>

@@ -222,10 +222,10 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
       color:var(--lib-body); margin:0 0 .35em; max-width:46ch;
       font-size:clamp(1.03rem,1.3vw,1.48rem); line-height:1.42; text-wrap:pretty;
     }
-    .lab-paths { grid-template-columns:repeat(3,1fr); margin-top:clamp(24px,3.4vw,60px); }
+    .lab-paths { grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(22px,2.5vw,46px); margin-top:clamp(24px,3.4vw,60px); }
     .lab-paths a, .lab-services a { border-top:1px solid var(--lib-line); text-decoration:none; }
     .lab-paths a { display:grid; grid-template-rows:auto 1fr auto; position:relative; padding:22px 0 0; }
-    .lab-paths h3 { font-size:clamp(1.55rem,2.22vw,3rem); text-wrap:balance; }
+    .lab-paths h3 { font-size:clamp(1.4rem,1.86vw,2.8rem); text-wrap:balance; }
     .lab-paths p, .lab-services span {
       font-size:clamp(.97rem,1.1vw,1.3rem); line-height:1.46; color:var(--lib-body); text-wrap:pretty;
     }
@@ -247,6 +247,9 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
       .lab-project .lib-close__p { max-width:55ch; }
     }
     @media (max-width:650px) { .lib-home .home-link[href="#business"] { display:none; } }
+    @media (min-width:721px) and (max-width:1190px) {
+      .lab-paths {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
     @media (max-width:880px) {
       .lab-purpose { grid-template-columns:1fr 1fr; }
       .lab-paths .subject { flex-direction:column-reverse; align-items:start; }
@@ -417,11 +420,28 @@ export function homePage(data) {
         <h2 id="business-title">What slows down a sale?</h2>
       </div>
       <div>
-        <p>We turn business intelligence and customer insight into campaigns, working software and service experiences.</p>
+        <p>We use sales data and customer feedback to design campaigns, test new services and build tools that help buyers decide.</p>
         <a class="lib-btn" href="#services">Plan a project with assembl ↓</a>
       </div>
     </div>
     <div class="lab-paths">
+      <a href="/showrooms/grounds/?example=winter">
+        <div class="subject">
+          <h3>Test a budget</h3>
+          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
+            <circle cx="67" cy="12" r="9" fill="#f5d1b7" stroke="none"/>
+            <path d="M3 39 52 23 90 34 39 54Z" fill="#f3e8df"/>
+            <path d="M11 39 54 25 68 29 25 44Z" fill="#b2d0cf"/>
+            <path d="M27 42 58 32m-17 5 4 1m4-4 4 1M30 46l42-16m-37 18 42-16"/>
+            <path d="M47 29V15l32 10v11m-10 4V27M50 30V22m13 5v8M37 19v13L16 25V14"/>
+            <path d="M13 13 29 8 54 16 36 22Z" fill="#fffdfb"/>
+            <path d="M63 20 81 25 69 29 51 24Z" fill="#eac7bb"/>
+            <path d="M12 30v-9m0 7C-5 14 17 3 12 28c6-15 13-4 0 0Z" fill="#ced8bf"/>
+          </svg>
+        </div>
+        <p>What fits NZ$120,000? Change the pool, check winter shade and shortlist NZ products for a quote.</p>
+        <span class="lib-btn">Try the outdoor brief ${arrow}</span>
+      </a>
       <a href="/louvre-studio/">
         <div class="subject">
           <h3>Compare costs</h3>
