@@ -102,7 +102,11 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    float shallows=1.-smoothstep(24.,76.,r+12.*swell.x);
    vec3 sea=mix(vec3(.003,.114,.174),vec3(.015,.43,.365),shallows);
    float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),5.);
-   vec3 c=mix(sea*(.87+.28*swell.y+.19*grain.y)*pair(vec3(1.),vec3(.24,.27,.41)),pair(vec3(.32,.59,.83),vec3(.32,.13,.17)),.27*fresnel);
+   vec3 c=mix(sea*(.89+.37*swell.y+.34*grain.y)*pair(vec3(1.),vec3(.24,.27,.41)),pair(vec3(.32,.59,.83),vec3(.32,.13,.17)),.27*fresnel);
+   // Long wind lanes and broken highlights retain structure at grazing angles.
+   float band=texture2D(noiseField,p*vec2(.0024,.0086)+.018*swell+t*.017).g;
+   c*=.83+.31*band;
+   c+=pair(vec3(.38,.51,.56),vec3(.38,.18,.1))*smoothstep(.74,.97,grain.x+.55*swell.y+.54)*(.32+fresnel);
    c+=pair(vec3(4.,3.8,3.4),vec3(4.,1.3,.48))*glint;
    c=mix(c,pair(vec3(.64,.78,.93),vec3(.42,.21,.31)),smoothstep(150.,1050.,r)*.87);
    gl_FragColor=vec4(c,1.);
@@ -140,15 +144,24 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  for(let i=0;i<pos.length;i+=3){
    const x=pos[i],y=pos[i+1],z=pos[i+2]
    if(y< -4.5||x*x+z*z<1600||hash(i,3)>(low?.29:.49))continue
-   const radius=1.3+hash(i,9)*3.5,k=crowns.length/3
-   const color=new T.Color(0x213b27).lerp(new T.Color(0x728040),hash(i,78)*.8)
-   for(let j=0;j<7;j++){
-     const a=j*TAU/6+i,top=j===6,scale=top?0:radius*(.69+.37*hash(i,j))
-     crowns.push(x+scale*Math.cos(a),y+(top?.48:-.29+.24*hash(j,i))*radius,z+scale*Math.sin(a))
-     const light=top?1.18:.42+.24*Math.sin(a)
+   // A sunlit shoulder above a shaded skirt softens the outline of
+   // the nearest headlands. Keep distant crowns on the cheaper single ring.
+   const radius=1.24+hash(i,9)*3.14,k=crowns.length/3
+   const near=x*x+z*z<245*245
+   const color=new T.Color(0x1d3728).lerp(new T.Color(0x697e46),hash(i,78)*.73)
+   const rings=near?2:1
+   for(let ring=0;ring<rings;ring++)for(let j=0;j<6;j++){
+     const a=j*TAU/6+i,scale=radius*(.72+.31*hash(i,j))*(ring?.62:1)
+     const y0=ring?.24+.16*hash(j+3,i):-.39+.22*hash(j,i)
+     crowns.push(x+scale*Math.cos(a),y+y0*radius,z+scale*Math.sin(a))
+     const light=ring?.79+.28*Math.sin(a+.53):.37+.18*Math.sin(a+.53)
      tones.push(color.r*light,color.g*light,color.b*light)
-     if(!top)faces.push(k+j,k+6,k+(j+1)%6)
+     const u=k+ring*6+j,v=k+ring*6+(j+1)%6
+     if(ring+1===rings)faces.push(u,k+rings*6,v)
+     else faces.push(u,u+6,v,v,u+6,v+6)
    }
+   crowns.push(x,y+radius*(.43+.16*hash(i,27)),z)
+   tones.push(color.r*1.08,color.g*1.08,color.b*1.08)
  }
  const foliage=new T.BufferGeometry()
  foliage.setAttribute('position',new T.Float32BufferAttribute(crowns,3))

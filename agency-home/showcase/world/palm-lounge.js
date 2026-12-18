@@ -214,7 +214,7 @@ export function lounge({T,group,low,tex,swatch}){
  // and a fine welt running around the upholstered sling.
  function chair(x,z,a){
   anchor(x,z,a)
-  const tan=0x76402d,mahogany=0xdfaa80
+  const tan=0x70402e,mahogany=0xdfaa80
   shade(0,.024,-.025,1.61,1.66)
   for(const side of [-1,1]){
    const k=side*.394
@@ -236,6 +236,11 @@ export function lounge({T,group,low,tex,swatch}){
    return [.351*k,p.y+h,p.z+h*.65]
   }
   piece('hide',grid(14,low?18:30,sling),tan)
+  // Double saddle seams follow the sling curvature, inset from the welt.
+  for(const side of [.025,.975]){
+    const seam=Array.from({length:23},(_,i)=>sling(side,i/22))
+    tube('hide',0xb78558,seam,.0021,28)
+  }
   for(const u of [0,1])tube('hide',0x7d4225,Array.from({length:18},(_,i)=>sling(u,i/17)),.006,24)
   block('hide',0xb85e34,0,.398,.05,.685,.115,.584,.057,-.139)
   cushion('hide',0x985138,0,.631,-.242,.692,.452,.153,-.309,0,0,a)
@@ -376,7 +381,7 @@ export function lounge({T,group,low,tex,swatch}){
    const gap=base.clone().addScaledVector(polar(angle+theta),half/sin(theta)+.004).setLength(.399)
    outline.push(gap)
   }
-  if(!low&&n.y<.09)silhouettes.push(outline)
+  if(n.y<.09)silhouettes.push(outline)
   // Independent normals on each face preserve the thin charred cut edges
   // without softening the bamboo. Grain runs parallel to the long finger.
   function vertex(p,d,f){
@@ -421,10 +426,11 @@ export function lounge({T,group,low,tex,swatch}){
  // model once into a small penumbra map. This avoids six shadow passes
  // per frame and preserves sunlight and the independent floor lamp.
  let gobo=null
- if(!low){
+ {
   const mask=document.createElement('canvas')
-  mask.width=mask.height=192
+  mask.width=mask.height=low?96:192
   const c=mask.getContext('2d')
+  if(low)c.scale(.5,.5)
   c.beginPath()
   for(const outline of silhouettes){
    for(const [i,p] of outline.entries()){
@@ -434,7 +440,7 @@ export function lounge({T,group,low,tex,swatch}){
    c.closePath()
   }
   c.fillStyle='#fff'
-  c.filter='blur(1.8px)'
+  c.filter=low?'blur(1px)':'blur(1.8px)'
   c.fill()
   gobo=new T.CanvasTexture(mask)
   gobo.flipY=false
@@ -449,6 +455,9 @@ export function lounge({T,group,low,tex,swatch}){
      directLight.color*=1.-cut*.7*(1.-smoothstep(-.34,0.,ray.y));
     }
    }`)
+  // Grazing light picks out wool pile and subtle bends in the leather.
+  materials.rug.bumpMap=materials.rug.map
+  materials.rug.bumpScale=.0032
   for(const m of [materials.rug,materials.stone,materials.cloth,materials.hide,materials.accent,materials.china,materials.cotton]){
    m.onBeforeCompile=shader=>{
     shader.uniforms.coralPos={value:pendantLight.position}

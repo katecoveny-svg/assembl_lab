@@ -196,7 +196,7 @@ canvas.addEventListener('webglcontextlost',()=>fail('WebGL lost'))
 window.addEventListener('pagehide',e=>{if(!e.persisted){cancelAnimationFrame(raf);clearTimeout(wake);if(fence)gl.deleteSync(fence);model?.dispose()}})
 async function start(){
  send('loading',{stage:'scene'})
- const {createSummer}=await import('./world/summer-pool.js?v=bay2')
+ const {createSummer}=await import('./world/summer-pool.js?v=bay3')
  send('loading',{stage:'materials'})
  model=await createSummer({canvas,low,reduced})
  gl=canvas.getContext('webgl2')
