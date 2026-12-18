@@ -1,6 +1,6 @@
 import {radiance,daylight} from '/showrooms/grounds/daylight.mjs?v=sun4'
-import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay4'
-import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay4'
+import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay5'
+import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay5'
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { makeRoof, workshop } from './canopy.mjs?v=deck1'
 

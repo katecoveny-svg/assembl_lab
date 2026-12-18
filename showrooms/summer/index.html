@@ -112,6 +112,7 @@ body.clear #frame{position:fixed;right:var(--right);top:var(--cap);opacity:.75;b
   header nav{top:44px}
   #passage{top:calc(var(--cap) + 89px)}
 }
+body[data-scene=pool] h1{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -155,7 +156,7 @@ const stage=$('stage'),footer=document.querySelector('footer'),message=$('messag
 const places=[...document.querySelectorAll('[data-place]')]
 const root=(location.hostname.startsWith('lab.')||location.hostname.endsWith('.assembl-lab.pages.dev'))?'/agency-home':''
 $('logo').src=root+'/pavilion/assets/wordmark.svg'
-const pool={title:'Butterfly House',change:'Stripes',colours:['Tangerine','Lagoon','Citron'],dyes:['#e86732','#198c95','#b4b24a']}
+const pool={title:'Bay of Islands House',change:'Stripes',colours:['Tangerine','Lagoon','Citron'],dyes:['#e86732','#198c95','#b4b24a']}
 const launch={title:'At the jetty',change:'Change leather',colours:['Lagoon','Terracotta','Ivory'],dyes:['#9bcdca','#b85936','#f0e4ca']}
 const scenes={pool,launch}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -329,7 +330,7 @@ async function openScene(){
   try{
     next.gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
     if(!next.gl)throw Error('WebGL 2 unavailable')
-    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=bay4')
+    const {createSummer}=await import(root+'/showcase/world/summer-'+id+'.js?v=bay5')
     if(ticket!==serial){discard(next);return}
     const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
     if(ticket!==serial){discard(next);return}
@@ -357,7 +358,7 @@ async function openScene(){
     $('passage').hidden=id!=='pool'
     $('hint').textContent=id==='pool'?(matchMedia('(pointer:coarse)').matches?'Left side ↕ Walk · Right side ↔ Look':'Drag to look around · Tap the floor to step'):'Drag to explore · Tap the water'
     if(id==='pool')walkUI()
-    document.title=info.title+' · '+(id==='pool'?'Bay of Islands':'Wānaka')+' · assembl.'
+    document.title=info.title+(id==='pool'?'':' · Wānaka')+' · assembl.'
     document.querySelector('h1').textContent=info.title
     $('label').textContent=info.change
     colour()

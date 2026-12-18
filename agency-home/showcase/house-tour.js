@@ -131,7 +131,7 @@ function saveList(){
  details()
 }
 $('saved').onclick=()=>{
- $('brief').value=['Butterfly House · NZ product selections','',
+ $('brief').value=['Bay of Islands House · NZ product selections','',
   ...[...shortlist].flatMap(k=>[products[k].brand+' · '+products[k].spec,products[k].url,'']),
   'Please confirm current finishes, installation requirements, lead time and price. The pavilion uses illustrative 3D models.'].join('\n')
  $('copy').textContent='Copy list';$('schedule').showModal()
@@ -196,7 +196,7 @@ canvas.addEventListener('webglcontextlost',()=>fail('WebGL lost'))
 window.addEventListener('pagehide',e=>{if(!e.persisted){cancelAnimationFrame(raf);clearTimeout(wake);if(fence)gl.deleteSync(fence);model?.dispose()}})
 async function start(){
  send('loading',{stage:'scene'})
- const {createSummer}=await import('./world/summer-pool.js?v=bay4')
+ const {createSummer}=await import('./world/summer-pool.js?v=bay5')
  send('loading',{stage:'materials'})
  model=await createSummer({canvas,low,reduced})
  gl=canvas.getContext('webgl2')

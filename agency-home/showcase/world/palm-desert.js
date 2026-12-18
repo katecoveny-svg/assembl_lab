@@ -109,7 +109,7 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 n=normalize(vec3(swell.x*.25+grain.y*.18,1.,swell.y*.27+grain.x*.22));
    float glint=pow(max(dot(reflect(-eye,n),sun),0.),260.);
    float shallows=1.-smoothstep(24.,76.,r+12.*swell.x);
-   vec3 sea=mix(vec3(.003,.114,.174),vec3(.015,.43,.365),shallows);
+   vec3 sea=mix(vec3(.003,.114,.174),vec3(.029,.337,.298),shallows);
    float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),5.);
    vec3 c=mix(sea*(.89+.37*swell.y+.34*grain.y)*pair(vec3(1.),vec3(.24,.27,.41)),pair(vec3(.32,.59,.83),vec3(.32,.13,.17)),.27*fresnel);
    float bearing=atan(p.x,p.y)/6.2831853+.5;
@@ -120,7 +120,9 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    c=mix(c,c*vec3(.38,.55,.47),cover*fresnel*.81);
    // Long wind lanes and broken highlights retain structure at grazing angles.
    float band=texture2D(noiseField,p*vec2(.0024,.0086)+.018*swell+t*.017).g;
-   c*=.83+.31*band;
+   float chop=texture2D(noiseField,p*vec2(.035,.17)+.06*swell+t*.09).b;
+   c*=.73+.31*band+.21*chop;
+   c+=pair(vec3(.105,.148,.17),vec3(.086,.041,.025))*smoothstep(.62,.85,chop+.24*grain.x)*fresnel;
    c+=pair(vec3(.38,.51,.56),vec3(.38,.18,.1))*smoothstep(.74,.97,grain.x+.55*swell.y+.54)*(.32+fresnel);
    c+=pair(vec3(4.,3.8,3.4),vec3(4.,1.3,.48))*glint;
    c=mix(c,pair(vec3(.64,.78,.93),vec3(.42,.21,.31)),smoothstep(150.,1050.,r)*.87);
@@ -137,8 +139,10 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    const x=cx+d*rx*u,z=cz+d*rz*v
    const patch=broken(x*.16,z*.16),canopy=broken(x*.47,z*.47)
    const edge=d-14.3
+   // Shift each high point off centre and leave low rocky spurs.
+   const ridgeBias=home?1:.79+.31*f*Math.cos(a-seed*2.4)+.23*broken(x*.011+seed,z*.014)
    const y=home?(!deck&&x>-7&&x<5&&z>1.6&&z<8.8?-3:-.049)+smooth(edge/4)*(.47*patch-.37)-4.9*smooth(edge/(7.7+shore*2))-.24*Math.max(edge-10,0):
-    -1.7+height*.74*Math.pow(Math.max(0,1-f*f),1.47)*(.92+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
+    -1.7+height*.78*ridgeBias*Math.pow(Math.max(0,1-f*f),1.47)*(.92+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
    if(!home&&y>-5.8){
     const range=Math.hypot(x,z),bin=Math.floor(1024*(.5+Math.atan2(x,z)/TAU))
     const slope=Math.min(255,Math.round(510*(y+5.8)/range))
@@ -173,14 +177,14 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    if(y< -4.5||x*x+z*z<1600||hash(i,3)>(low?.29:.49))continue
    // A sunlit shoulder above a shaded skirt softens the outline of
    // the nearest headlands. Keep distant crowns on the cheaper single ring.
-   const radius=1.24+hash(i,9)*3.14,k=crowns.length/3
+   const radius=.68+hash(i,9)*2.37,k=crowns.length/3
    const near=x*x+z*z<245*245
    const color=new T.Color(0x1d3728).lerp(new T.Color(0x697e46),hash(i,78)*.73)
    const rings=near?2:1
    for(let ring=0;ring<rings;ring++)for(let j=0;j<6;j++){
-     const a=j*TAU/6+i,scale=radius*(.72+.31*hash(i,j))*(ring?.62:1)
+     const a=j*TAU/6+i,scale=radius*(.67+.6*hash(i,j))*(ring?.54:1)
      const y0=ring?.24+.16*hash(j+3,i):-.39+.22*hash(j,i)
-     crowns.push(x+scale*Math.cos(a),y+y0*radius,z+scale*Math.sin(a))
+     crowns.push(x+scale*Math.cos(a)*1.22,y+y0*radius,z+scale*Math.sin(a))
      const light=ring?.79+.28*Math.sin(a+.53):.37+.18*Math.sin(a+.53)
      tones.push(color.r*light,color.g*light,color.b*light)
      const u=k+ring*6+j,v=k+ring*6+(j+1)%6
@@ -201,7 +205,10 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  varying vec3 tint;
  void main(){
    vec3 tuft=texture2D(noiseField,world.xz*.026+world.y*.015).rgb;
-   vec3 leaf=tint*pair(vec3(1.6,1.46,1.22),vec3(.37,.25,.32))*(.38+1.23*tuft.b);
+   // Break up the repeated polygon edges at the scale of branch clusters.
+   vec3 spray=texture2D(noiseField,world.xz*.092+world.y*vec2(.061,-.076)).rgb;
+   if(.62*spray.g+.38*tuft.b<.29)discard;
+   vec3 leaf=tint*pair(vec3(1.6,1.46,1.22),vec3(.37,.25,.32))*(.18+.84*tuft.b+.81*spray.b);
    float air=1.-exp(-.00098*max(0.,length(world.xz)-38.));
    gl_FragColor=vec4(mix(leaf,pair(vec3(.23,.39,.57),vec3(.12,.072,.13)),air),1.);
  `+output})
