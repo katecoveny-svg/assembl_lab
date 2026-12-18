@@ -1,38 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
 
-// The same studio daylight probe used elsewhere in the Lab. Keep a single
-// equirectangular source and let Three produce the rough reflection levels.
-function radiance(buffer){
- const input=new Uint8Array(buffer)
- const header=new TextDecoder().decode(input.subarray(0,180)).match(/-Y (\d+) \+X (\d+)\n/)
- if(!header)throw Error('Unsupported daylight probe')
- const h=+header[1],w=+header[2]
- let i=header.index+header[0].length
- if(w!==512||h!==256)throw Error('Unexpected daylight probe size')
- const scan=new Uint8Array(w*4),out=new Uint16Array(w*h*4)
- for(let y=0;y<h;y++){
-  if(input[i++]!==2||input[i++]!==2||256*input[i++]+input[i++]!==w)throw Error('Bad HDR row')
-  for(let c=0;c<4;c++){
-   let j=c*w
-   while(j<(c+1)*w){
-    const tag=input[i++]
-    if(!tag)throw Error('Bad HDR run')
-    if(tag>128){const n=tag-128;scan.fill(input[i++],j,j+n);j+=n}
-    else{scan.set(input.subarray(i,i+tag),j);i+=tag;j+=tag}
-   }
-  }
-  for(let x=0;x<w;x++){
-   const offset=((h-y-1)*w+x)*4, gain=Math.pow(2,scan[3*w+x]-136)
-   for(let c=0;c<3;c++)out[offset+c]=T.DataUtils.toHalfFloat(Math.min(35,scan[c*w+x]*gain))
-   out[offset+3]=15360
-  }
- }
- const probe=new T.DataTexture(out,w,h,T.RGBAFormat,T.HalfFloatType)
- probe.minFilter=probe.magFilter=T.LinearFilter
- probe.mapping=T.EquirectangularReflectionMapping;probe.needsUpdate=true
- return probe
-}
-
+import {radiance} from '/showrooms/grounds/daylight.mjs?v=sun4'
 export { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 export { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 import {pool} from '/showrooms/grounds/pool.mjs?v=sun3'
@@ -72,7 +40,7 @@ export function environment({canvas,low,reduced,coast=false}){
   return texture
  }
  requests.push(fetch(assets+'pavilion-daylight-512.hdr').then(r=>r.arrayBuffer()).then(data=>{
-  scene.environment=radiance(data);scene.environmentRotation.y=.7;shadow()
+  scene.environment=radiance(T,data);scene.environmentRotation.y=.7;shadow()
  }).catch(()=>{hemi.intensity=1.3;shadow()}))
  const night=new T.Color(0x534557),sunset=new T.Color(0xff9c59)
  const blueHour=new T.Color(0x847997),bounce=new T.Color(0xd29d82)
@@ -81,9 +49,9 @@ export function environment({canvas,low,reduced,coast=false}){
    // Rake light through the open pavilion. The mountain shader, pool and
    // cached shadow map all follow this same physical direction.
    sun.position.set(11,13.55-11.3*evening,16.5)
-   sun.color.set(0xffd697).lerp(sunset,evening)
-   sun.intensity=5.06-4.4*evening
-   scene.environmentIntensity=.63-.465*evening
+   sun.color.set(0xffe1bf).lerp(sunset,evening)
+   sun.intensity=4.47-3.88*evening
+   scene.environmentIntensity=.71-.53*evening
    hemi.color.set(0xb7d7ff).lerp(blueHour,evening)
    hemi.groundColor.set(0xffc89f).lerp(bounce,evening)
    hemi.intensity=.72-.30*evening

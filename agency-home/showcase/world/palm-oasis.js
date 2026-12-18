@@ -290,12 +290,13 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     if(p.y<0)contact(p,h*.66,.71,-.018)
     for(let j=0;j<(small?8:18);j++){
       const f=(j+.5)/(small?8:18),a=heading+(j%2)*PI+r(-.31,.31)+(j%3)*.56
-      const len=r(.77,1.28)*h,w=.047*len,tint=choose([0x566d31,0x697737,0x485e35,0x898642])
+      const len=r(.77,1.28)*h,w=(.028+.016*f)*len,tint=choose([0x566d31,0x697737,0x485e35,0x898642])
       for(let i=0;i<=6;i++){
-        const t=i/6,q=at(p,a,len*t*(.11+.87*f),len*t*(1.24-.29*f-.85*t*t*f*f))
+        const t=i/6,twist=.33*Math.sin(j*5+heading)*t*t
+        const q=at(p,a+twist,len*t*(.09+.88*f*(.46+.54*t)),len*t*(1.19-.19*f-.94*t*t*f*f))
         for(let k=-1;k<=1;k++){
-          const v=at(q,a+1.57,k*w*(1-t**4),Math.abs(k)*w*.38*(1-t))
-          const l=vert(wax,v,tint,(.32+.82*t)*(k===1?.74:1),1.5+k*.5,t,.046*t*t)
+          const v=at(q,a+1.57+twist*2,k*w*(1-t**3),Math.abs(k)*w*.38*(1-t))
+          const l=vert(wax,v,t>.82&&f>.73?0xa68b56:tint,(.27+.89*t)*(k===1?.74:1),1.5+k*.5,t,.046*t*t)
           if(i&&k>-1)strip(wax,l,3)
         }
       }
@@ -334,6 +335,12 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     const tint=straw?choose([0xd6b277,0xbfa064,0xd7bc8d]):choose([0x9ba379,0x85884c,0x878549])
     contact(p,h*.83,.54,-.019)
     for(let j=0;j<blades;j++){
+      if(straw&&j<4&&h>.29){
+        const az=a0+j*spiral,rise=h*(1.14+.27*Math.sin(az*3))
+        const neck=at(p,az,h*.34,rise)
+        tube(wax,[[p,.002,.34],[at(p,az,.12*h,.72*rise),.002,1],[neck,.0015,1]],3,0xb39a60)
+        tube(wax,[[neck,.002,.72],[at(neck,az,.073*h,.09*h),.009,1],[at(neck,az,.21*h,.19*h),.001,1.28]],4,0xdaca96)
+      }
       const age=(j+.28)/blades,a=j*spiral+a0,w=r(.008,.017)
       const arc=(1-.65*age*age)*h*r(.61,1.25)
       const reach=radius*(.29+age*1.22)

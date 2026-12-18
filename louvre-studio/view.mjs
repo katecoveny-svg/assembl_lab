@@ -1,5 +1,6 @@
-import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay3'
-import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay3'
+import {radiance,daylight} from '/showrooms/grounds/daylight.mjs?v=sun4'
+import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay4'
+import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay4'
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { makeRoof, workshop } from './canopy.mjs?v=deck1'
 
@@ -56,16 +57,20 @@ function palette(renderer,redraw){
     gap:standard('End grain',0x503620,.85)
   }
   // Ground the ceramics on the tabletop even where the roof cuts direct sun.
+  const cupCentre=new T.Vector2()
+  mat.timber.userData.cupCentre=cupCentre
   mat.timber.onBeforeCompile=shader=>{
+    shader.uniforms.cupCentre={value:cupCentre}
     shader.vertexShader='varying vec3 timberPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntimberPoint=position;')
-    shader.fragmentShader='varying vec3 timberPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader='uniform vec2 cupCentre; varying vec3 timberPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       if(abs(timberPoint.y-.7595)<.001){
         vec2 q=timberPoint.xz;
         float plate=smoothstep(.054,.15,length(q-vec2(-.185,.016)));
         float vase=smoothstep(.037,.094,length(q-vec2(.148,-.047)));
         float bud=smoothstep(.023,.073,length(q-vec2(.31,.048)));
-        diffuseColor.rgb*=.39+.61*min(plate,min(vase,bud));
+        float cups=smoothstep(.023,.084,min(length(q-cupCentre),length(q+cupCentre)));
+        diffuseColor.rgb*=.39+.61*min(cups,min(plate,min(vase,bud)));
       }
     `)
   }
@@ -177,12 +182,13 @@ function terrace(w,d,mat,stock){
   }
   // A pair of trestles and an eased, slatted teak dining table.
   const length=clamp(w*.59,1.03,2.36),span=clamp(d*.29,.68,.89)
-  const oak=tone(0xd7b08b).multiplyScalar(.94)
+  mat.timber.userData.cupCentre.set(length>1.64?length*.31:5,span*.24)
+  const oak=tone(0xebddc9)
   const count=w>=3.4?3:w>=2.55?2:1
   const tableZ=0
   contact(0,tableZ,length*.88,span*1.25,.36)
   for(let i=0;i<6;i++){
-    box(mat.timber,0,.732,tableZ+(i-2.5)*span/6,length,.055,span/6-.0035,.006,oak,rand())
+    box(mat.timber,0,.732,tableZ+(i-2.5)*span/6,length,.055,span/6-.0035,.006,oak.clone().multiplyScalar(.96+.055*sin(7.9*i)),rand())
   }
   for(const side of [-1,1]){
     const x=side*length*.345
@@ -377,7 +383,7 @@ function terrace(w,d,mat,stock){
 export async function createView(canvas,initial){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.075,125)
-  const sky=probe()
+  let sky=probe()
   scene.environment=sky
   scene.background=tone(0xf6efe5)
   renderer.localClippingEnabled=true
@@ -398,6 +404,14 @@ export async function createView(canvas,initial){
   bounce.position.set(7,1.8,1)
   scene.add(sun,sun.target,hemi,bounce,...led)
   let dead=false,frame=0,dirty=true
+  const shadeField=daylight({T,low:true})
+  let bakeTimer
+  function bake(){
+    if(dead)return
+    const x=values.width/2,z=values.depth/2
+    shadeField.bake([base,roof],[],{x:0,z:0,x0:-x,x1:x,z0:-z,z1:z})
+    schedule()
+  }
   const paletteSet=palette(renderer,()=>schedule(false)),{mat}=paletteSet
   const landscape=new T.Group(),plants=new T.Group(),loader=new T.TextureLoader()
   landscape.position.y=plants.position.y=-.147
@@ -517,17 +531,24 @@ export async function createView(canvas,initial){
     sun.position.set(-.6*h,sin(t),-.8*h).multiplyScalar(14)
     const dusk=clamp((48-next.sun)/33,0,1)
     evening=dusk*.65
-    sun.color.setHex(0xffedcf).lerp(tone(0xff995c),dusk)
-    sun.intensity=3.48-2.22*dusk
+    sun.color.setHex(0xffecd3).lerp(tone(0xff995c),dusk)
+    sun.intensity=4.12-3.02*dusk
     bounce.intensity=.58-.44*dusk
-    hemi.intensity=.97-.59*dusk
-    scene.environmentIntensity=.85-.29*dusk
+    hemi.intensity=1.18-.8*dusk
+    scene.environmentIntensity=.85-.62*dusk
     led.forEach((item,i)=>{
       item.position.set(0,2.23,(i-.5)*(next.depth-.33))
       item.intensity=next.light?2.9+5.9*dusk:0
     })
     const shade=rebuild||['sun','motor','angle','light'].some(id=>next[id]!==values[id])
+    const geometryChanged=rebuild||values.angle!==next.angle
     values={...next}
+    if(geometryChanged){
+      clearTimeout(bakeTimer)
+      // Batch slider events. The live sun shadow follows the blades immediately.
+      if(rebuild)bake()
+      else bakeTimer=setTimeout(bake,160)
+    }
     schedule(shade)
   }
   const contacts=new Map(),controller=new AbortController()
@@ -571,6 +592,15 @@ export async function createView(canvas,initial){
   motion.addEventListener('change',()=>schedule(),{signal:controller.signal})
   const observer=new ResizeObserver(resize)
   try{
+    // Keep the small reflection map until the daylight probe has decoded.
+    fetch('/agency-home/pavilion/assets/pavilion-daylight-512.hdr',{signal:controller.signal})
+      .then(r=>r.arrayBuffer()).then(data=>{
+        if(dead)return
+        const hdr=radiance(T,data)
+        sky.dispose();scene.environment=sky=hdr
+        scene.environmentRotation.y=.7
+        schedule()
+      }).catch(()=>{})
     update(initial);resize()
     cancelAnimationFrame(frame)
     render()
@@ -579,7 +609,7 @@ export async function createView(canvas,initial){
   function dispose(){
     if(dead)return
     dead=true;cancelAnimationFrame(frame);clearTimeout(wake);visible.disconnect()
-    controller.abort();observer.disconnect()
+    clearTimeout(bakeTimer);shadeField.dispose();controller.abort();observer.disconnect()
     contacts.clear();stock.clear()
     remove(roof);remove(base)
     remove(landscape);remove(plants);site.dispose();garden.dispose();paletteSet.dispose();sky.dispose()
