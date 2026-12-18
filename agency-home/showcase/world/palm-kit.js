@@ -185,10 +185,10 @@ export function court(ctx){
  }
  const tile=[false,true].map(inside=>{
   const material=new T.MeshStandardMaterial({
-   color:inside?0xe9e1dc:0xefe9de,roughness:inside?.37:.56,
+   color:inside?0xe9e1dc:0xefe9de,roughness:inside?.39:.62,
    map:tex('/architecture/house/materials/Travertine009-diff.webp',1,1),
    normalMap:tex('/agency-home/showcase/tex/limestone-nrm.webp',1,1,true),
-   normalScale:new T.Vector2(.218,.218)
+   normalScale:new T.Vector2(.32,.32)
   })
   material.onBeforeCompile=shader=>{
    shader.uniforms.patioDusk=water.uniforms.evening
@@ -204,7 +204,7 @@ export function court(ctx){
     .replace('#include <map_fragment>',`
      vec3 vein=texture2D(map,vMapUv).rgb;
      vec3 crossCut=texture2D(map,vMapUv.yx*1.46).rgb;
-     diffuseColor.rgb*=mix(vein,crossCut,.38)*vec3(.971,1.032,1.13);
+     diffuseColor.rgb*=mix(vein,crossCut,.17)*vec3(.971,1.032,1.13);
      vec2 footprint=max(vec2(.0001),fwidth(seam));
      vec2 edge=(1.-smoothstep(vec2(0.),.006+footprint,.5-abs(seam)))*min(vec2(1.),.004/footprint);
      diffuseColor.rgb*=1.-.32*max(edge.x,edge.y);
@@ -216,6 +216,16 @@ export function court(ctx){
      float falloff=max(0.,1.-ledge*.64);
      totalEmissiveRadiance+=vein*vec3(.002,.021,.026)*falloff*falloff*patioDusk;
      diffuseColor.rgb*=contact*(1.-.095*inset)*mix(.62,1.,smoothstep(0.,.077,ledge));`)
+   // The honed tile catches light at its cut edge. Vary the polish
+   // with the mineral grain, fading the bevel out below one pixel.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor=clamp(roughnessFactor+.29*(.48-vein.g)+.13*max(edge.x,edge.y),.27,.89);
+   `).replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
+     vec2 bevel=sign(seam)*edge;
+     normal=normalize(normal+mat3(viewMatrix)*vec3(bevel.x,0.,bevel.y)*.36);
+   `)
   }
   return material
  })

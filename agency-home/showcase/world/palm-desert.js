@@ -156,12 +156,12 @@ const rockFragment=atmosphere+`
    vec2 slope=(face.rg-.5)*1.51+(scree.rg-.5)*(1.26-.23*layer);
    slope.x+=.63*(groove-.5);
    vec3 n=normalize(normal+slope.x*tangent+slope.y*uphill);
-   vec3 joint=texture2D(granite,bed*.0081,-.72).rgb;
+   vec3 joint=texture2D(granite,bed*.0061,-.42).rgb;
    float warm=smoothstep(.15,.79,vStone.y+.21*warp.x+.44*(face.a-.5));
    vec3 tint=mix(vec3(.119,.107,.099),vec3(.365,.235,.146),warm);
    tint*=.29+joint*2.96;
    tint*=.41+.84*smoothstep(.27,.81,face.a*.43+scree.a*.57);
-   tint*=mix(.39,1.46,groove)*mix(.54,1.49,smoothstep(.26,.74,chip.b));
+   tint*=mix(.51,1.32,groove)*mix(.54,1.49,smoothstep(.26,.74,chip.b));
    float occlusion=(.27+.73*vStone.x)*(.34+.66*face.b)*(.55+.45*scree.b);
    vec3 irradiance=pair(vec3(1.99,1.74,1.41),vec3(1.19,.336,.14));
    vec3 ambient=pair(vec3(.19,.262,.411),vec3(.079,.108,.184));
@@ -174,10 +174,10 @@ const rockFragment=atmosphere+`
    // Fine pale dust hangs in the lower valley. The far ridge stays cool
    // even where the sun catches a spur, with a warmer horizon towards sunset.
    float toward=pow(sat(dot(ray,sun)/distanceToEye),4.);
-   vec3 air=pair(vec3(.232,.348,.53),vec3(.113,.088,.181));
+   vec3 air=pair(vec3(.191,.294,.443),vec3(.113,.088,.181));
    vec3 dust=pair(vec3(.65,.552,.437),vec3(.298,.104,.069));
    float low=exp(-max(0.,world.y)*.0125);
-   float optical=distanceToEye*.00033+.42*layer*layer+.35*low+.036*layer;
+   float optical=distanceToEye*.00029+.32*layer*layer+.28*low+.024*layer;
    vec3 sky=mix(air,dust,.52*low*(1.-layer*.45)+.17*toward+.025);
    color=mix(color,sky,1.-exp(-optical));
    color+=pair(vec3(.061,.052,.039),vec3(.117,.055,.033))*toward;
@@ -225,7 +225,7 @@ function mountains(T,low){
       // Leave a lower gap through the western foothills and an open
       // alluvial fan to the south. The distant divide remains in view.
       const valley=layer===1?1:1-.48*Math.pow(Math.max(0,-z*.54-x*.84),12)-.59*Math.pow(Math.max(0,z*.99+x*.14),16)
-      const peak=(foot+width)*pass*valley*Math.max(.018,slope)*(seed===17?.745:seed===7?.841:.73)
+      const peak=(foot+width)*pass*valley*Math.max(.018,slope)*(seed===17?.87:seed===7?.86:.84)
       const drift=.141*Math.sin(a*3.0+seed)+.05*lift+.037*fold
       return {a,peak,drift,lift,fold}
     })
@@ -245,7 +245,7 @@ function mountains(T,low){
       const chip=noise(u*8+spur,t*7.1+seed,511)-.5
       const rib=.54*spur+.31*gully+.15*ravine
       const radius=foot+width*(t+.185*lift+.096*(.5-rib))
-      const h=Math.pow(t,1.32)*peak*(1+(.93-.58*t)*(rib-.51)+.091*chip+.164*fold)
+      const h=Math.pow(t,1.32)*peak*(1+(1.03-.69*t)*(rib-.51)+.055*chip+.164*fold)
       const y=h-3+(1.3+.026*peak*t)*(hash(i%cols,j)-.5)
       pos.push(x*radius,y,z*radius)
       uv.push(i/cols*circumference,t*width*.135+y*.84)
@@ -257,9 +257,9 @@ function mountains(T,low){
     }
   }
   // Nearest first, so hidden fragments on further belts fail depth.
-  belt(low?304:480,low?5:7,108,226,28)
-  belt(low?484:768,low?7:11,346,475,17)
-  belt(low?500:820,low?3:5,775,527,7)
+  belt(low?416:576,low?7:10,108,226,28)
+  belt(low?576:864,low?9:13,346,475,17)
+  belt(low?640:960,low?5:8,775,527,7)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -570,12 +570,22 @@ function scrubBelt(T,low,contact,uniforms){
     }
   }
   // Denser drifts follow shallow washes, separated by bare, stony ground.
-  for(let i=0;i<(low?168:265);i++){
+  for(let i=0;i<(low?216:324);i++){
     const a=rand()*TAU,d=13+rand()**1.33*75
     const x=d*Math.cos(a),z=d*Math.sin(a),r=(.23+.68*rand())*(.82+d*.009)
     const tone=rand(),num=2+Math.floor(3*rand())
     for(let j=0;j<num;j++){
       crown(x+r*3.7*(rand()-.5),z+r*2.8*(rand()-.5),r*(.49+.68*rand()),tone)
+    }
+  }
+  // Small nurseries along the outer edge of the courtyard. Keep gaps
+  // between mature shrubs and let the smaller plants spill downslope.
+  for(let i=0;i<26;i++){
+    const a=i*2.39996323,dx=Math.cos(a),dz=Math.sin(a)
+    const r=16+rand()*9,scale=.85+rand()*.96
+    for(let j=0;j<5;j++){
+      const b=a+j*2.4,spread=j*.96
+      crown(dx*r+spread*Math.cos(b),dz*r+spread*Math.sin(b),scale*(1-.16*j),.18+rand()*.53)
     }
   }
   // Dense ribbons of smaller golden grasses at wash edges and palm bases.
@@ -589,7 +599,7 @@ function scrubBelt(T,low,contact,uniforms){
   }
   // Fringing saltbush sprawls along shallow drainages. A patch sends
   // low shoots out from one woody stool, in the local plane of the soil.
-  for(let i=0;i<(low?109:176);i++){
+  for(let i=0;i<(low?164:234);i++){
     const a=TAU*rand(),d=25+rand()*55
     const x=d*Math.cos(a),z=d*Math.sin(a)
     const wet=noise(x*.068+6,z*.051)
@@ -645,7 +655,10 @@ function scrubBelt(T,low,contact,uniforms){
       varying vec4 c;
       void main(){
         vec2 twig=texture2D(twigMap,sprig,-.27).rg;
-        if(twig.g<.325)discard;
+        // Mip averaging thins the fine leaflets to nothing at pool distance.
+        // Recover the canopy while retaining the holes between branches.
+        float coverage=smoothstep(.65,3.6,length(fwidth(sprig)*vec2(textureSize(twigMap,0))));
+        if(twig.g<mix(.31,.106,coverage))discard;
         float shine=twig.r/twig.g;
         vec3 tone=mix(vec3(.113,.146,.095),vec3(.291,.214,.088),c.z*c.z);
         vec3 bark=vec3(.132,.082,.046);
