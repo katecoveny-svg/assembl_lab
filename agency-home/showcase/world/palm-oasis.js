@@ -1,5 +1,5 @@
 // Nikau, harakeke and coastal grasses.
-export function oasis({T,group,low,tex,deck=false}){
+export function oasis({T,group,low,tex,sun,deck=false}){
   const {sin,cos,sqrt,PI,max,min}=Math
   const tau=2*PI, spiral=2.39996323
   let seed=1738
@@ -145,16 +145,16 @@ export function oasis({T,group,low,tex,deck=false}){
         const n=low?9:13
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.26+2.41*age+.18*sin(PI*f)),length*f*(2.28-3.18*age+(1-f)*(.62+1.27*age)))
+          const m=at(origin,a,length*f*(.26+2.41*age+.18*sin(PI*f)),length*f*(2.32-3.51*age+(1-f)*(.63+1.62*age)))
           m.addScaledVector(side,.135*sin(f*3.7+a)*f)
-          const w=length*(.119+.41*sin(PI*f)**.8)*(1-.74*f**6)
+          const w=length*(.098+.44*sin(PI*f)**.8)*(1-.74*f**6)
           // A raised midrib remains visible between the split pinnae.
           const mid=vert(wax,at(m,a+PI/2,-.014*(1-.91*f),.004),0x839446,.72,0,0,.12*f*f)
           vert(wax,at(m,a+PI/2,.014*(1-.91*f),.004),0x9ca559,.8,0,0,.12*f*f)
           if(k)strip(wax,mid+1,2)
           for(let u=0;u<3;u++){
             const point=m.clone().addScaledVector(side,w*(u-1)*(1+.09*sin(f*13+a)))
-            if(u!==1)point.y-=w*(.36+.32*sin(7*f+a*3)+.16*(u-1)*sin(a+4*f))
+            if(u!==1)point.y-=w*(.33+.37*sin(7*f+a*3)+.16*(u-1)*sin(a+4*f))
             const l=vert(paper,point,tint,brightness*(1.01+1.11*f),.002+.248*u,.002+.996*f,.12*f*f)
             if(k&&u)strip(paper,l,3)
           }
@@ -378,6 +378,40 @@ export function oasis({T,group,low,tex,deck=false}){
   flax(V(2.45,-.021,12.67),.76)
   flax(V(2.04,-.021,12.92),.32,true)
   tussock(V(2.61,-.038,12.39),.31,true)
+  // Coastal broadleaf shelter pockets. Build into the existing leaf atlas
+  // and branch buffers, with darker, wider leaves on the shaded lower shoots.
+  seed=48307
+  function shelter(x,z,h){
+    const foot=V(x,-.07,z),phase=r(0,tau)
+    contact(foot,h*1.13,.83,-.022)
+    const tint=choose([0x354f32,0x475d32,0x406043,0x546638])
+    for(let j=0;j<(low?10:15);j++){
+      const a=phase+j*spiral,f=(j+.4)/(low?10:15)
+      const joint=at(foot,a,h*(.06+.29*f),h*r(.17,.36))
+      const tip=at(joint,a,h*r(.12,.38),h*(.78-.58*f)*r(.7,1.11))
+      tube(wax,[[foot,.019,.31],[joint,.011,.52],[tip,.002,.7]],3,0x625035)
+      for(let k=0;k<5;k++){
+        const base=joint.clone().lerp(tip,.21+k*.19)
+        const dir=a+k*spiral,end=at(base,dir,r(.065,.18),r(.03,.124))
+        tube(wax,[[base,.004,.5],[end,.001,.9]],3,0x655d38)
+        const flex=.009+.014*k/5
+        for(let m=0;m<7;m++){
+          const u=m/6,leaf=base.clone().lerp(end,u)
+          lamina(leaf,dir+(m%2?1:-1)*r(.18,1.63),r(.074,.158),r(-.062,.11),r(.032,.059),r(-.7,.7),m>5&&k>2?0x84934a:tint,(.42+.63*k/4)*r(.68,1.2),flex)
+        }
+      }
+    }
+  }
+  const pockets=deck?[[-5,-3,1.25],[-3.7,-5,.98],[3.8,-5.6,1.26],[5.5,-1.8,1.03],[-5.4,3.2,.91],[1,6.1,.85]]:
+    [[-11.74,4.75,1.38],[-11.43,7.3,.94],[-11.6,-4.1,1.64],[-7,-10.2,1.54],[-3.85,-9.86,.91],[3.5,-10.4,1.22],[10.9,4,1.36],[10.9,6.1,.92],[6,12.7,1.53],[-3,12.73,1.26]]
+  for(const [x,z,h] of pockets){
+    shelter(x,z,h)
+    for(const sign of [-1,1]){
+      const a=Math.atan2(z,x)+sign*PI/2
+      const edge=at(V(x,0,z),a,.81*h,0)
+      shelter(edge.x,edge.z,h*r(.47,.77))
+    }
+  }
   const shade=new T.BufferGeometry()
   shade.setAttribute('position',new T.Float32BufferAttribute(contacts.p,3))
   shade.setAttribute('taper',new T.Float32BufferAttribute(contacts.c,3))
@@ -397,7 +431,7 @@ export function oasis({T,group,low,tex,deck=false}){
   const ao=new T.Mesh(shade,contactShadow)
   ao.name='Ground contacts'
   group.add(ao)
-  const time={value:0},dusk={value:0}
+  const time={value:0},dusk={value:0},beam={value:new T.Vector3(11,13.55,16.5).normalize()}
   function add(b,name,props={}){
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(b.p,3))
@@ -472,16 +506,18 @@ export function oasis({T,group,low,tex,deck=false}){
         }
         s.uniforms.gardenTime=time
         s.uniforms.evening=dusk
+        s.uniforms.gardenSun=beam
         s.vertexShader='uniform float gardenTime;attribute float sway;\n'+s.vertexShader.replace('#include <begin_vertex>',`
           float phase=gardenTime*1.13-dot(position.xz,vec2(.63,.51));
           float gust=.61+.23*sin(gardenTime*.63+position.x*.27)+.18*sin(.28*phase+position.z*.33);
           float motion=.0005*sway*gust*(.97*sin(phase)+.33*sin(2.7*phase+position.y*1.72)+.13*sin(5.1*phase+position.z*1.76));
           vec3 transformed=position+vec3(motion,-.2*motion,.32*motion);
         `)
-        s.fragmentShader='uniform float evening;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`
+        s.fragmentShader='uniform float evening;uniform vec3 gardenSun;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`
           #include <lights_fragment_end>
-          vec3 sunDir=normalize(mat3(viewMatrix)*vec3(16.,20.-18.*evening,12.));
-          float scatter=max(0.,-dot(normal,sunDir));
+          vec3 sunDir=normalize(mat3(viewMatrix)*gardenSun);
+          float through=max(0.,-dot(normal,sunDir));
+          float scatter=through*(.38+.83*pow(max(0.,dot(-normalize(vViewPosition),sunDir)),4.));
           reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.58,.55,.23)*scatter*(1.-.87*evening);
         `)
       }
@@ -546,5 +582,5 @@ export function oasis({T,group,low,tex,deck=false}){
   add(wax,'Harakeke and grasses')
   add(paper,'Palm fronds, leaves and bracts',{map,alphaTest:.366,alphaToCoverage:true})
   add(clay,'Wheel-thrown ceramic planters',{roughness:.44})
-  return {update(t,e=0){time.value=t;dusk.value=e},dispose(){map.dispose()}}
+  return {update(t,e=0){time.value=t;dusk.value=e;if(sun)beam.value.copy(sun.position).normalize()},dispose(){map.dispose()}}
 }

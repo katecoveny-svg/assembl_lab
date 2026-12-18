@@ -1,5 +1,5 @@
-import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay2'
-import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay2'
+import {desert as coast} from '/agency-home/showcase/world/palm-desert.js?v=bay3'
+import {oasis} from '/agency-home/showcase/world/palm-oasis.js?v=bay3'
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { makeRoof, workshop } from './canopy.mjs?v=deck1'
 
@@ -54,6 +54,20 @@ function palette(renderer,redraw){
     herb:standard('Foliage',0xffffff,.76,{side:T.DoubleSide}),
     floor:standard('Ground',0xb1aca3,.94,{vertexColors:false,emissive:0x7f7972}),
     gap:standard('End grain',0x503620,.85)
+  }
+  // Ground the ceramics on the tabletop even where the roof cuts direct sun.
+  mat.timber.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 timberPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntimberPoint=position;')
+    shader.fragmentShader='varying vec3 timberPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      if(abs(timberPoint.y-.7595)<.001){
+        vec2 q=timberPoint.xz;
+        float plate=smoothstep(.054,.15,length(q-vec2(-.185,.016)));
+        float vase=smoothstep(.037,.094,length(q-vec2(.148,-.047)));
+        float bud=smoothstep(.023,.073,length(q-vec2(.31,.048)));
+        diffuseColor.rgb*=.39+.61*min(plate,min(vase,bud));
+      }
+    `)
   }
   return {mat,dispose(){for(const m of Object.values(mat))m.dispose();for(const t of textures)t.dispose()}}
 }
@@ -157,7 +171,7 @@ function terrace(w,d,mat,stock){
   }
   // A pair of trestles and an eased, slatted teak dining table.
   const length=clamp(w*.59,1.03,2.36),span=clamp(d*.29,.68,.89)
-  const oak=tone(0xd1b295).multiplyScalar(.96)
+  const oak=tone(0xd7b08b).multiplyScalar(.94)
   const count=w>=3.4?3:w>=2.55?2:1
   const tableZ=0
   contact(0,tableZ,length*.88,span*1.25,.36)
@@ -177,7 +191,27 @@ function terrace(w,d,mat,stock){
     const pt=(u,y,v)=>vec(x+u,y,z+face*v)
     contact(x,z,.524,.46,.43)
     box(mat.frame,x,.399,z,.46,.044,.411,.019)
-    box(mat.cloth,x,.449,z,.456,.068,.434,.032,white,rand())
+    // Crown the linen, pull the sides into a seam and ease each corner.
+    const soft=batch(mat.cloth),phase=rand(0,tau),steps=36
+    function ring(i,y,radius){
+      const a=i*tau/steps,u=cos(a),v=sin(a)
+      const m=radius/Math.pow(u**6+v**6,1/6)
+      return vec(x+.228*u*m,y,z+.217*v*m)
+    }
+    const profile=[[.002,.421],[.89,.421],[.97,.428],[1,.447],[.996,.456],[1,.466],[.975,.477],[.83,.488],[.52,.491],[.003,.49]]
+    for(let j=0;j<profile.length;j++){
+      const [radius,y]=profile[j]
+      for(let i=0;i<=steps;i++){
+        const q=ring(i,y,radius),a=i*tau/steps
+        q.y+=.0023*sin(12*a+phase)*radius**5
+        const side=ring(i+.05,y,radius).sub(ring(i-.05,y,radius))
+        const [r1,y1]=profile[max(j-1,0)],[r2,y2]=profile[min(j+1,profile.length-1)]
+        const N=ring(i,y2,r2).sub(ring(i,y1,r1)).cross(side).normalize()
+        const k=vertex(soft,q.toArray(),N.toArray(),q.x*2+phase,q.z*2,white,j===4?.71:1)
+        if(i&&j)soft.i.push(k-steps-2,k-1,k,k-steps-2,k,k-steps-1)
+      }
+    }
+    for(let i=0;i<steps;i++)pipe(mat.cloth,ring(i,.456,1),ring(i+1,.456,1),.0025,.0025,tone(0xcab698),5)
     for (const u of [-1,1])for (const v of [-1,1]){
       const a=pt(u*.207,.005,v*.195), b=pt(u*.185,.405,v*.155)
       pipe(mat.frame,a,b,.013,.018)
@@ -193,7 +227,14 @@ function terrace(w,d,mat,stock){
         const a=arc(t-PI/24,h),b=arc(t,h)
         pipe(mat.timber,a,b,.018,.018,oak,8)
       }
-      pipe(mat.cane,arc(t,.505),arc(t,.79),.0045,.0045,white,5)
+      const weave=tone(j%3?0xe8d6bb:0xd6b58a)
+      for(let k=0;k<4;k++){
+        const cord=f=>arc(t+.019*sin(PI*f)*(j%2?1:-1),.505+.285*f)
+        pipe(mat.cane,cord(k/4),cord((k+1)/4),.0038,.0038,weave,5)
+      }
+      if(j)for(const h of [.53,.759]){
+        pipe(mat.cane,arc(t-PI/24,h),arc(t,h),.0028,.0028,weave,5)
+      }
       if(j%12===0)pipe(mat.timber,pt(.192*cos(t),.395,.127*sin(t)+.065),arc(t,.797),.015,.017,ash)
     }
   }
@@ -342,9 +383,9 @@ export async function createView(canvas,initial){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<680
   const sun=new T.DirectionalLight(0xffdfb6,3.16)
   sun.castShadow=true
-  sun.shadow.mapSize.setScalar(low?1024:2048)
+  sun.shadow.mapSize.setScalar(low?1280:2048)
   sun.shadow.bias=-.00016
-  sun.shadow.normalBias=.005
+  sun.shadow.normalBias=.009
   const hemi=new T.HemisphereLight(0xe4f1fb,0xeaccab,.79)
   const led=[new T.PointLight(0xffb574,0,4),new T.PointLight(0xffb574,0,4)]
   const bounce=new T.DirectionalLight(0xcbd6e4,.87)
@@ -360,10 +401,10 @@ export async function createView(canvas,initial){
     map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
     return map
   }
-  const site=coast({T,group:landscape,low:true,tex,sun,reduced:true,deck:true})
-  const garden=oasis({T,group:plants,low:true,tex,deck:true})
+  const site=coast({T,group:landscape,low:true,tex,sun,reduced:false,deck:true})
+  const garden=oasis({T,group:plants,low:true,tex,sun,deck:true})
   // Hide foreground planting beyond the viewing side of the terrace when orbiting.
-  plants.traverse(o=>{if(o.material){o.material.clippingPlanes=[clip];o.castShadow=false}})
+  plants.traverse(o=>{if(o.material){o.material.clippingPlanes=[clip];o.castShadow=!o.material.transparent}})
   scene.add(landscape,plants)
   const keep=new Set(Object.values(mat)),stock=new Map()
   function remove(group){
@@ -417,13 +458,24 @@ export async function createView(canvas,initial){
 
     camera.updateProjectionMatrix()
   }
+  // A quiet, on-demand renderer for the configurator. Only the seated
+  // experience needs continuous water and wind. Pause behind other tabs.
+  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  let clock=0,last=0,wake=0,inView=true,evening=0
   function render(){
     if(dead)return
     frame=0
+    clearTimeout(wake)
+    const now=performance.now()
+    const moving=seated&&inView&&!document.hidden&&!motion.matches
+    if(moving&&last)clock+=min(.12,(now-last)*.001)
+    last=moving?now:0
+    garden.update(clock,evening);site.update(clock,evening)
     renderer.shadowMap.needsUpdate=dirty
     dirty=false
     aim()
     renderer.render(scene,camera)
+    if(moving)wake=setTimeout(()=>schedule(),low?48:33)
   }
   function schedule(shadows=false){
     if(dead)return
@@ -451,18 +503,18 @@ export async function createView(canvas,initial){
         stock.delete(key)
       }
       scene.add(base,roof)
-      const size=hypot(+next.width+.68,+next.depth+.68)*.55+.38
+      const size=max(6.8,hypot(+next.width+.68,+next.depth+.68)*.55+.38)
       Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.5,far:29})
       sun.shadow.camera.updateProjectionMatrix()
     }else roof.userData.adjust(next)
     const t=next.sun*radians,h=cos(t)
     sun.position.set(-.6*h,sin(t),-.8*h).multiplyScalar(14)
     const dusk=clamp((48-next.sun)/33,0,1)
-    garden.update(0,dusk*.65);site.update(0,dusk*.65)
-    sun.color.setHex(0xffedcf).lerp(tone(0xffbc76),dusk)
-    sun.intensity=3.06-1.35*dusk
-    bounce.intensity=.93-.63*dusk
-    hemi.intensity=.83-.43*dusk
+    evening=dusk*.65
+    sun.color.setHex(0xffedcf).lerp(tone(0xff995c),dusk)
+    sun.intensity=3.48-2.22*dusk
+    bounce.intensity=.58-.44*dusk
+    hemi.intensity=.97-.59*dusk
     scene.environmentIntensity=.85-.29*dusk
     led.forEach((item,i)=>{
       item.position.set(0,2.23,(i-.5)*(next.depth-.33))
@@ -504,6 +556,13 @@ export async function createView(canvas,initial){
     closer(Math.exp(-clamp(e.deltaY*(e.deltaMode?.026:.0016),-.24,.24)))
   })
   bind('webglcontextrestored',()=>schedule(true))
+  const visible=new IntersectionObserver(entries=>{
+    inView=entries[0].isIntersecting
+    if(inView)schedule()
+  })
+  visible.observe(canvas)
+  document.addEventListener('visibilitychange',()=>schedule(),{signal:controller.signal})
+  motion.addEventListener('change',()=>schedule(),{signal:controller.signal})
   const observer=new ResizeObserver(resize)
   try{
     update(initial);resize()
@@ -513,7 +572,7 @@ export async function createView(canvas,initial){
   }catch(error){dispose();throw error}
   function dispose(){
     if(dead)return
-    dead=true;cancelAnimationFrame(frame)
+    dead=true;cancelAnimationFrame(frame);clearTimeout(wake);visible.disconnect()
     controller.abort();observer.disconnect()
     contacts.clear();stock.clear()
     remove(roof);remove(base)
