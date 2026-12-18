@@ -117,8 +117,8 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     const trunk=t=>V(x+lean*t*(1.63-.63*t),h*t-.13,z+bend*t)
     const rows=[[start,root*1.8,.38]]
     for(let i=1;i<=32;i++){
-      const t=i/32,d=root*(1+.48*(1-t)**8+.09*sin(6*t))
-      rows.push([trunk(t-.004),d*1.039,.93],[trunk(t),d,.68])
+      const t=(i+.18*sin(i*3.71+x)*(i<32?1:0))/32,d=root*(1+.48*(1-t)**8+.09*sin(6*t))
+      rows.push([trunk(t-.004),d*1.022,.79],[trunk(t),d,.68])
     }
     tube(bark,rows,low?8:12,0xb4b6a2)
     const c=trunk(1),phase=r(0,tau),leaves=low?21:26
@@ -126,12 +126,18 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     // Pendulous fruit below the crownshaft, offset from the ringed trunk.
     for(let j=0;j<8;j++){
       const a=phase+j*spiral
-      const p=at(c,a,.13,.08),q=at(c,a,r(.24,.43),-.09)
-      const tip=at(q,a,.09,-r(.22,.49))
-      tube(wax,[[p,.021],[q,.023],[tip,.014]],4,0x84603b)
+      const p=at(c,a,.13,.08),q=at(c,a,r(.19,.34),-.055)
+      const tip=at(q,a,.028,-r(.18,.37))
+      tube(wax,[[p,.014],[q,.01],[tip,.003]],4,0x84603b)
       for(let k=0;k<7;k++){
-        const b=at(q.clone().lerp(tip,k/7),k*spiral,.028,0)
-        tube(wax,[[b,.011,.66],[at(b,a,0,-.032),.036,1],[at(b,a,0,-.063),.005,.73]],4,choose([0xac4729,0x7a2516,0x946334]))
+        const axis=q.clone().lerp(tip,k/7),az=a+k*spiral
+        const b=at(axis,az,.033+.021*sin(j+k),-.055)
+        tube(wax,[[axis,.004,.6],[b,.002,.8]],3,0x8d5c42)
+        const red=choose([0x953921,0x702617,0xa94c29])
+        for(let m=0;m<3;m++){
+          const fruit=at(b,az+2.1*m,.013,-m*.009)
+          tube(wax,[[fruit,.004,.78],[at(fruit,a,0,-.014),.012,1],[at(fruit,a,0,-.027),.003,.61]],4,red)
+        }
       }
     }
     for(let j=0;j<leaves;j++){
@@ -145,9 +151,9 @@ export function oasis({T,group,low,tex,sun,deck=false}){
         const n=low?9:13
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.26+2.41*age+.18*sin(PI*f)),length*f*(2.32-3.51*age+(1-f)*(.63+1.62*age)))
+          const m=at(origin,a,length*f*(.26+2.41*age+.18*sin(PI*f)),length*f*(2.53-3.34*age+(1-f)*(.63+1.62*age)))
           m.addScaledVector(side,.135*sin(f*3.7+a)*f)
-          const w=length*(.098+.44*sin(PI*f)**.8)*(1-.74*f**6)
+          const w=length*(.071+.38*sin(PI*f)**.8)*(1-.74*f**6)
           // A raised midrib remains visible between the split pinnae.
           const mid=vert(wax,at(m,a+PI/2,-.014*(1-.91*f),.004),0x839446,.72,0,0,.12*f*f)
           vert(wax,at(m,a+PI/2,.014*(1-.91*f),.004),0x9ca559,.8,0,0,.12*f*f)
