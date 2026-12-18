@@ -30,9 +30,27 @@ const journey=async()=>{
    const frame=document.createElement('iframe')
    frame.width=width;frame.height=height;frame.style.border=0
    const loaded=new Promise(resolve=>frame.onload=resolve)
-   frame.src=width===390?'/#what':'/'
+   // Verify both the new root and the original showcase at every viewport.
+   frame.src='/'
    document.body.append(frame)
    await loaded
+   const home=frame.contentDocument
+   await home.fonts.ready
+   check(home.documentElement.scrollWidth<=width+1,width+' sales journey overflow')
+   check(home.querySelectorAll('section[data-view]').length===4,'four tool stops')
+   check(!/Butterfly House|Palm Springs/i.test(home.body.innerText),'unexpected house title')
+   for(const link of home.querySelectorAll('section .actions a')){
+    check(link.offsetHeight>=44&&link.hostname==='lab.assembl.co.nz','tool link '+link.href)
+   }
+   home.querySelector('#examples').click()
+   check(home.querySelector('#buyer').open,'root work dialog')
+   home.querySelector('#buyer .close').click()
+   home.querySelector('#ask-text').value='Pricing in Tāmaki Makaurau'
+   home.querySelector('#ask').requestSubmit()
+   check(home.querySelector('#draft').open&&home.querySelector('#copy-body').value.includes('Tāmaki Makaurau'),'root enquiry preview')
+   const legacy=new Promise(resolve=>frame.onload=resolve)
+   frame.src=width===390?'/showcase/index.html#what':'/showcase/index.html'
+   await legacy
    const win=frame.contentWindow,d=frame.contentDocument,q=s=>d.querySelector(s)
    const test=(ok,msg)=>check(ok,width+' '+msg)
    await d.fonts.ready

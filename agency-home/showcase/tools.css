@@ -1,0 +1,57 @@
+@font-face{font-family:Instrument;src:url('/pavilion/assets/instrument.woff');font-display:swap}
+*{box-sizing:border-box}
+:root{font:17px/1.35 Instrument,Arial,sans-serif;color:#fff;background:#182a31;--edge:clamp(20px,5vw,96px)}
+body,p,h1,h2{margin:0}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+button,textarea{font:inherit}
+button,.pill{border:1px solid #fff8;background:#13242388;backdrop-filter:blur(14px);border-radius:60px;padding:0 19px}
+.pill{background:#fffdf6;color:#172222;border-color:transparent}
+header,nav,.actions,footer,.more,.dialog-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{position:fixed;inset:0 0 auto;z-index:3;justify-content:space-between;padding:clamp(14px,3vh,34px) var(--edge) 44px;background:linear-gradient(#0b191b99,transparent);pointer-events:none}
+header a,button,.pill,.down,footer a,.more a{display:inline-flex;align-items:center;min-height:46px;pointer-events:auto}
+.brand svg{width:clamp(105px,10vw,170px)}
+nav{gap:clamp(14px,2vw,36px)}
+.skip{position:fixed;top:-90px;z-index:4;background:#132423;padding:14px}
+.skip:focus{top:0}
+#stage,#stage canvas,#stage:after{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#stage{background:center/cover url('/showcase/stills/summer-launch.webp')}
+#stage:after{content:'';background:linear-gradient(65deg,#051213df,transparent 65%),linear-gradient(0deg,#04161977,transparent 40%)}
+#stage canvas{opacity:0;transition:opacity .55s}
+#stage canvas.live{opacity:1}
+main,.end{position:relative}
+section{min-height:100svh;display:flex;align-items:end;padding:110px var(--edge) 8svh}
+section>div{max-width:540px}
+h1,h2{font-weight:400;font-size:clamp(54px,min(7vw,11vh),120px);letter-spacing:-.06em;line-height:.98}
+p{max-width:39ch;font-size:clamp(17px,1.35vw,23px);margin:22px 0;text-wrap:pretty}
+.over,.down{font-size:14px;letter-spacing:.025em}
+.over{margin:0 0 14px}
+.down{margin-top:12px}
+.end{background:#142926;min-height:100svh;padding:15svh var(--edge) 6svh}
+form{max-width:810px}
+form h2{font-size:clamp(48px,6vw,92px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+[aria-pressed=true],.btn-big{background:#faf6ea;color:#142926}
+textarea{width:100%;border:none;border-radius:12px;padding:16px;margin:22px 0;resize:vertical}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+footer{margin-top:54px;gap:26px}
+dialog{width:min(700px,94%);max-height:85dvh;background:#faf9f3;color:#152523;border:0;border-radius:20px;padding:24px;overflow-wrap:anywhere}
+dialog::backdrop{background:#09171399}
+.dialog-head{justify-content:space-between}
+dialog h2{font-size:32px}
+dialog button{background:#173132;color:white}
+dialog a{display:block;padding:14px 0;border-top:1px solid #0002}
+dialog img{display:none}
+small{display:block;color:#475950}
+[hidden]{display:none!important}
+@media(max-width:700px){
+ :root{font-size:15px}
+ header{gap:4px}nav,.actions{gap:8px}button,.pill{padding:0 13px}
+ .brand svg{width:92px}
+ section{padding-bottom:6svh}
+ h1,h2{font-size:clamp(41px,12vw,68px)}
+ p{font-size:16px;margin:15px 0}
+ .over,.down{font-size:13px}
+ #stage:after{background:linear-gradient(0deg,#061613f5,rgba(7,20,22,.69) 30%,transparent 64%)}
+}
+@media(max-height:530px){section{padding-block:86px 20px}h1,h2{font-size:38px}p{margin:10px 0;font-size:15px}.down{display:none}}
+@media(prefers-reduced-motion:reduce){#stage canvas{transition:none}}

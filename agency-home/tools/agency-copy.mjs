@@ -24,6 +24,8 @@ const services = `<section class="services" aria-label="Agency services">
 </section>`
 
 export function agencyCopy(template) {
+  // The sales journey supplies its own fully authored sections and enquiry.
+  if(template.includes('<body data-tools-journey>'))return template
   let html = template
   function set(pattern, replacement) {
     const next = html.replace(pattern, replacement)
