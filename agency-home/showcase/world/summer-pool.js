@@ -1,15 +1,15 @@
 // Bay of Islands · a freestanding, modelled house in metre coordinates.
 // Architectural surfaces use tiled material maps. All viewpoints share one world.
-import {daylight} from '/showrooms/grounds/daylight.mjs?v=sun3'
-import {environment,court} from './palm-kit.js?v=ps7'
-import {passage,clearScene} from './palm-walk.js?v=bay3'
+import {daylight} from '/showrooms/grounds/daylight.mjs?v=sun4'
+import {environment,court} from './palm-kit.js?v=bay4'
+import {passage,clearScene} from './palm-walk.js?v=bay4'
 import {house} from './palm-house.js?v=ps7'
 import {terrace} from './palm-terrace.js?v=ps7'
 import {dining} from './palm-dining.js?v=ps7'
-import {lounge} from './palm-lounge.js?v=bay3'
-import {desert} from './palm-desert.js?v=bay3'
+import {lounge} from './palm-lounge.js?v=bay4'
+import {desert} from './palm-desert.js?v=bay4'
 import {life} from './palm-life.js?v=ps7'
-import {oasis} from './palm-oasis.js?v=bay3'
+import {oasis} from './palm-oasis.js?v=bay4'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx

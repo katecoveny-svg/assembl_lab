@@ -345,7 +345,7 @@ async function diagramView(){
 }
 async function start(){
  try{
-  const {createView}=await import('./view.mjs?v=deck4')
+  const {createView}=await import('./view.mjs?v=deck5')
   view=await createView($('deck'),config)
   show('seat');view.update(config)
   if(above)view.top(true)

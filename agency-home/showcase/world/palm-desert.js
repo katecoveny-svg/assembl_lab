@@ -90,7 +90,16 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  const uniforms={noiseField:{value:field},clock:{value:0},dusk:{value:0},sun:{value:sun.position.clone().normalize()}}
  const sky=new T.Mesh(new T.SphereGeometry(1570,24,16),new T.ShaderMaterial({uniforms,vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false}))
  sky.renderOrder=20;sky.frustumCulled=false
+ // Angular skyline of the generated headlands, measured from the courtyard.
+ // Store slope and range so only water in front of each ridge reflects it.
+ const ridge=new Uint8Array(1024*4)
+ const horizon=new T.DataTexture(ridge,1024,1)
+ horizon.wrapS=T.RepeatWrapping
+ horizon.minFilter=horizon.magFilter=T.LinearFilter
+ horizon.needsUpdate=true
+ uniforms.ridgeMap={value:horizon}
  const water=new T.Mesh(new T.PlaneGeometry(2050,2050).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms,vertexShader:skyVertex,fragmentShader:atmosphere+`
+ uniform sampler2D ridgeMap;
  void main(){
    vec2 p=world.xz;
    vec3 eye=normalize(cameraPosition-world);
@@ -103,6 +112,12 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 sea=mix(vec3(.003,.114,.174),vec3(.015,.43,.365),shallows);
    float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),5.);
    vec3 c=mix(sea*(.89+.37*swell.y+.34*grain.y)*pair(vec3(1.),vec3(.24,.27,.41)),pair(vec3(.32,.59,.83),vec3(.32,.13,.17)),.27*fresnel);
+   float bearing=atan(p.x,p.y)/6.2831853+.5;
+   vec2 ridge=texture2D(ridgeMap,vec2(bearing+.012*n.x,.5)).rg;
+   float distanceToRidge=ridge.g*768.;
+   float rise=(distanceToRidge-r)*max(.002,eye.y+.47*n.z);
+   float cover=smoothstep(-2.,3.,ridge.r*.5*distanceToRidge-rise)*smoothstep(0.,6.,distanceToRidge-r);
+   c=mix(c,c*vec3(.38,.55,.47),cover*fresnel*.81);
    // Long wind lanes and broken highlights retain structure at grazing angles.
    float band=texture2D(noiseField,p*vec2(.0024,.0086)+.018*swell+t*.017).g;
    c*=.83+.31*band;
@@ -124,6 +139,18 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    const edge=d-14.3
    const y=home?(!deck&&x>-7&&x<5&&z>1.6&&z<8.8?-3:-.049)+smooth(edge/4)*(.47*patch-.37)-4.9*smooth(edge/(7.7+shore*2))-.24*Math.max(edge-10,0):
     -1.7+height*.74*Math.pow(Math.max(0,1-f*f),1.47)*(.92+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
+   if(!home&&y>-5.8){
+    const range=Math.hypot(x,z),bin=Math.floor(1024*(.5+Math.atan2(x,z)/TAU))
+    const slope=Math.min(255,Math.round(510*(y+5.8)/range))
+    const span=Math.ceil(490/range)
+    for(let offset=-span;offset<=span;offset++){
+     const index=((bin+offset)&1023)*4
+     if(slope>ridge[index]){
+      ridge[index]=slope
+      ridge[index+1]=Math.round(255*range/768)
+     }
+    }
+   }
    // Broken canopy line, with a pale apron between foliage and tide.
    const c=new T.Color(home?0x788054:0x112f29).lerp(new T.Color(home?0xc8b67c:0x465c32),sat(.42+patch*.81+canopy*.6))
    c.multiplyScalar(.76+.49*canopy+.22*patch)
@@ -207,5 +234,5 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  `)}
  const land=new T.Mesh(g,mat);land.receiveShadow=true
  group.add(land,sky,water)
- return {update(t,e){uniforms.clock.value=reduced?0:t;uniforms.dusk.value=e;uniforms.sun.value.copy(sun.position).normalize()},dispose(){field.dispose()}}
+ return {update(t,e){uniforms.clock.value=reduced?0:t;uniforms.dusk.value=e;uniforms.sun.value.copy(sun.position).normalize()},dispose(){horizon.dispose();field.dispose()}}
 }

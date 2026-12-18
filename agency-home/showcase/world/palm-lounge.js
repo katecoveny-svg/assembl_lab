@@ -198,9 +198,9 @@ export function lounge({T,group,low,tex,swatch}){
  function blanket(u,v){
   const a=-.31+(u-.5)*.396+.025*sin(5*v+2*u)
   const drape=Math.max(0,(v-.58)/.42)
-  const ripple=sin(31*u+2*v)+.5*sin(57*u+v*4)
+  const ripple=sin(31*u+2*v+.45*sin(8*v+6*u))+.5*sin(57*u+v*4)+.21*sin(82*u-7*v)
   const radius=1.87-.53*Math.min(1,v/.65)-.036*drape+.012*drape*ripple
-  return radial(a,radius,.493+.014*ripple+.016*sin(6*u)-.383*drape+.009*sin(16*u)*drape)
+  return radial(a,radius,.493+.014*ripple+.016*sin(6*u)-.383*drape+.017*sin(16*u)*drape)
  }
  piece('cloth',grid(54,26,blanket),0x467374,0,0,0,1.4,2,(i)=>{
    const row=Math.floor(i/55)
@@ -232,10 +232,13 @@ export function lounge({T,group,low,tex,swatch}){
   for(const [y,v] of [[.32,.325],[.265,-.2],[.803,-.45]])rod('wood',ivory,[-.39,y,v],[.39,y,v],.03)
   const curve=new T.CatmullRomCurve3([[0,.313,.355],[0,.382,.347],[0,.35,.185],[0,.285,-.143],[0,.356,-.265],[0,.62,-.346],[0,.82,-.456],[0,.865,-.412]].map(p=>V(...p)))
   function sling(u,v){
-   const p=curve.getPoint(v),k=2*u-1,h=.019*k*k*sin(v*pi)
+   const p=curve.getPoint(v),k=2*u-1
+   // Compression at the stitched edges and sag between the rails.
+   const tuck=.005*Math.cos(41*v+4*k)*k**6
+   const h=(.036*k*k-.014+tuck)*sin(v*pi)
    return [.351*k,p.y+h,p.z+h*.65]
   }
-  piece('hide',grid(14,low?18:30,sling),tan)
+  piece('hide',grid(20,low?26:38,sling),tan)
   // Double saddle seams follow the sling curvature, inset from the welt.
   for(const side of [.025,.975]){
     const seam=Array.from({length:23},(_,i)=>sling(side,i/22))
