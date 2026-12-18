@@ -8,8 +8,8 @@
 <aside><small>INDICATIVE SUPPLY ONLY · NZD</small><div class="line"><b id="price" aria-live="polite"></b><button id="save">Save baseline</button></div><small id="delta">Save a baseline to compare changes.</small>
 <hr><details open><summary><b>Design from a brief</b></summary>
 <label>What would you like to cover?<textarea rows="3" id="request" maxlength="300">4.5 × 3 m in Carbon, motorised with LEDs. Budget $11,000</textarea></label>
-<small>Only this field goes to Anthropic when you choose AI. Leave out personal details. Local mode uses simple rules on this device.</small>
-<div class="line" style="margin:10px 0"><button id="suggest" style="background:#29392b;color:white">Read with AI</button><button id="local">Read locally</button></div>
+<small>Local rules recognise dimensions, finish, motor, lights and budget. Review the changes before applying them.</small>
+<div class="line" style="margin:10px 0"><button id="local" style="background:#29392b;color:white">Preview changes</button></div>
 <div id="proposal" role="status"></div><button id="apply" hidden>Apply to roof</button>
 </details><hr><label>Width <output></output><input type="range" id="width" min="2" max="6" step=".1" value="4"></label>
 <label>Projection <output></output><input type="range" id="depth" min="2" max="4" step=".1" value="3"></label>
@@ -22,7 +22,7 @@
 <details open><summary>Sample cost breakdown</summary><div id="lines"></div></details>
 <small>Fictional demo rates including GST. Installation, foundations, delivery and electrical work excluded. Dimensions and spans require supplier review.</small>
 <hr><label>Site and access notes<textarea id="notes" rows="3" maxlength="400" placeholder="Suburb, deck surface and access…"></textarea></label>
-<details><summary>Review project brief</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="brief"></pre></details>
+<details id="aiReview"><summary>Prepare an AI review</summary><small>Copy this prompt into your preferred AI assistant. It includes the current roof and sample costs. Your notes and original wording stay private.</small><textarea id="prompt" aria-label="Prompt for an AI assistant" rows="7" readonly></textarea><button id="copyPrompt">Copy AI prompt</button></details><details><summary>Review project brief</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="brief"></pre></details>
 <a id="mail">Open email draft ↗</a><small>Send to Assembl to discuss a configurator for your products. No order is placed.</small></aside></main>
 <footer>assembl / Product study 01 <a href="https://www.assembl.co.nz/">Visit assembl ↗</a></footer>
 <script>
@@ -48,6 +48,9 @@ function update(){
  $('fit').onclick=()=>{baseline=total;clearOffer();$('motor').checked=alt.m;$('light').checked=alt.l;update()}
  }
  $('brief').textContent=['Louvre study · '+$('size').textContent,$('finish').value+' / '+a+'° opening',...parts.map((x,i)=>labels[i]+' '+money(x)),'Sample supply only '+money(total)+' incl GST',b>0?'Supply budget '+money(b):'Budget to confirm',$('notes').value.trim()||'Site and access to confirm','Please check spans, foundations, installation and electrical requirements.'].join('\n');
+ const variants=[[false,false],[false,true],[true,false],[true,true]].map(([motor,light])=>(motor?'Motorised':'Manual')+(light?' with LED':' without LED')+' '+money(quote(w,d,motor,light).reduce((x,y)=>x+y))).join('\n');
+ $('prompt').value=['Act as a NZ outdoor living sales assistant. Prepare a customer reply and a separate estimator checklist. Compare the selected roof with one alternative below. Keep the footprint fixed. Use only these fictional supply allowances including GST. Flag installation, foundations, electrical work and delivery as unknown. Ask about location, access, existing surface and mounting. Do not claim structural suitability or provide a binding quote.', $('size').textContent+' · '+$('finish').value, 'Selected '+($('motor').checked?'motorised':'manual')+($('light').checked?' with LED':' without LED')+' · '+money(total),b>0?'Budget NZD '+money(b):'Ask for the budget','Options in NZD',variants].join('\n');
+ $('copyPrompt').textContent='Copy AI prompt';
  $('mail').href='mailto:assembl@assembl.co.nz?subject=Louvre%20configurator&body='+encodeURIComponent($('brief').textContent);
  if(renderRoof){try{renderRoof(w,d,a*rad,s*rad,yaw,topView,$("finish").selectedIndex,$("light").checked,$("motor").checked);return}catch{renderRoof=null;$("physical").hidden=true;cv.style.opacity=1}}
  draw(w,d,a*rad,s*rad)
@@ -84,8 +87,9 @@ function draw(w,d,a,s){
 $('turn').onclick=()=>{yaw+=Math.PI/4;update()};$('view').onclick=()=>{topView=!topView;$('view').textContent=topView?'Angled view':'View from above';update()};
 $('save').onclick=()=>{baseline=total;$('save').textContent='Reset baseline';update()};
 
-let generation=0,proposed;
-function clearOffer(){generation++;proposed=null;$('apply').hidden=true;$('proposal').textContent=''}
+$('copyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').value);$('copyPrompt').textContent='Copied'}catch{$('prompt').focus();$('prompt').select();$('copyPrompt').textContent='Select Copy on your device'}}
+let proposed;
+function clearOffer(){proposed=null;$('apply').hidden=true;$('proposal').textContent=''}
 function localParse(raw){
  const q=raw.toLowerCase().replace(/,/g,''),o={};
  const m=q.match(/(\d+(?:\.\d+)?)\s*(mm|m)?\s*[×x]\s*(\d+(?:\.\d+)?)\s*(mm|m)?\b/);
@@ -116,17 +120,6 @@ function preview(o,source){
  proposed=obj;$('apply').hidden=false
 }
 $('local').onclick=()=>{clearOffer();preview(localParse($('request').value),'Local rules')};
-$('suggest').onclick=async()=>{
- clearOffer();const id=generation,q=$('request').value.trim();
- if(q.length<3){$('proposal').textContent='Enter your roof preferences first.';return}
- $('suggest').disabled=true;$('proposal').textContent='Reading your brief…';
- try{
- const r=await fetch('/api/ask/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'louvre',question:q}),signal:AbortSignal.timeout(16000)});
- if(!r.ok){const msg=({501:'AI connection not configured',429:'Daily AI limit reached',502:'AI provider unavailable',404:'AI endpoint unavailable'})[r.status]||'AI unavailable ('+r.status+')';if(id===generation)preview(localParse(q),msg+' · Local rules');return}const data=await r.json();
- if(id===generation)preview(JSON.parse(data.answer.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')),'AI suggestion')
- }catch{if(id===generation)preview(localParse(q),'AI response unavailable · Local rules')}
- finally{$('suggest').disabled=false}
-};
 $('apply').onclick=()=>{
  if(!proposed)return;
  baseline=total;
