@@ -67,3 +67,40 @@ small{display:block;color:#475950}
 @media(prefers-reduced-motion:reduce){#stage canvas{transition:none}}
 @media(max-width:375px){.actions{gap:6px}.actions>*{padding-inline:10px;font-size:14px}}
 #stage.assembling:before{position:absolute;top:18%;left:var(--edge);content:"assembling";padding:7px 14px;border-radius:24px;background:#102323aa;color:white;font-size:14px;z-index:1}
+
+#services{background:#fffdf6;color:#172222}
+.demo{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-underline-offset:4px}
+#offer p{max-width:47ch;font-size:17px}
+#offer small{margin-top:4px;font-size:15px}
+#offer .close{width:46px;padding:0;justify-content:center}
+#daylight .actions{gap:14px}
+@media(max-width:700px){
+ #daylight .actions{gap:8px;font-size:14px}
+ #daylight button{padding-inline:11px}
+ #daylight .over{font-size:12px}
+}
+@media(max-width:370px){#daylight .actions{font-size:13px;gap:6px}#daylight button{padding-inline:8px}}
+#intro{background:#f4f1eb;color:#26251f;position:relative;overflow:hidden;min-height:100svh;display:flex;align-items:center;padding:120px var(--edge)}
+body:has(#intro):not(.in-work) header{color:#26251f;background:none}
+header .pill{background:transparent;color:inherit;border:1px solid currentColor}
+#fold{position:absolute;width:58vw;height:86svh;top:7svh;right:-1vw;pointer-events:none}
+.intro-copy{position:relative;width:51%}
+#intro h1{font-size:clamp(58px,6.6vw,145px);line-height:.94;letter-spacing:-.072em}
+#intro p{max-width:37ch;line-height:1.42;margin:32px 0 16px;font-size:clamp(17px,1.35vw,23px)}
+#services{display:inline-flex;align-items:center;gap:22px;background:transparent;color:inherit;border:0;border-radius:0;border-bottom:1px solid;padding:0;backdrop-filter:none}
+.intro-foot{position:absolute;bottom:3svh;left:var(--edge);right:var(--edge);border-top:1px solid #28231b40;display:flex;justify-content:space-between;font-size:15px}
+.intro-foot a{display:flex;align-items:center;min-height:46px}
+@media(max-aspect-ratio:1/1){
+ #intro{align-items:end;padding:clamp(240px,47svh,640px) var(--edge) max(110px,13svh)}
+ #fold{width:100%;height:40svh;top:8svh;right:0}
+ .intro-copy{width:100%}
+ #intro h1{font-size:clamp(40px,12.1vw,97px)}
+ #intro p{margin:18px 0 8px;max-width:42ch;font-size:clamp(16px,3.4vw,21px)}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #intro{padding-block:90px}
+ #intro h1{font-size:6vw}
+ #intro p{font-size:15px;margin:16px 0 6px}
+}
+@media(max-aspect-ratio:1/1) and (min-height:750px){#fold{top:11svh;height:41svh}}
+@media(max-width:370px){#intro{padding-bottom:85px}#intro p{font-size:15px}}
