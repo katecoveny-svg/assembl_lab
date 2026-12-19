@@ -48,7 +48,7 @@ async function roof(canvas){
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,160)
- scene.background=new T.Color(0x281127)
+ scene.background=new T.Color(0x081c21)
  const config={width:4,depth:3,angle:60,finish:'Carbon',motor:true,light:true}
  const model=makeRoof(T,config)
  // A strip of high-dynamic-range softboxes, reflected in the satin finish.
@@ -78,7 +78,7 @@ async function roof(canvas){
   s.fragmentShader='varying vec2 ground;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    float r=length(ground),d=abs(r-2.84);
    float post=length(max(abs(abs(ground)-vec2(1.935,1.435))-.07,0.));
-   vec3 velvet=vec3(.027,.006,.022)+vec3(.11,.014,.056)*exp(-.06*dot(ground-vec2(-1.,3.),ground-vec2(-1.,3.)));
+   vec3 velvet=vec3(.003,.015,.021)+vec3(.01,.065,.086)*exp(-.06*dot(ground-vec2(-1.,3.),ground-vec2(-1.,3.)));
    float mask=smoothstep(2.84,2.85,r);
    outgoingLight=mix(outgoingLight*(1.-.83*exp(-post*8.)),velvet,mask);
    vec3 lamp=mix(vec3(1.,.28,.16),vec3(1.,.66,.29),.5+.16*ground.x);
@@ -140,9 +140,9 @@ async function load(name){
  }catch(e){failed.add(name);console.warn('3D preview unavailable',name,e);schedule()}
 }
 const intro=$('intro'),opening=intro.querySelector('.opening'),lens=$('threshold')
-const gate=$('gate'),motion=$('motion'),audio=$('audio'),sound=createSound()
+const motion=$('motion'),audio=$('audio'),sound=createSound()
 let paused=settings.matches,on=false,clock=0,lastTick=0
-let land=null,starting=false,noLand=false,size='',bright=0,lit=0,glow=0,target=0
+let land=null,starting=false,noLand=false,size='',glow=0,target=0
 let px=0,py=0,dx=0,dy=0,ripple=0
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 function preference(value){
@@ -174,25 +174,15 @@ audio.onclick=async()=>{
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute();else{lastTick=0;schedule()}})
 addEventListener('pagehide',mute)
-gate.onclick=()=>{
- bright=1-bright
- gate.setAttribute('aria-pressed',String(!!bright))
- gate.setAttribute('aria-label',bright?'Switch to night':'Switch to daylight')
- $('light-label').textContent=bright?'Night':'Daylight'
- opening.classList.toggle('sunny',!!bright)
- sound.touch(bright?.84:.24)
- land?.disturb(.5,.78,1.6)
- schedule()
-}
-gate.onpointerenter=()=>{target=1;schedule()}
-gate.onpointerleave=()=>{target=0;schedule()}
+lens.addEventListener('mineral',schedule)
+lens.onpointerenter=()=>{target=.32;schedule()}
 function water(e,amount){
  if(!land||paused)return
  const u=e.clientX/innerWidth,v=e.clientY/innerHeight
  land.disturb(u,v,amount)
  if(amount>1)sound.touch(u)
 }
-lens.onpointerdown=e=>water(e,1.5)
+lens.onpointerdown=e=>{glow=1.4;water(e,1.5);schedule()}
 opening.addEventListener('pointermove',e=>{
  if(paused)return
  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
@@ -213,56 +203,39 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=1')
+  const {threshold}=await import('./threshold.js?v=2')
   land=threshold(lens,low);size=''
  }catch{fallback()}
  starting=false;schedule()
 }
 function fallback(){
- noLand=true;gate.hidden=lens.hidden=true
+ noLand=true;lens.hidden=true
  land?.dispose();land=null
 }
 lens.onwebglcontextlost=e=>{e.preventDefault();fallback();schedule()}
 lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;schedule()}
-// The opening is its own depth pass. Cut it away along the projected
-// circumference, revealing the live renderer underneath as the lens crosses.
 function fly(q,w,h,still,dt){
  const p=still?0:q
- let circle
  if(!land)init()
  if(land){
   try{
    if(size!==w+'x'+h){land.resize(w,h);size=w+'x'+h}
    const k=still?1:1-Math.exp(-dt*6.8)
    px+=((still?0:dx)-px)*k;py+=((still?0:dy)-py)*k
-   lit+=(bright-lit)*(still?1:1-Math.exp(-dt*3.6))
-   if(Math.abs(bright-lit)<.002)lit=bright
    glow+=((still?0:target)-glow)*k
    const arrival=still?0:1-ease(clock/2.2)
    const drift=still?0:(.054*Math.sin(clock*.37)+arrival*.36)
-   circle=land.draw(clock,p,px+drift,py-arrival*.74,lit,glow)
-   gate.hidden=false
-   if(q<.4){
-    gate.style.setProperty('--x',circle.x*100+'%')
-    gate.style.setProperty('--y',circle.y*100+'%')
-    gate.style.setProperty('--span',circle.r*1.95+'px')
-   }
+   land.draw(clock,p,px+drift,py-arrival*.74,glow)
   }catch(err){console.warn('Landscape unavailable',err);fallback()}
  }
  const fade=still?1-ease((q-.62)/.38):1-ease((q-.055)/.33)
  opening.style.setProperty('--opacity',fade)
  opening.style.setProperty('--slide',(-px*14-p*w*.11)+'px')
  opening.style.setProperty('--rise',(-py*16-p*h*.16)+'px')
- gate.style.opacity=fade
+
  const hidden=fade<.08
  if(opening.inert!==hidden)opening.inert=hidden
- if(!still&&circle&&p>.44){
-  const {x,y,r}=circle,enter=ease((p-.44)/.15)
-  const hole=r*.978
-  const feather=Math.min(hole*.095,.034*h)
-  opening.style.maskImage='radial-gradient(circle at '+x*100+'% '+y*100+'%,rgba(0,0,0,'+(1-enter)+') '+(hole-feather)+'px,black '+hole+'px)'
- }else opening.style.maskImage='none'
- opening.style.opacity=still||!circle?1-ease((q-.61)/.39):1-ease((p-.79)/.2)
+ opening.style.opacity=1-ease((q-.57)/.31)
 }
 // Horizontal motion belongs to the camera. Native vertical touch scroll and
 // pinch zoom stay with the browser, including when a gesture starts on a model.
@@ -342,7 +315,7 @@ function frame(t){
   turn=tilt=0;walkTo=null
   if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
-  stage.style.backgroundImage=index===0?'':index===3&&!noLand?'radial-gradient(#654a4e,#240b21)':'url(/showcase/stills/'+['','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
+  stage.style.backgroundImage=index===0?'':index===3&&!noLand?'radial-gradient(#25424a,#031518)':'url(/showcase/stills/'+['','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
  }
  if(active!==name){
   active=name;dirty=true;clearTimeout(retirement);retirement=setTimeout(()=>{
