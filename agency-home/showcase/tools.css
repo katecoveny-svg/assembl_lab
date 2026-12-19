@@ -1,17 +1,17 @@
 @font-face{font-family:Instrument;src:url('/pavilion/assets/instrument.woff');font-display:swap}
 *{box-sizing:border-box}
-:root{font:17px/1.35 Instrument,Arial,sans-serif;color:#fff;background:#182a31;--edge:clamp(20px,5vw,96px)}
+:root{font:17px/1.35 Instrument,Arial,sans-serif;color:#fff;background:#240b21;--edge:clamp(20px,5vw,96px)}
 body,p,h1,h2{margin:0}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button,textarea{font:inherit}
-button,.pill{border:1px solid #fff8;background:#13242388;backdrop-filter:blur(14px);border-radius:60px;padding:0 19px}
-.pill{background:#fffdf6;color:#172222;border-color:transparent}
+button,.pill{border:1px solid #fff8;background:#240b2188;backdrop-filter:blur(14px);border-radius:60px;padding:0 19px}
+.pill{background:#fffdfb;color:#240b21;border-color:transparent}
 header,nav,.actions,footer,.more,.dialog-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header{position:fixed;inset:0 0 auto;z-index:3;justify-content:space-between;padding:clamp(14px,3vh,34px) var(--edge) 44px;background:linear-gradient(#0b191b99,transparent);pointer-events:none}
 header a,button,.pill,.down,footer a,.more a{display:inline-flex;align-items:center;min-height:46px;pointer-events:auto}
 .brand svg{width:clamp(105px,10vw,170px)}
 nav{gap:clamp(14px,2vw,36px)}
-.skip{position:fixed;top:-90px;z-index:4;background:#132423;padding:14px}
+.skip{position:fixed;top:-90px;z-index:4;background:#240b21;padding:14px}
 .skip:focus{top:0}
 #stage,#stage canvas,#stage:after{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #stage{background:center/cover url('/showcase/tool-posters/yacht-wide.webp')}
@@ -26,22 +26,22 @@ p{max-width:39ch;font-size:clamp(17px,1.35vw,23px);margin:22px 0;text-wrap:prett
 .over,.down{font-size:14px;letter-spacing:.025em}
 .over{margin:0 0 14px}
 .down{margin-top:12px}
-.end{background:#142926;min-height:100svh;padding:15svh var(--edge) 6svh}
+.end{background:#240b21;min-height:100svh;padding:15svh var(--edge) 6svh}
 form{max-width:810px}
 form h2{font-size:clamp(48px,6vw,92px)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-[aria-pressed=true],.btn-big{background:#faf6ea;color:#142926}
+[aria-pressed=true],.btn-big{background:#fffdfb;color:#240b21}
 textarea{width:100%;border:none;border-radius:12px;padding:16px;margin:22px 0;resize:vertical}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 footer{margin-top:54px;gap:26px}
-dialog{width:min(700px,94%);max-height:85dvh;background:#faf9f3;color:#152523;border:0;border-radius:20px;padding:24px;overflow-wrap:anywhere}
+dialog{width:min(700px,94%);max-height:85dvh;background:#f5f1f2;color:#240b21;border:0;border-radius:20px;padding:24px;overflow-wrap:anywhere}
 dialog::backdrop{background:#09171399}
 .dialog-head{justify-content:space-between}
 dialog h2{font-size:32px}
-dialog button{background:#173132;color:white}
+dialog button{background:#240b21;color:white}
 dialog a{display:block;padding:14px 0;border-top:1px solid #0002}
 dialog img{display:none}
-small{display:block;color:#475950}
+small{display:block;color:#654a4e}
 [hidden]{display:none!important}
 @media(max-width:700px){
  :root{font-size:15px}
@@ -68,7 +68,7 @@ small{display:block;color:#475950}
 @media(max-width:375px){.actions{gap:6px}.actions>*{padding-inline:10px;font-size:14px}}
 #stage.assembling:before{position:absolute;top:18%;left:var(--edge);content:"assembling";padding:7px 14px;border-radius:24px;background:#102323aa;color:white;font-size:14px;z-index:1}
 
-#services{background:#fffdf6;color:#172222}
+#services{background:#fffdfb;color:#240b21}
 .demo{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-underline-offset:4px}
 #offer p{max-width:47ch;font-size:17px}
 #offer small{margin-top:4px;font-size:15px}
@@ -80,27 +80,69 @@ small{display:block;color:#475950}
  #daylight .over{font-size:12px}
 }
 @media(max-width:370px){#daylight .actions{font-size:13px;gap:6px}#daylight button{padding-inline:8px}}
-#intro{background:#f4f1eb;color:#26251f;position:relative;overflow:hidden;min-height:100svh;display:flex;align-items:center;padding:120px var(--edge)}
-body:has(#intro):not(.in-work) header{color:#26251f;background:none}
-header .pill{background:transparent;color:inherit;border:1px solid currentColor}
-#fold{position:absolute;width:58vw;height:86svh;top:7svh;right:-1vw;pointer-events:none}
-.intro-copy{position:relative;width:51%}
-#intro h1{font-size:clamp(58px,6.6vw,145px);line-height:.94;letter-spacing:-.072em}
-#intro p{max-width:37ch;line-height:1.42;margin:32px 0 16px;font-size:clamp(17px,1.35vw,23px)}
-#services{display:inline-flex;align-items:center;gap:22px;background:transparent;color:inherit;border:0;border-radius:0;border-bottom:1px solid;padding:0;backdrop-filter:none}
-.intro-foot{position:absolute;bottom:3svh;left:var(--edge);right:var(--edge);border-top:1px solid #28231b40;display:flex;justify-content:space-between;font-size:15px}
+@font-face{font-family:Plex;src:url('/pavilion/assets/plex-mono.woff2');font-display:swap}
+:root{--ground:color-mix(in srgb,#916A70 22%,#F5F1F2);--ink:#240b21;--edge:clamp(20px,4.6vw,64px)}
+#intro{height:182svh;position:relative;background:var(--ground);color:var(--ink)}
+.opening{position:sticky;top:0;height:100svh;display:flex;align-items:center;overflow:hidden}
+body:not(.in-work) header{color:var(--ink);background:none;padding-left:48vw}
+header{transition:padding-left .5s,color .32s;flex-wrap:nowrap}
+header .pill{color:inherit;background:transparent;border:1px solid currentColor}
+#study{position:absolute;left:-7vw;width:55vw;top:0;height:100%;touch-action:pan-y;cursor:crosshair;mask-image:linear-gradient(90deg,black 88%,transparent)}
+.intro-copy{position:relative;margin-left:48%;width:51%;transform-origin:left;transform:translateY(var(--shift,0px)) scale(var(--recede,1))}
+#intro h1{font-size:min(6.15vw,11svh);letter-spacing:-.055em;line-height:1}
+#intro h1 span{display:block;white-space:nowrap}
+#intro h1 span+span{margin-left:.62em}
+#intro p{color:#654a4e;max-width:36ch;line-height:1.5;margin:28px 0 14px;font-size:clamp(17px,1.34vw,19px)}
+#services{display:inline-flex;align-items:center;gap:22px;background:none;color:inherit;border:0;border-radius:0;border-bottom:1px solid;padding:0;backdrop-filter:none}
+.intro-foot,.over,#motion{font:400 12px/1.35 Plex,monospace}
+.intro-foot{position:absolute;bottom:3svh;left:48vw;right:var(--edge);border-top:1px solid #240b2152;display:flex;justify-content:space-between}
 .intro-foot a{display:flex;align-items:center;min-height:46px}
-@media(max-aspect-ratio:1/1){
- #intro{align-items:end;padding:clamp(240px,47svh,640px) var(--edge) max(110px,13svh)}
- #fold{width:100%;height:40svh;top:8svh;right:0}
- .intro-copy{width:100%}
- #intro h1{font-size:clamp(40px,12.1vw,97px)}
- #intro p{margin:18px 0 8px;max-width:42ch;font-size:clamp(16px,3.4vw,21px)}
+#motion{position:fixed;z-index:4;bottom:3svh;left:var(--edge);padding:0 14px;background:var(--ground);color:var(--ink);border-color:#240b2152}
+.in-work #motion{bottom:auto;top:clamp(14px,3vh,34px);left:50%;transform:translateX(-50%);background:#240b2188;color:white}
+section>div{transform:translateY(var(--float,0px));opacity:var(--show,1)}
+section h2{transform-origin:left;transform:scale(calc(.9 + .1 * var(--show,1)));letter-spacing:calc(-.045em + .05em * (1 - var(--show,1)))}
+a,button{transition:scale .28s,box-shadow .28s,text-shadow .28s,background-color .28s}
+@media(hover:hover){
+ body:not(.still) :is(a,button):hover{scale:1.045;text-shadow:0 0 16px #916a70aa}
+ body:not(.still) :is(.pill,button):hover{box-shadow:0 0 24px #916a7070}
+ body:not(.still) #services:hover{box-shadow:0 10px 18px -13px #916a70}
+ body:not(.still) #stage:has(~ main .actions:hover) canvas.live{scale:1.038}
+ #stage canvas{transition:opacity .62s,scale .85s}
 }
-@media(max-height:600px) and (orientation:landscape){
- #intro{padding-block:90px}
- #intro h1{font-size:6vw}
- #intro p{font-size:15px;margin:16px 0 6px}
+@keyframes settle{from{filter:blur(5px);transform:translateY(.32em);opacity:.45}to{filter:none;transform:none;opacity:1}}
+body:not(.still) h1 span{animation:settle .92s cubic-bezier(.2,.75,.2,1) backwards}
+body:not(.still) h1 span+span{animation-delay:.14s}
+@media(max-width:990px),(max-aspect-ratio:1/1){
+ body:not(.in-work) header{padding-left:var(--edge)}
+ #study{width:100vw;height:47svh;left:0;top:7svh;mask-image:linear-gradient(transparent,#000 12% 90%,transparent)}
+ .opening{align-items:flex-end}
+ .intro-copy{margin:0 var(--edge) 12svh;width:100%}
+ #intro h1{font-size:min(11.7vw,7.4svh)}
+ #intro p{font-size:clamp(16px,2vw,18px);line-height:1.4;margin:15px 0 6px;max-width:43ch}
+ .intro-foot{left:var(--edge);right:var(--edge);bottom:1.8svh}
+ .intro-foot a+a{display:none}
+ #motion,.in-work #motion{left:auto;right:var(--edge);bottom:1.8svh;top:auto;transform:none;border:none;background:none;padding:0}
+ .in-work #motion{padding:0 10px;background:#240b2188}
+ section{padding-bottom:10svh}
 }
-@media(max-aspect-ratio:1/1) and (min-height:750px){#fold{top:11svh;height:41svh}}
-@media(max-width:370px){#intro{padding-bottom:85px}#intro p{font-size:15px}}
+@media(max-height:740px) and (orientation:portrait){#study{height:39svh;top:8svh}#intro p{font-size:15px}}
+@media(max-height:540px) and (orientation:landscape){
+ #study{height:100%;width:44vw;top:0;left:-2vw}
+ .intro-copy{margin:12svh 0 0 44%;width:54%;align-self:center}
+ #intro h1{font-size:5.6vw}
+ #intro p{font-size:14px;margin:6px 0}
+ .intro-foot{left:var(--edge);right:auto}
+}
+.still #intro{height:100svh}
+.still *{animation:none!important;transition:none!important}
+section h2 .reveal{display:inline-block;transform:translateY(var(--line,0%));clip-path:inset(-10% -10% calc(var(--line,0%) - 10%) -10%);padding-bottom:.04em}
+section h2 br+.reveal{position:relative;left:.32em;transition:transform .12s linear}
+@media(max-height:540px) and (orientation:landscape){
+ #study{top:12%;height:76%}
+ .opening{align-items:center}
+}
+@media(max-width:990px) and (min-aspect-ratio:1/1) and (min-height:541px){
+ #study{height:42svh;top:9svh}
+ .intro-copy{margin-bottom:11svh}
+ #intro h1{font-size:6svh}
+}
