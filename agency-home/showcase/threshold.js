@@ -92,12 +92,12 @@ function landscape(noise,low){
  const banks=[
   [-260,[[-.56,.42,32],[.57,.38,27],[-.22,.169,14]]],
   [-151,[[-.39,.23,18],[.29,.136,12],[.57,.39,25]]],
-  [-93,[[-.57,.32,21],[-.103,.073,6.4],[.134,.038,2.4],[.41,.23,13]]],
-  [-62,[[-.51,.22,11],[.58,.34,14]]],
-  [-33,[[-.52,.26,9],[.63,.31,8]]]
+  [-93,[[-.57,.32,21],[-.103,.073,6.4],[.077,.039,2.42],[.060,.033,1.95],[.099,.018,1.36],[.56,.17,13]]],
+  [-62,[[-.51,.22,11],[.86,.23,14]]],
+  [-33,[[-.52,.26,9],[.67,.28,8]]]
  ]
  for(const [i,[z,lobes]] of banks.entries()){
-  const nx=low?301:485,ny=low?30:48
+  const nx=low?407:685,ny=low?22:34
   const base=pos.length/3
   for(let a=0;a<=nx;a++){
    const t=a/nx*2-1
@@ -109,7 +109,7 @@ function landscape(noise,low){
     height=Math.max(height,peak*Math.pow(Math.max(0,1-d*d),1.32)-.55)
    }
    const scar=noise(u*14,i+3)+.47*noise(u*33,i+19)+.22*noise(u*113,i+9)
-   const top=height*(.85+.32*(scar-.7))+.52*(noise(x*2,i)-.5)
+   const top=height*(.85+.32*(scar-.7))+.46*(noise(x*2,i)-.5)+.78*(noise(x*1.13,i+2)-.5)
    const shore=noise(x*.071,i*40.21)
    for(let b=0;b<=ny;b++){
     const v=b/ny,y=-1.2+(Math.max(-1,top)+1.2)*v
@@ -146,13 +146,18 @@ const rock=`
   vec3 stone=mix(vec3(.089,.039,.123),vec3(.055,.143,.135),day);
   stone*=.5+faceted*1.18;
   float leaf=fb(q*vec2(2.8,3.7)+crag*2.);
-  float canopy=smoothstep(.29,.77,.48*leaf+.52*strata);
+  vec2 brush=q*vec2(1.4,1.7)+crag*.7;
+  float crown=fb(brush*.83+leaf*.65);
+  float canopy=smoothstep(.30,.73,.26*leaf+.33*strata+.41*crown);
+  float scatter=smoothstep(.44,.82,crown)*(.6+leaf);
   vec3 bush=mix(vec3(.027,.092,.088),vec3(.26,.34,.17),canopy);
-  bush*=.6+light*.76+.32*crag;
+  bush*=.63+light*.71+.27*crag;
+  bush+=vec3(.12,.117,.054)*scatter;
+  bush*=.74+.42*smoothstep(.0,1.2,P.y);
   float shore=smoothstep(.1,.88,P.y+.78*(leaf-.54));
   vec3 sand=mix(vec3(.68,.56,.39),vec3(.16,.144,.12),smoothstep(.12,.51,crag));
   vec3 surface=mix(sand,bush,shore);
-  float air=.58*exp(-band*.64)+.12*exp(-P.y*.43);
+  float air=.54*exp(-band*.64)+.12*exp(-P.y*.43);
   vec3 c=mix(surface,vec3(.62,.763,.827),air);
   c+=vec3(1.,.733,.58)*.31*exp(-length(dir.xy-vec2(.059,.108))*6.);
   gl_FragColor=vec4(c,1.);
@@ -160,6 +165,8 @@ const rock=`
 const water=`
  uniform sampler2D reflected;
  uniform vec4 taps[5];
+ uniform vec3 mooring;
+ uniform float yaw;
  void main(){
   vec2 pix=gl_FragCoord.xy/viewport;
   vec2 p=P.xz;
@@ -194,6 +201,14 @@ const water=`
   float path=bell((eye.x+.059+tilt.y*1.32)*13.);
   float glimmers=pow(max(0.,.47+chop.x*.76+fine.y*.56),9.);
   color+=vec3(1.,.67,.58)*path*glimmers*3.2*fade;
+  // Hull contact, bow wavelets and warm sparkle over the moving surface.
+  vec2 d=p-mooring.xz;
+  vec2 hull=vec2(dot(d,vec2(cos(yaw),sin(yaw))),dot(d,vec2(-sin(yaw),cos(yaw))));
+  float waterline=length(hull/vec2(10.35,2.8));
+  float wake=waterline+.043*swell.x+.035*chop.x;
+  color*=.45+.55*smoothstep(.84,1.62,wake);
+  color+=vec3(.47,.76,.79)*bell((wake-1.01)*26.)*(.26+.48*fine.r);
+  color+=vec3(.82,.74,.53)*pow(max(.0,1.-abs(eye.x+.059+tilt.y*1.24)*6.),3.)*smoothstep(.34,.63,chop.y+fine.x*.48)*fade;
   float plankton=0.;
   if(abs(ripple)>.015){
    plankton=flecks((p+swell*.01)*9.,.43)*4.+flecks((p+chop*.02)*20.,.71)*6.;
@@ -203,7 +218,7 @@ const water=`
   gl_FragColor=vec4(color,1.);
  }`
 export function threshold(canvas,low){
- const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!low&&devicePixelRatio<1.5,powerPreference:'high-performance'})
  let failed=false
  renderer.debug.onShaderError=(_gl,program,vert,frag)=>{
   failed=true;console.error(_gl.getShaderInfoLog(vert),_gl.getShaderInfoLog(frag),_gl.getProgramInfoLog(program))
@@ -213,7 +228,9 @@ export function threshold(canvas,low){
  const {tex,rand,noise}=field()
  const viewport=new T.Vector2()
  const taps=Array.from({length:5},()=>new T.Vector4(0,0,-10,0))
- const uniforms={clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
+ const berth=new T.Vector3(26,0,-90)
+ let vessel
+ const uniforms={mooring:{value:berth.clone()},yaw:{value:0},clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
  function add(geo,source,vs=vertex,options={}){
   const shader=new T.ShaderMaterial({vertexShader:vs,fragmentShader:common+source,uniforms,...options})
   const o=new T.Mesh(geo,shader)
@@ -225,7 +242,7 @@ export function threshold(canvas,low){
  const lake=add(new T.PlaneGeometry(1500,1500).rotateX(-Math.PI/2),water)
  lake.renderOrder=1
  // Cross sections run from the sea lip back into the cavern.
- const across=low?244:344,depth=low?139:186
+ const across=low?255:356,depth=low?152:201
  const pos=[],faces=[],uv=[],lights=[],seeds=[]
  const start=-.83,arc=Math.PI-2*start
  for(let j=0;j<=depth;j++){
@@ -259,6 +276,7 @@ export function threshold(canvas,low){
  shell.setIndex(faces);shell.computeVertexNormals()
  const stone=new T.TextureLoader().load('/pavilion/assets/rock_face_03.webp',()=>{mirrorStamp=-1;canvas.dispatchEvent(new Event('mineral'))})
  stone.wrapS=stone.wrapT=T.RepeatWrapping
+ stone.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
  uniforms.stone={value:stone}
  add(shell,`
   uniform sampler2D stone;
@@ -270,18 +288,19 @@ export function threshold(canvas,low){
    vec3 V=normalize(cameraPosition-P);
    if(dot(N,V)<0.)N=-N;
    float coarse=texture2D(stone,path).r;
-   float detail=texture2D(stone,path*3.29+coarse*.13).g;
-   float grit=.24+coarse*1.18+detail*.61;
+   float detail=texture2D(stone,path*4.13+coarse*.073,-.4).g;
+   float ridge=texture2D(stone,path.yx*8.18+detail*.029,-.35).r;
+   float grit=.095+coarse*1.22+detail*.64+ridge*.35;
    float rim=pow(1.-abs(dot(N,V)),2.);
    float key=max(0.,dot(N,normalize(vec3(.1,-.25,-1.))));
    float edge=exp(-max(P.z,0.)*.57);
    float pool=fb(path*3.);
-   vec3 col=vec3(.012,.026,.063)+vec3(.029,.102,.157)*pool*(.25+rim);
-   col+=vec3(.425,.335,.269)*edge*(.12+key*.52+rim*.18);
+   vec3 col=vec3(.048,.028,.079)+vec3(.069,.066,.132)*pool*(.25+rim);
+   col+=vec3(.429,.351,.314)*edge*(.12+key*.52+rim*.18);
    col+=vec3(.04,.098,.136)*exp(-P.y*.7);
    float wet=exp(-P.y*.67);
-   col+=vec3(.085,.24,.29)*wet*pow(rim,2.)*(.5+fb(P.xz*2.+clock*.14));
-   col+=vec3(.13,.19,.23)*pow(rim,4.)*smoothstep(.38,.7,detail);
+   col+=vec3(.089,.181,.246)*wet*pow(rim,2.)*(.5+fb(P.xz*2.+clock*.14));
+   col+=vec3(.17,.19,.23)*pow(rim,3.)*smoothstep(.38,.7,detail);
    gl_FragColor=vec4(col*grit*grit,1.);
   }`,'varying vec2 path;varying vec3 norm;'+vertex.replace('P=(model','path=uv;norm=normal;P=(model'),{side:T.DoubleSide})
  // Fine hanging silk with small catches of light below the colonies.
@@ -314,17 +333,17 @@ export function threshold(canvas,low){
  void main(){
   vec2 d=gl_PointCoord-.5;
   float r=dot(d,d);
-  gl_FragColor=vec4(tint*(2.4*exp(-r*730.)+.38*exp(-r*83.)+.11*exp(-r*17.)),1.);
+  gl_FragColor=vec4(tint*(3.6*exp(-r*1450.)+.31*exp(-r*130.)+.072*exp(-r*24.)),1.);
  }`}))
  scene.add(glowworms)
- let w,h,cursor=0,tip=0,mirrorStamp=-1
+ let w,h,cursor=0,tip=0,mirrorStamp=-1,near=false
  const ray=new T.Raycaster(),waterPlane=new T.Plane(new T.Vector3(0,1,0),0)
- function resize(width,height){
+ function resize(width,height,quality=1){
   w=width;h=height
-  const dpr=Math.min(devicePixelRatio,low?1.8:1.58,Math.sqrt((low?780000:1850000)/(w*h)))
+  const dpr=Math.min(devicePixelRatio,low?2.35:2,Math.sqrt((low?1530000:3450000)/(w*h)))*quality
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   renderer.getDrawingBufferSize(viewport)
-  mirror.setSize(Math.round(viewport.x*.62),Math.round(viewport.y*.57))
+  mirror.setSize(Math.round(viewport.x*.49),Math.round(viewport.y*.46))
   mirrorStamp=-1
  }
  function disturb(u,v,amount){
@@ -332,35 +351,106 @@ export function threshold(canvas,low){
   const p=ray.ray.intersectPlane(waterPlane,new T.Vector3())
   if(p&&Math.abs(p.z)<40)taps[cursor++%5].set(p.x,p.z,uniforms.clock.value,amount)
  }
- function draw(t,p,dx,dy,glow){
+ function moor(factory){
+  vessel??=factory(scene,renderer,low,berth)
+  mirrorStamp=-1
+ }
+ function depart(){
+  vessel?.dispose();vessel=null
+ }
+ function draw(t,p,dx,dy,glow,progress=-1,orbit=0,elevation=0,paint=0){
   const aspect=w/h,portrait=aspect<1,ratio=2*Math.tan(cam.fov*Math.PI/360)
   const r=Math.min(portrait?.212:.324,aspect*(portrait?.374:.232))
-  // Advance through z=0 and beyond the outer lip at z=-4. Keep
-  // the eye just above the surface as the field of view opens up.
-  const travel=smooth(p/.94)
   const start=5.82/(r*ratio)
-  const z=lerp(start,-14,travel)
   const x=portrait?.5:.706,y=portrait?.29:.419
-  const bob=Math.sin(t*.86)*.036
+  const bob=Math.sin(t*.86)*.032
   const side=(.5-x)*start*ratio*aspect
-  cam.position.set(lerp(side+dx*1.92,.12,smooth(p*1.65))+.43*Math.sin(travel*Math.PI*2),lerp(2.83+dy*.82,1.35,smooth(p*1.85))+bob,z)
+  const travel=smooth(p/.83)
+  const approach=smooth((p-.44)/.56)
+  const pass=smooth((progress+.18)/.51)
+  const skim=smooth((progress-.22)/.28)
+  const distance=portrait?Math.max(26,23.8/aspect):Math.max(24,38/aspect)
+  const z=lerp(lerp(start,-15,travel),berth.z+distance+7-9*pass-8*skim,approach)
+  const angle=.92-.78*pass+orbit+.024*Math.sin(t*.29)
+  const height=lerp(lerp(2.83+dy*.82,1.38,smooth(p*1.8)),4.6+pass*3.3+elevation*12,approach)
+  const slide=lerp(side+dx*1.92,.12,smooth(p*1.93))+.45*Math.sin(travel*Math.PI*2)
+  cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.49)),lerp(height,1.05,skim)+bob,z)
   cam.aspect=aspect
-  const horizon=lerp(y+3.27/(start*ratio),portrait?.372:.471,smooth(p*1.23))
-  cam.setViewOffset(w,h,0,(.5-horizon)*h,w,h)
+  const horizon=lerp(y+3.27/(start*ratio),portrait?.378:.48,smooth(p*1.6))
+  const line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
+  const off=(.5-line)*(1-skim)
+  const pan=portrait?0:-.145*approach*(1-skim)
+  cam.rotation.x=-1.488*skim
+  cam.setViewOffset(w,h,pan*w,off*h,w,h)
   cam.updateMatrixWorld()
   mirrored.copy(cam);mirrored.position.y=-cam.position.y
-  mirrored.setViewOffset(w,h,0,(horizon-.5)*h,w,h)
+  mirrored.rotation.x=-cam.rotation.x
+  mirrored.setViewOffset(w,h,pan*w,-off*h,w,h)
+  uniforms.yaw.value=angle
+  // Bring the hull, wake and shadow round the point together. Skip the
+  // boat entirely when the viewer returns to the glowworms.
+  const away=1-smooth((p-.31)/.34)
+  const anchor=uniforms.mooring.value.copy(berth)
+  anchor.x+=away*(portrait?24:49)
+  anchor.z+=away*14
+  vessel?.update(t,angle,paint,anchor,p>.27&&skim<.93)
   uniforms.clock.value=t;uniforms.energy.value=glow
-  if(mirrorStamp<0||t-mirrorStamp>.042||tip!==p){
+  if(skim<.9&&(mirrorStamp<0||t-mirrorStamp>(low?.081:.047)||tip!==p+progress)){
    lake.visible=false;renderer.setRenderTarget(mirror);renderer.render(scene,mirrored)
-   renderer.setRenderTarget(null);lake.visible=true;mirrorStamp=t;tip=p
+   renderer.setRenderTarget(null);lake.visible=true;mirrorStamp=t;tip=p+progress
   }
   renderer.render(scene,cam)
   if(failed)throw new Error('Landscape shader unavailable')
  }
+ // Both cameras see the same moving underside of the surface as they cross
+ // the waterline. This pass only runs within a fraction of one viewport.
+ const layer=new T.Scene(),screen=new T.Camera()
+ const light={grain:{value:tex},time:{value:0},drift:{value:0},amount:{value:0},aspect:{value:1}}
+ const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  transparent:true,depthTest:false,depthWrite:false,uniforms:light,
+  vertexShader:`varying vec2 st;
+   void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`
+   varying vec2 st;
+   uniform sampler2D grain;
+   uniform float time,drift,amount,aspect;
+   vec4 noiseAt(vec2 p){return texture2D(grain,p/256.);}
+   void main(){
+    vec2 uv=vec2((st.x-.62)*aspect,1.-st.y);
+    float y=uv.y+.085;
+    vec2 surface=vec2(uv.x*6.,2.)/(y+.11);
+    vec2 swell=noiseAt(surface*.5-time*.21).rg-.5;
+    vec2 wave=noiseAt(surface+swell+time*.27).rg-.5;
+    float ridges=noiseAt(surface*2.7+wave*3.+time*.15).r;
+    float fold=abs(wave.x+swell.y*.56+.35*(ridges-.5));
+    float glint=exp(-fold*26.)+.42*smoothstep(.48,.96,ridges);
+    float angle=(uv.x+.04*drift)/(y+.22);
+    float shafts=noiseAt(vec2(angle*24.+.2*time,.7*time)).x*.6+
+                 noiseAt(vec2(angle*90.-.5*time,.55*time)).y*.4;
+    float sun=exp(-2.*abs(angle)-y*2.);
+    vec3 c=mix(vec3(.008,.108,.175),vec3(.035,.515,.59),exp(-y*2.2));
+    c+=vec3(.32,.68,.65)*shafts*exp(-abs(angle)*1.5-y);
+    c+=vec3(.68,.83,.75)*(sun*1.5+glint*(.23+sun)*exp(-y*y*6.));
+    vec2 p=uv*83.+vec2(time*.12,drift*6.+time*.85);
+    vec4 seed=noiseAt(floor(p)+.5);
+    vec2 d=fract(p)-.22-.56*seed.rg;
+    c+=vec3(.5,.87,1.)*smoothstep(.8,.99,seed.b)*exp(-dot(d,d)*190.);
+    gl_FragColor=vec4(c,amount);
+   }`
+ }))
+ veil.frustumCulled=false;layer.add(veil)
+ function surface(target,time,amount,drift,aspect){
+  light.time.value=time;light.amount.value=amount
+  light.drift.value=drift;light.aspect.value=aspect
+  const clear=target.autoClear
+  target.autoClear=false
+  try{target.render(layer,screen)}finally{target.autoClear=clear}
+ }
  function dispose(){
+  depart()
+  veil.geometry.dispose();veil.material.dispose()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
   stone.dispose();tex.dispose();mirror.dispose();renderer.dispose()
  }
- return {draw,resize,disturb,dispose}
+ return {draw,resize,disturb,dispose,moor,depart,renderer,surface}
 }
