@@ -39,19 +39,50 @@ export function marine(canvas,low){
  root.traverse(o=>{
   for(const m of [o.material].flat())if(m?.isMeshPhysicalMaterial&&m.color.getHex()===0x095351)paint.add(m)
  })
- let last=-1,colour=-1
+ let last=-1,colour=-1,disposed=false
  return {
+  dispose(){
+   if(disposed)return
+   disposed=true
+   const resources=new Set()
+   scene.traverse(o=>{
+    if(o.geometry)resources.add(o.geometry)
+    if(o.isInstancedMesh||o.isLight)resources.add(o)
+    // The water reflector owns its material and its offscreen render target.
+    if(o.isReflector){resources.add(o);return}
+    for(const m of [o.material].flat()){
+     if(!m||resources.has(m))continue
+     resources.add(m)
+     for(const value of Object.values(m))if(value?.isTexture)resources.add(value)
+     // The terrain strip and finish atlas are bound by onBeforeCompile.
+     // Release this scene's GPU uploads before retiring its renderer.
+     const uniforms=renderer.properties.get(m).uniforms
+     for(const key of ['ridge','yardSheet']){
+      const map=uniforms?.[key]?.value
+      if(map?.isTexture)resources.add(map)
+     }
+    }
+   })
+   if(scene.environment)resources.add(scene.environment)
+   for(const resource of resources)resource.dispose?.()
+   paint.clear()
+   root.clear()
+   scene.clear()
+   renderer.dispose()
+  },
   resize(w,h){
+   if(disposed)return
    renderer.setPixelRatio(Math.min(devicePixelRatio,low?1.5:1.8,Math.sqrt((low?950000:2150000)/(w*h))))
    renderer.setSize(w,h,false)
    camera.aspect=w/h
    last=-1
   },
-  draw(p,t,choice){
+  draw(p,t,choice,orbit=0,elevation=0){
+   if(disposed)return
    const a=camera.aspect,portrait=a<1
-   const turn=.81-.59*p+.052*Math.sin(t*.32)
-   const r=portrait?Math.max(24,18/a):Math.max(23,32/a)
-   camera.position.set(r*Math.sin(turn),5.8+p*5,r*Math.cos(turn))
+   const turn=.89-.79*p+orbit+.052*Math.sin(t*.32)
+   const r=portrait?Math.max(26,20.7/a):Math.max(23,32/a)
+   camera.position.set(r*Math.sin(turn),5.8+p*5+elevation*14,r*Math.cos(turn))
    camera.lookAt(.35,2.25,0)
    camera.fov=portrait?59:42
    camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.122,portrait?innerHeight*.144:0,innerWidth,innerHeight)
