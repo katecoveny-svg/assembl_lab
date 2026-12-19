@@ -12,7 +12,9 @@
   <meta name="business-profile-verification" content="4CynZ_1dqT4zTYTN9_g5QhXMHF0FXK3tlTTsGsrKm9k">
 
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="/showcase/tools.css?v=4">
+<link rel="stylesheet" href="/showcase/tools.css?v=5">
+<link rel="modulepreload" href="/showcase/threshold.js?v=1">
+<link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
 </head>
 <body data-tools-journey>
 <a class="skip" href="#ask">Skip to enquiry</a>
@@ -31,39 +33,46 @@
 <main>
 <div id="intro">
  <div class="opening">
-  <canvas id="study" aria-label="Interactive concept model of a three-storey studio. Scroll to separate the floors."></canvas>
+  <div class="afterglow" aria-hidden="true"></div>
+  <canvas id="threshold" aria-hidden="true"></canvas>
+  <button id="gate" type="button" aria-label="Switch to daylight" aria-pressed="false" hidden>
+   <span><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 0v5m0 14v5M0 12h5m14 0h5M3.5 3.5 7 7m10 10 3.5 3.5m0-17L17 7M7 17l-3.5 3.5"/></svg><span id="light-label">Daylight</span></span>
+  </button>
   <div class="intro-copy">
     <h1><span>assembl</span> <span>what’s possible.</span></h1>
-    <p>We’re an Auckland creative technology studio. We build 3D worlds for the web, create campaigns and design AI assistants for New Zealand businesses.</p>
+    <p>3D worlds, AI and campaigns by an independent creative studio in Auckland, New Zealand.</p>
     <button id="services" aria-haspopup="dialog" aria-controls="offer">What we do <span aria-hidden="true">↗</span></button>
   </div>
-  <div class="intro-foot"><a href="#daylight">Explore the work ↓</a><a href="#architecture">Architecture ↗</a></div>
+  <div class="intro-foot"><a href="#daylight"><i aria-hidden="true">↓</i> Scroll to enter</a><a href="#architecture">Architecture ↗</a></div>
  </div>
 </div>
-<button id="motion" type="button">Pause motion</button>
+<div id="playback">
+ <button id="audio" type="button" aria-pressed="false" aria-label="Sound" hidden><span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="audio-state">Sound off</span></button>
+ <button id="motion" type="button" aria-label="Pause motion" title="Pause motion"><span aria-hidden="true"></span></button>
+</div>
 <section id="daylight" data-view="yacht">
- <div><p class="over">01 / 04　 Marine design</p>
+ <div><p class="over">01 / 04　 Marine</p>
  <h2>Step aboard.</h2>
- <p>Explore a flybridge concept in the Bay of Islands. Change the hull finish here and take your choice into Yacht Studio.</p>
+ <p>Change the finish in the Bay of Islands light, then take the helm in Yacht Studio.</p>
  <div class="actions"><button hidden id="trim">Hull · Deep jade</button><a class="pill" id="aboard" href="https://lab.assembl.co.nz/architecture/yacht/?tour=1">Yacht Studio ↗</a></div>
  <a class="down" href="#architecture">↓　Next · Architecture</a></div>
 </section>
 <section id="garden" data-view="pool"><span id="architecture"></span>
  <div><p class="over">02 / 04　 Architecture</p>
  <h2>Walk the plan<br>at eye level.</h2>
- <p>Architects and builders can show clients how the pool, terrace and living room connect before construction starts.</p>
+ <p>Cross the terrace and step inside. Explore the view from a plan before a builder breaks ground.</p>
  <div class="actions"><button hidden id="stripe">View from inside</button><a class="pill" href="https://lab.assembl.co.nz/showrooms/summer/?scene=pool">Walk inside ↗</a></div></div>
 </section>
 <section id="inside" data-view="pool">
- <div><p class="over">03 / 04　 Interior specification</p>
+ <div><p class="over">03 / 04　 Interiors</p>
  <h2>See it in a<br>different light.</h2>
- <p>Walk buyers from the terrace into the living room. Compare daylight with dusk, then save a finishes schedule for the builder.</p>
+ <p>Switch from afternoon to dusk. In the studio, compare fabrics and save your finishes schedule.</p>
  <div class="actions"><button hidden id="light">View at dusk</button><a class="pill" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Try finishes ↗</a></div></div>
 </section>
 <section id="detail" data-view="roof">
- <div><p class="over">04 / 04　 Product pricing</p>
+ <div><p class="over">04 / 04　 Product design</p>
  <h2>From a brief<br>to a build.</h2>
- <p>Try the blades, then see how a customer’s note becomes a design, an indicative NZD price and questions for the installer.</p>
+ <p>Adjust the shade. In Louvre Studio, turn a project note into a design and a price in NZ dollars.</p>
  <div class="actions"><button hidden id="tilt">Close blades</button><a class="pill" href="https://lab.assembl.co.nz/louvre-studio/?example=deck">Price a roof ↗</a></div></div>
 </section>
 </main>
@@ -150,4 +159,4 @@
   </dialog>
 
 
-<script type="module" src="/showcase/tools.js?v=4"></script></body></html>
+<script type="module" src="/showcase/tools.js?v=5"></script></body></html>

@@ -53,6 +53,8 @@
     "architecture/yacht/src/waitemata-grid.mjs": "architecture/yacht/src/waitemata-grid.mjs",
     "assets/vendor/three/addons/objects/Reflector.js": "assets/vendor/three/addons/objects/Reflector.js",
     "showcase/marine.js": "agency-home/showcase/marine.js",
+    "showcase/threshold.js": "agency-home/showcase/threshold.js",
+    "showcase/sound.js": "agency-home/showcase/sound.js",
     "showcase/tools.js": "agency-home/showcase/tools.js",
     "showcase/tools.css": "agency-home/showcase/tools.css",
     "showcase/canopy.mjs": "louvre-studio/canopy.mjs",
