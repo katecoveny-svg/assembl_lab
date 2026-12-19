@@ -77,13 +77,14 @@ export function marine(canvas,low){
    camera.aspect=w/h
    last=-1
   },
-  draw(p,t,choice,orbit=0,elevation=0){
+  draw(p,t,choice,orbit=0,elevation=0,approach=1){
    if(disposed)return
    const a=camera.aspect,portrait=a<1
    const turn=.89-.79*p+orbit+.052*Math.sin(t*.32)
-   const r=portrait?Math.max(26,20.7/a):Math.max(23,32/a)
-   camera.position.set(r*Math.sin(turn),5.8+p*5+elevation*14,r*Math.cos(turn))
-   camera.lookAt(.35,2.25,0)
+   const range=portrait?Math.max(26,20.7/a):Math.max(23,32/a)
+   const r=range+(1-approach)*(portrait?84:63)
+   camera.position.set(r*Math.sin(turn),1.55+approach*4.25+p*5+elevation*14,r*Math.cos(turn))
+   camera.lookAt(.35,1.55+.7*approach,0)
    camera.fov=portrait?59:42
    camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.122,portrait?innerHeight*.144:0,innerWidth,innerHeight)
    if(choice!==colour)for(const m of paint)m.color.setHex([0x095351,0xd7e3e5,0x967255][choice])

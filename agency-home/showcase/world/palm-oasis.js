@@ -146,12 +146,12 @@ export function oasis({T,group,low,tex,sun,deck=false}){
       const length=size*r(.81,1.17)
       const side=V(-sin(a),r(-.18,.18),cos(a)).normalize()
       const tint=choose([0x55783a,0x39623a,0x657d37,0x3b703f,0x648444])
-      const brightness=r(.83,1.14)*(1.1-.45*age)
+      const brightness=r(.78,1.05)*(1.03-.43*age)
       {
         const n=low?9:13
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.26+2.41*age+.18*sin(PI*f)),length*f*(2.53-3.34*age+(1-f)*(.63+1.62*age)))
+          const m=at(origin,a,length*f*(.19+2.29*age+.18*sin(PI*f)),length*f*(2.75-3.39*age+(1-f)*(.63+1.62*age)))
           m.addScaledVector(side,.135*sin(f*3.7+a)*f)
           const w=length*(.071+.38*sin(PI*f)**.8)*(1-.74*f**6)
           // A raised midrib remains visible between the split pinnae.
@@ -161,7 +161,7 @@ export function oasis({T,group,low,tex,sun,deck=false}){
           for(let u=0;u<3;u++){
             const point=m.clone().addScaledVector(side,w*(u-1)*(1+.09*sin(f*13+a)))
             if(u!==1)point.y-=w*(.33+.37*sin(7*f+a*3)+.16*(u-1)*sin(a+4*f))
-            const l=vert(paper,point,tint,brightness*(1.01+1.11*f),.002+.248*u,.002+.996*f,.12*f*f)
+            const l=vert(paper,point,tint,brightness*(.89+.86*f+.13*sin(f*16+a)),.002+.248*u,.002+.996*f,.12*f*f)
             if(k&&u)strip(paper,l,3)
           }
         }
@@ -415,6 +415,24 @@ export function oasis({T,group,low,tex,sun,deck=false}){
       }
     }
   }
+  // Harakeke fans, dark kōrari and staggered red flower spikes at the seaward edge.
+  if(!deck)for(const [x,z,h] of [[-3.8,11.7,1.18],[-4.54,11.84,.86],[2.5,11.62,1.01],[2.96,11.9,.61],[-10.9,2.8,1.24],[-10.72,3.58,.79],[10.8,-2,1.06]]){
+   const foot=V(x,-.02,z)
+   flax(foot,h)
+   tussock(at(foot,.47,.43,0),h*.51,false)
+   if(h<1)continue
+   const tip=at(foot,x,.22,h*1.86)
+   tube(wax,[[foot,.021],[tip,.009]],6,0x492d23)
+   for(let j=0;j<6;j++){
+    const a=j*2.73,base=foot.clone().lerp(tip,.64+j*.059)
+    const end=at(base,a,.16-.015*j,.11)
+    tube(wax,[[base,.009],[end,.005]],5,0x633024)
+    for(let k=0;k<9;k++){
+     const q=base.clone().lerp(end,.45+k*.068),az=a+k*2.4
+     tube(wax,[[q,.004],[at(q,az,.023,.025),.009],[at(q,az,.027,.052),.004]],4,k%3?0x992f21:0xcd5726)
+    }
+   }
+  }
   const pockets=deck?[[-5,-3,1.25],[-3.7,-5,.98],[3.8,-5.6,1.26],[5.5,-1.8,1.03],[-5.4,3.2,.91],[1,6.1,.85]]:
     [[-11.74,4.75,1.38],[-11.43,7.3,.94],[-11.6,-4.1,1.64],[-7,-10.2,1.54],[-3.85,-9.86,.91],[3.5,-10.4,1.22],[10.9,4,1.36],[10.9,6.1,.92],[6,12.7,1.53],[-3,12.73,1.26]]
   for(const [x,z,h] of pockets){
@@ -424,6 +442,12 @@ export function oasis({T,group,low,tex,sun,deck=false}){
       const edge=at(V(x,0,z),a,.81*h,0)
       shelter(edge.x,edge.z,h*r(.47,.77))
     }
+  }
+  if(!deck)for(let i=0;i<24;i++){
+    const p=V(r(10.48,11.37),-.02,-8.55+i*.442)
+    if(i%4===0)flax(p,r(.54,1.13))
+    else tussock(p,r(.25,.59),i%3===0)
+    if(i%7===0)shelter(p.x+.53,p.z,r(.75,1.35))
   }
   const shade=new T.BufferGeometry()
   shade.setAttribute('position',new T.Float32BufferAttribute(contacts.p,3))

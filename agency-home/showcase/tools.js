@@ -39,6 +39,12 @@ button('stripe',()=>{
  reverse=!reverse
  $('stripe').textContent=reverse?'View from pool':'View from inside'
 })
+let diningView=false
+button('table',()=>{
+ diningView=!diningView;turn=tilt=0
+ $('table').textContent=diningView?'Lounge view':'Dining view'
+ models.get('pool')?.view.inspect(diningView?'dining':null)
+})
 button('light',()=>{dusk=!dusk;$('light').textContent=dusk?'View by day':'View at dusk'})
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
@@ -126,14 +132,14 @@ async function roof(canvas){
  }}
 }
 
-const controls={yacht:['trim'],pool:['stripe','light'],roof:['tilt']}
+const controls={yacht:['trim'],pool:['stripe','light','table'],roof:['tilt']}
 async function load(name){
  if(models.has(name)||failed.has(name))return
  if(noLand&&!lens.getContext('webgl2')){failed.add(name);return}
  models.set(name,null)
  const canvas=document.createElement('canvas')
  try{
-  const view=name==='yacht'?(await import('./marine.js?v=2')).marine(canvas,low):name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay5')).createSummer({canvas,low,reduced:settings.matches})
+  const view=name==='yacht'?(await import('./marine.js?v=3')).marine(canvas,low):name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay6')).createSummer({canvas,low,reduced:settings.matches})
   stage.append(canvas)
   models.set(name,{view,canvas})
   dirty=true;schedule()
@@ -203,7 +209,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=2')
+  const {threshold}=await import('./threshold.js?v=3')
   land=threshold(lens,low);size=''
  }catch{fallback()}
  starting=false;schedule()
@@ -235,12 +241,13 @@ function fly(q,w,h,still,dt){
 
  const hidden=fade<.08
  if(opening.inert!==hidden)opening.inert=hidden
- opening.style.opacity=1-ease((q-.57)/.31)
+ opening.style.opacity=1-ease((q-.68)/.24)
 }
 // Horizontal motion belongs to the camera. Native vertical touch scroll and
 // pinch zoom stay with the browser, including when a gesture starts on a model.
 let held=null,turn=0,tilt=0,walkTo=null
 function orient(x,y){
+ if(diningView)models.get('pool')?.view.move(-x*.36,-y)
  turn+=x
  tilt=Math.max(-.22,Math.min(.22,tilt+y))
  schedule()
@@ -297,7 +304,7 @@ function frame(t){
   else{opening.style.opacity=0;opening.inert=true}
   if(q<.93&&!still&&!noLand)schedule()
   if(q>.22&&!navigator.connection?.saveData)load('yacht')
-  if(q<.42){sound.shift(q*.26);return}
+  if(q<.675){sound.shift(q*.26);return}
  }
  const positions=sections.map(el=>el.getBoundingClientRect().top/h)
  let index=0
@@ -305,13 +312,18 @@ function frame(t){
  sound.shift(.11+.89*clamp((.42-positions[0])/3.6))
  sections.forEach((section,i)=>{
   const offset=positions[i]
-  section.style.setProperty('--line',paused?'0%':clamp((offset-.06)*2.45)*105+'%')
-  section.style.setProperty('--float',paused?'0px':(-offset*h*.19)+'px')
-  section.style.setProperty('--show',paused?1:clamp(1.44-Math.abs(offset)*2.65))
+  section.style.setProperty('--float',paused?'0px':(-offset*h*.875)+'px')
+  const visible=paused?1:clamp(1.57-Math.abs(offset)*3.32)
+  section.style.setProperty('--show',visible)
+  section.classList.toggle('offstage',visible<.06)
  })
  const name=sections[index].dataset.view
  const progress=paused?.5:clamp((index===0?.22:.5)-positions[index])
  if(stage.dataset.stop!==sections[index].id){
+  if(diningView){
+   diningView=false;models.get('pool')?.view.inspect(null)
+   $('table').textContent='Dining view'
+  }
   turn=tilt=0;walkTo=null
   if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
@@ -340,12 +352,12 @@ function frame(t){
  }
  stage.classList.remove('assembling')
  const {view,canvas}=model
- if(dirty){view.resize(w,h);dirty=false}
+ if(dirty){view.resize(w,h);dirty=false;model.drawn=0}
  if(name==='yacht'){
   // During the fly-through, leave GPU headroom for the second camera.
-  if(q>.8||!model.drawn||t-model.drawn>78){
-   view.draw(clamp(progress*2),clock,trim,turn,tilt)
-   model.drawn=t
+  if(q>.75||!model.drawn||dirty||model.q!==q){
+   view.draw(clamp(progress*2),clock,trim,turn,tilt,paused?1:ease((q-.72)/.28))
+   model.drawn=t;model.q=q
   }
  }
  else if(name==='roof')view.draw(progress,turn,tilt)
