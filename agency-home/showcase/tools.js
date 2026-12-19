@@ -62,13 +62,13 @@ async function roof(canvas){
  for(let y=0;y<64;y++)for(let x=0;x<128;x++){
   const key=x>76&&x<91&&y>25&&y<53?5:x>8&&x<15&&y>20&&y<58?8:0
   const rim=x>39&&x<61&&y>35&&y<41?9:0
-  const c=[.25+key+.46*rim,.14+.83*key+.66*rim,.28+.68*key+rim,1]
+  const c=[.18+key+.46*rim,.205+.83*key+.66*rim,.28+.68*key+rim,1]
   for(let i=0;i<4;i++)data[(128*y+x)*4+i]=T.DataUtils.toHalfFloat(c[i])
  }
  const env=new T.DataTexture(data,128,64,T.RGBAFormat,T.HalfFloatType)
  env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true
  scene.environment=env
- const sun=new T.DirectionalLight(0xffc391,6)
+ const sun=new T.DirectionalLight(0xffecd6,6)
  sun.position.set(-3.3,8,-2.3);sun.castShadow=true
  Object.assign(sun.shadow.camera,{top:4,bottom:-4,left:-4,right:4,far:18})
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.008;sun.shadow.bias=-.0001
@@ -78,7 +78,7 @@ async function roof(canvas){
  fill.position.set(-.4,.8,3)
  scene.add(model,sun,edge,fill)
  // Luminous edge, soft pool of light on velvet and contact darkening at each foot.
- const surface=new T.MeshStandardMaterial({color:0x765461,roughness:.48,metalness:.28})
+ const surface=new T.MeshStandardMaterial({color:0x575f65,roughness:.48,metalness:.28})
  surface.onBeforeCompile=s=>{
   s.vertexShader='varying vec2 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n ground=position.xy;')
   s.fragmentShader='varying vec2 ground;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -87,7 +87,7 @@ async function roof(canvas){
    vec3 velvet=vec3(.003,.015,.021)+vec3(.01,.065,.086)*exp(-.06*dot(ground-vec2(-1.,3.),ground-vec2(-1.,3.)));
    float mask=smoothstep(2.84,2.85,r);
    outgoingLight=mix(outgoingLight*(1.-.83*exp(-post*8.)),velvet,mask);
-   vec3 lamp=mix(vec3(1.,.28,.16),vec3(1.,.66,.29),.5+.16*ground.x);
+   vec3 lamp=mix(vec3(.64,.81,1.),vec3(1.,.94,.79),.5+.16*ground.x);
    outgoingLight+=lamp*(.19*exp(-d*5.)+.52*exp(-d*31.)+3.*(1.-smoothstep(.006,.012+fwidth(r),d)));
    #include <opaque_fragment>
   `)
@@ -135,12 +135,24 @@ async function roof(canvas){
 const controls={yacht:['trim'],pool:['stripe','light','table'],roof:['tilt']}
 async function load(name){
  if(models.has(name)||failed.has(name))return
+ if(name==='yacht'&&!land){
+  if(!noLand)init()
+  else failed.add(name)
+  return
+ }
  if(noLand&&!lens.getContext('webgl2')){failed.add(name);return}
  models.set(name,null)
- const canvas=document.createElement('canvas')
+ const canvas=name==='yacht'?lens:document.createElement('canvas')
  try{
-  const view=name==='yacht'?(await import('./marine.js?v=3')).marine(canvas,low):name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay6')).createSummer({canvas,low,reduced:settings.matches})
-  stage.append(canvas)
+  let view
+  if(name==='yacht'){
+   const {moor}=await import('./marine.js?v=4')
+   land.moor(moor)
+   view=land
+  }else{
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay7')).createSummer({canvas,low,reduced:settings.matches})
+   stage.append(canvas)
+  }
   models.set(name,{view,canvas})
   dirty=true;schedule()
  }catch(e){failed.add(name);console.warn('3D preview unavailable',name,e);schedule()}
@@ -181,18 +193,18 @@ audio.onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute();else{lastTick=0;schedule()}})
 addEventListener('pagehide',mute)
 lens.addEventListener('mineral',schedule)
-lens.onpointerenter=()=>{target=.32;schedule()}
+opening.onpointerenter=()=>{target=.32;schedule()}
 function water(e,amount){
  if(!land||paused)return
  const u=e.clientX/innerWidth,v=e.clientY/innerHeight
  land.disturb(u,v,amount)
  if(amount>1)sound.touch(u)
 }
-lens.onpointerdown=e=>{glow=1.4;water(e,1.5);schedule()}
+opening.onpointerdown=e=>{if(e.target.closest('a,button'))return;glow=1.4;water(e,1.5);schedule()}
 opening.addEventListener('pointermove',e=>{
  if(paused)return
  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
- if(e.target===lens&&e.timeStamp-ripple>160&&dy>.08){water(e,.52);ripple=e.timeStamp}
+ if(e.target===opening&&e.timeStamp-ripple>160&&dy>.08){water(e,.52);ripple=e.timeStamp}
 },{passive:true})
 opening.onpointerleave=()=>{dx=dy=target=0}
 opening.onpointerup=e=>{if(e.pointerType==='touch')dx=dy=target=0}
@@ -209,23 +221,38 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=3')
+  const {threshold}=await import('./threshold.js?v=4')
   land=threshold(lens,low);size=''
+  stage.prepend(lens)
+  opening.classList.add('ready')
+  if(active==='yacht')load('yacht')
  }catch{fallback()}
  starting=false;schedule()
 }
 function fallback(){
  noLand=true;lens.hidden=true
+ opening.classList.remove('ready')
+ models.delete('yacht');failed.add('yacht')
  land?.dispose();land=null
 }
 lens.onwebglcontextlost=e=>{e.preventDefault();fallback();schedule()}
-lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;schedule()}
+lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;failed.delete('yacht');init()}
+// A single renderer and reflection pass serve both the cave and the boat.
+let scale=1,slow=0,settle=0,previousY=0,resizeAt=0
+function fitBay(w,h){
+ const key=w+'x'+h+'@'+scale
+ if(size!==key){land.resize(w,h,scale);size=key}
+}
 function fly(q,w,h,still,dt){
- const p=still?0:q
+ const p=still?(q<.62?0:q):q
  if(!land)init()
  if(land){
   try{
-   if(size!==w+'x'+h){land.resize(w,h);size=w+'x'+h}
+   fitBay(w,h)
+   if(!lens.classList.contains('live')){
+    stage.querySelectorAll('canvas.live').forEach(c=>c.classList.remove('live'))
+    lens.classList.add('live')
+   }
    const k=still?1:1-Math.exp(-dt*6.8)
    px+=((still?0:dx)-px)*k;py+=((still?0:dy)-py)*k
    glow+=((still?0:target)-glow)*k
@@ -241,7 +268,7 @@ function fly(q,w,h,still,dt){
 
  const hidden=fade<.08
  if(opening.inert!==hidden)opening.inert=hidden
- opening.style.opacity=1-ease((q-.68)/.24)
+ opening.style.opacity=1-ease((q-.37)/.31)
 }
 // Horizontal motion belongs to the camera. Native vertical touch scroll and
 // pinch zoom stay with the browser, including when a gesture starts on a model.
@@ -281,7 +308,9 @@ for(const section of sections){
 function retire(name){
  const m=models.get(name)
  if(!m||active===name)return
- models.delete(name);m.canvas.remove()
+ models.delete(name)
+ if(name==='yacht'){land?.depart();return}
+ m.canvas.remove()
  m.view.dispose?.()
  m.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
 }
@@ -290,6 +319,9 @@ function frame(t){
  if(document.hidden)return
  const dialog=document.querySelector('dialog[open]')
  const still=paused||!!dialog
+ const elapsed=t-lastTick
+ const motion=Math.abs(scrollY-previousY)>1
+ previousY=scrollY
  const dt=lastTick?Math.min(.09,(t-lastTick)*.001):.017
  lastTick=t
  if(!still)clock+=dt
@@ -299,11 +331,27 @@ function frame(t){
  document.body.classList.toggle('contacting',end)
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
  if(end)return
+ const leg=1-sections[1].getBoundingClientRect().top/h
+ const bay=leg<.5
+ if(bay&&!still){
+  const target=low?34:20
+  if(elapsed>0&&elapsed<160){
+   slow=clamp(slow+(elapsed>target*1.38?.115:-.044))
+   settle=clamp(settle+(motion||elapsed>target*1.05?-.12:.019))
+  }
+  if(t>resizeAt){
+   const next=slow>.83?Math.max(.66,scale-.17):settle>.9?Math.min(1,scale+.17):scale
+   if(next!==scale){scale=next;slow=settle=0;resizeAt=t+2200}
+  }
+ }else if(paused)scale=1
+ const dive=paused?0:1-ease((Math.abs(leg-.5)-.012)/.102)
+
+ stage.style.setProperty('--shade',paused?1:ease((q-.73)/.27)*(1-dive))
  if(edge>0){
-  if(q<.93)fly(q,w,h,paused,dt)
+  if(q<.675)fly(q,w,h,paused,dt)
   else{opening.style.opacity=0;opening.inert=true}
-  if(q<.93&&!still&&!noLand)schedule()
-  if(q>.22&&!navigator.connection?.saveData)load('yacht')
+  if(q<.675&&!still&&!noLand)schedule()
+  if(q>.09&&(!navigator.connection?.saveData||q>.48))load('yacht')
   if(q<.675){sound.shift(q*.26);return}
  }
  const positions=sections.map(el=>el.getBoundingClientRect().top/h)
@@ -329,36 +377,49 @@ function frame(t){
   stage.dataset.stop=sections[index].id
   stage.style.backgroundImage=index===0?'':index===3&&!noLand?'radial-gradient(#25424a,#031518)':'url(/showcase/stills/'+['','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
  }
+ if(name==='yacht'&&!models.has(name))load(name)
  if(active!==name){
   active=name;dirty=true;clearTimeout(retirement);retirement=setTimeout(()=>{
    for(const other of models.keys())retire(other)
   },low?3900:9500);stage.classList.remove('assembling')
   for(const id of Object.values(controls).flat())$(id).hidden=true
 
-  if(!models.get(name))setTimeout(()=>{
+  if(name!=='yacht'&&!models.get(name))setTimeout(()=>{
    if(active===name&&!models.get(name)){
-    for(const m of models.values())m?.canvas.classList.remove('live')
+    if(name!=='pool'||!models.get('yacht'))for(const m of models.values())m?.canvas.classList.remove('live')
     if(!failed.has(name))stage.classList.add('assembling')
    }
   },420)
   load(name)
  }
- if(!paused&&!navigator.connection?.saveData&&positions[index]<-.06&&sections[index+1])load(sections[index+1].dataset.view)
+ if(!paused&&!navigator.connection?.saveData){
+  if(index===0&&q>.94)load('pool')
+  if(index===2&&positions[index]<.08)load('roof')
+  if(index===1&&positions[index]>.05)load('yacht')
+ }
  const model=models.get(name)
  if(!model){
+  if(name==='pool'&&models.get('yacht')&&lens.classList.contains('live')&&!failed.has(name)&&!paused){
+   fitBay(w,h)
+   land.draw(clock,1,0,0,0,.5,turn,tilt,trim)
+   land.surface(land.renderer,clock,1,0,w/h)
+   if(!still)schedule()
+  }
+  if(name==='yacht'&&land&&!failed.has(name))fly(Math.min(q,.79),w,h,paused,dt)
+  if(name==='yacht'&&!still&&land&&!failed.has(name))schedule()
   if(failed.has(name))stage.classList.remove('assembling')
   if(failed.has(name))for(const m of models.values())m?.canvas.classList.remove('live')
   return
  }
  stage.classList.remove('assembling')
  const {view,canvas}=model
- if(dirty){view.resize(w,h);dirty=false;model.drawn=0}
+ if(dirty){
+  if(name!=='yacht')view.resize(w,h)
+  dirty=false
+ }
  if(name==='yacht'){
-  // During the fly-through, leave GPU headroom for the second camera.
-  if(q>.75||!model.drawn||dirty||model.q!==q){
-   view.draw(clamp(progress*2),clock,trim,turn,tilt,paused?1:ease((q-.72)/.28))
-   model.drawn=t;model.q=q
-  }
+  fitBay(w,h)
+  view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(leg,-positions[0]),turn,tilt,trim)
  }
  else if(name==='roof')view.draw(progress,turn,tilt)
  else{
@@ -374,8 +435,9 @@ function frame(t){
   if(model.dusk!==dusk){view.restore(state);model.dusk=dusk}
   else if(pose!==model.pose)view.walk.restore(state)
   model.pose=pose
-  view.render(clock,Math.min(.12,(t-previous)*.001))
+  view.render(clock,Math.min(.12,(t-previous)*.001),paused||index!==1?0:ease((positions[1]-.13)/.37))
  }
+ if(dive&&land&&index<2)land.surface(view.renderer,clock,dive,(leg-.5)*7,w/h)
  previous=t
  if(!canvas.classList.contains('live')){
   for(const m of models.values())if(m&&m!==model)m.canvas.classList.remove('live')

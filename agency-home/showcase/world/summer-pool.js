@@ -9,7 +9,7 @@ import {dining} from './palm-dining.js?v=bay6'
 import {lounge} from './palm-lounge.js?v=bay5'
 import {desert} from './palm-desert.js?v=bay5'
 import {life} from './palm-life.js?v=ps7'
-import {oasis} from './palm-oasis.js?v=bay6'
+import {oasis} from './palm-oasis.js?v=bay7'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
@@ -73,7 +73,7 @@ export async function createSummer(options){
   detail.pitch=T.MathUtils.clamp(detail.pitch+y*1.2,-.32,.32)
  }
  const orbitAxis=new T.Vector3(0,1,0)
- function render(t,dt){
+ function render(t,dt,skim=0){
   if(dead)return
   if(!detail)walk.update(dt)
   else{
@@ -84,6 +84,15 @@ export async function createSummer(options){
    camera.lookAt(centre)
    camera.fov=w<h?tall:wide
    camera.updateProjectionMatrix()
+   camera.updateMatrixWorld()
+  }
+  if(skim&&!detail){
+   // The next eye position sits just above the pool. Blend back to
+   // the walking route while keeping the leading edge of the terrace in view.
+   const destination=camera.quaternion.clone()
+   camera.position.lerp(new T.Vector3(1.85,.57,6.92),skim)
+   camera.lookAt(1.66,-1.1,6.48)
+   camera.quaternion.slerp(destination,1-skim)
    camera.updateMatrixWorld()
   }
   if(mood!==evening){
@@ -104,7 +113,7 @@ export async function createSummer(options){
   if(walk.touring){walk.stop();return}
   walk.step(walk.progress+(walk.progress>.92?-.15:.125))
  }
- return {render,save,restore,resize,dispose,tap,walk,
+ return {renderer,render,save,restore,resize,dispose,tap,walk,
   get transitioning(){return mood!==evening||(!detail&&walk.moving)},
   inspect,move:orbit,zoom(r){if(detail)detail.range=T.MathUtils.clamp(detail.range*r,.8,1.29);else walk.zoom(r)},
   reset(){inspect(null);walk.reset()},

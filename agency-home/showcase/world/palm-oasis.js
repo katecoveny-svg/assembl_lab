@@ -449,6 +449,35 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     else tussock(p,r(.25,.59),i%3===0)
     if(i%7===0)shelter(p.x+.53,p.z,r(.75,1.35))
   }
+  // Kiokio under the coastal shelter. Each pinna shares the motion of its
+  // central rib. The entire bank goes into the existing wax leaf batch.
+  if(!deck)for(const [x,z,h] of [[-10.72,3.8,.99],[-10.65,4.52,.7],[-10.82,6.24,.88],
+    [10.82,-5.6,.74],[10.88,4.85,.96],[-4.5,11.69,.68],[3.3,11.7,.91],[-5.3,-9.5,.87]]){
+    const base=V(x,-.04,z)
+    for(let j=0;j<(low?7:10);j++){
+      const a=spiral*j+r(-.22,.22),reach=h*r(.58,.94),rise=h*r(.26,.69)
+      const tint=choose([0x6c883c,0x657733,0x455c29,0x92a148])
+      const count=low?13:18
+      for(let i=0;i<=count;i++){
+        const t=i/count,lift=rise*(1.43*sin(t*1.91)-.65*t*t)
+        const mid=at(base,a,reach*t**1.5,lift),wind=.036*t*t
+        for(const side of [-1,1]){
+          const across=a+side*PI*.5
+          const k=vert(wax,at(mid,across,.006*(1.2-t),0),0x9b9b55,.35+t,0,0,wind)
+          if(i&&side===1)strip(wax,k,2)
+        }
+      }
+      for(let i=2;i<count;i++)for(const side of [-1,1]){
+        const t=(i+(side>0?.34:0))/count,across=a+side*(1.32-t*.65)
+        const mid=at(base,a,reach*t**1.5,rise*(1.43*sin(t*1.91)-.65*t*t))
+        const l=h*.145*sin(PI*t)**.68*r(.82,1.15),wind=.036*t*t
+        const k=vert(wax,mid,tint,.24+.55*t,0,0,wind)
+        for(const s of [-1,1])vert(wax,at(mid,across+s*.24,l*.53,.014+s*.008),tint,.53+.55*t+s*.11,0,0,wind)
+        vert(wax,at(mid,across,l,.052*(.4-t)),tint,.7+.38*t,0,0,wind+.004)
+        wax.i.push(k,k+1,k+2,k+2,k+1,k+3)
+      }
+    }
+  }
   const shade=new T.BufferGeometry()
   shade.setAttribute('position',new T.Float32BufferAttribute(contacts.p,3))
   shade.setAttribute('taper',new T.Float32BufferAttribute(contacts.c,3))

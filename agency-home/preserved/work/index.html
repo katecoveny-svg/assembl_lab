@@ -39,6 +39,10 @@
 #films,#doc{scroll-margin-top:82px}
 .page .nav a,.page .top .mark,.page .sf-nav a,.page .wk-link,.page .vp{min-height:44px;min-width:44px;align-items:center;display:inline-flex}
 .page .top .mark{width:fit-content}
+.page .top .mark svg{display:block;width:clamp(105px,10vw,170px);height:auto}
+.page .sf-mark svg{display:block;width:min(180px,50vw);height:auto}
+@media(max-width:700px){.page .top .mark svg{width:92px}}
+@media(max-width:560px),(max-height:540px){.page .top .mark svg{width:clamp(78px,23vw,103px)}}
 .page .nav a{justify-content:center;white-space:nowrap}
 .page .nav{gap:clamp(8px,1.7vw,26px)}
 @media(max-width:460px){.page .nav{gap:4px}.page .top{display:flex;justify-content:space-between}}
@@ -83,7 +87,13 @@ h1,#wk-end-h{font-weight:600;letter-spacing:-.055em;line-height:1.02}
 <body class="page">
 <a class="skip" href="#doc">Skip to the text</a>
 <header class="top">
-  <a class="mark" href="/" aria-label="assembl home">assembl<span>.</span></a>
+  <a class="mark" href="/" aria-label="assembl home"><svg viewBox="0 0 220 47" fill="none" stroke="currentColor" stroke-width="3.25" aria-hidden="true">
+        <path d="M3 23C3.7 17 8.6 14.3 15 14.3S26.3 17.4 26.3 23V37Q26.3 42 27 45M26.3 22Q26.3 26 18 26.9C9.4 27.8 2 28.8 2 36.8C2 42.1 6.1 45 12 45C20 45 26.3 39.4 26.3 32"/>
+        <path id="letter-s" d="M55.7 23.2C55.3 17.5 50 14.3 44.2 14.3C38 14.3 33.8 17.2 33.8 22C33.8 32.7 56.1 26.3 56.1 37C56.1 42.3 50.9 45 44.7 45C38.3 45 32.7 41.8 32.4 35.6"/>
+        <use href="#letter-s" x="28.7"/>
+        <path d="M116 35.2C114.7 41 110.1 45 103.4 45C94.9 45 89.8 38.4 89.8 29.6S95.1 14.3 103.3 14.3C111.8 14.3 116.4 20.5 116.4 29H90M122.7 14.6V44.6M122.7 26.6C122.7 20 127.2 14.3 134.3 14.3C140 14.3 143.9 18.4 143.9 24V44.6M143.9 26.6C143.9 19.6 148.8 14.3 155.1 14.3C161 14.3 165.1 18.4 165.1 24V44.6M173.3 1V44.6M173.3 29.6C173.3 20.9 178.6 14.3 186.7 14.3C194.8 14.3 200 20.9 200 29.6S194.8 45 186.7 45C178.6 45 173.3 38.4 173.3 29.6ZM206.8 1V44.6"/>
+        <path d="M213 38.6H219V44.6H213Z" stroke="none" fill="currentColor"/>
+      </svg></a>
   <nav class="nav" aria-label="Main"><a href="#plan">Brief</a><a href="https://lab.assembl.co.nz/">Lab</a><a href="#films">Films</a><a href="/#ask">Contact</a></nav>
 </header>
 <main id="doc" class="wk">
@@ -551,7 +561,13 @@ h1,#wk-end-h{font-weight:600;letter-spacing:-.055em;line-height:1.02}
 </main>
 <footer class="site-foot">
   <div class="sf-in">
-    <p class="sf-mark"><a href="/" aria-label="assembl home">assembl<span>.</span></a></p>
+    <p class="sf-mark"><a href="/" aria-label="assembl home"><svg viewBox="0 0 220 47" fill="none" stroke="currentColor" stroke-width="3.25" aria-hidden="true">
+        <path d="M3 23C3.7 17 8.6 14.3 15 14.3S26.3 17.4 26.3 23V37Q26.3 42 27 45M26.3 22Q26.3 26 18 26.9C9.4 27.8 2 28.8 2 36.8C2 42.1 6.1 45 12 45C20 45 26.3 39.4 26.3 32"/>
+        <path id="footer-s" d="M55.7 23.2C55.3 17.5 50 14.3 44.2 14.3C38 14.3 33.8 17.2 33.8 22C33.8 32.7 56.1 26.3 56.1 37C56.1 42.3 50.9 45 44.7 45C38.3 45 32.7 41.8 32.4 35.6"/>
+        <use href="#footer-s" x="28.7"/>
+        <path d="M116 35.2C114.7 41 110.1 45 103.4 45C94.9 45 89.8 38.4 89.8 29.6S95.1 14.3 103.3 14.3C111.8 14.3 116.4 20.5 116.4 29H90M122.7 14.6V44.6M122.7 26.6C122.7 20 127.2 14.3 134.3 14.3C140 14.3 143.9 18.4 143.9 24V44.6M143.9 26.6C143.9 19.6 148.8 14.3 155.1 14.3C161 14.3 165.1 18.4 165.1 24V44.6M173.3 1V44.6M173.3 29.6C173.3 20.9 178.6 14.3 186.7 14.3C194.8 14.3 200 20.9 200 29.6S194.8 45 186.7 45C178.6 45 173.3 38.4 173.3 29.6ZM206.8 1V44.6"/>
+        <path d="M213 38.6H219V44.6H213Z" stroke="none" fill="currentColor"/>
+      </svg></a></p>
     <p class="sf-line">Strategy, marketing, service design, AI and interactive 3D. Tāmaki Makaurau Auckland, Aotearoa New Zealand.</p>
     <nav class="sf-nav" aria-label="Footer">
       <div><p class="mono">assembl</p><a href="#plan">Build a brief</a><a href="https://lab.assembl.co.nz/">Lab</a><a href="#films">Films</a></div>
