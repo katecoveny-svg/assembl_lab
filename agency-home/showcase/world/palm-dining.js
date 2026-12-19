@@ -281,9 +281,19 @@ export function dining({T,group,low,tex,swatch}){
     const a=.636+j*PI*.5
     pose(dx,y,dz,a)
     shadow(0,.002,.467,.55,.51)
-    turn('clay',ivory,0,0,.467,[[0,.004],[.08,.004],[.148,.022],[.147,.029],[.096,.018],[0,.014]],low?14:22)
-    ring('clay',0x858756,0,.03,.467,.137,.002,low?14:22)
-    box('silk',0x99a570,0,.035,.469,.09,.017,.182,.008)
+    turn('clay',ivory,0,0,.467,[[0,.004],[.08,.004],[.092,.006],[.133,.019],[.145,.023],[.148,.026],[.146,.029],[.131,.026],[.094,.016],[.086,.014],[0,.014]],low?32:48)
+    ring('clay',0x746a55,0,.028,.467,.14,.0013,low?32:48)
+    // Overlapping folded linen with a rolled hem and a sprig above the band.
+    const linenTone=0xb89085
+    box('silk',linenTone,0,.028,.469,.086,.011,.175,.005)
+    box('silk',0xc8a59b,-.007,.036,.474,.072,.008,.169,.004)
+    rod('silk',0xe4c6b2,[-.042,.04,.545],[.028,.04,.545],.0014)
+    rod('rind',0x526436,[.004,.045,.466],[.036,.049,.382],.0014)
+    for(let k=0;k<6;k++){
+      const blade=new T.SphereGeometry(1,7,5)
+      blade.scale(.005,.0016,.014);blade.rotateY(k%2?.53:-.85)
+      part('rind',k%2?0x556839:0x869059,blade,.013+k*.0037+(k%2?-.006:.009),.048+k*.0005,.438-k*.011)
+    }
     glass(.181,.001,.337)
     for(const s of [-1,1]){
       const x=s*.17
@@ -298,25 +308,25 @@ export function dining({T,group,low,tex,swatch}){
   }
   pose(dx,y,dz)
   shadow(0,.002,0,.48,.41)
-  turn('clay',0xede7d6,0,0,0,[[0,.002],[.069,.002],[.083,.052],[.088,.136],[.076,.18],[.033,.214],[.026,.262],[.029,.284],[.023,.284],[.018,.234]],segments)
+  turn('clay',0xddd5bf,0,0,0,[[0,.002],[.069,.002],[.083,.052],[.088,.136],[.076,.18],[.033,.214],[.026,.262],[.029,.284],[.023,.284],[.018,.234]],low?36:52)
   for(let i=0;i<5;i++){
     const a=i*2.4,x=cos(a)*(.09+i*.024),z=sin(a)*(.09+i*.024),h=.39+i*.046
     pipe('rind',0x586638,[[0,.19,0],[.003,.281,.002],[x*.56,h-.062,z*.48],[x,h,z]],.003,6,4)
-    const core=new T.SphereGeometry(.016,6,4)
+    const core=new T.SphereGeometry(.008,9,6)
     part('rind',0xfab543,core,x,h+.005,z)
     for(let j=0;j<3;j++){
-      const leaf=new T.SphereGeometry(1,low?4:6,low?3:4)
+      const leaf=new T.SphereGeometry(1,low?9:13,low?6:8)
       leaf.scale(.019,.007,.065)
       leaf.translate(0,0,.058)
       leaf.rotateX(-.35-j*.28);leaf.rotateY(a+j*2.75)
       part('rind',j===0?0x415a35:0x69824b,leaf,x*.24,.302+j*.017,z*.24)
     }
     for(let j=0;j<5;j++){
-      const petal=new T.SphereGeometry(1,low?4:6,low?3:4)
-      petal.scale(.014,.009,.031)
+      const petal=new T.SphereGeometry(1,low?9:13,low?6:8)
+      petal.scale(.014,.003,.026)
       petal.translate(0,0,.024)
       petal.rotateX(-.23-.08*i);petal.rotateY(j*1.257+i)
-      part('rind',[0xff9261,0xe4524b,0xd95435][i%3],petal,x,h,z)
+      part('rind',[0xe6b9ae,0xf2e4d0,0xac5661][i%3],petal,x,h,z)
     }
   }
   for(const [kind,items] of bins){

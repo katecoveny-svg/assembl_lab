@@ -1,4 +1,4 @@
-// An invented southern fiord. All distances in metres. Coordinates are Y-up.
+// An imagined Northland inlet. All distances in metres. Coordinates are Y-up.
 // One lens for the landscape, a second mirrored at the surface of the inlet.
 import * as T from 'three'
 
@@ -47,7 +47,7 @@ const common=`
  float sq(float x){return x*x;}
  float bell(float x){return exp(-x*x);}
  vec3 haze(float day){
-  return mix(vec3(.79,.427,.55),vec3(1.,.81,.676),day);
+  return mix(vec3(.79,.427,.55),vec3(1.,.797,.715),day);
  }
  float flecks(vec2 x,float cut){
   vec4 s=rnd(floor(x*1.)+vec2(.0));
@@ -65,7 +65,7 @@ const sky=`
   vec2 q=st*vec2(1.,1.12);
   float horizon=exp(-h*6.4);
   vec3 twilight=mix(vec3(.115,.055,.161),vec3(.347,.171,.322),exp(-h*3.4));
-  vec3 high=mix(twilight,vec3(.127,.376,.526),day);
+  vec3 high=mix(twilight,vec3(.139,.335,.51),day);
   vec3 c=mix(high,haze(day),horizon);
   vec2 wind=(ray.xz+vec2(.03,.04))/(.13+h)*vec2(1.,1.7);
   float plume=fb(wind*.9+vec2(t,0.));
@@ -88,31 +88,35 @@ const sky=`
 // and fractured tops. The CPU bakes the large-scale form once, not per draw.
 function landscape(noise,low){
  const pos=[],faces=[],shade=[]
- const peaks=[
-  [-241,[-1,90,-.66,77,-.53,57,-.37,83,-.24,46,-.171,57,-.1,33,.02,13,.11,22,.178,47,.24,31,.39,71,.47,63,.62,91,1,114]],
-  [-135,[-1,64,-.7,57,-.52,33,-.4,48,-.27,23,-.202,26,-.11,11,.0,5,.08,2,.19,17,.29,28,.32,21,.43,54,.49,36,.61,47,1,57]],
-  [-86,[-1,44,-.7,29,-.44,32,-.33,19,-.29,22,-.18,7,-.09,4,-.02,-4,.14,-2,.26,6,.31,11,.47,18,.62,21,.75,42,1,53]],
-  [-53,[-1,38,-.82,27,-.72,24,-.53,19,-.36,7,-.12,-2,.18,-8,.4,3,.53,11,.67,19,.8,14,1,34]],
-  [-18,[-1,18,-.9,15,-.66,8,-.58,6,-.43,1,-.36,-2,.34,-4,.57,1,.71,8,.81,12,1,19]]
+ // Overlapping headlands, low offshore islands and a navigable channel.
+ const banks=[
+  [-260,[[-.56,.42,32],[.57,.38,27],[-.22,.169,14]]],
+  [-151,[[-.39,.23,18],[.29,.136,12],[.57,.39,25]]],
+  [-93,[[-.57,.32,21],[-.103,.073,6.4],[.134,.038,2.4],[.41,.23,13]]],
+  [-62,[[-.51,.22,11],[.58,.34,14]]],
+  [-33,[[-.52,.26,9],[.63,.31,8]]]
  ]
- for(const [i,[z,profile]] of peaks.entries()){
+ for(const [i,[z,lobes]] of banks.entries()){
   const nx=low?301:485,ny=low?30:48
   const base=pos.length/3
   for(let a=0;a<=nx;a++){
    const t=a/nx*2-1
-   let j=0
-   while(j<profile.length-4&&t>profile[j+2])j+=2
-   const m=profile[j+1],height=lerp(m,profile[j+3],(t-profile[j])/(profile[j+2]-profile[j]))
-   const x=t*(21-z)*1.6
-   const scar=noise(t*21,i+1)+.46*noise(t*68,i+72)+.32*noise(t*144,i+3)+.21*noise(t*278,i+7)
-   const top=height+(.42+Math.max(height,0)*.27)*(scar-1)
+   const x=t*(20-z)*1.38
+   const u=x/(20-z)
+   let height=-1
+   for(const [centre,width,peak] of lobes){
+    const d=Math.abs(u-centre)/width
+    height=Math.max(height,peak*Math.pow(Math.max(0,1-d*d),1.32)-.55)
+   }
+   const scar=noise(u*14,i+3)+.47*noise(u*33,i+19)+.22*noise(u*113,i+9)
+   const top=height*(.85+.32*(scar-.7))+.52*(noise(x*2,i)-.5)
    const shore=noise(x*.071,i*40.21)
    for(let b=0;b<=ny;b++){
     const v=b/ny,y=-1.2+(Math.max(-1,top)+1.2)*v
     const shear=x+y*.15+.7*Math.sin(y*.23+t*17)+3*noise(t*11,y*.033)
     const valley=Math.abs(noise(shear*.17,y*.05)-.5)+.43*Math.abs(noise(shear*.46,y*.19)-.5)
     const rock=valley*6+noise(shear*1.21,y*.81)*.6
-    pos.push(x+.21*noise(y,x),y,z+shore*7+rock-9*v+4*noise(t*11,i+v*.6))
+    pos.push(x+.21*noise(y,x),y,z+shore*7+rock-5*v+4*noise(t*11,i+v*.6))
     shade.push(i,valley,top)
     const k=base+a*(ny+1)+b
     if(b<ny&&a<nx)faces.push(k,k+ny+1,k+1,k+1,k+ny+1,k+ny+2)
@@ -141,14 +145,16 @@ const rock=`
   float faceted=(.23*crag+.76*strata)*(.33+light)*(.35+ravine);
   vec3 stone=mix(vec3(.089,.039,.123),vec3(.055,.143,.135),day);
   stone*=.5+faceted*1.18;
-  float snow=smoothstep(24.,62.,P.y+19.*crag-8.)*smoothstep(.25,.94,normal.y+.69*strata)*(1.-smoothstep(0.1,1.6,band));
-  vec3 lit=mix(vec3(1.,.49,.6),vec3(1.,.786,.58),day);
-  stone+=lit*(snow*(.38+light*.46)+faceted*.21*smoothstep(4.,50.,P.y));
-  float air=exp(-band*.64)*.56+(.12+.12*day)*exp(-max(P.y,0.)*.19);
-  float bank=bell((P.y-.9-4.*crag)*.48)*smoothstep(.29,.69,fb(P.xz*.037+clock*.0019));
-  air+=bank*.25;
-  vec3 c=mix(stone,mix(vec3(.82,.49,.63),vec3(.69,.805,.825),day),air);
-  c+=lit*day*.56*exp(-length(dir.xy-vec2(.097,.1))*6.);
+  float leaf=fb(q*vec2(2.8,3.7)+crag*2.);
+  float canopy=smoothstep(.29,.77,.48*leaf+.52*strata);
+  vec3 bush=mix(vec3(.027,.092,.088),vec3(.26,.34,.17),canopy);
+  bush*=.6+light*.76+.32*crag;
+  float shore=smoothstep(.1,.88,P.y+.78*(leaf-.54));
+  vec3 sand=mix(vec3(.68,.56,.39),vec3(.16,.144,.12),smoothstep(.12,.51,crag));
+  vec3 surface=mix(sand,bush,shore);
+  float air=.58*exp(-band*.64)+.12*exp(-P.y*.43);
+  vec3 c=mix(surface,vec3(.62,.763,.827),air);
+  c+=vec3(1.,.733,.58)*.31*exp(-length(dir.xy-vec2(.059,.108))*6.);
   gl_FragColor=vec4(c,1.);
  }`
 const water=`
@@ -172,18 +178,22 @@ const water=`
     ripple+=sin(delta*11.)*bell(delta*1.24)*exp(-age*1.1)*taps[i].w;
    }
   }
-  vec2 tilt=(swell*.025+chop*.04+fine*.018)*fade+vec2(.023,.086)*ripple;
+  float run=smoothstep(-7.,8.,-p.y);
+  vec2 swellLine=vec2(sin(dot(p,vec2(.84,2.1))-clock*1.78),sin(dot(p,vec2(-1.7,3.35))+clock*1.54));
+  vec2 tilt=(swell*.029+chop*.029+fine*.012+swellLine*.004)*(1.+run*.48)*fade+vec2(.023,.086)*ripple;
   vec2 uv=vec2(pix.x,1.-pix.y)+tilt*vec2(.47,1.);
   vec3 color=texture2D(reflected,clamp(uv,.002,.998)).rgb;
-  vec3 deep=vec3(.012,.085,.104);
+  vec3 deep=mix(vec3(.007,.043,.084),vec3(.019,.35,.39),run);
+  float caustic=abs(swell.r+.56*chop.y+.11*sin(p.y*6.+clock));
+  deep+=vec3(.042,.129,.139)*bell(caustic*14.)*fade*(.15+run*.7);
   float fresnel=.43+.57*pow(1.-clamp(eye.y+tilt.y,0.,1.),3.);
   color=mix(deep,color,fresnel);
   // The distant water lies beyond the opening and catches its light.
   vec3 farLight=haze(1.);
   color=mix(color,farLight,smoothstep(52.,235.,distanceToEye)*.63);
-  float path=bell((eye.x+.024+tilt.y*1.32)*13.);
+  float path=bell((eye.x+.059+tilt.y*1.32)*13.);
   float glimmers=pow(max(0.,.47+chop.x*.76+fine.y*.56),9.);
-  color+=vec3(1.,.67,.58)*path*glimmers*2.5*fade;
+  color+=vec3(1.,.67,.58)*path*glimmers*3.2*fade;
   float plankton=0.;
   if(abs(ripple)>.015){
    plankton=flecks((p+swell*.01)*9.,.43)*4.+flecks((p+chop*.02)*20.,.71)*6.;
@@ -266,11 +276,24 @@ export function threshold(canvas,low){
    float key=max(0.,dot(N,normalize(vec3(.1,-.25,-1.))));
    float edge=exp(-max(P.z,0.)*.57);
    float pool=fb(path*3.);
-   vec3 col=vec3(.015,.036,.052)+vec3(.032,.119,.153)*pool*(.25+rim);
-   col+=vec3(.42,.36,.27)*edge*(.12+key*.52+rim*.18);
+   vec3 col=vec3(.012,.026,.063)+vec3(.029,.102,.157)*pool*(.25+rim);
+   col+=vec3(.425,.335,.269)*edge*(.12+key*.52+rim*.18);
    col+=vec3(.04,.098,.136)*exp(-P.y*.7);
+   float wet=exp(-P.y*.67);
+   col+=vec3(.085,.24,.29)*wet*pow(rim,2.)*(.5+fb(P.xz*2.+clock*.14));
+   col+=vec3(.13,.19,.23)*pow(rim,4.)*smoothstep(.38,.7,detail);
    gl_FragColor=vec4(col*grit*grit,1.);
   }`,'varying vec2 path;varying vec3 norm;'+vertex.replace('P=(model','path=uv;norm=normal;P=(model'),{side:T.DoubleSide})
+ // Fine hanging silk with small catches of light below the colonies.
+ const threads=[]
+ for(let i=0;i<lights.length;i+=12){
+  const x=lights[i],y=lights[i+1],z=lights[i+2]
+  if(y<3)continue
+  threads.push(x,y,z,x+.008,y-.055-.26*seeds[i],z)
+ }
+ const silk=new T.BufferGeometry()
+ silk.setAttribute('position',new T.Float32BufferAttribute(threads,3))
+ scene.add(new T.LineSegments(silk,new T.LineBasicMaterial({color:0x86d5f1,transparent:true,opacity:.115,depthWrite:false})))
  const swarm=new T.BufferGeometry()
  swarm.setAttribute('position',new T.Float32BufferAttribute(lights,3))
  swarm.setAttribute('seed',new T.Float32BufferAttribute(seeds,3))
@@ -312,14 +335,17 @@ export function threshold(canvas,low){
  function draw(t,p,dx,dy,glow){
   const aspect=w/h,portrait=aspect<1,ratio=2*Math.tan(cam.fov*Math.PI/360)
   const r=Math.min(portrait?.212:.324,aspect*(portrait?.374:.232))
-  const travel=smooth(p)
-  const z=lerp(5.82/(r*ratio),1.12,travel)
-  const world=z*ratio
-  const x=lerp(portrait?.5:.706,.5,smooth(p*1.6))
-  const y=lerp(portrait?.29:.419,.5,smooth(p*1.43))
-  cam.position.set((.5-x)*world*aspect+dx*2.48*(1-travel),lerp(3.28+dy*1.22,6.55,travel),z)
+  // Advance through z=0 and beyond the outer lip at z=-4. Keep
+  // the eye just above the surface as the field of view opens up.
+  const travel=smooth(p/.94)
+  const start=5.82/(r*ratio)
+  const z=lerp(start,-14,travel)
+  const x=portrait?.5:.706,y=portrait?.29:.419
+  const bob=Math.sin(t*.86)*.036
+  const side=(.5-x)*start*ratio*aspect
+  cam.position.set(lerp(side+dx*1.92,.12,smooth(p*1.65))+.43*Math.sin(travel*Math.PI*2),lerp(2.83+dy*.82,1.35,smooth(p*1.85))+bob,z)
   cam.aspect=aspect
-  const horizon=y+(6.55-cam.position.y)/world
+  const horizon=lerp(y+3.27/(start*ratio),portrait?.372:.471,smooth(p*1.23))
   cam.setViewOffset(w,h,0,(.5-horizon)*h,w,h)
   cam.updateMatrixWorld()
   mirrored.copy(cam);mirrored.position.y=-cam.position.y

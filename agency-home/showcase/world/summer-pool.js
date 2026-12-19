@@ -5,11 +5,11 @@ import {environment,court} from './palm-kit.js?v=bay5'
 import {passage,clearScene} from './palm-walk.js?v=bay5'
 import {house} from './palm-house.js?v=ps7'
 import {terrace} from './palm-terrace.js?v=ps7'
-import {dining} from './palm-dining.js?v=ps7'
+import {dining} from './palm-dining.js?v=bay6'
 import {lounge} from './palm-lounge.js?v=bay5'
 import {desert} from './palm-desert.js?v=bay5'
 import {life} from './palm-life.js?v=ps7'
-import {oasis} from './palm-oasis.js?v=bay5'
+import {oasis} from './palm-oasis.js?v=bay6'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
@@ -51,6 +51,7 @@ export async function createSummer(options){
  const details={
   flower:[[2.04,1.18,8.94],[1.88,1.12,8.63],43,65],
   lounge:[[-2.85,1.66,-1.91],[-4.95,1.99,-3.22],44,62],
+  dining:[[4.09,1.64,-.78],[5.32,.69,-1.74],43,68],
   kitchen:[[1.98,1.46,-4.98],[2.231,1.25,-6.32],43,69]
  }
  let detail=null
