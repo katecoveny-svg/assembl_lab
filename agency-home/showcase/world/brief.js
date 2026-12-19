@@ -11,7 +11,12 @@ const servicesByName={
   'Architecture':'an architectural walkthrough and selections schedule',
   'Product configurator':'a product configurator',
   'AI workflow':'an AI workflow',
-  'Campaign':'a campaign'
+  'Campaign':'a campaign',
+  'Strategy':'strategy',
+  'Service design':'service design',
+  'Software':'custom software',
+  'Architectural film':'an architectural film',
+  'Proposal or pitch':'a proposal or pitch'
 }
 const joinServices=values=>typeof Intl.ListFormat==='function'?
   new Intl.ListFormat('en-NZ',{style:'long',type:'conjunction'}).format(values):values.join(' and ')

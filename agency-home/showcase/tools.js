@@ -1,7 +1,10 @@
-import {contact} from './world/brief.js?v=agency6'
+import {contact} from './world/brief.js?v=agency7'
 const $=id=>document.getElementById(id)
 contact(()=>$('ask').scrollIntoView({block:'center'}))
-if(location.hash==='#what')$('examples').click()
+const offer=$('offer')
+$('services').onclick=()=>{offer.showModal();offer.scrollTop=0}
+offer.querySelector('.close').onclick=()=>offer.close()
+if(location.hash==='#what')$('services').click()
 const sections=[...document.querySelectorAll('[data-view]')]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const low=matchMedia('(pointer:coarse)').matches||innerWidth<780
@@ -72,15 +75,67 @@ async function load(name){
   dirty=true;schedule()
  }catch(e){failed.add(name);console.warn('3D preview unavailable',name,e);schedule()}
 }
+// Project a ring of individually twisted sheets. A small canvas keeps the
+// agency introduction independent of the WebGL contexts in the examples.
+const intro=$('intro'),paper=$('fold'),ctx=paper.getContext('2d')
+const {sin,cos,PI}=Math
+let aim=0,turn=0
+intro.addEventListener('pointermove',e=>{if(!reduced)aim=(e.clientX/innerWidth-.5)*.46})
+function sculpture(t){
+ const w=paper.clientWidth,h=paper.clientHeight,d=Math.min(2,devicePixelRatio)
+ if(!w||!h||!ctx)return
+ if(paper.width!==Math.round(w*d)||paper.height!==Math.round(h*d)){
+  paper.width=Math.round(w*d);paper.height=Math.round(h*d)
+ }
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+ ctx.translate(w/2,h*.5)
+ const scale=Math.min(w,h)*.252
+ ctx.scale(scale,scale)
+ turn+=(aim-turn)*.05
+ const phase=.41+turn+(reduced?0:.26*sin(t*.00038)+scrollY/innerHeight*.55)
+ const sheets=[]
+ for(let i=0;i<116;i++){
+  const a=i/116*PI*2,twist=a*1.5+phase
+  function point(u,v){
+   const r=1.04+u*cos(twist)-v*sin(twist)
+   const z=u*sin(twist)+v*cos(twist)
+   const x=r*cos(a),y=r*sin(a)
+   return [x*.94+y*.342,(y*.94-x*.342)*.76-z*.65,(y*.94-x*.342)*.65+z*.76]
+  }
+  const p=[point(-.69,-.36),point(.69,-.36),point(.69,.36),point(-.69,.36)]
+  sheets.push({p,a,z:point(0,0)[2]})
+ }
+ sheets.sort((a,b)=>a.z-b.z)
+ for(const {p,a} of sheets){
+  const k=.5+.5*cos(a-2.6)
+  const grad=ctx.createLinearGradient(...p[0].slice(0,2),...p[2].slice(0,2))
+  grad.addColorStop(0,'#421811')
+  grad.addColorStop(.48,'hsl(12 67% '+(25+k*19)+'%)')
+  grad.addColorStop(1,'hsl(23 80% '+(47+k*29)+'%)')
+  ctx.beginPath()
+  for(const pt of p)ctx.lineTo(pt[0],pt[1])
+  ctx.closePath()
+  ctx.fillStyle=grad;ctx.fill()
+  ctx.lineWidth=.009;ctx.strokeStyle='rgba(255,190,149,.78)';ctx.stroke()
+ }
+}
+
 function frame(t){
  job=0
  if(document.hidden||$('ask').getBoundingClientRect().top<0)return
+ const edge=intro.getBoundingClientRect().bottom
+ document.body.classList.toggle('in-work',edge<80)
+ if(edge>0){
+  sculpture(t)
+  if(!reduced&&!document.querySelector('dialog[open]'))schedule()
+  if(edge>innerHeight*.92)return
+ }
  const h=innerHeight,w=innerWidth
  const positions=sections.map(el=>el.getBoundingClientRect().top/h)
  let index=0
  positions.forEach((y,i)=>{if(y<.42)index=i})
  const name=sections[index].dataset.view
- const progress=reduced?.5:clamp((index===0?0:.5)-positions[index])
+ const progress=reduced?.5:clamp((index===0?.22:.5)-positions[index])
  if(stage.dataset.stop!==sections[index].id){
   if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
