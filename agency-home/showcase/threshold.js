@@ -65,13 +65,13 @@ const sky=`
   vec2 q=st*vec2(1.,1.12);
   float horizon=exp(-h*6.4);
 
-  vec3 high=mix(vec3(.039,.042,.112),vec3(.163,.096,.20),exp(-h*4.1));
+  vec3 high=mix(vec3(.039,.042,.112),vec3(.127,.089,.175),exp(-h*4.1));
   vec3 c=mix(high,haze(day),horizon);
   vec2 wind=(ray.xz+vec2(.03,.04))/(.13+h)*vec2(1.,1.7);
   float plume=fb(wind*.9+vec2(t,0.));
   float cirrus=fb(wind*vec2(2.,3.)+plume*2.-vec2(t,0.));
   float clouds=smoothstep(.31,.79,.41*plume+.59*cirrus);
-  c+=clouds*mix(vec3(.31,.13,.161),vec3(.287,.28,.298),day)*(.38+.54*exp(-h*4.));
+  c+=clouds*mix(vec3(.31,.13,.161),vec3(.218,.225,.24),day)*(.38+.54*exp(-h*4.));
   float veil=fb(wind*vec2(4.6,7.)+.8*cirrus-vec2(.0,t*3.));
   c+=vec3(.09,.10,.172)*smoothstep(.19,.7,veil)*smoothstep(.025,.38,h);
   c+=vec3(.11,.079,.115)*pow(clouds,2.)*smoothstep(.14,.39,h);
@@ -93,14 +93,14 @@ function landscape(noise,low){
  const pos=[],faces=[],shade=[]
  // Overlapping headlands, low offshore islands and a navigable channel.
  const banks=[
-  [-260,[[-.56,.42,32],[.57,.38,27],[-.22,.169,14]]],
-  [-151,[[-.396,.223,15],[-.274,.126,8.7],[.132,.061,4.65],[.178,.07,5.5],[.345,.177,10.6],[.52,.26,16.2],[.63,.253,19]]],
-  [-93,[[-.57,.32,21],[-.152,.078,4.6],[-.084,.066,3.2],[.568,.154,10.6],[.498,.089,6.1]]],
-  [-62,[[-.51,.22,9.3],[-.39,.106,4.1],[.86,.23,10]]],
-  [-33,[[-.52,.26,7.5],[-.36,.139,3.27],[.67,.28,6.9],[.54,.146,5.58]]]
+  [-345,[[-.74,.59,24],[-.292,.219,16],[.36,.28,16],[.64,.29,25],[.96,.4,29]]],
+  [-222,[[-.35,.31,9.1],[-.22,.124,11.2],[.212,.108,4.3],[.328,.176,10.6],[.53,.27,13.2],[.74,.32,10]]],
+  [-154,[[-.66,.358,12.8],[-.33,.187,7.6],[-.13,.073,3.45],[.568,.184,7.2],[.498,.128,6.1]]],
+  [-120,[[-.694,.333,11.4],[-.425,.118,4.1],[.84,.19,8],[.69,.09,3.5]]],
+  [-49,[[-.53,.28,6.8],[-.31,.109,2.4],[.94,.44,8.4],[.59,.144,3.7]]]
  ]
  for(const [i,[z,lobes]] of banks.entries()){
-  const nx=low?407:685,ny=low?22:34
+  const nx=low?610:990,ny=low?15:21
   const base=pos.length/3
   for(let a=0;a<=nx;a++){
    const t=a/nx*2-1
@@ -109,23 +109,52 @@ function landscape(noise,low){
    let height=-1
    for(const [centre,width,peak] of lobes){
     const d=Math.abs(u-centre)/width
-    height=Math.max(height,peak*Math.pow(Math.max(0,1-d*d),1.72)-.55)
+    height=Math.max(height,peak*Math.pow(Math.max(0,1-d*d),1.19)-.55)
    }
    const scar=noise(u*14,i+3)+.47*noise(u*33,i+19)+.22*noise(u*113,i+9)
-   const top=height*(.85+.32*(scar-.7))+.28*(noise(x*2,i)-.5)+.39*(noise(x*.675,i+2)-.5)
+   const top=height*(.94+.143*(scar-.7))+.28*(noise(x*2,i)-.5)+.39*(noise(x*.675,i+2)-.5)
    const shore=noise(x*.071,i*40.21)
    for(let b=0;b<=ny;b++){
     const v=b/ny,y=-1.2+(Math.max(-1,top)+1.2)*v
     const shear=x+y*.15+.7*Math.sin(y*.23+t*17)+3*noise(t*11,y*.033)
     const valley=Math.abs(noise(shear*.17,y*.05)-.5)+.43*Math.abs(noise(shear*.46,y*.19)-.5)
     const rock=valley*6+noise(shear*1.21,y*.81)*.6
-    pos.push(x+.21*noise(y,x),y,z+shore*7+rock-5*v+4*noise(t*11,i+v*.6))
+    pos.push(x+.21*noise(y,x),y,z+shore*9+rock*.51-6*v+3*noise(t*11,i+v*.6))
     shade.push(i,valley,top)
     const k=base+a*(ny+1)+b
     if(b<ny&&a<nx)faces.push(k,k+ny+1,k+1,k+1,k+ny+1,k+ny+2)
    }
   }
  }
+ // Low outlying islets. Each shoreline has an eroded shelf, a windward
+ // rock face and a wider lee beach. The camera and reflections see the
+ // same coves and the same canopy silhouette.
+ function islet(cx,cz,rx,rz,h,az,seed){
+  const start=pos.length/3,n=low?102:182,m=low?16:22
+  const sn=Math.sin(az),cs=Math.cos(az)
+  for(let i=0;i<=n;i++){
+   const a=tau*i/n,dx=Math.cos(a),dz=Math.sin(a)
+   const bluff=1+.154*Math.cos(3*a+seed)+.086*Math.sin(7*a+seed)
+   const ledge=.76+.28*noise(seed+dx*4,dz*4)+.066*noise(dx*24,dz*24)
+   const beach=Math.max(0,Math.sin(a+.7))
+   for(let j=0;j<=m;j++){
+    const r=1-j/m,x=r*dx*rx*bluff*ledge,z=r*dz*rz*bluff*ledge
+    const u=cx+x*cs+z*sn,v=cz+z*cs-x*sn
+    const ridge=.72+.33*noise(u*.2,v*.15)+.09*noise(u*1.45,v*1.45)
+    const rise=(1-r)**(.61+.55*beach)
+    const canopy=.44*noise(u*1.4,v*1.9)+.16*noise(u*4.1,v*3.6)-.21
+    const y=-.25+rise*(h*ridge+canopy)+canopy*(1-r*r)
+    pos.push(u,y,v);shade.push(2.23,.12+ridge*.23,h)
+    const k=start+i*(m+1)+j
+    if(i<n&&j<m)faces.push(k,k+1,k+m+1,k+1,k+m+2,k+m+1)
+   }
+  }
+ }
+ islet(-7.8,-137,14,6.7,3.84,-.22,4)
+ islet(-1.3,-137,9.1,5.5,2.03,.5,7)
+ islet(10.2,-139,1.98,1.7,.97,.6,9)
+ islet(48.3,-116,11.7,5.6,4.84,.53,51)
+ islet(38.8,-121,7,5.2,2.75,-.6,16)
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  geo.setAttribute('ridge',new T.Float32BufferAttribute(shade,3))
@@ -153,9 +182,9 @@ const rock=`
   float crown=fb(brush*.83+leaf*.65);
   float canopy=smoothstep(.30,.73,.26*leaf+.33*strata+.41*crown);
   float scatter=smoothstep(.44,.82,crown)*(.6+leaf);
-  vec3 bush=mix(vec3(.027,.092,.088),vec3(.26,.34,.17),canopy);
+  vec3 bush=mix(vec3(.023,.074,.068),vec3(.153,.243,.154),canopy);
   bush*=.63+light*.71+.27*crag;
-  bush+=vec3(.12,.117,.054)*scatter;
+  bush+=vec3(.049,.057,.029)*scatter;
   bush*=.74+.42*smoothstep(.0,1.2,P.y);
 
   vec3 sand=mix(vec3(.68,.56,.39),vec3(.16,.144,.12),smoothstep(.12,.51,crag));
@@ -165,14 +194,16 @@ const rock=`
   vec3 seam=mix(vec3(.154,.142,.157),vec3(.42,.381,.315),crag)*(.61+.63*light);
   float split=sin(P.y*23.+2.*q.x+strata*12.);
   seam*=.94+.085*split+.23*(leaf-.5);
-  float bank=smoothstep(.19,1.34,P.y+.45*(leaf-.56)-face*.85);
+  float beach=smoothstep(.36,.62,crag+.15*strata);
+  float bank=smoothstep(.12,.61,P.y+.26*(leaf-.56)-face*.84-.12*beach);
+  seam=mix(seam,vec3(.68,.562,.4)*(.65+.4*crag),beach*(1.-smoothstep(.17,.51,P.y)));
   float lichen=fb(q*vec2(9.3,12.)+crown*3.);
   bush*=.78+.49*lichen;
-  bush+=vec3(.129,.14,.071)*smoothstep(.51,.8,lichen)*smoothstep(.49,.73,crown);
+  bush+=vec3(.067,.078,.034)*smoothstep(.51,.8,lichen)*smoothstep(.49,.73,crown);
   vec3 surface=mix(mix(sand,seam,tide),bush,bank);
   surface+=vec3(.149,.174,.19)*(1.-smoothstep(.02,.15,P.y))*(.33+.66*leaf);
-  float air=.54*exp(-band*.64)+.12*exp(-P.y*.43);
-  vec3 c=mix(surface,vec3(.534,.571,.69),air);
+  float air=clamp(.62*exp(-band*.60)+.054*exp(-P.y*.38)+.027*strata,0.,.83);
+  vec3 c=mix(surface,vec3(.577,.625,.69),air);
   c+=vec3(1.,.733,.58)*.31*exp(-length(dir.xy-vec2(.059,.108))*6.);
   gl_FragColor=vec4(c,1.);
  }`
@@ -180,7 +211,7 @@ const water=`
  uniform sampler2D reflected;
  uniform vec4 taps[5];
  uniform vec3 mooring;
- uniform float yaw;
+ uniform float yaw,underway;
  void main(){
   vec2 pix=gl_FragCoord.xy/viewport;
   vec2 p=P.xz;
@@ -226,12 +257,20 @@ const water=`
   vec2 d=p-mooring.xz;
   vec2 hull=vec2(dot(d,vec2(cos(yaw),sin(yaw))),dot(d,vec2(-sin(yaw),cos(yaw))));
   float waterline=length(hull/vec2(10.35,2.8));
-  float wake=waterline+.043*swell.x+.035*chop.x;
+  float wake=waterline+.081*swell.x+.065*chop.x+.047*fine.y;
   color*=.45+.55*smoothstep(.84,1.62,wake);
   color+=vec3(.47,.76,.79)*bell((wake-1.01)*26.)*(.26+.48*fine.r);
   color+=vec3(.82,.74,.53)*pow(max(.0,1.-abs(eye.x+.059+tilt.y*1.24)*6.),3.)*smoothstep(.34,.63,chop.y+fine.x*.48)*fade;
   float rings=sin(wake*48.-clock*2.1+fine.x*2.);
-  color+=vec3(.083,.16,.17)*rings*exp(-abs(wake-1.12)*4.)*smoothstep(.91,1.08,wake);
+  color+=vec3(.023,.037,.039)*rings*exp(-abs(wake-1.12)*4.)*smoothstep(.91,1.08,wake);
+  // Two wake shoulders spread from the transom and scatter sunlight.
+  float aft=-hull.x-7.5;
+  float lengthwise=smoothstep(-1.,3.,aft)*(1.-smoothstep(1.,33.,aft));
+  float track=abs(hull.y)-2.35-.19*aft;
+  float slope=track+.24*chop.x+.29*swell.y;
+  float foam=bell(slope/(.34+.043*max(0.,aft)));
+  float trail=.28*bell(hull.y/(2.6+.08*max(0.,aft)))*smoothstep(.18,.65,fine.y+.3*breeze);
+  color+=underway*vec3(.62,.76,.77)*lengthwise*(foam*(.37+.37*chop.y)+trail);
   float plankton=0.;
   if(abs(ripple)>.015){
    plankton=flecks((p+swell*.01)*9.,.43)*4.+flecks((p+chop*.02)*20.,.71)*6.;
@@ -253,7 +292,7 @@ export function threshold(canvas,low){
  const taps=Array.from({length:5},()=>new T.Vector4(0,0,-10,0))
  const berth=new T.Vector3(26,0,-90)
  let vessel
- const uniforms={mooring:{value:berth.clone()},yaw:{value:0},clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
+ const uniforms={underway:{value:0},mooring:{value:berth.clone()},yaw:{value:0},clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
  function add(geo,source,vs=vertex,options={}){
   const shader=new T.ShaderMaterial({vertexShader:vs,fragmentShader:common+source,uniforms,...options})
   const o=new T.Mesh(geo,shader)
@@ -404,10 +443,11 @@ export function threshold(canvas,low){
   const skim=smooth((progress-.22)/.28)
   const distance=portrait?Math.max(26,23.8/aspect):Math.max(24,38/aspect)
   const z=lerp(lerp(start,-15,travel),berth.z+distance+7-9*pass-8*skim,approach)
-  const angle=.92-.78*pass+orbit+.024*Math.sin(t*.29)
+  const run=smooth((p-.38)/.53)
+  const angle=.182+.246*run+.275*approach-.49*pass+orbit+.012*Math.sin(t*.29)
   const height=lerp(lerp(2.83+dy*.82,1.38,smooth(p*1.8)),4.6+pass*3.3+elevation*12,approach)
   const slide=lerp(side+dx*1.92,.12,smooth(p*1.93))+.45*Math.sin(travel*Math.PI*2)
-  cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.49)),lerp(height,1.05,skim)+bob,z)
+  cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.389)),lerp(height,1.05,skim)+bob,z)
   cam.aspect=aspect
   const horizon=lerp(y+3.27/(start*ratio),portrait?.378:.48,smooth(p*1.6))
   const line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
@@ -422,10 +462,13 @@ export function threshold(canvas,low){
   uniforms.yaw.value=angle
   // Bring the hull, wake and shadow round the point together. Skip the
   // boat entirely when the viewer returns to the glowworms.
-  const away=1-smooth((p-.31)/.34)
+  const away=1-run
   const anchor=uniforms.mooring.value.copy(berth)
-  anchor.x+=away*(portrait?24:49)
-  anchor.z+=away*14
+  // The stem points along local +X. Follow its heading into the cove.
+  const reach=portrait?59:98
+  anchor.x-=away*reach
+  anchor.z-=reach*away*(.454-.135*away)
+  uniforms.underway.value=4*run*away
   vessel?.update(t,angle,paint,anchor,p>.27&&skim<.93)
   uniforms.clock.value=t;uniforms.energy.value=glow
   if(skim<.9&&(mirrorStamp<0||t-mirrorStamp>(low?.081:.047)||tip!==p+progress)){
