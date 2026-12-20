@@ -93,11 +93,15 @@ export function landscape({T,scene,low,tex}){
    // Blend visibility after projecting the two banks. Interpolating their
    // distances instead creates a phantom wall between separate islands.
    vec2 bankLight(float bearing,float radius,float slope){
-     vec2 bank=texture2D(shore,vec2(bearing,.5)).rg;
+     vec3 bank=texture2D(shore,vec2(bearing,.5)).rgb;
+     // The waterline and crest have different ranges. A rising slope
+     // reflects below the ridge, all the way to its foot at low tide.
      float gap=765.*bank.r-radius;
-     float visible=smoothstep(-.031,.12,51.*bank.g/max(gap,2.)-slope)
-          *smoothstep(-5.,6.,gap)*(1.-smoothstep(3.,125.,gap));
-     return vec2(visible,(1.-smoothstep(0.,21.,abs(gap)))*step(.01,bank.g));
+     float intercept=51.*bank.g/max(gap+128.*bank.b,2.);
+     float visible=smoothstep(-.065,.075,intercept-slope)
+          *smoothstep(-14.,-2.,gap)*exp(-.012*max(gap,0.))
+          * (1.-smoothstep(240.,545.,765.*bank.r))*smoothstep(.0,.14,bank.g);
+     return vec2(visible,(1.-smoothstep(0.,36.,abs(gap)))*step(.01,bank.g));
    }
    void main(){
     vec3 d=normalize(w-cameraPosition);
@@ -108,7 +112,7 @@ export function landscape({T,scene,low,tex}){
    }`})
   return draw(name,geometry,mat)
  }
- const sky=weather('High cloud and afterglow',new T.SphereGeometry(1380,24,12),`
+ const sky=weather('High cloud and afterglow',new T.SphereGeometry(1710,24,12),`
    float h=max(.0,d.y);
    float west=pow(max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.)))),5.);
    float glow=exp(-13.*h);
@@ -130,41 +134,52 @@ export function landscape({T,scene,low,tex}){
    col+=vec3(.79,.64,.37)*(pow(core,220.)*.33+smoothstep(.99995,.99999,core))*(1.-.82*cover);
  `)
  sky.material.depthWrite=false;sky.renderOrder=50;sky.frustumCulled=false
- const tide=weather('Sheltered gulf',new T.PlaneGeometry(1720,1720).rotateX(-PI/2),`
+ const tide=weather('Sheltered gulf',new T.PlaneGeometry(3280,3280).rotateX(-PI/2),`
    float distanceToShore=length(w.xz);
    // Two wind directions in metres. Sample at an angle to the glass
    // line and attenuate subpixel waves as the view approaches the horizon.
    vec2 q=mat2(.84,.543,-.543,.84)*w.xz;
    float fetch=cloud(.023*q+elapsed*vec2(.006,.003));
    float shelter=smoothstep(.19,.82,fetch);
-   float distanceFade=1.-smoothstep(82.,465.,distanceToShore);
+   float distanceFade=1.-smoothstep(69.,383.,distanceToShore);
    vec2 advect=vec2(-.21,.43)*elapsed;
    float swell=noiseAt(.165*q+advect*.19);
-   float chopA=noiseAt(q*vec2(.69,1.86)+swell*.86+advect);
-   float chopB=noiseAt(mat2(2.,-2.1,1.35,2.8)*q-advect*1.3);
-   float ripples=.57*chopA+.43*chopB;
-   float slope=(ripples-.5)*(.52+.73*shelter)*(.32+.68*distanceFade);
-   float grazing=exp(-4.1*max(0.,-d.y+.13*slope));
+   // Long wind lanes and crossing capillary waves, filtered by the
+   // projected footprint. Preserve small highlights in sheltered water.
+   vec2 drift=vec2(q.x+.8*swell,q.y+.45*fetch);
+   float lane=noiseAt(drift*vec2(.051,.21)+advect*.16+swell*.62);
+   float chopA=noiseAt(drift*vec2(.92,1.75)+advect);
+   float chopB=noiseAt(mat2(1.92,-2.16,1.27,2.63)*q-advect*1.3);
+   float ripples=.55*chopA+.45*chopB;
+   float slope=(ripples-.5)*(.43+.74*shelter)*(.34+.66*distanceFade);
+   float grazing=exp(-4.05*max(0.,-d.y+.152*slope));
    float facing=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.))));
    vec3 deep=mix(vec3(.023,.363,.413),vec3(.048,.202,.259),dusk);
    vec3 reflected=mix(vec3(.55,.739,.831),vec3(.426,.614,.707),dusk);
    vec3 horizon=mix(vec3(.811,.892,.925),vec3(.933,.824,.686),dusk);
    col=mix(deep,reflected,grazing);
-   col=mix(col,horizon,.84*pow(grazing,4.1));
+   col=mix(col,horizon,.86*pow(grazing,4.1));
+   col+=vec3(.056,.049,.041)*(lane-.52)*(.28+.72*distanceFade);
    col+=.062*(fetch-.5)+.047*(swell-.5)*distanceFade+.152*slope;
    float bearing=atan(w.x,-w.z)/6.283185+.5;
-   float viewSlope=-d.y+.37*slope+.058*(swell-.5);
+   float viewSlope=-d.y+.28*slope+.048*(swell-.5);
    float texel=(bearing+.003*slope)*512.-.5;
    float u=(floor(texel)+.5)/512.;
    vec2 light=mix(bankLight(u,distanceToShore,viewSlope),
                   bankLight(u+1./512.,distanceToShore,viewSlope),fract(texel));
    float mirrored=light.x;
+   // Gently broken shallows. Avoid a continuous bright outline around land.
+   float fringe=smoothstep(.28,.84,fetch*.53+.29*lane+.18*swell);
+   light.y*=fringe;
    col=mix(col,mix(vec3(.105,.289,.31),vec3(.116,.235,.269),dusk),
-      mirrored*(.85-.48*chopA));
-   col+=vec3(.0,.048,.036)*light.y*(1.-.71*dusk);
+      mirrored*(.89-.36*chopA));
+   col+=vec3(.0,.066,.041)*light.y*(1.-.85*mirrored)*(1.-.71*dusk);
+   col=mix(col,horizon,smoothstep(650.,1680.,distanceToShore)*.76);
    float path=pow(facing,55.)*exp(-10.*abs(viewSlope-.145));
    col+=vec3(.78,.411,.14)*dusk*path*(.35+1.28*smoothstep(.57,.83,ripples));
-   col+=vec3(.51,.625,.674)*smoothstep(.73,.96,ripples)*distanceFade*(.45-.34*dusk);
+   float glitter=smoothstep(.716,.925,ripples)*smoothstep(.32,.72,lane);
+   col+=vec3(.58,.63,.62)*glitter*distanceFade*(.52-.29*dusk);
+   col+=vec3(1.,.79,.47)*dusk*path*glitter*1.85;
    vec2 scatter=vec2(1.93*(chopA-.5),4.8*(chopB-.5));
    float wake=length((w.xz-vec2(38.,91.)+scatter)/vec2(5.1,3.71));
    float wakeB=length((w.xz-vec2(-66.,119.)+scatter)/vec2(4.11,3.03));
@@ -176,73 +191,96 @@ export function landscape({T,scene,low,tex}){
  const land=batch()
  // Isolate the original planting sequence from coastline tessellation.
  const coastSeed=seed
- function island(a,radius,span,alt,phase){
-  const n=low?64:112,m=low?5:8
+ // Each spine has its own elevations and shoreline setbacks, in metres.
+ // The samples describe a fictional inlet, not surveyed topography.
+ function profile(stations,t){
+  const last=stations.length-1,u=t*last,i=min(last-1,floor(u)),v=u-i
+  const a=stations[max(i-1,0)],b=stations[i],c=stations[i+1],d=stations[min(last,i+2)]
+  return b+.5*v*((c-a)+v*((2*a-5*b+4*c-d)+v*(3*(b-c)+d-a)))
+ }
+ function island(a,radius,span,phase,peaks,bays){
+  const near=radius<360
+  const n=near?(low?94:154):(low?49:91),m=near?(low?6:9):(low?4:7)
   for(let i=0;i<=n;i++){
    const t=i/n,angle=a+(t-.5)*span
-   const k=pow(max(0,sin(PI*t)),.76)
-   const lobe=.69+.18*sin(phase+11*t)+.1*sin(19*t+phase*2)+.052*sin(33*t+phase)+.024*cos(75*t)+.014*sin(151*t+phase)
-   const length=radius*(1+.095*sin(phase+11*t)+.053*cos(22*t)+.014*sin(49*t))
+   const head=max(0,profile(peaks,t))
+   const foot=radius+profile(bays,t)+min(1,head/4)*(2.6*cos(53*t+phase)+1.24*sin(94*t+phase))
+   const shoulder=.37+.14*sin(phase+8*t)+.07*cos(16*t)
+   const depth=min(138,radius*.35)*(.82+.19*cos(t*16+phase))
    const j0=floor((angle/tau+.5)*512)
    const j1=floor((angle/tau+.5+span/n/tau)*512)
    for(let o=j0;o<=j1;o++){
     const id=((o+512)%512)*4
-    if(length<910&&(!shoreBytes[id]||shoreBytes[id]>length*.81/3)){
-     shoreBytes[id]=length*.81/3
-     shoreBytes[id+1]=alt*k*lobe*5
+    if(head>.65&&foot<765&&(!shoreBytes[id]||shoreBytes[id]>foot/3)){
+     shoreBytes[id]=Math.round(foot/3)
+     shoreBytes[id+1]=min(255,Math.round(head*5))
+     shoreBytes[id+2]=Math.round(depth*shoulder*255/128)
     }
    }
    for(let j=0;j<=m;j++){
-    const v=j/m,rad=length*(.81+.37*v)
-    const ridge=pow(max(0,sin(PI*v)),.84)
-    const fold=.84+.16*sin(t*21+v*3+phase)+.074*cos(t*53-4*v)+.031*sin(81*t-11*v)
-    const lift=(alt+1.7)*k*lobe*ridge*fold-1.65
-    const y=sea+lift+R(-.38,.38)+.23*sin(160*t+phase)
-    const shade=min(1.4,.79+.17*cos(t*21+v*3+phase)+.099*sin(53*t-4*v)+.1*v+R(0,.09))
-    const n=land.put(V(sin(angle)*rad,y,-cos(angle)*rad),0xffffff,shade)
-    if(i&&j)land.quad(n-m-2,n-1,n-m-1,n)
+    const v=j/m,rad=foot+depth*v
+    const across=v<shoulder?v/shoulder:(1-v)/(1-shoulder)
+    const slope=pow(max(0,sin(.5*PI*across)),.87+.15*sin(phase+13*t))
+    const fold=sin(phase*3+33*t+v*4)+.51*cos(68*t-5*v)+.25*sin(121*t+v)
+    const grain=ease(head/3)*(near?R(-.57,.51):R(-.29,.29))
+    const y=sea+(head+1.35)*slope*(1+.041*fold)-1.35+grain
+    const shade=.82+.074*fold+.096*cos(16*t+v*4+phase)+R(-.04,.04)
+    const idx=land.put(V(sin(angle)*rad,y,-cos(angle)*rad),0xffffff,shade)
+    if(i&&j)land.quad(idx-m-2,idx-1,idx-m-1,idx)
    }
   }
  }
- // Staggered low points and gaps keep the water open in both directions.
- ;[[-.245,890,.92,51,4.1],[.34,1045,.75,39,1.91],
-   [-.295,511,.79,29,2.98],[.301,572,.49,20,4.8],
-   [-.59,237,.85,19,3.38],[.584,213,.69,14,5.22],
-   [1.16,438,1.09,48,3.],[1.63,242,.72,22,2.14],
-   [2.41,817,1.5,65,1.43],[2.49,349,.98,26,4.73],
-   [3.37,635,.86,35,4.2],[3.85,241,.87,21,1.91],
-   [4.67,581,1.14,41,2.38],[5.14,178,.71,14,2.62]].forEach(a=>island(...a))
+ // A low saddle, a bluff and a distant gap to open water line up
+ // differently from the living room, the entry and the bay lookout.
+ ;[[-.327,973,.747,4.1,[0,23,41,39,53,48,34,18,9,0],[0,-40,67,-18,12]],
+   [.452,1080,.617,1.91,[0,12,16,31,33,25,27,0],[0,71,-39,20]],
+   [-.36,474,.83,2.98,[0,13,17,18,12,22,24,19,9,7,2,0],[0,-48,-7,20,3,-30,-5]],
+   [.372,508,.43,4.8,[0,4,5,14,16,12,13,20,12,0],[24,0,-58,14,-12]],
+   [-.617,193,.92,3.38,[0,6,15,10,12,14,16,13,10,5,6,3,0],[0,-32,14,23,8,18,-10,4,-17]],
+   [.598,190,.676,5.22,[0,2,2.8,7,8,11,9,16,12,5,0],[0,12,6,-20,-19,21,6]],
+   [1.16,420,1.09,3.,[0,13,22,28,26,23,14,28,17,0],[12,-60,-30,33,38,0]],
+   [1.63,208,.72,2.14,[0,3,9,9,7,14,12,9,5,0],[8,-6,19,-6,-27,11]],
+   [2.41,832,1.48,1.43,[0,8,17,15,35,43,39,21,16,7,0],[20,-55,46,70,-28]],
+   [2.49,314,.98,4.73,[0,15,13,9,12,19,16,8,7,2,0],[0,31,-41,14,-18,0]],
+   [3.47,596,.66,4.2,[0,5,7,19,24,17,13,9,0],[0,14,-16,41,22]],
+   [3.85,209,.87,1.91,[0,4,10,12,15,9,8,13,8,0],[16,-13,0,-40,25]],
+   [4.67,512,1.14,2.38,[0,13,24,15,10,16,22,17,0],[4,-18,25,-34,12]],
+   [5.14,152,.71,2.62,[0,3,6,4,8,9,8,3,0],[0,19,-8,-5,8]]].forEach(a=>island(...a))
  seed=coastSeed
  // The previous ten ridges consumed two samples per vertex.
  for(let i=0;i<10*(low?61*6:85*7)*2;i++)R()
  shore.needsUpdate=true
  const islandNode=weather('Offshore headlands',land.geo(),`
-   float f=cloud(w.xz*.12+w.y*.15);
-   // The tree canopy follows the coastline in bearing and elevation so
-   // a steep return slope cannot stretch the foliage into stripes.
-   vec2 treePlane=vec2(275.*atan(w.x+.37*w.z,w.z-.37*w.x),w.y+.031*length(w.xz));
-   float crown=texture2D(air,treePlane*.011,-.58).r+.53*texture2D(air,treePlane*.018,-.7).r;
-   vec2 slope=treePlane*vec2(.64,.34);
-   float dapple=noiseAt(slope)+.61*noiseAt(slope*2.52);
-   float surf=1.-smoothstep(-15.,-14.4,w.y);
-   float edge=1.-smoothstep(-15.,-13.91,w.y);
    float l=length(w.xz);
-   float haze=1.-exp(-max(0.,l-60.)*.0017);
-   float face=clamp(shade*.94+.55*(f-.54),.38,1.24);
-   vec3 scrub=mix(vec3(.12,.241,.187),vec3(.085,.162,.168),dusk);
-   vec3 head=mix(scrub,vec3(.408,.441,.215),smoothstep(.36,.79,f)*(.63-.38*dusk));
-   head*=face;
-   head+=(.114*(crown-.765)+.074*(dapple-.8)+.041*surf-.07*edge)*(1.-.63*dusk);
-   float sand=smoothstep(.42,.65,f+.16*dapple-.11)*(1.-smoothstep(-14.68,-13.92,w.y));
-   float cliffs=1.-smoothstep(-14.7,-11.9-1.7*sin(treePlane.x*.017),w.y);
-   head=mix(head,mix(vec3(.473,.424,.34),vec3(.245,.218,.193),dusk)+.12*(crown-.75),cliffs*.72);
-   head=mix(head,mix(vec3(.698,.653,.53),vec3(.536,.426,.318),dusk),sand*.54);
-   vec3 mist=mix(vec3(.708,.817,.885),vec3(.505,.61,.681),dusk);
+   float above=w.y+15.;
+   vec2 plane=vec2(atan(w.x,-w.z)*l,above);
+   vec2 grove=w.xz*.059+vec2(.025,-.066)*above;
+   float fold=cloud(grove);
+   float f=noiseAt(grove*.32+4.2);
+   float crown=noiseAt(plane*.44)+.51*noiseAt(plane*.95);
+   float thicket=noiseAt(plane*.16+vec2(f,fold)*1.9);
+   float shoreGrove=smoothstep(.04,.93,thicket+.18*(crown-.73));
+   float windward=clamp(.42+.38*dot(terrainNormal,normalize(vec3(.68,.33,.65)))+.5*(shade-.79),.07,1.);
+   float haze=1.-exp(-max(0.,l-55.)*.00193);
+   vec3 bush=mix(vec3(.085,.187,.164),vec3(.049,.121,.13),dusk);
+   vec3 pasture=mix(vec3(.423,.484,.244),vec3(.294,.286,.188),dusk);
+   float grassland=smoothstep(.435,.69,fold*.56+.44*f+.18*(windward-.53))*smoothstep(.75,7.,above);
+   vec3 head=mix(bush,pasture,grassland);
+   head*=(.68+.64*windward)*shade;
+   head+=vec3(.061,.105,.034)*(shoreGrove-.48)*(1.-grassland);
+   head+=dusk*vec3(.058,.026,.003)*smoothstep(.52,.89,windward);
+   head+=((.168-.105*grassland)*(crown-.755)+.124*(fold-.49))*(1.-.51*dusk);
+   float rockHeight=.83+2.43*noiseAt(plane*.079)+.99*(fold-.5);
+   float rock=1.-smoothstep(.1,rockHeight,above);
+   vec3 stone=mix(vec3(.39,.36,.299),vec3(.207,.199,.173),dusk);
+   head=mix(head,stone+.161*(crown-.75),rock*.79);
+   head*=.64+.36*smoothstep(.02,.85,above);
+   vec3 mist=mix(vec3(.688,.809,.889),vec3(.452,.563,.639),dusk);
    col=mix(head,mist,haze);
-   col+=mix(vec3(.092,.097,.083),vec3(.236,.124,.046),dusk)*haze*haze;
+   col+=mix(vec3(.094,.097,.085),vec3(.292,.163,.062),dusk)*haze*haze;
  `)
- islandNode.material.vertexShader='attribute vec3 color; varying float shade;'+vertexShader.replace('w=','shade=color.r;w=')
- islandNode.material.fragmentShader='varying float shade;'+islandNode.material.fragmentShader
+ islandNode.material.vertexShader='attribute vec3 color; varying float shade;varying vec3 terrainNormal;'+vertexShader.replace('w=','shade=color.r;terrainNormal=normal;w=')
+ islandNode.material.fragmentShader='varying float shade;varying vec3 terrainNormal;'+islandNode.material.fragmentShader
 
  // Moored yachts give the open water scale. Deck, topsides, cabin lights,
  // shrouds and spars share one small indexed mesh. Distances in metres.
@@ -537,7 +575,9 @@ export function landscape({T,scene,low,tex}){
  }
  for(let k=0;k<18;k++){
   const x=R(-2.23,2.33),z=R(1.94,3.72)
-  flax(x,z,R(.26,.58),k%5===0)
+  // Keep the first few treads and the clear approach free of flax.
+  const hand=x<track(z)?-1:1
+  flax(track(z)+hand*max(1.41,abs(x-track(z))),z,R(.26,.58),k%5===0)
  }
  for(const [x,z,s] of [[-7.28,8.12,1.42],[-9.19,8.67,1.14],[8.02,8.05,1.51],[-6.81,8.83,1.48],[9.37,6.9,.98]]){
   for(let j=0;j<8;j++)flax(x+R(-.58,.58),z+R(-.34,.34),s*R(.72,1.2))
@@ -669,6 +709,51 @@ export function landscape({T,scene,low,tex}){
  }
  for(const [x,z,h] of [[-6.6,12.1,1.44],[5.27,14.5,1.13],[1.95,13.2,.92],[-3.36,16.25,1.57]])
   fern(x,z,h*.53,h)
+ // Layer low, curved coastal groundcover beneath the flax. Each tuft
+ // contributes to the existing meadow batch and ground contact field.
+ const pathSeed=seed
+ seed=715406
+ function cushion(x,z,size,tint){
+  const p=at(x,z)
+  p.y-=.026
+  contact(x,z,size*.82,.52)
+  const count=low?7:11,phase=R(0,tau)
+  for(let j=0;j<count;j++){
+   const t=(j+.5)/count,a=phase+2.39996*j
+   const extent=size*(.21+.79*t),h=size*(.98-.6*t)*R(.77,1.08)
+   const mid=offset(p,a,extent*.49,h*.79),tip=offset(p,a,extent,h)
+   const side=a+PI*.5,wide=size*R(.076,.128)
+   const start=meadow.put(p,tint,.22,.5,0)
+   meadow.put(offset(mid,side,-wide,-.031*size),tint,.72,0,.48)
+   meadow.put(mid,tint,.92,.5,.48)
+   meadow.put(offset(mid,side,wide,-.056*size),tint,.67,1,.48)
+   meadow.put(tip,tint,1.18,.5,1)
+   meadow.index.push(start,start+1,start+2,start,start+2,start+3,
+    start+1,start+4,start+2,start+2,start+4,start+3)
+  }
+ }
+ const tones=[0x93ab62,0x749461,0xb9bc72,0x978e46,0x90a474]
+ for(const [cx,cz,len,width,size] of [
+  [-7.1,4.52,2.2,.87,.48],[-3.59,4.68,1.6,.84,.39],
+  [-2.36,5.68,1.27,.94,.44],[2.23,4.96,.58,.95,.38],
+  [3.92,5.91,1.55,.98,.49],[7.4,4.99,1.87,.91,.52],
+  [-2.81,8.34,1.24,1.6,.39],[2.97,8.48,1.29,1.53,.41]]){
+  const tint=choose(tones)
+  for(let j=0;j<(low?14:24);j++){
+   const angle=j*2.39996,r=R(.1,1),x=cx+len*r*cos(angle),z=cz+width*r*sin(angle)
+   if(z<3.88||abs(x-track(z))<1.4)continue
+   const h=R(.61,1.22)*size
+   if(j%4===1)sedge(x,z,h*1.48,choose(grasses),j===5)
+   else cushion(x,z,h,tint)
+  }
+ }
+ for(const hand of [-1,1])for(let i=0;i<(low?24:38);i++){
+  const z=3.95+7.24*i/(low?24:38)+R(-.09,.09)
+  const width=R(.14,.31),x=track(z)+hand*(.82+width+R(0,.2))
+  cushion(x,z,width,choose(tones))
+  if(i%3===0)sedge(x+.23*hand,z,width*1.67,choose(grasses))
+ }
+ seed=pathSeed
  const vegetation={side:T.DoubleSide,vertexColors:true,roughness:.91}
  function standard(name,batch,options,cast=true){
   return draw(name,batch.geo(),new T.MeshStandardMaterial({...vegetation,...options}),cast,true)
@@ -779,11 +864,18 @@ export function landscape({T,scene,low,tex}){
     float chamber=exp(-.166*(root.z-4.8)*(root.z-4.8)-.004*root.x*root.x);
     float lamp=chamber*pow(.52+.48*cos(root.x*1.7+.64*root.z),2.);
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.83,.81,.42)*through*(1.-.83*twilight);
-    reflectedLight.indirectDiffuse+=vec3(.013,.007,.015)*twilight*sky;
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.31,.25,.36)*(.28+.51*twilight)*sky;
+    reflectedLight.indirectDiffuse+=vec3(.009,.012,.013)*twilight*sky;
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.32,.366,.34)*(.28+.57*twilight)*sky;
     ${foliage?`
-    float lift=.19+.046*sin(root.z*1.19+root.x*.78)+.095*cos(root.z*1.71);
+    float lift=.24+.046*sin(root.z*1.19+root.x*.78)+.095*cos(root.z*1.71);
     vec3 skylight=vec3(.36,.52,.69)*(.62+.48*sky);
+    // Use the same lamp centres as the stone shader. Occlude above the cap.
+    float dz=mod(root.z-4.035+1.086,2.172)-1.086;
+    float dx=root.x+.402-.137*sin(.94*(root.z-2.35));
+    float dh=max(0.,root.y+.32*root.z-2.04);
+    float pathLight=exp(-3.3*(dx*dx+dz*dz)-7.*dh*dh)*smoothstep(3.2,3.96,root.z)
+                    *(1.-smoothstep(14.94,15.84,root.z));
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.31,.68,.22)*pathLight*twilight;
     vec3 indirect=twilight*(skylight+vec3(.94,.51,.28)*(.71*chamber+1.18*lamp));
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*lift*(vec3(.22)+indirect);
     `:''}

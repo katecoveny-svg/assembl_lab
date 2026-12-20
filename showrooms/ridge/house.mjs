@@ -101,7 +101,31 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   }
   function span(m,a,b,y,z,h,d,c){box(m,(a+b)/2,y,z,b-a,h,d,c)}
   const stop=0x1b1512
-  const asphalt=surface(0x4a4743,.73,0,concrete,.003)
+  // Folded metal pans pick up the open sky along the shallow sightline.
+  // Keep the reflection broad and soften it at the standing seams.
+  const asphalt=surface(0x565d60,.48,.32)
+  asphalt.customProgramCacheKey=()=>'ridge-painted-tray-1'
+  asphalt.onBeforeCompile=shader=>{
+    shader.uniforms.roofDusk=clock
+    shader.vertexShader='varying vec3 roofPoint;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nroofPoint=position;')
+    shader.fragmentShader='uniform float roofDusk; varying vec3 roofPoint;\n'+shader.fragmentShader
+      .replace('#include <opaque_fragment>',`
+       vec3 toEye=normalize(cameraPosition-roofPoint);
+       float facing=max(0.,dot(normal,viewMatrix[1].xyz));
+       float falloff=pow(1.-clamp(toEye.y,0.,1.),3.);
+       float phase=roofPoint.y>7.?-10.39:-1.841;
+       float pan=(roofPoint.x-phase)/.502;
+       float seam=abs(fract(pan+.5)-.5);
+       float bevel=1.-smoothstep(.02,.069+fwidth(pan),seam);
+       float variation=sin(roofPoint.z*1.37+floor(pan+.5)*4.88);
+       float strip=1.+.07*variation+.057*cos(6.283185*pan);
+       vec3 skyTone=mix(vec3(.067,.105,.159),vec3(.042,.052,.058),roofDusk);
+       outgoingLight*=1.-.26*bevel;
+       outgoingLight+=skyTone*facing*(.39+.61*falloff)*strip*(1.-.47*bevel);
+       #include <opaque_fragment>
+      `)
+  }
   const charcoal=surface(0x272320,.34,.28)
   const cedarLining=surface(0xffdbad,.52,0,cedar,.002)
   const sheer=surface(0xfff5dc,.87,0,linen,0,{transparent:true,side:T.DoubleSide,depthWrite:false,opacity:.79,forceSinglePass:true})
