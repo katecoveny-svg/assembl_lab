@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#262523">
-<title>Waiheke Island · Architectural walkthrough | assembl.</title>
-<meta name="description" content="Walk through a three-level house on a Waiheke hillside. Compare finishes, open the glazing and save a design brief. An interactive architectural concept from assembl.">
+<title>Architectural walkthrough | assembl.</title>
+<meta name="description" content="Explore a three-level timber house in 3D. An interpretation of Tuarangi by TOA Architects set in an imagined coastal garden.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=arrival14">
+<link rel="stylesheet" href="ridge.css?v=section15">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="./view.mjs?v=grove13">
-<link rel="modulepreload" href="./land.mjs?v=grove13">
-<link rel="modulepreload" href="./house.mjs?v=room12">
-<link rel="modulepreload" href="./interiors.mjs?v=room12">
-<link rel="modulepreload" href="./kitchen.mjs?v=inlet9">
+<link rel="modulepreload" href="./view.mjs?v=section15">
+<link rel="modulepreload" href="./land.mjs?v=section15">
+<link rel="modulepreload" href="./house.mjs?v=section15">
+<link rel="modulepreload" href="./interiors.mjs?v=section15">
+<link rel="modulepreload" href="./kitchen.mjs?v=section15">
 <link rel="modulepreload" href="/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
 <link rel="preload" as="fetch" crossorigin href="/agency-home/pavilion/assets/pavilion-daylight-512.hdr">
@@ -30,7 +30,7 @@
  <symbol id="panes" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM12 4v16M6 11v3m12-3v3"/></symbol>
 </defs></svg>
 <main>
- <section id="stage" aria-label="Waiheke architectural concept">
+ <section id="stage" aria-label="Coastal house walkthrough">
   <canvas id="screen" tabindex="0" aria-label="Interactive 3D house. Drag to look around, pinch or scroll to zoom, or use arrow keys and plus and minus. Indoors, tap the floor or use W A S D to walk."></canvas>
   <div id="loading">
     <img id="first-view" alt="" decoding="async">
@@ -44,7 +44,10 @@
   </header>
   <div id="walkbar" hidden>
     <button id="walk"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 20V4h12v16m-9 0V7l6-2v15m-2-7h-.3"/></svg><span>Walk inside</span></button>
-    <button class="glass" id="fit">Full house</button>
+    <button class="glass" id="fit" aria-label="Fit full house">Fit</button>
+    <button class="glass" id="section">Section</button>
+    <button class="glass" id="cellar" hidden>Cellar</button>
+    <button class="glass" id="plants" hidden>Planting</button>
     <span id="tip" role="status"></span>
   </div>
   <footer>
@@ -76,7 +79,7 @@
   </section>
   <section id="summary" hidden>
     <h2>Your design brief</h2>
-    <p class="note">Waiheke Island · Architectural walkthrough<br>Three levels in concrete, timber and glass.</p>
+    <p class="note">Architecture reference · <a href="https://www.toa.nz/work/tuarangi/" target="_blank" rel="noopener noreferrer">Tuarangi by TOA Architects</a><br>3D interpretation by assembl. The coastal setting, plan depths and finishes are illustrative.</p>
     <dl id="details"></dl>
     <label for="budget">Target budget <span>NZD, optional</span></label>
     <input id="budget" type="text" inputmode="numeric" maxlength="14" placeholder="Enter a target">
@@ -90,6 +93,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=arrival14"></script>
+<script type="module" src="app.mjs?v=section15"></script>
 </body>
 </html>

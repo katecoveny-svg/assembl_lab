@@ -1,7 +1,7 @@
 import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
-import { interiors } from './interiors.mjs?v=room12'
+import { interiors } from './interiors.mjs?v=section15'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
@@ -47,10 +47,13 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   // of each board. All other joins are welded into one mesh per finish.
   const movable=[],stores=new Map()
   const takeoff=createTakeoff();let takeoffId=0
-  const zone=y=>y===upper?'Upper suite':y===floor?'Living level':'Lower pavilion'
+  const zone=y=>y===upper?'Upper suite':y===floor?'Living level':'Wine cellar'
   const area=(group,y,w,h,basis)=>takeoff.area(group+'-'+(++takeoffId),group,zone(y),w,h,basis)
   let target=body
-  const floor=3.20,upper=6.055,pod=.34
+  const floor=3.20,upper=6.24,pod=.756
+  // Place the existing detailed furniture in the new plan before batching.
+  let offsetX=0,offsetZ=0,rotate=0
+  function place(dx=0,dz=0,angle=0){offsetX=dx;offsetZ=dz;rotate=angle}
   function member(m,g,x,y,z,color=0xffffff,k=1,mapAxes=0){
     const {position:p,normal:n,uv}=g.attributes
     // Keep the existing indices on folded fabric, leaves and round stock.
@@ -79,6 +82,8 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
     }
     g.setAttribute('color',new T.BufferAttribute(colors,3))
     g.translate(x,y,z)
+    if(rotate)g.rotateY(rotate)
+    if(offsetX||offsetZ)g.translate(offsetX,0,offsetZ)
     if(!stores.has(target))stores.set(target,new Map())
     const bin=stores.get(target)
     if(!bin.has(m))bin.set(m,[])
@@ -129,149 +134,221 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   const charcoal=surface(0x272320,.34,.28)
   const cedarLining=surface(0xffdbad,.52,0,cedar,.002)
   const sheer=surface(0xfff5dc,.87,0,linen,0,{transparent:true,side:T.DoubleSide,depthWrite:false,opacity:.79,forceSinglePass:true})
-  // Daylight openings are recessed between concrete cheeks, with rebates,
-  // bronze liners and deep vertical timber returns to the western ridge.
-  function returnWall(x,y,front,back,hand,opening){
-    const dz=(front+back)*.5,width=front-back
-    const panel=(a,b,c,h)=>box(cast,x,y+c,(a+b)/2,.212,h,b-a)
-    const skin=(a,b,c,h)=>{
-      if(b-a<.01)return
-      area('cladding',y,b-a,h,'Side return, projected skin module')
-      const count=Math.ceil((b-a)/.139)
-      const pitch=(b-a)/count
-      box(charcoal,x+.118*hand,y+c,(a+b)/2,.04,h,b-a)
-      for(let i=0;i<count;i++)
-        box(fins,x+.143*hand,y+c,a+(i+.5)*pitch,.046,h,pitch-.009,0xffffff,0,0,.63+.26*rand())
-    }
-    if(!opening){
-      panel(back,front,1.25,2.528)
-      skin(back+.026,front-.311,1.25,2.512)
-    }else{
-      const [a,b]=opening,mid=(a+b)/2
-      for(const [start,end] of [[back,a],[b,front]]){
-        panel(start,end,1.247,2.525)
-        skin(start,end===front?end-.282:end,1.24,2.52)
-      }
-      panel(a,b,.191,.382);skin(a,b,.191,.382)
-      panel(a,b,2.397,.214);skin(a,b,2.397,.214)
-      for(const z of [a,b]){
-        box(cedarLining,x,y+1.339,z,.276,1.95,.038)
-        box(trim,x-hand*.025,y+1.339,z+(z===a?.035:-.035),.09,1.93,.039)
-      }
-      for(const h of [.412,2.261]){
-        box(trim,x-.025*hand,y+h,mid,.079,.054,b-a-.028)
-        box(cedarLining,x,y+h+(h<1?-.029:.029),mid,.34,.023,b-a+.054)
-      }
-      box(trim,x-.025*hand,y+1.332,mid-.127,.079,1.839,.032)
-      area('frame',y,b-a-.046,1.836,'Side glazing pane proxy')
-      member(glass,new T.PlaneGeometry(b-a-.046,1.836).rotateY(hand*PI/2),x-.025*hand,y+1.339,mid)
-    }
-    box(trim,x,y+2.813,dz,.312,.045,width+.048)
+  // The two drawings are the same section. Keep the three levels and
+  // the stepped roof independent. Plan depths and joinery are inferred.
+  const polished=surface(0xd7d1c7,.31,.03,concrete,.00048)
+  polished.color.multiplyScalar(1.75)
+  const ridge=-1.62, left=-9.15, end=10.31, wing=6.32
+  const ceiling=(x,y)=>y===upper?9.15:y===pod?2.865:x<ridge?5.91:5.71-.022*(x-ridge)
+  const head=(x,y)=>ceiling(x,y)-y
+  function raked(mat,a,b,y,z,h,d,c=0xffffff){
+    const angle=Math.atan2(-.022,1)
+    member(mat,new T.BoxGeometry((b-a)/Math.cos(angle),h,d).rotateZ(angle),
+      (a+b)/2,5.71-.022*((a+b)/2-ridge)+y,z,c,1,1)
   }
-
-  // Turn the grain at the mitres. Beyond the glazing line the interior
-  // oak stops, with concrete drip grooves and rebated drainage channels.
-  for(const [a,b,y,z,n] of [[-9.69,10.31,floor,3.5,7.08],[-10.5,-2,upper,3.94,7.5],[2.83,8.27,pod,3.13,6.38]]){
-    const dz=z-n*.5,start=z-n,face=y===upper?3.24:y===pod?2.39:2.769
-    const l=a+.208,r=b-.208,width=r-l
-    area('floor',y,width,face-start,'Nominal oak plank zone')
-    area('soffit',y,width,z-face,'Nominal cedar soffit zone')
-    span(cast,a,b,y-.145,dz,.249,n)
-    // Only the copper flashing and narrow fly rafter are visible at the edge.
-    span(cast,a,b,y+2.652,dz,.291,n)
-    if(y!==pod){
-      const capStart=y===upper?a:-1.951
-      span(asphalt,capStart,b,y+2.799,dz,.027,n-.056)
-      for(let x=capStart+.11;x<b-.055;x+=.502)
-        box(asphalt,x,y+2.826,dz,.027,.04,n-.082,0xcac3ba)
+  function lining(a,b,y,front,back,sloped=false){
+    const face=y===upper?3.24:2.77,depth=front-back,mid=(front+back)/2
+    const band=(m,u,v,dy,z,h,d,c)=>sloped?raked(m,u,v,dy,z,h,d,c):
+      span(m,u,v,ceiling((u+v)/2,y)+dy,z,h,d,c)
+    const exposed=sloped||y===upper
+    if(exposed){
+      band(cast,a,b,.159,mid,.254,depth)
+      band(asphalt,a,b,.285,mid,.024,depth-.033)
+      for(let u=a+.1;u<b-.04;u+=.502)
+        box(asphalt,u,ceiling(u,y)+.307,mid,.026,.036,depth-.044)
+      for(const z of [front,back]){
+        band(trim,a-.012,b+.012,.17,z,.29,.05)
+        band(charcoal,a,b,.021,z+.011,.038,.049)
+        band(trim,a-.021,b+.021,.301,z,.034,.064)
+      }
     }
-    for(const end of [z,start]){
-      span(trim,a-.028,b+.028,y+2.817,end,.056,.055)
-      span(charcoal,a,b,y-.252,end,.021,.011)
-      span(cast,a,b,y+2.713,end,.011,.012,0x81766b)
+    area('soffit',y,b-a,front-face,'Cedar overhang, projected area')
+    const count=Math.ceil((b-a)/.224)
+    for(let i=0;i<count;i++){
+      const u=a+(b-a)*i/count,v=u+(b-a)/count
+      band(cedarLining,u,v-.002,.019,mid,.041,depth-.046,rand()>.33?0xffecd6:0xefdac5)
     }
-    // Flush oak planks continue under the casework. End joints shift by
-    // thirds so the grain stays continuous across the open living spaces.
-    const rows=Math.ceil((face-start)/.195),pitch=(face-start)/rows
+    for(let x=a+.79;x<b-.28;x+=2.4)for(const z of [front-.31,1.59,-1.72]){
+      const l=ceiling(x,y)
+      cylinder(bronz,x,l-.008,z,.053,.015)
+      cylinder(charcoal,x,l-.017,z,.044,.008)
+      cylinder(lamp,x,l-.021,z,.033,.005)
+    }
+  }
+  function slab(a,b,y,front,back,oakFrom){
+    const face=y===upper?3.24:2.77,z=(front+back)/2,d=front-back
+    span(cast,a,b,y-.176,z,.297,d)
+    span(trim,a,b,y-.299,front,.021,.018)
+    span(wood,a,b,y-.039,front,.025,.017,0x876444)
+    span(cast,a,b,y-.016,(front+face)/2,.032,front-face)
+    for(let u=a+1.2;u<b;u+=1.2){
+      box(cast,u,y-.175,front+.001,.005,.25,.003,0x81776f)
+      for(const sign of [-1,1])if(u+sign*.18<b)
+        member(cast,new T.CylinderGeometry(.012,.012,.004,9).rotateX(PI*.5),u+sign*.18,y-.16,front+.002,0x776f64)
+    }
+    if(oakFrom>a+.22)span(polished,a,oakFrom,y-.016,(face+back)/2,.032,face-back)
+    const l=Math.max(a+.208,oakFrom),r=b-.208
+    area('floor',y,r-l,face-back,'Timber sleeping and study zone')
+    const rows=Math.ceil((face-back)/.182),pitch=(face-back)/rows
     for(let row=0;row<rows;row++){
-      const v=start+(row+.5)*pitch
+      const v=back+(row+.5)*pitch
       for(let u=l;u<r-.001;){
         const end=Math.min(r,u+((u===l)?1+(row%3)*.828:3.2+.45*rand()))
-        box(deck,(u+end)/2,y-.012,v,end-u-.0009,.024,pitch-.0008,0xffffff,0,0,.824+rand()*.247)
+        box(deck,(u+end)/2,y-.015,v,end-u-.0009,.03,pitch-.0008,0xffffff,0,0,.824+rand()*.247)
         u=end
       }
     }
-    span(cast,l,r,y-.008,(z+face)*.5,.022,z-face)
-    span(charcoal,l,r,y+.003,face+.174,.01,.046)
-    for(let i=0;i<3;i++)span(trim,l,r,y+.008,face+.158+i*.015,.003,.005)
-    span(plaster,l,r,y+2.488,(face+start)/2,.042,face-start,0xfff7ed)
-    for(const side of [l+.069,r-.069])box(wood,side,y+2.457,(face+start)/2,.118,.014,face-start,0x533d2a)
-    for(let i=0;i<6;i++){
-      const q=(z-face)/6
-      span(cedarLining,l,r,y+2.479,face+q*(.5+i),.055,q-.004,0xf5ddbd)
-    }
-    returnWall(a+.106,y,z,start,-1,y===upper?[-.066,1.814]:null)
-    returnWall(b-.106,y,z,start,1,y===upper?[-.074,1.714]:y===floor?[.042,1.892]:null)
-    const widthOfBay=(b-a)/Math.round((b-a)/1.226)
-    for(let x=a+widthOfBay*.5;x<b;x+=widthOfBay){
-      for(const h of [-.106,2.606]){
-        const depression=new T.CylinderGeometry(.013,.013,.004,8).rotateX(PI*.5)
-        member(cast,depression,x,y+h,z+.002,0x766b65)
-        member(cast,new T.TorusGeometry(.013,.0018,4,8),x,y+h,z+.005,0xeedfc8)
-      }
-      if(x+widthOfBay*.6<b){
-        box(cast,x+widthOfBay/2,y-.145,z+.002,.004,.226,.004,0x7f7569)
-        box(cast,x+widthOfBay/2,y+2.652,z+.002,.004,.276,.004,0x7f7569)
-      }
-    }
-    for(let x=a+.78;x<b-.37;x+=2.4){
-      for(const s of [z-.32,1.59,-1.72]){
-        cylinder(bronz,x,y+2.445,s,.061,.014)
-        cylinder(charcoal,x,y+2.436,s,.051,.008)
-        cylinder(lamp,x,y+2.43,s,.038,.004)
-      }
-    }
-    const rear=y===pod?-2.17:-3.28
-    span(plaster,l,r,y+1.244,rear,2.508,.16,0xfff4e4)
-    span(wood,l,r,y+.039,rear+.088,.076,.025,0x947552)
-    span(charcoal,l,r,y+2.447,rear+.091,.017,.026)
-    // A concealed cove keeps the warm light shallow on the ceiling return.
-    span(wood,l,r,y+2.402,rear+.16,.062,.158,0xac8e6d)
-    span(lamp,l+.1,r-.1,y+2.437,rear+.188,.006,.024)
-    area('cladding',y,b-a-.114,2.535,'Rear cladding module')
-    span(fins,a+.057,b-.057,y+1.249,start+.061,2.535,.124)
-    for(let x=a+.123;x<b-.08;x+=.174)
-      box(fins,x,y+1.254,start-.018,.052,2.521,.039,0x92857c)
+    for(let i=0;i<3;i++)span(trim,a+.2,b-.2,y+.005,face+.025+i*.046,.009,.009)
   }
-  // Board-formed retaining walls and a recessed, grounded plinth.
-  box(cast,-5.72,.913,-.37,7.28,4.047,6.36)
-  box(cast,5.555,-.668,.542,5.058,1.48,5.016)
-  for(let i=0;i<8;i++){
-    span(cast,-9.36,-2.08,.273+i*.341,2.815,.008,.012,0x786f64)
-    for(let x=-9.08;x<-2.13;x+=1.23)
-      member(cast,new T.CylinderGeometry(.016,.016,.005,9).rotateX(PI*.5),x,.448+.341*i,2.817,0x685e59)
+  // High suite, supported living end, clear bridge and downhill cantilever.
+  slab(left,end,floor,3.5,-3.58,wing)
+  slab(-10.145,ridge,upper,3.94,-3.56,-10.145)
+  lining(-10.5,ridge,upper,3.94,-3.56)
+  lining(left,ridge-.01,floor,3.50,-3.58)
+  lining(ridge,end,floor,3.50,-3.58,true)
+  // Raked upper return. The angled foot projects beyond the living wall.
+  const kick=(m,x0,y0,x1,y1,z,w,d,c)=>{
+    const g=new T.BoxGeometry(w,Math.hypot(x1-x0,y1-y0),d)
+    g.rotateZ(-Math.atan2(x1-x0,y1-y0))
+    member(m,g,(x0+x1)/2,(y0+y1)/2,z,c,1,2)
   }
-  for(let x=-9.285;x<-2.1;x+=1.23)box(cast,x,1.445,2.813,.006,2.904,.006,0x978a7f)
-
-  function slats(a,b,y,z){
-    area('cladding',y,b-a,2.481,'Front slat screen coverage')
-    const count=Math.ceil((b-a)/.103),pitch=(b-a)/count
-    span(charcoal,a,b,y+1.243,z-.067,2.491,.064)
+  kick(wood,-10.036,5.94,-10.393,7.246,.19,.203,7.5,0xb5835b)
+  kick(fins,-10.136,5.94,-10.493,7.246,.19,.033,7.5,0x938374)
+  // Split the upper return around a recessed garden window. The lower
+  // reveal sits above the change of angle in the wall.
+  for(const [a,b,lowY,topY] of [[-3.56,-1.21,7.21,9.191],[1.89,3.94,7.21,9.191],[-1.21,1.89,7.21,7.36],[-1.21,1.89,9.015,9.191]]){
+    box(cedarLining,-10.39,(lowY+topY)/2,(a+b)/2,.21,topY-lowY,b-a,0xffecd8)
+    box(fins,-10.498,(lowY+topY)/2,(a+b)/2,.031,topY-lowY,b-a)
+    area('cladding',upper,b-a,topY-lowY,'Upper end around garden opening')
+  }
+  area('cladding',upper,7.50,Math.hypot(.357,1.306),'Raking west return')
+  area('frame',upper,3.012,1.567,'Suite picture window')
+  member(glass,new T.PlaneGeometry(3.012,1.567).rotateY(-PI/2),-10.398,8.1875,.34)
+  for(const z of [-1.21,1.89])box(trim,-10.393,8.1875,z,.247,1.655,.092)
+  for(const y of [7.36,9.015])box(trim,-10.393,y,.34,.246,.092,3.19)
+  box(wood,-10.35,7.306,.34,.347,.052,3.13,0xf7d6af)
+  // The return behind the raked end is closed all the way to the gable.
+  for(const z of [-3.45,3.24]){
+    const wedge=new T.BoxGeometry(.52,1.33,.162),pos=wedge.attributes.position
+    for(let i=0;i<pos.count;i++)if(pos.getY(i)<0&&pos.getX(i)<0)pos.setX(i,.104)
+    wedge.computeVertexNormals()
+    member(wood,wedge,-10.22,6.571,z,0xc7996d,1,2)
+    box(cedarLining,-10.201,8.18,z,.466,1.974,.162)
+  }
+  function endWall(x,y,sign,z0,z1,opening){
+    const h=head(x,y)
+    function pier(a,b,base,top){
+      if(b<=a)return
+      const height=top-base,z=(a+b)*.5,c=y+base+.5*height
+      box(wood,x,c,z,.19,height,b-a,0xcaa37e)
+      area('cladding',y,b-a,height,'Horizontal weatherboard returns')
+      const rows=Math.ceil(height/.156)
+      for(let i=0;i<rows;i++)box(fins,x+sign*.108,y+base+(i+.5)*height/rows,z,.039,height/rows-.005,b-a,0xfff1df,0,0,.78+.19*rand())
+    }
+    if(!opening){pier(z0,z1,0,h);return}
+    const [a,b,base]=opening,top=h-.079
+    pier(z0,a,0,h);pier(b,z1,0,h);pier(a,b,0,base);pier(a,b,top,h)
+    const w=b-a-.069
+    member(glass,new T.PlaneGeometry(w,top-base-.061).rotateY(sign*PI/2),x,y+.5*(base+top),.5*(a+b))
+    area('frame',y,w,top-base-.061,'End window')
+    for(const z of [a,b])box(trim,x,y+.5*(base+top),z,.23,top-base,.072)
+    for(const level of [base,top])box(trim,x,y+level,.5*(a+b),.23,.069,b-a)
+  }
+  endWall(left+.096,floor,-1,-3.58,3.5,[-1.44,.38,.68])
+  endWall(end-.096,floor,1,-3.58,3.5,[.55,2.24,.24])
+  endWall(ridge-.096,upper,1,-3.56,3.94,[.14,2.04,.24])
+  // Two windows behind the salon match the openings in section.
+  const openings=[[-7.71,-5.61],[-5.381,-3.994]]
+  function rearPanel(a,b,y,lo,hi){
+    const n=Math.ceil((b-a)/.176),step=(b-a)/n
+    const avg=hi??head((a+b)*.5,y)
+    area('cladding',y,b-a,avg-lo,'Rear skin under roof profile')
+    const raking=a>=ridge&&y===floor&&!hi
+    if(y===floor){
+      const g=new T.BoxGeometry(b-a,avg-lo,.18),v=g.attributes.position
+      if(raking)for(let j=0;j<v.count;j++)if(v.getY(j)>0)v.setY(j,v.getY(j)-v.getX(j)*.022)
+      member(plaster,g,(a+b)/2,y+(lo+avg)/2,-3.29,0xfff5e5,1,1)
+    }
+    for(let i=0;i<n;i++){
+      const x=a+(i+.5)*step,h=(hi??head(x,y))-lo+.006
+      if(y===upper)box(cedarLining,x,y+lo+h/2,-3.29,step-.001,h,.18,0xfff5e4)
+      box(fins,x,y+lo+h/2,-3.482,step+.0001,h,.203,0xf7e4de,0,0,.71+.25*rand())
+    }
+  }
+  for(const [a,b,y] of [[-10.045,ridge,upper],[left,ridge,floor],[ridge,end,floor]]){
+    let start=a
+    if(a===left)for(const [l,r] of openings){
+      rearPanel(start,l,y,0)
+      rearPanel(l,r,y,0,.623)
+      rearPanel(l,r,y,2.064)
+      for(const x of [l,r])box(trim,x,y+1.344,-3.365,.063,1.47,.414)
+      for(const dy of [.623,2.064])span(trim,l,r,y+dy,-3.365,.062,.414)
+      member(glass,new T.PlaneGeometry(r-l-.057,1.384),(l+r)/2,y+1.344,-3.367)
+      area('frame',y,r-l-.057,1.384,'Garden-facing window')
+      start=r
+    }
+    rearPanel(start,b,y,0)
+    span(wood,a,b,y+.043,-3.184,.084,.032,0x997150)
+    if(a===ridge)raked(lamp,a,b,-.061,-3.11,.013,.027)
+    else span(lamp,a,b,ceiling((a+b)/2,y)-.061,-3.11,.013,.027)
+  }
+  // Infill the change of level behind the fascia and above the sliders.
+  box(cedarLining,ridge-.022,5.83,-.035,.096,.254,7.086)
+  raked(wood,-1.54,1.831,-.033,2.764,.091,.168,0x7e5538)
+  raked(wood,2.006,4.339,-.021,2.764,.064,.168,0x7e5538)
+  span(wood,-10.148,-9.961,6.039,.16,.237,7.34,0xcd976b)
+  // Timber pivot leaf next to the guest room and a flush cellar hatch.
+  box(trim,5.016,4.256,-3.167,1.005,2.116,.074)
+  box(wood,4.995,4.252,-3.113,.932,2.089,.071,0xc59d70)
+  box(bronz,5.357,4.191,-3.061,.033,.422,.053)
+  box(trim,5.75,3.202,-1.391,.754,.006,.961)
+  box(polished,5.75,3.205,-1.391,.728,.004,.937)
+  box(bronz,5.743,3.209,-1.014,.086,.006,.041)
+  // Support the uphill end and recess the concrete cellar behind the facade.
+  box(cast,-5.385,1.31,-.41,7.53,3.125,5.74,0xb6afa3)
+  for(let j=1;j<9;j++)span(cast,-9.15,ridge,.31*j,2.461,.005,.004,0x82776e)
+  const ca=2.91,cb=8.39,ct=2.867
+  const plinth=(x,w)=>box(cast,x,.558,-.36,w,4.618,4.77,0xf1eadc)
+  plinth(ca+.103,.206);plinth(cb-.103,.206)
+  span(cast,ca,cb,pod-.19,-.36,.38,4.77)
+  span(cast,ca,cb,(ct+pod)/2,-2.64,ct-pod,.212)
+  span(cast,ca,cb,(ct+pod)/2,1.928,ct-pod,.186)
+  // Wall of horizontal bottle cradles on the rear concrete wall.
+  for(const x of [3.23,4,4.77,5.54])box(wood,x,pod+.95,-2.28,.041,1.90,.466,0xa57755)
+  for(let j=0;j<=6;j++){
+    const y=pod+.095+j*.292
+    span(wood,3.21,5.56,y,-2.279,.031,.471,0xbb8b68)
+    if(j===6)continue
+    for(let i=0;i<15;i++){
+      if(rand()<.16)continue
+      const x=3.32+.77*Math.floor(i/5)+(i%5)*.147
+      member(clay,new T.CylinderGeometry(.046,.045,.244,low?7:12).rotateX(PI/2),x,y+.064,-2.292,rand()<.55?0x25332b:0x311e1c)
+      member(bronz,new T.CylinderGeometry(.019,.04,.092,7).rotateX(PI/2),x,y+.064,-2.129,i%4?0x772b26:0xd2a465)
+    }
+  }
+  for(const x of [3.82,6.25,7.84])cylinder(lamp,x,2.859,-1.53,.056,.014)
+  for(let j=0;j<8;j++)span(wood,5.57,6.06,pod+.16+j*.255,-1.807,.042,.086,0xc09364)
+  for(const x of [5.57,6.06])kick(wood,x,pod,x,ct,-1.807,.064,.092,0x946a42)
+  box(trim,5.75,ct-.002,-1.391,.754,.023,.884)
+  box(wood,5.75,ct-.019,-1.391,.728,.022,.804,0xb49368)
+  for(const x of [-.82,1.66])cylinder(lamp,x,ct,1.16,.054,.017)
+  function slats(a,b,y,z,h,spacing=.116){
+    area('cladding',y,b-a,h,'Screen area, gaps included')
+    const count=Math.ceil((b-a)/spacing),pitch=(b-a)/count
+    span(cedarLining,a,b,y+.5*h,z-.094,h,.112,0xe1ccb0)
     for(let n=0;n<count;n++){
       const x=a+(n+.5)*pitch
-      box(fins,x,y+1.243,z,pitch-.009,2.481,.092,0xf3e9de,0,0,.62+.48*rand())
-      box(fins,x+pitch*.409,y+1.243,z+.038,.009,2.48,.024,0xb4a191)
+      box(fins,x,y+.5*h,z,pitch-.007,h,.083,0xf3e9de,0,0,.71+.28*rand())
+      box(fins,x+pitch*.41,y+.5*h,z+.052,.013,h,.057,0xbaa598)
     }
-    for(const x of [a,b])box(trim,x,y+1.243,z,.028,2.497,.154)
   }
-  slats(-6.666,-4.59,upper,3.327)
-  slats(3.083,3.8,pod,2.446)
-  slats(4.478,8.031,pod,2.446)
-  slats(5.92,6.68,floor,2.85)
+  slats(-10.058,-9.868,upper,3.31,head(-9,upper))
+  slats(-6.61,-4.51,upper,3.31,head(-6,upper))
+  slats(-2.17,-1.816,upper,3.31,head(-2,upper))
   function panels(a,b,y,z,count,move=0){
-    const w=(b-a)/count
+    const w=(b-a)/count,H=y===upper?2.91:b<ridge?2.71:b<2.0?2.429:2.377
     // Let each leaf clear the other two tracks, including the bronze pulls.
-    for(const h of [.021,2.455])span(trim,a,b,y+h,z+.052,.041,.172)
+    for(const h of [.021,H-.021])span(trim,a,b,y+h,z+.052,.041,.172)
     for(let i=0;i<count;i++){
       if(move&&i!==(move>0?count-1:0)){
         target=new T.Group()
@@ -279,14 +356,14 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         movable.push([target,(move>0?count-1-i:-i)*w])
       }
       const x=a+(i+.5)*w,q=z+i*.047
-      area('frame',y,w-.028,2.394,'Front glazing pane proxy')
-      member(glass,new T.PlaneGeometry(w-.028,2.394),x,y+1.238,q)
+      area('frame',y,w-.028,H-.082,'Front glazing pane proxy')
+      member(glass,new T.PlaneGeometry(w-.028,H-.082),x,y+H/2,q)
       for(const s of [-1,1]){
         const edge=x+s*(w-.032)*.5
-        box(trim,edge,y+1.24,q,.032,2.437,.042)
-        box(trim,x,y+1.239+s*1.2,q,w-.056,.035,.044)
-        box(charcoal,edge-s*.018,y+1.238,q,.006,2.395,.017)
-        box(bronz,edge+s*.011,y+1.24,q+.022,.002,2.399,.004,0x877559)
+        box(trim,edge,y+H/2,q,.032,H-.039,.042)
+        box(trim,x,y+H/2+s*(H-.076)*.5,q,w-.056,.035,.044)
+        box(charcoal,edge-s*.018,y+H/2,q,.006,H-.081,.017)
+        box(bronz,edge+s*.011,y+H/2,q+.022,.002,H-.077,.004,0x877559)
       }
       if(move&&i===(move>0?0:count-1)){
         const u=x-move*(w*.5-.082),sgn=move>0?-1:1
@@ -297,21 +374,39 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       target=body
     }
   }
-  panels(-10.274,-6.675,upper,3.24,2)
-  panels(-4.58,-2.224,upper,3.24,2)
-  panels(-9.462,-2.14,floor,2.769,3,-1)
-  panels(-1.94,1.795,floor,2.767,3,1)
-  panels(1.94,5.92,floor,2.77,2)
-  panels(6.68,10.079,floor,2.769,2)
-  panels(3.796,4.478,pod,2.39,1)
-  for(const x of [-2.072,1.867,6.003]){
-    box(trim,x,floor+1.238,2.86,.191,2.475,.36)
-    box(charcoal,x,floor+1.238,3.041,.121,2.475,.007)
-    for(const h of [.042,2.435])box(trim,x,floor+h,2.86,.217,.083,.373)
+  panels(-9.868,-6.61,upper,3.24,2)
+  panels(-4.51,-2.17,upper,3.24,2)
+  panels(-8.944,-1.735,floor,2.769,3,-1)
+  panels(-1.541,1.831,floor,2.767,3,1)
+  panels(2.006,4.339,floor,2.77,2)
+  // Glazed ribbon over the dark folded skirt on the long elevation.
+  const sill=1.649, count=5,spacing=(10.115-4.339)/count
+  slats(4.339,10.115,floor,2.84,sill,.232)
+  for(let i=0;i<count;i++){
+    const x=4.339+spacing*(i+.5),h=head(x,floor)-sill-.069
+    const r=new T.PlaneGeometry(spacing-.029,h)
+    const p=r.attributes.position
+    for(let j=0;j<p.count;j++)if(p.getY(j)>0)p.setY(j,p.getY(j)-p.getX(j)*.022)
+    member(glass,r,x,floor+sill+.029+h*.5,2.79)
+    area('frame',floor,spacing-.029,h,'Clerestory glazing')
+    for(const sign of [-1,1])box(trim,x+sign*spacing*.5,floor+sill+h*.5,2.79,.036,h+.052,.115)
   }
-  for(const [y,x,z] of [[upper,-6,-.12],[floor,6.19,-.156]]){
-    box(plaster,x,y+1.239,z,.148,2.48,6.03,0xfff8e1)
-    box(wood,x-.093,y+1.239,z,.047,2.48,5.92,0x846445)
+  span(trim,4.339,10.115,floor+sill,2.819,.063,.237)
+  raked(trim,4.339,10.115,-.021,2.786,.057,.124)
+  for(const x of [ridge,1.91,4.36]){
+    const h=head(x,floor)
+    box(trim,x,floor+.5*h,2.863,.192,h,.36)
+    box(charcoal,x,floor+.5*h,3.045,.119,h,.009)
+  }
+  // Returns and partitions stop short of the rear opening into each room.
+  for(const [x,y] of [[-4.56,upper],[wing,floor]]){
+    const h=head(x,y)
+    box(wood,x,y+h*.5,-1.035,.139,h,4.336,0xd2a880)
+    box(wood,x,y+h*.5,2.516,.139,h,.557,0xd2a880)
+    box(wood,x,y+h-.5*(h-2.074),1.684,.139,h-2.074,1.12,0xb89779)
+    box(trim,x-.014,y+1.053,1.109,.178,2.106,.044)
+    box(trim,x-.014,y+1.053,2.246,.178,2.106,.044)
+    box(trim,x-.014,y+2.074,1.677,.178,.038,1.16)
   }
   // A gathered linen curtain is a pleated cloth, with a stitched edge and
   // a weighted hem. Its profile flares slightly as it reaches the floor.
@@ -321,30 +416,16 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
     const {position:p,uv}=g.attributes
     for(let i=0;i<p.count;i++){
       const s=uv.getX(i),t=uv.getY(i),r=2*PI*s*pleats+t*.59+.46*sin(t*5+s*9)
-      const a=hand*s*w*(1.18-.18*t),b=.041+2.386*t+.009*sin(r+.7)*(1-t)
+      const a=hand*s*w*(1.18-.18*t),b=.041+(head(x,y)-.076)*t+.009*sin(r+.7)*(1-t)
       p.setXYZ(i,a,b,.041*sin(r)+.016*sin(s*19+t*5))
       uv.setXY(i,s*w*2.6,t*3.76)
     }
     g.computeVertexNormals()
     member(sheer,g,x,y,z,0xfff7df)
-    box(charcoal,x+hand*w*.57,y+2.441,z,w*1.21,.018,.05)
+    box(charcoal,x+hand*w*.57,ceiling(x,y)-.032,z,w*1.21,.018,.05)
   }
-  for(const [x,y,z,w,s] of [[-10.22,upper,3.024,.344,1],[-6.583,upper,3.047,.258,-1],[-4.66,upper,3.06,.354,1],[-2.244,upper,3.08,.176,-1],[9.99,floor,2.592,.397,-1],[6.624,floor,2.602,.349,1]])drape(x,y,z,w,s)
-  // Recessed oak entrance with a narrow strip of sidelight and pull.
-  box(wood,4.218,1.63,1.28,.984,2.492,.093)
-  box(bronz,4.457,1.425,1.366,.021,.693,.034)
-  for(const x of [3.831,4.438])box(bronz,x,pod+1.217,2.328,.01,2.384,.018)
-  for(const x of [4.083,6.846]){
-    cylinder(lamp,x,pod+2.439,2.786,.045,.008)
-  }
-  for(const side of [0,1]){
-    const x=side?1.624:-.694
-    cylinder(bronz,x,2.916,1.05,.082,.024)
-    cylinder(lamp,x,2.898,1.05,.059,.017)
-  }
-  // Screen the old undercroft behind the entry. The new stone landing
-  // meets the front of the living slab, clear of the stacked leaves.
-  box(cast,.3,1.45,2.78,4.76,2.96,.23,0xb4aba1)
+  for(const [x,y,z,w,s] of [[-9.84,upper,3.024,.344,1],[-6.583,upper,3.047,.258,-1],[-4.48,upper,3.06,.354,1],[-2.20,upper,3.08,.176,-1]])drape(x,y,z,w,s)
+  // Stepping out from the glass leaves the whole bridge open.
   // Slender bronze rail and two dark horizontal returns, tied to posts
   // at each change in pitch. Reuse existing material batches.
   function guard(x){
@@ -372,7 +453,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
     box(trim,x,top(3,0)+.45,17.36,.029,.98,.033)
   }
   guard(-1.267);guard(.227)
-  interiors({takeoff,T,scene,tex,low,shadow,PI,sin,cos,V,rand,asset,cedar,coal,linen,walnut,concrete,stone,oak,
+  interiors({place,takeoff,T,scene,tex,low,shadow,PI,sin,cos,V,rand,asset,cedar,coal,linen,walnut,concrete,stone,oak,
     light,clock,surface,cast,fibre,trim,bronz,clay,wood,deck,fins,plaster,travertine,glass,lamp,
     fabric,paint,shade,floor,upper,pod,member,box,cylinder,turn,contact,span,stop,shadeRoom})
   // The custom light pass runs after physical daylight and before tone
@@ -419,16 +500,17 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         float closeOcclusion=textureLod(field,(room+flatN*1.35)*ridgeUV,1.).r;
         float broadOcclusion=textureLod(field,(room+flatN*3.81)*ridgeUV,3.).r;
         float ao=1.-valid*min(.746,.71*closeOcclusion+1.31*broadOcclusion);
-        float level=p.y>5.92?6.055:p.y>3.13?3.2:.34;
+        float level=p.y>6.06?6.24:p.y>3.13?3.2:.756;
+        float clearHeight=level>5.?2.91:level<1.?2.11:p.x< -1.62?2.71:2.51-.022*(p.x+1.62);
         float h=p.y-level;
         float edge=level>5.?3.33:level>1.?2.84:2.43;
-        float lateral=level>5.?min(p.x+10.33,-2.15-p.x):level>1.?min(p.x+9.5,10.12-p.x):min(p.x-3.,8.09-p.x);
-        float rear=level>1.?-3.19:-2.08;
-        float mask=smoothstep(-.06,.11,lateral)*smoothstep(-.21,.12,edge-p.z)*smoothstep(-.095,.008,h)*(1.-smoothstep(2.49,2.56,h))*smoothstep(-.08,.02,p.z-rear);
-        float x0=level>5.?-9.72:level>1.?-8.91:3.61;
+        float lateral=level>5.?min(p.x+10.33,-1.82-p.x):level>1.?min(p.x+9.5,10.12-p.x):min(p.x-3.,8.09-p.x);
+        float rear=level>1.?-3.205:-2.572;
+        float mask=smoothstep(-.06,.11,lateral)*smoothstep(-.21,.12,edge-p.z)*smoothstep(-.095,.008,h)*(1.-smoothstep(clearHeight,clearHeight+.04,h))*smoothstep(-.08,.02,p.z-rear);
+        float x0=level>5.?-9.72:level>1.?(p.x< -1.62?-8.36:-.83):3.82;
         float x=mod(p.x-x0+1.2,2.4)-1.2;
         float nearZ=p.z>-.066?1.59:-1.72;
-        vec3 lampVector=vec3(-x,2.429-h,nearZ-p.z);
+        vec3 lampVector=vec3(-x,clearHeight-.036-h,nearZ-p.z);
         float length2=max(.0001,dot(lampVector,lampVector));
         vec3 l=lampVector*inversesqrt(length2);
         // Widen the cone at greater distances from the receiving surface.
@@ -444,27 +526,27 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         float wall=min(abs(p.z-rear),max(0.,lateral));
         float edgeLift=exp(-3.2*max(0.,p.z-rear)-5.4*abs(2.26-h));
         float gallery=exp(-2.75*x*x-.69*(h-1.77)*(h-1.77))*exp(-1.84*wall);
-        float splash=exp(-4.38*abs(h-1.553)-3.38*abs(p.x+9.04))*step(-2.31,p.z)*step(p.z,1.86);
+        float splash=exp(-4.38*abs(h-1.553)-3.38*abs(p.z+2.83))*step(-3.88,p.x)*step(p.x,1.21);
         float general=.122+.121*max(0.,n.y)+.158*smoothstep(.01,1.3,h);
         float glow=general+.73*gallery+1.21*splash+1.62*spot+.52*edgeLift;
-        vec3 pendant=vec3(-7.009-p.x,1.741-h,(p.z<0.?-.76:.724)-p.z);
+        vec3 pendant=vec3((p.x< -1.31?-2.062:-.578)-p.x,1.741-h,-.809-p.z);
         float key=max(0.,dot(n,normalize(pendant)));
         glow+=(.043+.48*key*smoothstep(.0,.42,pendant.y))/(.156+dot(pendant,pendant));
         float hood=length(p-vec3(2.516,4.31,-2.95));
-        glow+=1.76*exp(-2.74*hood)+1.26*exp(-2.11*length(p-vec3(-1.609,4.863,-1.59)));
-        if(level>5.||p.x>6.1){
-          float sx=level>5.?(p.x< -6.?-8.29:-4.07):8.147;
+        glow+=1.76*exp(-2.74*hood)+1.26*exp(-2.11*length(p-vec3(-5.029,4.863,-1.59)));
+        if((level>5.&&p.x< -4.6)||(level>1.&&level<5.&&p.x>6.32)){
+          float sx=level>5.?-8.29:8.147;
           vec3 grace=vec3(1.264-abs(p.x-sx),.927-h,-2.56-p.z);
           grace.x*=sign(p.x-sx);
           float d2=dot(grace,grace);
           float soft=max(.0,dot(n,normalize(grace)));
           glow+=(.064+.46*soft)/(d2+.132)+.58*exp(-2.6*d2);
         }
-        float entry=exp(-2.6*abs(p.x-4.116)-.24*abs(h-1.2))*step(level,1.);
+        float entry=exp(-1.2*abs(p.z+2.26)-.63*abs(h-1.3))*step(level,1.);
         glow+=3.94*entry;
-        vec3 warmth=vec3(1.,.478,.201);
+        vec3 warmth=mix(vec3(1.,.71,.448),vec3(1.,.526,.287),twilight);
         float grain=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-        float glowMask=mask*lampLevel;
+        float glowMask=mask*lampLevel*(level<1.?1.58:1.);
         vec3 diffuse=diffuseColor.rgb*(.94-.53*metalnessFactor);
         outgoingLight+=glowMask*warmth*glow*(diffuse+vec3(.008));
         vec3 viewDir=normalize(cameraPosition-p);
@@ -505,7 +587,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       `:m===deck?`
         vec3 reflected=reflect(-viewDir,n);
         if(reflected.y>.052){
-          vec3 atLamp=p+reflected*((level+2.43-p.y)/reflected.y);
+          vec3 atLamp=p+reflected*((level+clearHeight-.032-p.y)/reflected.y);
           float distanceAcross=mod(atLamp.x-x0+1.2,2.4)-1.2;
           float distanceAlong=min(abs(atLamp.z-1.59),abs(atLamp.z+1.72));
           float streak=exp(-4.6*distanceAcross*distanceAcross-1.36*distanceAlong*distanceAlong);
@@ -515,7 +597,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       s.fragmentShader=common+s.fragmentShader.replace('#include <opaque_fragment>',(windowPane?reflection:lightWash+material)+'\n#include <opaque_fragment>')
     }
   }
-  for(const m of [sheer,cedarLining,fins,paint,cast,fibre,plaster,travertine,deck,wood,clay,fabric,trim,bronz])shadeRoom(m)
+  for(const m of [polished,sheer,cedarLining,fins,paint,cast,fibre,plaster,travertine,deck,wood,clay,fabric,trim,bronz])shadeRoom(m)
   shadeRoom(glass,true)
   for(const [root,materials] of stores){
     for(const [m,parts] of materials){
