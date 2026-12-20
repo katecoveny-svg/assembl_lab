@@ -148,7 +148,7 @@ inlet.addEventListener('pointerdown',e=>{
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=3');reef=shoal(low,schedule)}
+ try{const {shoal}=await import('./shoal.js?v=4');reef=shoal(low,schedule)}
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
@@ -371,7 +371,7 @@ function frame(t){
  const bay=leg<.5
  if(bay&&!still){
   const target=low?34:20
-  if(elapsed>0&&elapsed<160){
+  if(elapsed>0&&elapsed<500){
    slow=clamp(slow+(elapsed>target*1.38?.115:-.044))
    settle=clamp(settle+(motion||elapsed>target*1.05?-.12:.019))
   }

@@ -142,7 +142,7 @@ const fragment=`
     gl_FragColor=vec4(col*(kind<1.5?1.:light),sat(alpha*fog));
   }`
 
-export function jelly(T,shared,compact){
+export function jelly(T,shared,compact,wide=false){
   const scene=new T.Scene(),root=new T.Group()
   scene.add(root)
   const {sin,cos,PI,sqrt,pow}=Math,TAU=PI*2
@@ -171,7 +171,7 @@ export function jelly(T,shared,compact){
     root.add(mesh);pos=[];uv=[];kinds=[];index=[]
     return mesh
   }
-  const nx=compact?80:160,ny=compact?18:34
+  const nx=wide?64:compact?80:160,ny=wide?12:compact?18:34
   function bell(u,v){
     const a=u*TAU,b=v*1.565,lobe=cos(a*16)
     const r=.5*sin(b)*(1.+.027*pow(v,6)*lobe+.012*sin(7*a)*v*v)
@@ -183,7 +183,7 @@ export function jelly(T,shared,compact){
   finish(1,T.BackSide)
   for(let i=0;i<4;i++){
     const a=i*PI*.5+.38
-    grid(10,compact?35:78,2,a,(u,v)=>{
+    grid(wide?6:10,wide?20:compact?35:78,2,a,(u,v)=>{
       const phi=v*4.85-2.425
       const r=.09+.024*cos(u*TAU)+.003*sin(v*78.)
       const x=.175+r*cos(phi),z=1.13*r*sin(phi)
@@ -193,7 +193,7 @@ export function jelly(T,shared,compact){
   finish(3)
   for(let i=0;i<4;i++){
     const phi=i*PI*.5+.48
-    for(let j=0;j<2;j++)grid(compact?6:12,compact?36:68,4,phi,(u,v)=>{
+    for(let j=0;j<2;j++)grid(wide?4:compact?6:12,wide?23:compact?36:68,4,phi,(u,v)=>{
       const d=u*2-1,theta=phi+sin(v*4.3+phi)*.58+2.75*v+j*.93
       const size=(.67+.33*sin(v*PI))*(1.-.75*v**7)
       const spread=(.055+.042*v)*size*d
@@ -204,10 +204,10 @@ export function jelly(T,shared,compact){
     })
   }
   finish(2)
-  const count=compact?106:212
+  const count=wide?68:compact?106:212
   for(let i=0;i<count;i++){
     const a=i/count*TAU,base=bell(i/count,1),l=.077+.08*(.5+.5*cos(14.46*i))+.029*sin(i*5.2)
-    grid(1,compact?5:8,3,a,(u,v)=>{
+    grid(1,wide?4:compact?5:8,3,a,(u,v)=>{
       const w=(u-.5)*.004*(1.-v*.58)
       const r=.019*sin(v*3.4)+.007*v*sin(8*v+13*a)
       return [base[0]+cos(a)*r+w*sin(a),base[1]-l*v,base[2]+sin(a)*r-w*cos(a)]

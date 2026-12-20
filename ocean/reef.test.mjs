@@ -279,28 +279,32 @@ test('The moon jelly, twelve illustrated phases and benthic mesh render within t
   const slots=new Set()
   for(let i=3;i<roots.length;i+=4)slots.add(roots[i])
   assert.deepEqual([...slots].sort(),[0,1,2,3,4])
-  rig.canopy(reefTime(null,Date.now,'6-0-1-2-6').read())
+  // Sample the exact instant of planting even if the clock ticks during setup.
+  const plantedAt=Date.now()
+  rig.canopy(reefTime(null,()=>plantedAt,'6-0-1-2-6').read())
   assert.ok(rig.shared.bed.value.x===1&&rig.shared.bed.value.w===.15)
 })
 
 test('Every jaw meets both lips and closes at the hinge on both sides',{skip:!T},async()=>{
   const {anatomy}=await import('./specimen.mjs')
   for(const compact of [true,false])for(const detailed of [true,false])for(let kind=0;kind<3;kind++){
-    const geometry=anatomy(T,kind,detailed,compact)
-    const {position:p,sectionId:part,nature,uv}=geometry.attributes
-    // The hinge weights have to agree as well as the rest positions.
-    const key=(i,w)=>[p.getX(i),p.getY(i),p.getZ(i),w].map(v=>Math.round(v*1e4)).join(',')
-    const face=new Set()
-    for(let i=0;i<p.count;i++)if(part.getX(i)===0)face.add(key(i,Math.max(0,-1-nature.getZ(i))))
-    const sides=new Set()
-    for(let i=0;i<p.count;i++){
-      if(part.getX(i)!==3||![0,1].includes(uv.getY(i)))continue
-      const weight=nature.getZ(i)
-      assert.ok(face.has(key(i,weight)),`Open seam at vertex ${i} on species ${kind}`)
-      if(uv.getX(i)===1)assert.equal(weight,0)
-      if(weight>.1)sides.add(Math.sign(p.getZ(i)))
+    for(const wide of compact&&detailed?[false,true]:[false]){
+      const geometry=anatomy(T,kind,detailed,compact,wide)
+      const {position:p,sectionId:part,nature,uv}=geometry.attributes
+      // The hinge weights have to agree as well as the rest positions.
+      const key=(i,w)=>[p.getX(i),p.getY(i),p.getZ(i),w].map(v=>Math.round(v*1e4)).join(',')
+      const face=new Set()
+      for(let i=0;i<p.count;i++)if(part.getX(i)===0)face.add(key(i,Math.max(0,-1-nature.getZ(i))))
+      const sides=new Set()
+      for(let i=0;i<p.count;i++){
+        if(part.getX(i)!==3||![0,1].includes(uv.getY(i)))continue
+        const weight=nature.getZ(i)
+        assert.ok(face.has(key(i,weight)),`Open seam at vertex ${i} on species ${kind}`)
+        if(uv.getX(i)===1)assert.equal(weight,0)
+        if(weight>.1)sides.add(Math.sign(p.getZ(i)))
+      }
+      assert.ok(sides.has(-1)&&sides.has(1))
+      geometry.dispose()
     }
-    assert.ok(sides.has(-1)&&sides.has(1))
-    geometry.dispose()
   }
 })

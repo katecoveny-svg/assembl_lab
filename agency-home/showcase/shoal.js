@@ -1,9 +1,9 @@
 // The same articulated meshes, scale shader and optical models as Ocean Studio.
 // Keep this module off the cave's startup path.
 import * as T from 'three'
-import {jelly} from './reef/moon.mjs?v=3'
+import {jelly} from './reef/moon.mjs?v=4'
 import {fishVertex,fishFragment} from './reef/skin.mjs?v=3'
-import {anatomy} from './reef/specimen.mjs?v=3'
+import {anatomy} from './reef/specimen.mjs?v=4'
 
 export function shoal(low,redraw){
  const world=new T.Scene(),cam=new T.PerspectiveCamera(49,1,.018,30)
@@ -17,6 +17,11 @@ export function shoal(low,redraw){
  let released=false
  queueMicrotask(()=>{if(!released)redraw()})
  const bell=jelly(T,shared,low)
+ // Preserve the procedural surface at both distances. On a struggling
+ // phone, spend fewer triangles on subpixel anatomy in the wide shot.
+ // Swap only geometry so the pose, shader and refracted light stay in sync.
+ const fullBell=bell.root.children.map(o=>o.geometry)
+ let wideBell,wideFish
  const orb={pos:[0,0,0],vel:[.02,0,.05],phase:0,size:.32}
  const shapes=new Map(),swimmers=[]
  function swim(species,x,y,z,length,speed,radius,phase,hero=false){
@@ -206,6 +211,15 @@ export function shoal(low,redraw){
    stroke.set(beat+.82*flinch,(.47+.63*kick+.12*flinch)*reach,bank*1.09,phase+.79)
   }
   const lead=swimmers[0].fish
+  const wide=low&&quality<.8&&!subject&&!still&&focus.z<.06
+  if(wide&&!wideFish){
+   wideFish=anatomy(T,0,true,true,true)
+   const proxy=jelly(T,shared,true,true)
+   wideBell=proxy.root.children.map(o=>{o.material.dispose();return o.geometry})
+   proxy.pick.geometry.dispose();proxy.pick.material.dispose()
+  }
+  lead.geometry=wide?wideFish:shapes.get(1)
+  bell.root.children.forEach((o,i)=>o.geometry=(wide?wideBell:fullBell)[i])
   tail.set(.405,0,.065*sin(swimmers[0].stroke.x-4.5))
   wake.lerp(lead.localToWorld(tail),still||previous<0?1:1-Math.exp(-Math.max(0,time-previous)*6))
   orb.phase=2.55*t+.31*sin(t*2.55);orb.pos[0]=.145+.035*sin(t*.54)
@@ -258,6 +272,9 @@ export function shoal(low,redraw){
  }
  function dispose(){
   released=true
+  swimmers[0].fish.geometry=shapes.get(1)
+  bell.root.children.forEach((o,i)=>o.geometry=fullBell[i])
+  wideFish?.dispose();wideBell?.forEach(g=>g.dispose())
   for(const root of [bell.root,world,near,quad,bell.pick])root.traverse(o=>{
    o.geometry?.dispose()
    for(const m of [o.material].flat())m?.dispose()
