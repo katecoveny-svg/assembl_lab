@@ -449,9 +449,9 @@ export function threshold(canvas,low){
    uniform float time,drift,amount,aspect;
    vec4 noiseAt(vec2 p){return texture2D(grain,p/256.);}
    void main(){
-    vec2 uv=vec2((st.x-.62)*aspect,1.-st.y);
+    vec2 uv=vec2((st.x-.385)*aspect,1.-st.y);
     float y=uv.y+.085;
-    vec2 surface=vec2(uv.x*6.,2.)/(y+.11);
+    vec2 surface=vec2(uv.x*8.,2.7)/(y+.11);
     vec2 swell=noiseAt(surface*.5-time*.21).rg-.5;
     vec2 wave=noiseAt(surface+swell+time*.27).rg-.5;
     float ridges=noiseAt(surface*2.7+wave*3.+time*.15).r;
@@ -460,16 +460,20 @@ export function threshold(canvas,low){
     float angle=(uv.x+.04*drift)/(y+.22);
     float shafts=noiseAt(vec2(angle*24.+.2*time,.7*time)).x*.6+
                  noiseAt(vec2(angle*90.-.5*time,.55*time)).y*.4;
-    float sun=exp(-2.*abs(angle)-y*2.);
-    vec3 c=mix(vec3(.008,.108,.175),vec3(.035,.515,.59),exp(-y*2.2));
-    c+=vec3(.32,.68,.65)*shafts*exp(-abs(angle)*1.5-y);
-    c+=vec3(.68,.83,.75)*(sun*1.5+glint*(.23+sun)*exp(-y*y*6.));
+    float sun=exp(-3.1*abs(angle)-y*2.8);
+    float beam=shafts*shafts*1.94;
+    float falloff=exp(-abs(angle)*1.22-y*1.08);
+    float rim=abs(st.x-.5)*1.82;
+    vec3 c=mix(vec3(.011,.014,.071),vec3(.008,.396,.52),exp(-y*3.));
+    c+=vec3(.09,.52,.61)*beam*falloff;
+    c+=vec3(.69,.84,.77)*(sun*1.17+glint*(.12+.65*sun)*exp(-y*y*9.));
+    c=mix(c,vec3(.041,.021,.107),.58*rim*rim+.16*smoothstep(.55,.95,y));
     vec2 p=uv*83.+vec2(time*.12,drift*6.+time*.85);
     vec4 seed=noiseAt(floor(p)+.5);
     vec2 d=fract(p)-.22-.56*seed.rg;
     c+=vec3(.5,.87,1.)*smoothstep(.8,.99,seed.b)*exp(-dot(d,d)*190.);
     c*=vec3(.76,.82,.915)*(1.-.38*smoothstep(.19,.74,y));
-    c+=vec3(.012,.028,.041);
+    c+=vec3(.009,.014,.038);
     gl_FragColor=vec4(c,amount);
    }`
  }))

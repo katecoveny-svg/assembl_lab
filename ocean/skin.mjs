@@ -76,37 +76,53 @@ uniform float elapsed;
 varying vec3 rest,world,axis,dye;
 varying vec2 st;
 varying float part;
-float backbone(float x){
-  float phase=stroke.x;
-  float curl=stroke.z;
-  float k=max(.0,x-.13);
-  float swing=.005*sin(phase+1.7)+stroke.y*(.085*k*k+.091*k*k*k)*sin(phase-x*5.4);
-  return swing+curl*k*k*.19;
+// Local tangent measured along the centreline. The skull leads a turn
+// while the propulsive wave travels into the peduncle and flexible tail.
+vec2 tangentAt(float s){
+  float t=max(0.,(s-.16)*1.19);
+  float drive=stroke.y*(.082+.98*t*t);
+  float wave=drive*sin(stroke.x-s*6.1-.68*smoothstep(.79,1.,s));
+  float turn=stroke.z*clamp((s-.29)*1.66,-.41,1.05);
+  float angle=wave+turn;
+  return vec2(cos(angle),sin(angle));
+}
+vec2 backbone(float x){
+  // Integrate the tangent over arc length so the tail shortens in
+  // projection on a power stroke without stretching the texture.
+  float len=x-.29,mid=.29+.5*len;
+  vec2 a=tangentAt(mid-.430568*len)+tangentAt(mid+.430568*len);
+  vec2 b=tangentAt(mid-.169991*len)+tangentAt(mid+.169991*len);
+  return vec2(-.21,0.)+len*(.1739274*a+.3260726*b);
 }
 void main(){
   vec3 p=position,n=normal;
   float x=p.x+.5;
   float phase=stroke.x;
-  float breath=.5+.5*sin(elapsed*4.4+stroke.w+.25*cos(phase));
+  float inhale=elapsed*3.28+stroke.w+.22*cos(phase);
+  float breath=.5+.5*sin(inhale);
+  float exhale=.5+.5*sin(inhale-1.18);
   if(sectionId==7.){
     float side=sign(p.z);
-    float sweep=.5+.5*sin(phase*.61+side*.36);
-    p.z+=side*uv.y*(.014+.091*sweep);
-    p.y+=.026*uv.y*cos(phase*.61);
+    float sweep=.5+.5*sin(phase*.57+side*.41-uv.y*.86+stroke.z*side);
+    p.z+=side*uv.y*(.009+.076*sweep+.026*abs(stroke.z));
+    p.y+=.038*uv.y*cos(phase*.61);
     p.x-=.052*uv.y*sweep;
     n.x+=side*.39*sweep*n.z;
   }
-  if(sectionId==5.)p.y+=.006*uv.y*sin(phase*.41)*sin(uv.x*3.1416);
-  if(sectionId==3.||(sectionId==0.&&nature.z<0.)){
-    float drop=.0037*breath*(sectionId==3.?nature.z:-nature.z-1.);
-    p.y-=drop;p.x+=drop*.32;
+  if(sectionId==5.||sectionId==9.){
+    p.z+=.019*uv.y*sin(phase-5.*x+.6);
+    p.y+=.009*uv.y*sin(phase*.41)*sin(uv.x*3.1416);
   }
-  if(sectionId<5.)p.z*=1.+.057*breath*exp(-pow(abs(x-.21)*26.,2.));
-  float slope=(backbone(x+.003)-backbone(x-.003))/.006;
-  float angle=atan(slope);
-  mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
-  p.xz=vec2(p.x,backbone(x))+rot*vec2(0.,p.z);
-  p.x-=.024*pow(max(x,0.),3.)*stroke.y*(.5+.5*sin(phase*2.-5.));
+  if(sectionId==6.)p.z+=.028*uv.y*sin(phase-6.9-1.2*abs(2.*uv.x-1.));
+  if(sectionId==3.||(sectionId==0.&&nature.z<0.)){
+    float drop=.0032*breath*(sectionId==3.?nature.z:-nature.z-1.);
+    p.y-=drop;p.x-=drop*.27;
+  }
+  if(sectionId<5.)p.z*=1.+.051*exhale*exp(-pow(abs(x-.217)*28.,2.));
+  x=p.x+.5;
+  vec2 t=tangentAt(x);
+  mat2 rot=mat2(t.x,t.y,-t.y,t.x);
+  p.xz=backbone(x)+rot*vec2(0.,p.z);
   n.xz=rot*n.xz;
   axis=mat3(modelMatrix)*n;
   rest=position;part=sectionId;st=uv;dye=nature;
@@ -159,14 +175,14 @@ void main(){
  float nearFace=1.-smoothstep(.021,.086,x);
  vec2 bridgeUV=vec2(rest.z,y+.19*x);
  float skinGrain=0.;
- float frontal=(1.-smoothstep(.01,.054,abs(rest.z)))*(1.-smoothstep(.047,.18,x));
+ float frontal=(1.-smoothstep(.007,.034,abs(rest.z)))*(1.-smoothstep(.047,.18,x));
  float bridge=.5;
  if(frontal>.0){
    bridge=detail(bridgeUV*31.);
    skinGrain=detail(bridgeUV*158.)-.5;
  }
  vec3 base=pink?vec3(.656,.381,.282):blue?vec3(.127,.179,.283):vec3(.202,.225,.216);
- c=mix(c,base*(.71+.41*bridge)+.111*skinGrain,frontal*.74);
+ c=mix(c,base*(.71+.41*bridge)+.111*skinGrain,frontal*.53);
  if(tag<.5){
    // The relief follows the source scale pattern. Modulate reflection
    // separately from diffuse colour so glints migrate during a turn.
@@ -190,9 +206,16 @@ void main(){
    c*=exposure;
    float lipEdge=(1.-smoothstep(.006,.037,x))*nearFace;
    vec3 lips=pink?vec3(.641,.362,.298):blue?vec3(.221,.248,.328):vec3(.402,.35,.295);
-   c=mix(c,lips*(.61+.58*wrap+.131*skinGrain)+.129*pow(spec,18.),lipEdge*.86);
+   c=mix(c,lips*(.61+.58*wrap+.131*skinGrain)+.129*pow(spec,18.),lipEdge*.44);
    c+=vec3(.097,.123,.141)*pow(spec,15.);
-   c*=1.15;
+   float film=pow(1.-facing,2.6)*(.35+.65*lift);
+   c+=vec3(.08,.23,.27)*film*smoothstep(-.07,.14,y);
+   c*=1.12;
+   if(pink){
+     float flash=smoothstep(.18,.53,x)*(1.-smoothstep(.77,.9,x));
+     c+=vec3(.046,.141,.172)*flash*(.2+.75*gloss+.54*refracted);
+     c+=vec3(.049,.087,.103)*smoothstep(.1,.77,facing);
+   }
  }else if(tag<1.5){
    // Refract the pupil inward beneath a clear convex meniscus. The
    // glancing reflection samples the overhead light, not a painted dot.
@@ -213,7 +236,7 @@ void main(){
    c+=vec3(.29,.38,.39)*exp(-66.*dot(iris-vec2(-.18,-.26),iris-vec2(-.18,-.26)))*(.47+.53*lift);
    c*=.96+.21*lift;
  }else if(tag<4.5){
-   c=mix(vec3(.081,.044,.041),vec3(.15,.11,.105),pow(abs(st.y-.5)*2.,6.));
+   c=mix(vec3(.136,.081,.062),vec3(.324,.185,.143),pow(abs(st.y-.5)*2.,6.));
  }else{
    float rays=tag==5.?(pink?23.:blue?35.:22.):tag==6.?22.:tag==9.?(pink?11.:blue?26.:12.):15.;
    float ray=(tag==6.?mix(.5,st.x,.36+.64*st.y):st.x)*rays+.19*rough;
@@ -228,8 +251,8 @@ void main(){
    }else if(tag==9.)fin=mix(fin,vec3(.354,.402,.414),.26);
    vec3 tint=tag==6.?mix(fin,pigmentToned,.77*painted):fin;
    float root=1.-st.y;
-   opacity=.29+.23*root+.235*rib+.053*comb+.07*rough;
-   if(tag==6.)opacity=.57+.19*root+.043*comb+.067*rib;
+   opacity=.225+.27*root+.205*rib+.053*comb+.07*rough;
+   if(tag==6.)opacity=.43+.28*root+.043*comb+.067*rib;
    if(tag==7.)opacity*=.79;
    c=tint*(.68+.42*abs(dot(n,key))+.25*rough+.16*rib)*exposure;
    c+=vec3(.119,.146,.144)*(.58*rib+.13*comb+.12*grains);

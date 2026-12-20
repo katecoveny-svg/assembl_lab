@@ -51,7 +51,7 @@ const fragment=`
   uniform sampler2D behind,occlusion;
   uniform vec2 viewport;
   uniform vec3 sun;
-  uniform float daylight,elapsed;
+  uniform float daylight,elapsed,pulse,luminescence;
   float sat(float t){return clamp(t,0.,1.);}
   float hash(vec2 p){
     vec3 q=fract(p.xyx*vec3(.103,.193,.0977));q+=dot(q,q.zxy+33.3);
@@ -82,6 +82,10 @@ const fragment=`
     vec3 milk=mix(vec3(.53,.76,.855),vec3(1.,.916,.825),.68*ice+.28*fold);
     vec3 col=milk;
     float alpha=.5;
+    // A travelling crest of light follows the contraction down the bell.
+    float crest=.5+.5*cos(pulse-q*4.8+.26*sin(5.*a));
+    float fire=luminescence*(.58+.42*crest);
+    vec3 glow=mix(vec3(.035,.86,1.),vec3(.42,.32,1.),.5+.45*sin(a*3.+q*4.-elapsed*.48));
     if(kind<1.5){
       // The mesoglea scatters along radial canals, branching on the way
       // to the rim. Transparent areas refract the *current* school and reef.
@@ -108,21 +112,26 @@ const fragment=`
       col=mix(refractColour,milk*light,sat(shine))+
         vec3(1.,.95,.86)*(.8*spec+.18*rim+.27*spots+.151*band)*daylight;
       alpha=sat(.26+.4*rim+.48*spec+.26*canal+.21*edge+.22*band+.2*spots+.22*fibre);
+      col=mix(col,refractColour*vec3(.59,.91,1.)+.22*milk,.28*luminescence);
+      col+=fire*glow*(.11+.47*rim+.96*canal+.86*band+.34*fibre+.42*edge+.45*spots);
+      alpha+=fire*(.12*rim+.2*band+.26*canal);
       if(kind<.5)alpha*=.54;
     }else if(kind<2.5){
       // Four horseshoes under the exumbrella, double folded and translucent.
       float foldLines=.78+.21*sin(q*209.+sin(a*3.)*2.);
       col=mix(vec3(.555,.253,.413),vec3(1.,.784,.772),sat(.19+.59*foldLines+.51*rim+.12*ice));
+      col=mix(col,vec3(.54,.52,.93)+vec3(.35,.34,.18)*foldLines+.22*glow*crest,.81*luminescence);
       alpha=.56+.27*rim;
     }else if(kind<3.5){
       col=mix(vec3(.63,.426,.47),milk,.73+.24*cos(q*8.+misc.z));
-      alpha=(.68-.5*q)*(.68+.32*ice);
+      col+=glow*fire*(.45+.7*q);
+      alpha=(.68-.5*q)*(.68+.32*ice)+.12*fire;
     }else{
       float lace=smoothstep(.08,.5,abs(tex.x-.5));
       float grain=smoothstep(.26,.83,mote);
       float line=pow(.5+.5*cos(tex.x*47.+q*22.+sin(q*33.)),4.);
       col=mix(vec3(.39,.51,.61),vec3(.98,.876,.775),sat(.17+.38*lace+.23*rim+.3*grain+.13*line));
-      col+=.18*milk*pow(glint,11.);
+      col+=.18*milk*pow(glint,11.)+glow*fire*(.17+.54*lace+.29*line);
       alpha=(.18+.28*rim+.25*lace+.18*grain+.12*line)*(1.-.72*smoothstep(.82,1.,q));
     }
     if(texture2D(occlusion,uv).r+1.e-6<gl_FragCoord.z)discard;
@@ -134,7 +143,7 @@ export function jelly(T,shared,compact){
   const scene=new T.Scene(),root=new T.Group()
   scene.add(root)
   const {sin,cos,PI,sqrt,pow}=Math,TAU=PI*2
-  const uniforms={...shared,behind:{value:null},occlusion:{value:null},viewport:{value:new T.Vector2()},
+  const uniforms={luminescence:{value:0},...shared,behind:{value:null},occlusion:{value:null},viewport:{value:new T.Vector2()},
     drive:{value:0},pulse:{value:0}}
   const surface=(side=T.DoubleSide)=>new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:fragment,uniforms,
@@ -159,7 +168,7 @@ export function jelly(T,shared,compact){
     root.add(mesh);pos=[];uv=[];kinds=[];index=[]
     return mesh
   }
-  const nx=compact?104:176,ny=compact?23:35
+  const nx=compact?80:160,ny=compact?18:34
   function bell(u,v){
     const a=u*TAU,b=v*1.565,lobe=cos(a*16)
     const r=.5*sin(b)*(1.+.027*pow(v,6)*lobe+.012*sin(7*a)*v*v)
@@ -171,7 +180,7 @@ export function jelly(T,shared,compact){
   finish(1,T.BackSide)
   for(let i=0;i<4;i++){
     const a=i*PI*.5+.38
-    grid(10,compact?52:86,2,a,(u,v)=>{
+    grid(10,compact?35:78,2,a,(u,v)=>{
       const phi=v*4.85-2.425
       const r=.09+.024*cos(u*TAU)+.003*sin(v*78.)
       const x=.175+r*cos(phi),z=1.13*r*sin(phi)
@@ -181,7 +190,7 @@ export function jelly(T,shared,compact){
   finish(3)
   for(let i=0;i<4;i++){
     const phi=i*PI*.5+.48
-    for(let j=0;j<2;j++)grid(compact?8:13,compact?43:73,4,phi,(u,v)=>{
+    for(let j=0;j<2;j++)grid(compact?6:12,compact?36:68,4,phi,(u,v)=>{
       const d=u*2-1,theta=phi+sin(v*4.3+phi)*.58+2.75*v+j*.93
       const size=(.67+.33*sin(v*PI))*(1.-.75*v**7)
       const spread=(.055+.042*v)*size*d
@@ -192,7 +201,7 @@ export function jelly(T,shared,compact){
     })
   }
   finish(2)
-  const count=compact?128:224
+  const count=compact?106:212
   for(let i=0;i<count;i++){
     const a=i/count*TAU,base=bell(i/count,1),l=.077+.08*(.5+.5*cos(14.46*i))+.029*sin(i*5.2)
     grid(1,compact?5:8,3,a,(u,v)=>{
