@@ -196,7 +196,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=lab-clean10">
-  <script src="/lab/ui/home.js?v=lab-clean10" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
+  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -216,7 +216,7 @@ export function homePage(data) {
   const bloom=find('bloom')
   const walk = '<img src="/bloom/walk-meadow.webp" width="1280" height="800" loading="lazy" alt="Wildflowers beside the lake in the interactive garden">'
   const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
-  return `${head({ home: true, title: 'assembl lab | Interactive tools and prototypes for business', desc: 'Try working examples built in Aotearoa. Explore a house in 3D, compare sample costs or see what a customer needs to confirm before requesting a quote.', canonical: 'https://lab.assembl.co.nz/' })}
+  return `${head({ home: true, title: 'assembl lab | Interactive 3D worlds', desc: 'Explore interactive 3D worlds by Assembl. Step aboard in the Bay of Islands, walk through a home on Waiheke and drift through the glowworm caves of Waitomo.', canonical: 'https://lab.assembl.co.nz/' })}
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
 <header class="lib-nav">
@@ -240,7 +240,7 @@ export function homePage(data) {
       </nav>
       <div class="hull-orbit" role="slider" tabindex="0" aria-label="Rotate the yacht" aria-valuemin="-20" aria-valuemax="46" aria-valuenow="0" hidden></div>
       <button class="expand-yacht" type="button" aria-pressed="false" aria-controls="boat-view" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>Expand</span></button>
-      <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Open yacht</a>
+      <a class="step-in" href="${esc(open.url)}" aria-label="Explore the yacht">Open yacht</a>
       ${open.slug === 'yacht' ? `<template id="boat-fallback"><picture>
         <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/swell-phone.jpg" width="1080" height="1160">
         <img src="/lab/ui/swell.jpg" srcset="/lab/ui/swell.jpg 1600w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
@@ -249,7 +249,7 @@ export function homePage(data) {
     <div class="deck">
       <div>
         <p class="lib-label"><span>Simulation</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
-        <h1 id="boat-title"><a class="studio-link" href="${open.url}">Yacht configurator${arrow}</a></h1>
+        <h1 id="boat-title"><a class="studio-link" href="${open.url}">Step aboard${arrow}</a></h1>
       </div>
       <div class="light" role="group" aria-label="Simulated light" hidden>
         ${['Afternoon','Sunset','Blue hour'].map((name) => `<button type="button" aria-pressed="${name === 'Sunset'}">${name}</button>`).join('')}
@@ -259,8 +259,8 @@ export function homePage(data) {
   </section>
   <div class="highlights" id="studios">
     <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;dusk=0">
-      <img src="/lab/ui/studios/ridge-living.webp" width="1166" height="737" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
-      <div><small>Waiheke Island</small><strong>Ridge House</strong><span>Walk through the house and compare finishes.</span></div>
+      <img src="/lab/ui/studios/ridge-living.webp" width="1166" height="737" alt="Waiheke living room with oak floor and upholstered sofa">
+      <div><small>Waiheke Island</small><strong>Walk through the house</strong><span>Compare flooring, cladding and upholstery in daylight and at dusk.</span></div>
     </a>
     <a class="feature" href="${esc(find('waitomo').url)}">
       <img src="/catalogue/media/waitomo-1280.webp" width="1280" height="800" loading="lazy" alt="Glowworms reflected in the underground river">

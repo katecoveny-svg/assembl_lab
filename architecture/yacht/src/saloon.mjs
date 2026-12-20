@@ -53,7 +53,7 @@ export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,wa
     [0,.94],[.055,.99],[.19,1],[.82,1],[.94,.985],[1,.94]
   ]
   const padded=[
-    [0,.87],[.085,.96],[.27,1],[.63,1],[.83,.964],[.95,.85],[1,.58]
+    [0,.91],[.08,.98],[.19,1],[.78,1],[.92,.982],[.984,.947],[1,.84]
   ]
   const profile=(cx,cy,cz,h,w,d,{n=.53,sweep=0,cap=0,rake=0,withZ=0,top=0}={})=>(a,[t,scale])=>{
     const u=power(Math.cos(a),n)*scale,v=power(Math.sin(a),n)*scale
@@ -83,7 +83,7 @@ export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,wa
         if(back&&i<position.count-2){
           // A little more fill across the centre of the backrest.
           const crown=Math.sin(Math.PI*T.MathUtils.clamp(t,0,1))
-          position.setZ(i,z-Math.sign(cz)*.031*crown*Math.max(0,1-u*u))
+          position.setZ(i,z-Math.sign(cz)*.016*crown*Math.max(0,1-u*u))
         }
       }
       g.setAttribute('color',new T.Float32BufferAttribute(colours,3))
@@ -114,16 +114,16 @@ export function saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,wa
       const x=cx+(j-1.5)*.966*k
       const z=cz+bump
       const seat=loft(cloth,[x,1.836,z],[.169,.477*k,.429*b],padded,
-        {n:.38,sweep:side*.028,withZ:side*.023,top:.028})
+        {n:.235,sweep:side*.016,withZ:side*.017,top:.019})
       edge(seat.p,.42,1.002,.0048,seam)
       const back=loft(cloth,[x-side*.007,1.951,z+side*.324*b],[.501,.475*k,.126*b],padded,
-        {n:.51,sweep:side*.017,cap:side*.137,rake:(j-1.5)*.026,top:.046})
+        {n:.26,sweep:side*.014,cap:side*.102,rake:(j-1.5)*.012,top:.021})
       edge(back.p,.52,1.004,.0048,seam)
     }
-    // Rolled end bolsters turn into the cabin-side backrest.
+    // Tailored end cushions turn into the cabin-side backrest.
     for(const end of [-1,1]){
       const arm=loft(cloth,[cx+end*1.87*k,1.891,cz+side*.08],[.298,.196*k,.279*b],padded,
-        {n:.78,sweep:side*.022,cap:side*.041,rake:end*.079,top:.033})
+        {n:.32,sweep:side*.017,cap:side*.027,rake:end*.042,top:.019})
       edge(arm.p,.4,1.007,.005,seam)
     }
     const throwX=cx+side*1.23*k

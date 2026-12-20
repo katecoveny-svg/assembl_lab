@@ -9,7 +9,7 @@ import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {shell,section,station,strip,wing} from './model.mjs'
-import {saloonFurniture} from './saloon.mjs?v=take1'
+import {saloonFurniture} from './saloon.mjs?v=tailor11'
 import {bayOfIslands,skyline} from './bay.mjs?v=mooring4'
 import {waitemataHarbour} from './waitemata.mjs'
 
@@ -362,9 +362,10 @@ export function createYacht(interior){
       const c=document.createElement('canvas')
       // Keep the full panel for close helm views. The distant Lab hero
       // needs a quarter of the texture pixels for the same screen area.
-      c.width=detail?1024:512;c.height=c.width/2
+      const density=detail?(matchMedia('(pointer: coarse)').matches||innerWidth<760?1:2):.5
+      c.width=density*1024;c.height=c.width/2
       const g=c.getContext('2d')
-      if(!detail)g.scale(.5,.5)
+      g.scale(density,density)
       g.fillStyle='#081820';g.fillRect(0,0,1024,512)
       g.fillStyle='#a6e4ea';g.font='500 25px monospace'
       g.fillText(chart?s.location.toUpperCase()+'   /   CONCEPT CHART':'TWIN DRIVE    /    SYSTEMS',34,42)
@@ -445,12 +446,12 @@ export function createYacht(interior){
         // Low-reflectance protective glass over both helms, baked into
         // the shared panel maps rather than another transparent draw.
         const veil=g.createLinearGradient(0,0,310,560)
-        veil.addColorStop(0,'#c4e7f32c');veil.addColorStop(.58,'#d1eef80e')
+        veil.addColorStop(0,'#c4e7f316');veil.addColorStop(.58,'#d1eef80e')
         veil.addColorStop(.59,'#dae9f703');veil.addColorStop(1,'#040f1606')
         g.fillStyle=veil;g.fillRect(0,0,1024,512)
         g.lineWidth=5;g.strokeStyle='#96abb744';g.strokeRect(3,3,1018,506)
       }
-      const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+      const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
       const face=new T.MeshBasicMaterial({map,toneMapped:false})
       face.userData.ownsMap=true
       const slope=.91
@@ -912,7 +913,7 @@ export function createYacht(interior){
         case 'Skipper':return [[1.407,2.97,.71],[2.452,phone?2.603:2.52,.544],phone?82:67]
         case 'Lounge':return [[-.13*k,2.68,1.19],[-2.06*k,2.15,-.43],phone?73:53]
         case 'Saloon':return detail?[[rear-.68,2.63,.07],[-1.1*k,2.31,0],phone?84:53]: [[rear-.42,2.92,.43],[-1.53*k,2.17,-.20],phone?73:58]
-        case 'Helm':return detail?[[1.035,3.027,.006],[2.54,2.725,phone?.458:.121],phone?80:57]:[[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
+        case 'Helm':return detail?[[1.26,3.065,.026],[2.54,2.705,phone?.414:.11],phone?81:55]:[[1.19,3.033,-.051],[2.54,2.674,.215],phone?79:61]
         case 'Harbour':return [[17.9*q,5.4*q,19.0*q],[-.65,2.85,0],phone?61:43]
         default:return phone?[[20.8*k,7.0,16.6*k],[.95,1.68,0],59]:[[13*q,4.69*q,16.33*q],[.82,1.37,0],34]
       }
