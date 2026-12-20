@@ -199,12 +199,13 @@ const journey=async()=>{
    test(gallery && gallery.children.length>=15,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
    const destinations={bloom:'/bloom/','garden-paint':gardens.gardenpaint,manu:'/manu/?bird=miromiro',
-    ruaumoko:'/worlds/ruaumoko-live.html','plan-drop':'/plan-studio/twins/drop/check/',ocean:'/ocean/?mode=reef&fish=aurelia'}
+    ruaumoko:'/worlds/ruaumoko-live.html','plan-drop':'/plan-studio/twins/drop/',ocean:'/ocean/?mode=reef&fish=aurelia'}
    for(const [id,url] of Object.entries(destinations)){
     const link=gallery.querySelector('[data-id="'+id+'"] a')
     test(link?.getAttribute('href')===url && link.querySelector('#preview-'+id),'preview mismatch '+id)
     test(link.offsetHeight>=44 && link.offsetWidth>=44,'preview target '+id)
    }
+   test(gallery.querySelector('[data-id="plan-drop"] a[href="/plan-studio/twins/drop/?drop=1"]'),'missing direct import action')
    const filters=lab.querySelectorAll('.choose:not([hidden]) button')
    test(filters.length===4,'studio filters missing')
    for(const filter of filters){
