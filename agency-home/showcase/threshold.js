@@ -81,7 +81,7 @@ const common=`
  float sq(float x){return x*x;}
  float bell(float x){return exp(-x*x);}
  vec3 haze(float day){
-  return mix(vec3(.79,.427,.55),vec3(.977,.801,.683),day);
+  return mix(vec3(.79,.427,.55),vec3(.939,.701,.549),day);
  }
  float flecks(vec2 x,float cut){
   vec4 s=rnd(floor(x*1.)+vec2(.0));
@@ -92,32 +92,31 @@ const common=`
 const sky=`
  void main(){
   vec3 ray=normalize(P-cameraPosition);
-  float day=1.;
   vec2 st=ray.xy/max(.01,-ray.z);
   float h=max(0.,ray.y);
-  float t=clock*.003;
-  vec2 q=st*vec2(1.,1.12);
-  float horizon=exp(-h*7.8);
-
-  vec3 high=mix(vec3(.021,.104,.19),vec3(.16,.296,.399),exp(-h*4.1));
-  vec3 c=mix(high,haze(day),horizon);
-  vec2 wind=(ray.xz+vec2(.03,.04))/(.13+h)*vec2(1.,1.7);
-  float plume=fb(wind*.9+vec2(t,0.));
-  float cirrus=fb(wind*vec2(2.,3.)+plume*2.-vec2(t,0.));
-  float clouds=smoothstep(.31,.79,.41*plume+.59*cirrus);
-  c+=clouds*mix(vec3(.31,.13,.161),vec3(.218,.225,.24),day)*(.28+.49*exp(-h*4.));
-  float veil=fb(wind*vec2(4.6,7.)+.8*cirrus-vec2(.0,t*3.));
-  c+=vec3(.074,.105,.12)*smoothstep(.19,.7,veil)*smoothstep(.025,.38,h);
-  c+=vec3(.096,.112,.121)*pow(clouds,2.)*smoothstep(.14,.39,h);
-  vec2 delta=st-vec2(.059,.108);
+  float t=clock*.009;
+  // Amber light beneath the cloud shelf. Use a darker mineral violet
+  // only high in the sky, leaving room for the green rim of the islands.
+  vec3 high=mix(vec3(.068,.074,.116),vec3(.329,.316,.373),exp(-h*3.7));
+  vec3 c=mix(high,vec3(.998,.64,.434),exp(-h*6.3));
+  vec2 wind=(ray.xz+vec2(.03,.04))/(.115+h)*vec2(1.12,1.64);
+  float plume=fb(wind*1.19+vec2(t,0.));
+  float cirrus=fb(wind*vec2(2.2,3.7)+plume*1.29-vec2(t,0.));
+  float clouds=smoothstep(.325,.76,.49*plume+.51*cirrus);
+  float veil=fb(wind*vec2(6.8,11.)+.81*cirrus-vec2(.0,t*1.8));
+  vec2 delta=st-vec2(.059,.096);
   float sd=length(delta);
-  vec3 sun=vec3(1.,.73,.44)*(.65*exp(-sd*12.)+.23*exp(-sd*3.9));
-  // Shoulder roll-off preserves the peach cloud edges on narrow screens.
-  c+=sun*day;
-  vec3 hi=max(c-.66,vec3(0.));
-  c=mix(c,min(c,.66)+.34*(1.-exp(-hi*2.94)),day);
-  c+=vec3(.98,.62,.35)*(1.-smoothstep(.011,.0125,sd))*day;
-  c+=vec3(.3,.085,.091)*bell((h-.095)*9.)*(1.-day);
+  float gold=exp(-sd*2.95);
+  float breaks=smoothstep(.44,.72,veil+.32*(cirrus-.51));
+  float lining=bell((clouds-.49)*3.8)*breaks;
+  c+=vec3(.359,.279,.253)*clouds*(.39+.58*exp(-h*4.));
+  c+=vec3(.281,.168,.108)*lining*(.17+.83*gold);
+  c+=vec3(.103,.073,.091)*breaks*smoothstep(.01,.29,h);
+  c+=vec3(1.,.626,.423)*(.82*exp(-sd*13.)+.172*gold);
+  c+=vec3(.17,.094,.053)*exp(-h*36.);
+  vec3 hi=max(c-.68,vec3(0.));
+  c=min(c,.68)+.32*(1.-exp(-hi*3.12));
+  c+=vec3(1.,.78,.53)*(1.-smoothstep(.0108,.0123,sd));
   gl_FragColor=vec4(c,1.);
  }`
 
@@ -245,22 +244,23 @@ const rock=`
   col=mix(coast,col,smoothstep(.0,.29,P.y-mix(cliff,strand,bay)+.41*hill.z));
   col+=vec3(.24,.27,.27)*exp(-P.y*12.)*(.19+twig);
   // Warm mist at the waterline, cool aerial perspective between ridges.
-  float fog=1.-exp(-.00335*max(0.,dist-53.));
-  vec3 air=mix(vec3(.36,.445,.49),vec3(.66,.689,.71),smoothstep(188.,421.,dist));
+  float fog=1.-exp(-.00275*max(0.,dist-53.));
+  vec3 air=mix(vec3(.393,.365,.379),vec3(.709,.551,.462),smoothstep(188.,421.,dist));
   col=mix(col,air,fog);
   col+=vec3(.138,.107,.068)*exp(-P.y*.56)*fog;
   col*=1.-.31*exp(-P.y*5.)*(1.-fog);
   gl_FragColor=vec4(col,1.);
  }`
 const water=`
- uniform sampler2D reflected;
+ uniform sampler2D reflected,letters;
+ uniform vec4 caption;
  uniform vec4 taps[5];
  uniform vec3 mooring;
  uniform float yaw,underway;
  void main(){
   vec2 pix=gl_FragCoord.xy/viewport;
   vec2 p=P.xz;
-  float time=clock*.26;
+  float time=clock*.39;
   vec3 eye=normalize(cameraPosition-P);
   float distanceToEye=length(P-cameraPosition);
   vec2 swell=rnd(p*vec2(.67,1.34)+vec2(time*.56,time)).rg-.5;
@@ -293,28 +293,28 @@ const water=`
   float fresnel=.216+.784*pow(1.-incidence,3.85);
   float shoal=smoothstep(.06,.29,incidence)*fade;
   float bath=catspaw.x*.46+.54*catspaw.y;
-  vec3 deep=mix(vec3(.006,.065,.083),vec3(.013,.22,.247),run);
+  vec3 deep=mix(vec3(.035,.033,.052),vec3(.014,.167,.176),run);
   vec2 ray=refract(-eye,normalize(vec3(tilt.x*2.,1.,tilt.y*1.51)),.751).xz;
   vec2 sand=p+ray*(1.78+.37*bath)+tilt*2.65;
   vec2 current=rnd(sand*.69+vec2(-.047,.097)*clock).rg-.5;
   float caustic=caustics(sand,.106*current+.026*swell,clock);
   float shallow=shoal*(.29+.71*smoothstep(.1,.8,bath));
-  deep+=vec3(.008,.138,.135)*shallow;
-  deep+=vec3(.174,.59,.485)*caustic*shallow*(.60-.16*run)*(.38+.69*smoothstep(.16,.66,bath));
+  deep+=mix(vec3(.051,.086,.094),vec3(.036,.149,.114),run)*shallow;
+  deep+=mix(vec3(.59,.373,.253),vec3(.265,.64,.463),run)*caustic*shallow*(.60-.16*run)*(.38+.69*smoothstep(.16,.66,bath));
   deep+=vec3(.026,.061,.054)*catspaw.y*run;
   color=mix(deep,color,fresnel);
   float reach=smoothstep(5.,46.,distanceToEye);
   float sandbar=smoothstep(.18,.82,catspaw.y+.17*swell.x)*reach;
   color+=vec3(.012,.088,.072)*sandbar*(1.-fresnel)*run;
-  color+=vec3(.027,.046,.061)*breeze*run*fade;
+  color+=vec3(.058,.043,.047)*breeze*run*fade;
   color+=vec3(.108,.132,.157)*smoothstep(.35,.68,chop.y+fine.y*.51)*breeze*fade;
   // The distant water lies beyond the opening and catches its light.
   vec3 farLight=haze(1.);
   color=mix(color,farLight,smoothstep(52.,235.,distanceToEye)*.63);
   float path=bell((eye.x+.059+tilt.y*1.32)*19.);
   float glimmers=pow(max(0.,.47+chop.x*.76+fine.y*.56),9.);
-  float glitter=bell((eye.y-.106+tilt.y*3.2)*18.)*bell((eye.x+.059+tilt.x*3.)*21.);
-  color+=vec3(1.,.801,.605)*(path*glimmers*2.6*fade+glitter*(.13+.66*breeze));
+  float glitter=bell((eye.y-.096+tilt.y*3.2)*18.)*bell((eye.x+.059+tilt.x*3.)*21.);
+  color+=vec3(1.,.66,.317)*(path*glimmers*3.4*fade+glitter*(.18+.81*breeze));
   // Hull contact, bow wavelets and warm sparkle over the moving surface.
   vec2 d=p-mooring.xz;
   vec2 hull=vec2(dot(d,vec2(cos(yaw),sin(yaw))),dot(d,vec2(-sin(yaw),cos(yaw))));
@@ -322,7 +322,7 @@ const water=`
   float wake=waterline+.081*swell.x+.065*chop.x+.047*fine.y;
   color*=.45+.55*smoothstep(.84,1.62,wake);
   color+=vec3(.47,.76,.79)*bell((wake-1.01)*26.)*(.26+.48*fine.r);
-  color+=vec3(.82,.74,.53)*pow(max(.0,1.-abs(eye.x+.059+tilt.y*1.24)*6.),3.)*smoothstep(.34,.63,chop.y+fine.x*.48)*fade;
+  color+=vec3(1.,.66,.29)*pow(max(.0,1.-abs(eye.x+.059+tilt.y*1.24)*6.),3.)*smoothstep(.34,.63,chop.y+fine.x*.48)*fade;
   float rings=sin(wake*48.-clock*2.1+fine.x*2.);
   color+=vec3(.023,.037,.039)*rings*exp(-abs(wake-1.12)*4.)*smoothstep(.91,1.08,wake);
   // Two wake shoulders spread from the transom and scatter sunlight.
@@ -339,6 +339,16 @@ const water=`
   }
   color+=vec3(.47,.8,1.)*(abs(ripple)*(.5+glimmers+plankton)+.055*glimmers);
   color+=vec3(.026,.055,.062)*max(.0,swell.x+chop.y+fine.x);
+  // The reflected lettering breaks up in the same waves as the sky,
+  // including the ripples from a touch. The source heading stays in HTML.
+  if(caption.w>.001){
+   float below=caption.x-pix.y;
+   vec2 ink=vec2(pix.x-.5,below)+tilt*vec2(.29,.51);
+   vec2 coord=vec2(.5+ink.x/caption.y,1.-ink.y/caption.z);
+   float trace=texture2D(letters,coord).a;
+   float veil=1.-smoothstep(.05,.82,below/caption.z);
+   color+=vec3(1.,.834,.653)*trace*veil*caption.w;
+  }
   gl_FragColor=vec4(color,1.);
  }`
 export function threshold(canvas,low){
@@ -355,7 +365,22 @@ export function threshold(canvas,low){
  const berth=new T.Vector3(26,0,-90)
  let vessel,reflectedOrbit,reflectedElevation,reflectedPaint
  const lens=lensMap()
- const uniforms={pointScale:{value:1},lens:{value:lens},underway:{value:0},mooring:{value:berth.clone()},yaw:{value:0},clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
+ // One small glyph mask, reused for the full glide.
+ const label=document.createElement('canvas')
+ label.width=1024;label.height=128
+ const letters=new T.CanvasTexture(label),caption=new T.Vector4(0,1,1,0)
+ const message=document.querySelector('.crossing div')
+ if(message)document.fonts.ready.then(()=>{
+  const ctx=label.getContext('2d')
+  if(!ctx)return
+  ctx.font='300 108px Inlet, Instrument, sans-serif'
+  ctx.textAlign='center'
+  ctx.letterSpacing='-6.05px'
+  ctx.fillStyle='#fff'
+  ctx.fillText(message.textContent.trim(),512,97,1000)
+  letters.needsUpdate=true
+ })
+ const uniforms={letters:{value:letters},caption:{value:caption},pointScale:{value:1},lens:{value:lens},underway:{value:0},mooring:{value:berth.clone()},yaw:{value:0},clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
  function add(geo,source,vs=vertex,options={}){
   const shader=new T.ShaderMaterial({vertexShader:vs,fragmentShader:common+source,uniforms,...options})
   const o=new T.Mesh(geo,shader)
@@ -429,20 +454,20 @@ export function threshold(canvas,low){
    float key=max(0.,dot(N,normalize(vec3(.1,-.25,-1.))));
    float edge=exp(-max(P.z,0.)*.57);
    float pool=fb(path*3.);
-   vec3 col=vec3(.009,.027,.041)+vec3(.019,.047,.057)*pool*(.38+rim);
-   col+=vec3(.449,.492,.498)*edge*(.084+key*.52+rim*.17);
+   vec3 col=vec3(.023,.015,.031)+vec3(.039,.03,.052)*pool*(.38+rim);
+   col+=vec3(.59,.403,.267)*edge*(.084+key*.52+rim*.17);
    float wet=exp(-max(P.y,0.)*.82);
-   col+=vec3(.003,.093,.113)*wet;
+   col+=vec3(.043,.036,.054)*wet;
    if(P.y<2.9){
     vec2 r=P.xz+vec2(.77,1.04)*P.y;
     float bounce=caustics(r,.046*(rnd(r*.53+.1*clock).rg-.5),clock);
-    col+=vec3(.108,.47,.55)*bounce*wet*(.3+.7*key);
+    col+=vec3(.54,.35,.232)*bounce*wet*(.3+.7*key);
    }
    float fissure=smoothstep(.31,.68,detail+.27*(ridge-.47));
-   col+=vec3(.107,.163,.189)*pow(rim,3.)*fissure;
+   col+=vec3(.17,.123,.133)*pow(rim,3.)*fissure;
    float salt=pow(max(.0,dot(N,normalize(V+vec3(.26,.37,-.89)))),28.);
-   col+=vec3(.147,.218,.238)*salt*(.18+wet+edge);
-   col+=vec3(.006,.059,.073)*smoothstep(.47,.71,pool)*rim;
+   col+=vec3(.247,.182,.136)*salt*(.18+wet+edge);
+   col+=vec3(.045,.032,.059)*smoothstep(.47,.71,pool)*rim;
    gl_FragColor=vec4(col*grit*grit,1.);
   }`,'varying vec2 path;varying vec3 norm;'+vertex.replace('P=(model','path=uv;norm=normal;P=(model'),{side:T.DoubleSide})
  // Fine hanging silk with small catches of light below the colonies.
@@ -470,13 +495,16 @@ export function threshold(canvas,low){
  void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
   float nearLight=clamp(11./max(2.,gl_Position.w),.54,2.2);
-  float pulse=.86+.14*sin(clock*(.44+.43*seed.y)+seed.x*28.);
+  // A travelling arc brightens one group at a time.
+  float sweep=pow(.5+.5*sin(position.x*.61+position.z*.35-clock*1.46),8.);
+  float pulse=.78+.22*sin(clock*(.87+.63*seed.y)+seed.x*28.)+.59*sweep;
   float flash=pow(max(0.,cos(clock*(.76+.43*seed.y)+seed.y*37.)),17.);
   float hero=pow(seed.z,5.);
   float core=clamp((.66+.31*seed.y+.87*hero+.19*flash)*sqrt(nearLight)*pointScale,.78,3.75);
   gl_PointSize=clamp(core*(8.+8.*hero),6.,43.);
   radii=vec2(gl_PointSize/core,hero);
-  tint=mix(vec3(.067,.58,1.),vec3(.102,1.,.83),seed.x);
+  tint=mix(vec3(.186,.611,1.),vec3(.196,1.,.874),seed.x);
+  tint=mix(tint,vec3(.97,1.,.89),.39*hero+.28*sweep);
   tint*=pulse*(.46+.62*seed.y+.36*hero+.47*flash+energy)*min(1.,1.28*nearLight);
  }`,fragmentShader:`
  varying vec3 tint;
@@ -486,6 +514,8 @@ export function threshold(canvas,low){
   float r=dot(d,d);
   float pin=1.-smoothstep(.09,1.45,r);
   vec3 c=tint*(.32*exp(-.36*r)+(.054+.083*radii.y)*exp(-.063*r));
+  vec2 spike=exp(-abs(d)*vec2(7.,8.));
+  c+=tint*max(spike.x,spike.y)*exp(-r*.077)*radii.y*.49;
   c+=pin*(tint*1.76+vec3(.62,.62,.62)*tint.g);
   gl_FragColor=vec4(c,1.);
  }`}))
@@ -494,7 +524,9 @@ export function threshold(canvas,low){
  const ray=new T.Raycaster(),waterPlane=new T.Plane(new T.Vector3(0,1,0),0)
  function resize(width,height,quality=1){
   w=width;h=height
-  const dpr=Math.min(devicePixelRatio,low?2.35:2,Math.sqrt((low?1530000:3450000)/(w*h)))*quality
+  // Budget against the requested device density, keeping an opening
+  // pixel per CSS pixel on standard displays even under adaptive load.
+  const dpr=Math.min(Math.max(quality>=.91?1:quality,devicePixelRatio*quality),low?2.35:2,Math.sqrt((low?1650000:3920000)/(w*h)))
   renderer.setDrawingBufferSize(w,h,dpr)
   renderer.getDrawingBufferSize(viewport)
   uniforms.pointScale.value=Math.max(.93,dpr*.89)
@@ -504,7 +536,7 @@ export function threshold(canvas,low){
  function disturb(u,v,amount){
   ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),cam)
   const p=ray.ray.intersectPlane(waterPlane,new T.Vector3())
-  if(p&&Math.abs(p.z)<40)taps[cursor++%5].set(p.x,p.z,uniforms.clock.value,amount)
+  if(p&&Math.abs(p.z)<40)taps[cursor++%4].set(p.x,p.z,uniforms.clock.value,amount)
  }
  function moor(factory){
   vessel??=factory(scene,renderer,low,berth)
@@ -513,23 +545,31 @@ export function threshold(canvas,low){
  function depart(){
   vessel?.dispose();vessel=null
  }
- function draw(t,p,dx,dy,glow,progress=-1,orbit=0,elevation=0,paint=0){
-  const aspect=w/h,portrait=aspect<1,ratio=2*Math.tan(cam.fov*Math.PI/360)
+ function draw(t,p,dx,dy,glow,progress=-1,orbit=0,elevation=0,paint=0,arrival=0){
+  const aspect=w/h,portrait=aspect<=1,ratio=2*Math.tan(cam.fov*Math.PI/360)
+  caption.w=0
+  if(p>.355&&p<.638){
+   const lift=smooth((p-.28)/.29),exit=smooth((p-.535)/.137)
+   const em=(.84+.16*lift+.21*exit)*(portrait?Math.min(.109*aspect,.072):Math.min(.081*aspect,.12))
+   caption.set((portrait?.35:.29)-em*.43,em*1024/(108*aspect),em*.93,
+    .54*smooth((p-.355)/.085)*(1-smooth((p-.525)/.113)))
+  }
   const r=Math.min(portrait?.212:.324,aspect*(portrait?.374:.232))
   const start=5.82/(r*ratio)
   const x=portrait?.5:.706,y=portrait?.29:.419
-  const bob=Math.sin(t*.86)*.032
+  const bob=Math.sin(t*.89)*.056
   const side=(.5-x)*start*ratio*aspect
   const travel=smooth(p/.83)
   const approach=smooth((p-.44)/.56)
   const pass=smooth((progress+.18)/.51)
   const skim=smooth((progress-.22)/.28)
   const distance=portrait?Math.max(26,23.8/aspect):Math.max(24,38/aspect)
-  const z=lerp(lerp(start,-15,travel),berth.z+distance+7-9*pass-8*skim,approach)
+  const approachZ=start+(arrival*.232+.015*Math.sin(t*.64))*start
+  const z=lerp(lerp(approachZ,-15,travel),berth.z+distance+7-9*pass-8*skim,approach)
   const run=smooth((p-.38)/.53)
   const angle=.182+.246*run+.275*approach-.49*pass+orbit+.012*Math.sin(t*.29)
   const height=lerp(lerp(2.83+dy*.82,1.38,smooth(p*1.8)),4.6+pass*3.3+elevation*12,approach)
-  const slide=lerp(side+dx*1.92,.12,smooth(p*1.93))+.45*Math.sin(travel*Math.PI*2)
+  const slide=lerp(side+dx*2.34,.12,smooth(p*1.93))+.45*Math.sin(travel*Math.PI*2)
   cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.389)),lerp(height,1.05,skim)+bob,z)
   cave.visible=strands.visible=glowworms.visible=z> -4.1
   // The cave is indexed front to back. Omit all sections behind
@@ -538,7 +578,7 @@ export function threshold(canvas,low){
   cam.aspect=aspect
   const horizon=lerp(y+3.27/(start*ratio),portrait?.378:.48,smooth(p*1.6))
   const line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
-  const off=(.5-line)*(1-skim)
+  const off=(.5-line+.038*arrival)*(1-skim)
   const pan=portrait?0:-.145*approach*(1-skim)
   cam.rotation.x=-1.488*skim
   cam.setViewOffset(w,h,pan*w,off*h,w,h)
@@ -557,6 +597,14 @@ export function threshold(canvas,low){
   anchor.z-=reach*away*(.454-.135*away)
   uniforms.underway.value=4*run*away
   vessel?.update(t,angle,paint,anchor,p>.27&&skim<.93)
+  // Drops striking the water make expanding rings below the colonies.
+  // Use the same physical ripple field as a touch, leaving four tap slots.
+  if(p<.49){
+   const beat=Math.floor(t/3.52)
+   const impact=t%3.52
+   const x=beat%2===0?1.94:-3.26
+   taps[4].set(x,5.6+2.1*Math.sin(beat*2.4),t-impact+.12,.47*(1-smooth(p/.49)))
+  }
   uniforms.clock.value=t;uniforms.energy.value=glow
   const changed=reflectedOrbit!==orbit||reflectedElevation!==elevation||reflectedPaint!==paint
   if(skim<.9&&(changed||mirrorStamp<0||t-mirrorStamp>(low?.081:.047)||tip!==p+progress)){
@@ -643,7 +691,7 @@ export function threshold(canvas,low){
   depart()
   veil.geometry.dispose();veil.material.dispose()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-  stone.dispose();lens.dispose();tex.dispose();mirror.dispose();renderer.dispose()
+  stone.dispose();letters.dispose();lens.dispose();tex.dispose();mirror.dispose();renderer.dispose()
  }
  return {draw,resize,disturb,dispose,moor,depart,renderer,surface}
 }
