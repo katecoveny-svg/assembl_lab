@@ -174,7 +174,7 @@
   },
   {
    "slug": "garden-paint",
-   "title": "Landscape Paint Studio",
+   "title": "Landscape planner",
    "promise": "Brush paths and planting mixes into a garden, then check the estimated cost.",
    "group": "landscape",
    "url": "/nz-planting-studio/paint-studio.html?studio=landscape",
@@ -368,10 +368,10 @@
   },
   {
    "slug": "garden",
-   "title": "Garden and pool studio",
+   "title": "Pool and garden designer",
    "promise": "Brush in native plants, add a tūī and compare pool or pavilion finishes with selected supply estimates.",
    "group": "landscape",
-   "url": "/nz-planting-studio/garden-pool/?paint=Flora",
+   "url": "/nz-planting-studio/garden-pool/?view=garden",
    "also": [
     {
      "label": "Native Garden Studio",
@@ -434,7 +434,7 @@
   },
   {
    "slug": "plan-drop",
-   "title": "Plan to twin",
+   "title": "Floor plan walkthrough",
    "promise": "Drop in a plan or 3D model, review the assumptions and walk through the result.",
    "group": "architecture",
    "url": "/plan-studio/twins/drop/",
@@ -570,7 +570,7 @@
   },
   {
    "slug": "manu",
-   "title": "Manu · Native birds",
+   "title": "New Zealand birds",
    "promise": "Eight native birds at the same scale. Turn one to see its bill, feet and tail.",
    "group": "showpieces",
    "url": "/manu/",
