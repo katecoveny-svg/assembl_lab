@@ -1,6 +1,6 @@
 import {sample,dist,mix,foot,offset,build,scaleReview} from './shell.mjs'
 import {viewer} from './view.mjs'
-const $=id=>document.getElementById(id),map=$('map'),paper=$('paper'),status=s=>$('tips').textContent=s
+const $=id=>document.getElementById(id),map=$('map'),paper=$('paper'),status=s=>{$('tips').textContent=s;$('notice').textContent=s===hints.scale?'':s}
 const dims=['height','thick','door','windowWidth']
 const hints={pan:'Drag to pan. Choose Wall to trace two endpoints.',scale:'Tap both ends of the written length.',verify:'Pick a different span with a known length.',wall:'Tap the start and end of a wall. Corners snap together.',door:'Tap a wall at the centre of the doorway.',window:'Tap a wall to centre a window.',pin:'Tap clear floor space to add a start facing up the plan.',delete:'Tap a start, opening or wall to erase it.'}
 let plan,bg,history=[],zoom=1,tool,first,pdf,view,mode='draw',loading=false
@@ -54,6 +54,8 @@ function paint(){
  $('undo').disabled=!history.length
  $('check').className=error!==null&&Math.abs(error)>.02?'warn':''
  $('check').textContent=!m?'Enter a known length, select Set span and tap its two endpoints.':('Scale set from '+plan.refs[0].length+' m. '+(error===null?'Enter a second length and choose Check.':('Check measures '+check.toFixed(3)+' m against '+plan.refs[1].length+' m ('+(100*error).toFixed(1)+'%). '+(Math.abs(error)>.02?'Review scale before walking.':'Within 2% tolerance.'))))
+ $('model').disabled=!plan.walls.length
+ $('walk').disabled=!plan.walls.length||!plan.pins.length
  $('stats').textContent=plan.walls.length+' walls · '+plan.openings.length+' openings · '+plan.pins.length+' starts'
  $('lengths').replaceChildren(...plan.walls.map((w,i)=>{
    const li=document.createElement('li')
@@ -65,6 +67,7 @@ function paint(){
 }
 const save=()=>{history.push(structuredClone(plan));if(history.length>65)history.shift()}
 function load(p,image,caption){
+ $('start').style.display=image||caption.startsWith('Saved')?'none':'grid'
  plan=p;bg=image;history=[];zoom=1;$('mode').textContent=caption;$('length').value=p.refs[0]?.length??''
  mode='draw';go('draw');select(p.refs.length?'pan':'scale')
 }
@@ -164,7 +167,7 @@ function go(id){
 for(const id of ['draw','model','walk'])$(id).onclick=()=>go(id)
 $('reset').onclick=()=>view.reset()
 function clear(){pdf?.destroy();pdf=null;$('pages').hidden=true}
-$('example').onclick=()=>{if(!loading){clear();load(sample(),null,'Two-room example')}}
+$('pick').onclick=()=>$('upload').click()
 async function drawPage(){
  const page=await pdf.getPage(+$('page').value)
  const orig=page.getViewport({scale:1})
@@ -223,4 +226,4 @@ $('json').onchange=async e=>{
  }catch{status('Choose a valid Assembl trace JSON.')}
 }
 new ResizeObserver(paint).observe(paper)
-load(sample(),null,'Two-room example')
+load({...sample(),walls:[],refs:[],pins:[],openings:[]},null,'Local scale check')

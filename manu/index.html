@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en-NZ">
 <head>
+<script type="importmap">{"imports":{"/manu/assets/flora-DQLnFpmS.js":"/manu/assets/flora-DQLnFpmS.js?v=5"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Native NZ birds · manu of Aotearoa, up close · assembl lab</title>
@@ -138,7 +139,7 @@ measureFrame();
 async function start() {
   if(new URLSearchParams(location.search).get('renderer')==='still'||navigator.connection?.saveData){still();return;}
   try{
-    const {openPlate}=await import("/manu/assets/atlas-BxISQk94.js?v=plume5");
+    const {openPlate}=await import("/manu/assets/atlas-BxISQk94.js?v=plume6");
     viewer=await openPlate(el('stage').querySelector('canvas'),plate.querySelector('.scale-mark i'), value => toggle('detail',value), () => framing);
     viewer.pause(paused);update(active);measureFrame();
     Object.defineProperty(plate,'specimenState',{get:()=>viewer?.state});

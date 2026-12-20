@@ -72,7 +72,18 @@ export function groom(id,b){
  }
  if(id==='tui'){
    paint('head',0x090e15,0x122732);paint('breast',0x0c131a,0x14262d)
-   l.lace.width*=.78
+   // Short, fine white filaments lie back along the nape. Keep the
+   // separate curled throat feathers and the dark base of the mantle.
+   Object.assign(l.lace,{width:.00213,aspect:10.5,tilt:4.2,lift:.122,
+     jitter:.64,loose:.75,base:0x263135,tip:0xb9bbb5,rowStep:.31})
+   for(const k of ['breast','back','flank','belly','scapular']){
+     const p=l[k]
+     p.lift*=.52;p.jitter*=.61;p.tilt*=.57;p.width*=.91;p.aspect*=1.1
+     p.loose=Math.min(.94,p.loose*1.18)
+   }
+   paint('belly',0x151819,0x222423)
+   paint('flank',0x19191a,0x29251f)
+   paint('back',0x151919,0x35312b)
  }
  if(id==='toutouwai'){paint('breast',0xb4b2a9,0xd9d6ca);paint('belly',0x676565,0x83827d)}
  if(id==='hihi'){b.wing.foldedDroop=26;paint('flank',0x564f43,0x7d7565);l.tuft.aspect*=1.13}

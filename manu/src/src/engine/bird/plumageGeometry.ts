@@ -97,7 +97,9 @@ class Builder {
     for (let r = 0; r < rows; r++) {
       const last = r === rows - 1;
       // short cards: quill, widest point, shoulder of the tip, tip. Blades: evenly spaced.
-      const v = f.scallop ? r / (rows - 1) : rows === 4 ? [0, 0.5, 0.82, 0.965][r] : Math.pow(r / (rows - 1), 0.9);
+      // Finish each flight feather with a curved end. Previously the last
+      // row landed exactly at v=1, cancelling the forward bow below.
+      const v = last && f.channel === CH_FLIGHT ? 0.978 : f.scallop ? r / (rows - 1) : rows === 4 ? [0, 0.5, 0.82, 0.965][r] : Math.pow(r / (rows - 1), 0.9);
       // outline: narrow quill, widest at the middle, then a superellipse closes the tip
       const pw = lerp(1.25, 2.1, f.round);
       const tipT = clamp((v - 0.5) / 0.5, 0, 1);
@@ -710,8 +712,8 @@ function addWing(b: Builder, rig: Rig, side: Side, rng: Rng) {
       iriNormal: Y,
       width,
       length,
-      cols: 3,
-      rows: 9,
+      cols: 5,
+      rows: 13,
       round: 0.75,
       cup: 0.12,
       curl: 0.012,
@@ -1000,8 +1002,8 @@ function addRestWing(b: Builder, rig: Rig, side: Side, rng: Rng) {
       iriNormal: nrm,
       width: bl.w,
       length: len,
-      cols: 3,
-      rows: 9,
+      cols: 5,
+      rows: 13,
       round: 0.75,
       cup: 0.1,
       curl,

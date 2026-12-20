@@ -71,7 +71,7 @@ export function landscape({T,scene,low,tex}){
  const air=field(pixels,128)
  const shoreBytes=new Uint8Array(512*4)
  const shore=new T.DataTexture(shoreBytes,512,1)
- shore.minFilter=shore.magFilter=T.LinearFilter
+ shore.minFilter=shore.magFilter=T.NearestFilter
  shore.wrapS=T.RepeatWrapping
  const atmos={air:{value:air},dusk,elapsed,shore:{value:shore}}
  const vertexShader=`
@@ -90,6 +90,15 @@ export function landscape({T,scene,low,tex}){
    float cloud(vec2 p){
     return .47*noiseAt(p)+.25*noiseAt(p*2.07)+.15*noiseAt(p*4.27)+.084*noiseAt(p*8.66)+.046*noiseAt(p*17.4);
    }
+   // Blend visibility after projecting the two banks. Interpolating their
+   // distances instead creates a phantom wall between separate islands.
+   vec2 bankLight(float bearing,float radius,float slope){
+     vec2 bank=texture2D(shore,vec2(bearing,.5)).rg;
+     float gap=765.*bank.r-radius;
+     float visible=smoothstep(-.031,.12,51.*bank.g/max(gap,2.)-slope)
+          *smoothstep(-5.,6.,gap)*(1.-smoothstep(3.,125.,gap));
+     return vec2(visible,(1.-smoothstep(0.,21.,abs(gap)))*step(.01,bank.g));
+   }
    void main(){
     vec3 d=normalize(w-cameraPosition);
     vec3 col;
@@ -101,92 +110,111 @@ export function landscape({T,scene,low,tex}){
  }
  const sky=weather('High cloud and afterglow',new T.SphereGeometry(1380,24,12),`
    float h=max(.0,d.y);
-   float light=pow(max(0.,dot(d,normalize(vec3(.25,.16,-1.)))),14.);
+   float west=pow(max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.)))),5.);
+   float glow=exp(-13.*h);
    vec2 p=d.xz*vec2(1.64,1.52)/(h+.18)+vec2(42.24+elapsed*.006,7.3);
    vec2 off=vec2(noiseAt(p*.78),noiseAt(p*.67+5.))-.5;
    p+=off*.78;
    float a=cloud(p),b=cloud(p*vec2(2.7,1.75)+vec2(28.,1.));
    float density=.48*a+.38*b+.14*cloud(5.1*p);
-   float cover=smoothstep(.45,.59,density)*smoothstep(.0,.055,h);
-   float facing=clamp((density-cloud(p+vec2(-.043,.087)))*3.2+.61-1.7*(density-.53),0.,1.);
-   vec3 warm=mix(vec3(.816,.698,.768),vec3(.334,.281,.585),1.-exp(-2.37*h));
-   warm+=light*vec3(.127,.106,.068);
-   vec3 day=mix(vec3(.803,.875,.92),vec3(.19,.49,.75),1.-exp(-4.7*h));
-   vec3 rose=mix(vec3(.514,.364,.468),vec3(.81,.626,.687),facing)+light*vec3(.073,.06,.06);
+   float cover=smoothstep(.467,.602,density)*smoothstep(.019,.12,h);
+   float facing=clamp((density-cloud(p+vec2(-.06,.08)))*2.6+.63-1.95*(density-.53),0.,1.);
+   vec3 duskSky=mix(vec3(.96,.834,.69),vec3(.19,.38,.56),1.-exp(-4.85*h));
+   duskSky+=vec3(.003,.05,.106)*exp(-75.*(h-.16)*(h-.16));
+   duskSky+=west*vec3(.17,.058,-.064)*exp(-3.*h);
+   vec3 day=mix(vec3(.875,.926,.958),vec3(.19,.49,.75),1.-exp(-4.7*h));
+   vec3 lastLight=mix(vec3(.35,.443,.536),vec3(.98,.777,.593),facing*(.36+glow+west*.41));
    vec3 white=mix(vec3(.586,.678,.774),vec3(1.,.977,.936),facing);
-   col=mix(mix(day,warm,dusk),mix(white,rose,dusk),cover*.89);
+   col=mix(mix(day,duskSky,dusk),mix(white,lastLight,dusk),cover*.72);
    float core=max(0.,dot(d,normalize(vec3(18.,22.-17.*dusk,27.))));
    col+=vec3(.79,.64,.37)*(pow(core,220.)*.33+smoothstep(.99995,.99999,core))*(1.-.82*cover);
  `)
  sky.material.depthWrite=false;sky.renderOrder=50;sky.frustumCulled=false
  const tide=weather('Sheltered gulf',new T.PlaneGeometry(1720,1720).rotateX(-PI/2),`
    float distanceToShore=length(w.xz);
-   vec2 q=w.xz*vec2(.39,.84)+vec2(.041,.066)*elapsed;
-   float chop=cloud(q*.37)+.4*noiseAt(q);
-   float swell=.67*noiseAt(q*vec2(.044,.31))+.33*noiseAt(q*vec2(.11,.52));
-   float tide=.4*noiseAt(q*.061)+.31*noiseAt(q*.263)+.29*chop;
-   // Wind streaks, capillary ripples and grazing highlights retain
-   // detail close to shore while the distant channel stays calm.
-   vec2 wind=vec2(.53*q.x+.041*q.y,2.35*q.y-.137*q.x);
-   float chopA=texture2D(air,(wind+vec2(.6,2.3)*swell+elapsed*vec2(.24,.8))/128.,-.95).r;
-   float chopB=texture2D(air,(wind*vec2(1.87,1.41)-chopA*.71-elapsed*vec2(.3,1.4))/128.,-1.2).r;
-   float ripples=.61*chopA+.39*chopB;
-   float fleck=smoothstep(.72,.91,ripples)*smoothstep(.34,.71,swell);
-   float grazing=1.-smoothstep(.0,.48,-d.y);
-   vec3 day=mix(vec3(.034,.504,.531),vec3(.394,.597,.747),grazing);
-   vec3 night=mix(vec3(.12,.267,.307),vec3(.632,.534,.637),grazing);
-   float shimmer=pow(max(0.,dot(normalize(d.xz),vec2(.24,.97))),42.);
-   col=mix(day,night,dusk)+.34*(tide-.52)+.165*(swell-.5)+.2*shimmer*smoothstep(.6,.93,chop);
-   float breeze=1.-smoothstep(132.,330.,distanceToShore);
-   col+=breeze*(.215*(ripples-.5)+vec3(.41,.465,.45)*fleck*(1.-.68*dusk));
+   // Two wind directions in metres. Sample at an angle to the glass
+   // line and attenuate subpixel waves as the view approaches the horizon.
+   vec2 q=mat2(.84,.543,-.543,.84)*w.xz;
+   float fetch=cloud(.023*q+elapsed*vec2(.006,.003));
+   float shelter=smoothstep(.19,.82,fetch);
+   float distanceFade=1.-smoothstep(82.,465.,distanceToShore);
+   vec2 advect=vec2(-.21,.43)*elapsed;
+   float swell=noiseAt(.165*q+advect*.19);
+   float chopA=noiseAt(q*vec2(.69,1.86)+swell*.86+advect);
+   float chopB=noiseAt(mat2(2.,-2.1,1.35,2.8)*q-advect*1.3);
+   float ripples=.57*chopA+.43*chopB;
+   float slope=(ripples-.5)*(.52+.73*shelter)*(.32+.68*distanceFade);
+   float grazing=exp(-4.1*max(0.,-d.y+.13*slope));
+   float facing=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.))));
+   vec3 deep=mix(vec3(.023,.363,.413),vec3(.048,.202,.259),dusk);
+   vec3 reflected=mix(vec3(.55,.739,.831),vec3(.426,.614,.707),dusk);
+   vec3 horizon=mix(vec3(.811,.892,.925),vec3(.933,.824,.686),dusk);
+   col=mix(deep,reflected,grazing);
+   col=mix(col,horizon,.84*pow(grazing,4.1));
+   col+=.062*(fetch-.5)+.047*(swell-.5)*distanceFade+.152*slope;
    float bearing=atan(w.x,-w.z)/6.283185+.5;
-   vec2 bank=texture2D(shore,vec2(bearing+.005*(swell-.5),.5)).rg;
-   float distanceToBank=765.*bank.r-distanceToShore;
-   float coastHeight=51.*bank.g;
-   float viewSlope=(-d.y+.085*(ripples-.5)+.15*(swell-.5));
-   float mirrored=smoothstep(.06,.41,coastHeight/max(distanceToBank,2.)-viewSlope+.08)
-                 *smoothstep(-3.,7.,distanceToBank)*(1.-smoothstep(35.,196.,distanceToBank));
-   col=mix(col,mix(vec3(.19,.338,.35),vec3(.23,.172,.26),dusk),mirrored*(.92-.59*chopA));
-   col+=vec3(.036,.116,.086)*(1.-smoothstep(.0,33.,abs(distanceToBank)))*(.8+.38*chopA);
+   float viewSlope=-d.y+.37*slope+.058*(swell-.5);
+   float texel=(bearing+.003*slope)*512.-.5;
+   float u=(floor(texel)+.5)/512.;
+   vec2 light=mix(bankLight(u,distanceToShore,viewSlope),
+                  bankLight(u+1./512.,distanceToShore,viewSlope),fract(texel));
+   float mirrored=light.x;
+   col=mix(col,mix(vec3(.105,.289,.31),vec3(.116,.235,.269),dusk),
+      mirrored*(.85-.48*chopA));
+   col+=vec3(.0,.048,.036)*light.y*(1.-.71*dusk);
+   float path=pow(facing,55.)*exp(-10.*abs(viewSlope-.145));
+   col+=vec3(.78,.411,.14)*dusk*path*(.35+1.28*smoothstep(.57,.83,ripples));
+   col+=vec3(.51,.625,.674)*smoothstep(.73,.96,ripples)*distanceFade*(.45-.34*dusk);
    vec2 scatter=vec2(1.93*(chopA-.5),4.8*(chopB-.5));
    float wake=length((w.xz-vec2(38.,91.)+scatter)/vec2(5.1,3.71));
    float wakeB=length((w.xz-vec2(-66.,119.)+scatter)/vec2(4.11,3.03));
    float wakeC=length((w.xz-vec2(-48.,139.)+scatter)/vec2(3.9,3.4));
    col*=1.-.58*(1.-smoothstep(0.,1.31,min(wake,min(wakeB,wakeC))));
-   col=mix(col,mix(vec3(.764,.827,.878),vec3(.805,.664,.719),dusk),.57*smoothstep(132.,810.,distanceToShore));
  `)
  tide.position.y=sea
  // Independent irregular ridges leave navigable channels between headlands.
  const land=batch()
+ // Isolate the original planting sequence from coastline tessellation.
+ const coastSeed=seed
  function island(a,radius,span,alt,phase){
-  const n=low?60:84,m=low?5:6
+  const n=low?64:112,m=low?5:8
   for(let i=0;i<=n;i++){
    const t=i/n,angle=a+(t-.5)*span
-   const k=pow(max(0,sin(PI*t)),.54)
-   const lobe=.84+.14*sin(phase+13*t)+.051*sin(31*t)+.025*sin(76*t)+.017*sin(131*t+phase)
-   const length=radius*(1+.121*sin(phase+11*t)+.047*cos(22*t)+.013*sin(49*t))
+   const k=pow(max(0,sin(PI*t)),.76)
+   const lobe=.69+.18*sin(phase+11*t)+.1*sin(19*t+phase*2)+.052*sin(33*t+phase)+.024*cos(75*t)+.014*sin(151*t+phase)
+   const length=radius*(1+.095*sin(phase+11*t)+.053*cos(22*t)+.014*sin(49*t))
    const j0=floor((angle/tau+.5)*512)
    const j1=floor((angle/tau+.5+span/n/tau)*512)
    for(let o=j0;o<=j1;o++){
     const id=((o+512)%512)*4
-    if(!shoreBytes[id]||shoreBytes[id]>length*.81/3){
+    if(length<910&&(!shoreBytes[id]||shoreBytes[id]>length*.81/3)){
      shoreBytes[id]=length*.81/3
      shoreBytes[id+1]=alt*k*lobe*5
     }
    }
    for(let j=0;j<=m;j++){
     const v=j/m,rad=length*(.81+.37*v)
-    const lift=(alt+1.7)*k*lobe*pow(sin(PI*v),.63)-1.7
-    const y=sea+lift+R(-.59,.59)+.39*sin(160*t+phase)
-    const shade=min(1.4,.68+.14*cos(t*47+phase)+.107*sin(33*t+14*v)+.14*v+R(0,.25))
+    const ridge=pow(max(0,sin(PI*v)),.84)
+    const fold=.84+.16*sin(t*21+v*3+phase)+.074*cos(t*53-4*v)+.031*sin(81*t-11*v)
+    const lift=(alt+1.7)*k*lobe*ridge*fold-1.65
+    const y=sea+lift+R(-.38,.38)+.23*sin(160*t+phase)
+    const shade=min(1.4,.79+.17*cos(t*21+v*3+phase)+.099*sin(53*t-4*v)+.1*v+R(0,.09))
     const n=land.put(V(sin(angle)*rad,y,-cos(angle)*rad),0xffffff,shade)
     if(i&&j)land.quad(n-m-2,n-1,n-m-1,n)
    }
   }
  }
- ;[[.23,570,1.62,31,2.1],[-.71,320,1.06,28,4.9],[.84,266,.97,22,3.3],[.48,382,.47,14,7],
-  [1.32,153,.61,21,3.8],[2.2,360,1.31,30,4.73],[2.79,560,.95,29,1.63],
-  [3.54,282,.95,31,1.91],[4.72,282,1.13,32,2.38],[5.21,165,.76,27,2.62]].forEach(a=>island(...a))
+ // Staggered low points and gaps keep the water open in both directions.
+ ;[[-.245,890,.92,51,4.1],[.34,1045,.75,39,1.91],
+   [-.295,511,.79,29,2.98],[.301,572,.49,20,4.8],
+   [-.59,237,.85,19,3.38],[.584,213,.69,14,5.22],
+   [1.16,438,1.09,48,3.],[1.63,242,.72,22,2.14],
+   [2.41,817,1.5,65,1.43],[2.49,349,.98,26,4.73],
+   [3.37,635,.86,35,4.2],[3.85,241,.87,21,1.91],
+   [4.67,581,1.14,41,2.38],[5.14,178,.71,14,2.62]].forEach(a=>island(...a))
+ seed=coastSeed
+ // The previous ten ridges consumed two samples per vertex.
+ for(let i=0;i<10*(low?61*6:85*7)*2;i++)R()
  shore.needsUpdate=true
  const islandNode=weather('Offshore headlands',land.geo(),`
    float f=cloud(w.xz*.12+w.y*.15);
@@ -199,16 +227,19 @@ export function landscape({T,scene,low,tex}){
    float surf=1.-smoothstep(-15.,-14.4,w.y);
    float edge=1.-smoothstep(-15.,-13.91,w.y);
    float l=length(w.xz);
-   float haze=smoothstep(84.,690.,l);
-   vec3 day=mix(vec3(.161,.269,.246),vec3(.66,.763,.84),haze);
-   vec3 night=mix(vec3(.229,.207,.268),vec3(.654,.536,.635),haze);
-   vec3 brush=mix(vec3(.014,.043,-.059),vec3(.03,-.008,-.035),dusk);
-   col=mix(day,night,dusk)+(.17*(f-.5)+.18*(crown-.72)+.11*(dapple-.79)+.26*(shade-.9)+.075*surf-.11*edge)*(1.-.87*haze);
-   col+=brush*(1.-haze)*smoothstep(.28,.57,f);
+   float haze=1.-exp(-max(0.,l-60.)*.0017);
+   float face=clamp(shade*.94+.55*(f-.54),.38,1.24);
+   vec3 scrub=mix(vec3(.12,.241,.187),vec3(.085,.162,.168),dusk);
+   vec3 head=mix(scrub,vec3(.408,.441,.215),smoothstep(.36,.79,f)*(.63-.38*dusk));
+   head*=face;
+   head+=(.114*(crown-.765)+.074*(dapple-.8)+.041*surf-.07*edge)*(1.-.63*dusk);
    float sand=smoothstep(.42,.65,f+.16*dapple-.11)*(1.-smoothstep(-14.68,-13.92,w.y));
-   col=mix(col,mix(vec3(.72,.653,.53),vec3(.536,.39,.368),dusk),sand*.84);
    float cliffs=1.-smoothstep(-14.7,-11.9-1.7*sin(treePlane.x*.017),w.y);
-   col=mix(col,mix(vec3(.403,.368,.302),vec3(.245,.19,.24),dusk)+.17*(crown-.75),cliffs*(1.-sand)*.69);
+   head=mix(head,mix(vec3(.473,.424,.34),vec3(.245,.218,.193),dusk)+.12*(crown-.75),cliffs*.72);
+   head=mix(head,mix(vec3(.698,.653,.53),vec3(.536,.426,.318),dusk),sand*.54);
+   vec3 mist=mix(vec3(.708,.817,.885),vec3(.505,.61,.681),dusk);
+   col=mix(head,mist,haze);
+   col+=mix(vec3(.092,.097,.083),vec3(.236,.124,.046),dusk)*haze*haze;
  `)
  islandNode.material.vertexShader='attribute vec3 color; varying float shade;'+vertexShader.replace('w=','shade=color.r;w=')
  islandNode.material.fragmentShader='varying float shade;'+islandNode.material.fragmentShader
