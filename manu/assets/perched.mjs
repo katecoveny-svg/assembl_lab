@@ -21,19 +21,22 @@ export function observe(bird,id){
  const random=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)
  const gaze=bird.mind.pinGaze=[16,4,0]
  bird.mind.quiet=true
- let t=0,next=.67+random()*.54,start=-4,duration=speed,count=0,from=gaze.slice(),to=gaze.slice(),peering=false,amount=0,turn=0
+ let t=0,next=.67+random()*.54,start=-4,duration=speed,side=-1,from=gaze.slice(),to=gaze.slice(),peering=false,amount=0,turn=0
  // The atlas pins the toes and gaze. Keep the independent layers that
  // quiet mode leaves dormant, without triggering flight off the perch.
  const mind=bird.mind,blink=bird.layer('blink'),wings=bird.layer('wings')
  const lively=['hihi','tauhou','piwakawaka'].includes(id)
  let lid=.85+random()*1.32,settle=2.4+random()*1.6,adjust=0
+ // Separate the tail display from the head clock. A fantail often
+ // holds the fan while looking from side to side.
+ let fanAt=1.3+random(),fanStart=-8,fanDuration=1
  const prior=bird.onPose
  bird.onPose=(p,m)=>{
    prior?.(p,m)
    if(bird.preening||p.reachWeight>.01||p.grip<.8)return
    const phase=t-start
    const bow=peering?ease((phase-.06)/.27)*(1-ease((phase-.48)/.31)):0
-   const shift=ease((phase-.035)/.22)*(1-ease((phase-.32)/.42))
+   const shift=ease((phase-.035)/.22)*(1-ease((phase-.32)/.42))*(.28+.72*Math.min(1,Math.abs(turn)*1.7))
    const flick=ease((phase-.03)/.135)*(1-ease((phase-.19)/.35))
    // Feet remain locked to their separate rest frames. Compression travels up
    // through the leg IK. The head settles ahead of the body, as in a fixation.
@@ -51,14 +54,20 @@ export function observe(bird,id){
    p.wing.R.lift+=Math.max(0,-turn)*settleBack*.041
    p.headShift.z+=bow*(id==='kereru'?.032:.012)
    p.headPitch+=bow*.055
-   p.headShift.y+=.003*Math.sin(t*3.1)
+   // A small head correction steadies the eye as the body settles.
+   p.headShift.x-=.009*turn*settleBack
+   p.headShift.y+=.004*shift
+   if(id==='kereru')p.headShift.z+=.019*shift-.008*settleBack
    p.tailFan=Math.min(.98,Math.max(0,p.tailFan+fan*flick*amount))
    p.tailPitch-=tail*rad*flick*amount
    p.tailYaw-=turn*shift*.07
    p.tailRoll+=turn*flick*(id==='piwakawaka'?.21:.04)
    if(id==='piwakawaka'){
-     p.tailRoll+=.21+.09*Math.sin(.92*t)
-     p.tailFan=Math.min(.97,p.tailFan+.17+.09*Math.cos(t*2.7))
+     const age=t-fanStart
+     const fanOut=ease(age/.18)*(1-ease((age-fanDuration)/.49))
+     p.tailRoll+=.13+fanOut*.21
+     p.tailPitch-=.22*fanOut
+     p.tailFan=Math.min(.97,p.tailFan+.13+.74*fanOut)
    }
  }
  return dt=>{
@@ -74,16 +83,28 @@ export function observe(bird,id){
      adjust++
      settle=t+blend(lively?4:6,lively?8:12,random())
     }
+    if(id==='piwakawaka'&&t>=fanAt){
+     fanStart=t;fanDuration=.52+random()*.87
+     fanAt=t+fanDuration+1.42+random()*2.12
+    }
     if(t>=next){
-      start=t;count++
-      duration=speed*(.84+.36*random())
-      next=t+duration+blend(hold[0],hold[1],random())
+      start=t
       from=gaze.slice()
-      peering=(count%3===1)&&!['tui','korimako'].includes(id)
-      amount=id==='piwakawaka'?.74+.26*random():random()<.5?.08:.5+.5*random()
-      const side=count%2===1?-1:1
-      to=[10+side*range*(.39+.53*random()),peering?-down*(.61+.38*random()):random()*16-5,side*cant*(peering?.86:random()*.52)]
+      // Alternate a sustained look with brief local fixations. Small
+      // changes of attention need no full-body movement.
+      const nearby=random()<(lively?.43:.31)
+      if(!nearby)side=random()<.66?-side:(random()<.5?1:-1)
+      peering=!nearby&&random()<(['tui','korimako'].includes(id)?.13:.38)
+      if(nearby){
+       to=[Math.max(10-range,Math.min(10+range,from[0]+range*(random()-.5)*.48)),
+           Math.max(-down,Math.min(16,from[1]+(random()-.5)*13)),(random()-.5)*cant]
+      }else{
+       to=[10+side*range*(.28+.66*random()),peering?-down*(.61+.38*random()):random()*19-6,side*cant*(peering?.86:random()*.52)]
+      }
       turn=(to[0]-from[0])/(2*range)
+      duration=speed*(.7+.39*Math.abs(turn)+.12*random())
+      amount=nearby?.06:id==='piwakawaka'?.38+.31*random():random()<.5?.08:.43+.38*random()
+      next=t+duration+blend(hold[0],hold[1],random())*(nearby?.69:1)
     }
     const f=ease((t-start)/duration)
     for(let j=0;j<3;j++)gaze[j]=blend(from[j],to[j],f)

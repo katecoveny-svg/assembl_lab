@@ -1,4 +1,4 @@
-import {observe} from './perched.mjs?v=plume5'
+import {observe} from './perched.mjs?v=plume7'
 import { dressSpecimen } from './specimen.js?v=plume6';
 import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
 import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
@@ -18,8 +18,8 @@ function forestLight() {
   let seed=471;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const glow=c.createRadialGradient(636,272,16,580,280,703);
-  glow.addColorStop(0,'#e1dbb5');glow.addColorStop(.39,'#98a687');
-  glow.addColorStop(.8,'#586d55');glow.addColorStop(1,'#193933');
+  glow.addColorStop(0,'#f4e7bc');glow.addColorStop(.39,'#8ea28a');
+  glow.addColorStop(.8,'#3e6253');glow.addColorStop(1,'#193933');
   c.fillStyle=glow;c.fillRect(0,0,1152,768);
   const layer=document.createElement('canvas');layer.width=1152;layer.height=768;
   const ctx=layer.getContext('2d');
@@ -46,14 +46,41 @@ function forestLight() {
     c.filter='blur('+[32,19,10][depth]+'px)';
     c.globalAlpha=[.48,.36,.32][depth]; c.drawImage(layer,0,0);
     c.filter='none';
-    for(let i=0;i<74;i++){
-      const x=1152*rand(),y=rand()**2*575,r=8+rand()*28;
+    for(let i=0;i<46;i++){
+      const x=1152*rand(),y=rand()**2*575,r=5+rand()**2*24;
       const hole=c.createRadialGradient(x,y,r*.58,x,y,r);
       hole.addColorStop(0,'#fffbde');hole.addColorStop(.54,'#fff6d8');hole.addColorStop(1,'rgba(252,254,225,0)');
-      c.fillStyle=hole;c.globalAlpha=.025+rand()**3*.22;
+      c.fillStyle=hole;c.globalAlpha=.025+rand()**3*.16;
       c.fillRect(x-r,y-r,2*r,2*r);
     }
   }
+  // Out-of-focus fronds at the edges of the clearing. Draw once.
+  // The pairs of pinnae follow a bending stem and taper at the tip.
+  ctx.clearRect(0,0,1152,768);
+  for(let k=0;k<15;k++){
+    const side=k%2?1:-1, x=576-side*(340+rand()*310), y=rand()*795;
+    const len=183+rand()*362, fall=rand()*292-73;
+    ctx.save();ctx.translate(x,y);ctx.scale(side,1)
+    ctx.rotate(.16+rand()*.5-.37)
+    ctx.strokeStyle='#233d32';ctx.lineWidth=2.1
+    ctx.beginPath();ctx.moveTo(0,0)
+    ctx.quadraticCurveTo(.58*len,-160,len,fall);ctx.stroke()
+    const shade=['#123b34','#325442','#628050','#224437','#79915f'][k%5]
+    for(let j=0;j<43;j++){
+      const f=j/43,u=len*f*(1.16-.16*f),v=fall*f*f-320*f*(1-f)
+      ctx.save();ctx.translate(u,v);ctx.rotate(Math.atan2(2*fall*f-320+640*f,len*(1.16-.32*f)))
+      ctx.fillStyle=shade
+      for(const s of [-1,1]){
+        const reach=(.11+.085*rand())*len*Math.sin((.12+.87*f)*Math.PI)**.69
+        ctx.beginPath();ctx.moveTo(-3,0)
+        ctx.quadraticCurveTo(2,reach*s*.62,reach*.46,reach*s)
+        ctx.quadraticCurveTo(12,reach*s*.59,6,0);ctx.fill()
+      }
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+  c.filter='blur(6px)';c.globalAlpha=.54;c.drawImage(layer,0,0);c.filter='none'
   c.globalAlpha=1;
   const floor=c.createLinearGradient(0,260,0,768);
   floor.addColorStop(0,'rgba(20,38,32,0)');floor.addColorStop(1,'rgba(7,26,24,.72)');
@@ -158,7 +185,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     const dt=Math.min(.05,(now-last)/1000||.016);last=now;
     const blend=reduced.matches?1:1-Math.exp(-dt*8);
     magnification=MathUtils.lerp(magnification,zoom,blend);
-    light=MathUtils.lerp(light,+dusk,blend);renderer.toneMappingExposure=1.11-.1*light;
+    light=MathUtils.lerp(light,+dusk,blend);renderer.toneMappingExposure=1.045-.095*light;
     scene.environmentIntensity=.78-.50*light;sky.intensity=.85-.43*light;rim.intensity=1+light*.85;
     key.color.setRGB(1,.91-light*.24,.75-light*.37);
     if(canopy){
@@ -166,7 +193,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
       // the low sun fade with the woodland instead of bleaching white down.
       sky.color.setRGB(.81,.91,1.);sky.groundColor.setRGB(.147,.166,.107);
       sky.intensity*=.92;scene.environmentIntensity*=.74;
-      key.intensity=1.87-.54*light;rim.intensity*=1.32-.36*light;
+      key.intensity=1.73-.58*light;rim.intensity*=1.12-.32*light;
       rim.color.setRGB(1.-.53*light,.966-.27*light,.78+.22*light);
       if(Math.abs(lastLight-light)>.005){
         backdrop.style.filter='brightness('+(1-.6*light).toFixed(2)+') saturate('+(1-.56*light).toFixed(2)+')';
@@ -177,8 +204,8 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
       key.intensity=1.65;rim.color.setHex(0xdbe8ff);
     }
     if(bird.plumage){
-      bird.plumage.uFlash.value=canopy ? .77:1;
-      bird.plumage.uGlint.value=canopy ? .69:1;
+      bird.plumage.uFlash.value=canopy ? .65:1;
+      bird.plumage.uGlint.value=canopy ? .54:1;
     }
     const unavailable=paused||reduced.matches||bird.preening;
     if(preen.disabled!==unavailable){
