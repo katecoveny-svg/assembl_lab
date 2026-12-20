@@ -1,5 +1,5 @@
 import {exterior} from './framing.mjs'
-import {readChoices,voyage} from './voyage.mjs?v=qa1'
+import {readChoices,voyage} from './voyage.mjs?v=inlet11'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
@@ -36,6 +36,12 @@ function draw(s,kit){
   locationPicker.value=s.location
   document.getElementById('place').textContent=s.location===locations[0]?'Pēwhairangi · off Urupukapuka Island':'Waitematā Harbour · towards Rangitoto'
   document.querySelector('#summary strong').textContent=s.size===custom?s.style:s.size
+  if(!tour){
+    const link=document.getElementById('tour-link')
+    const target=new URL(link.href)
+    target.searchParams.set('hull',s.hull)
+    link.href=target.href
+  }
   document.querySelector('#summary span').textContent=s.length.toFixed(2)+' m · '+s.hull
   bowActive=s.loads!=='Off'
   upper=s.style==='Flybridge'&&!s.cut
@@ -70,7 +76,7 @@ function panel(tab,s,{field,action,note,update,view}){
       action('Upper helm',()=>{if(s.cut)update({cut:false});view('Upper helm')})
       action(s.skyOpen?'Fit hardtop':'Remove hardtop',()=>{update({cut:false,skyOpen:!s.skyOpen});view('Above')})
     }
-    field('hull','Gelcoat',['Titanium','Midnight','Porcelain','Harbour blue','Graphite','Sea mist','Kauri bronze','Deep jade','Pacific pearl'])
+    field('hull','Gelcoat',hullColours)
     field('coating','Paint finish',Object.keys(coatings))
     field('hardware','Rails and cleats',Object.keys(hardware))
     action('Inspect rails',()=>view('Rails'))
@@ -120,7 +126,10 @@ function panel(tab,s,{field,action,note,update,view}){
     note('Water is simulated. This study does not assess stability or performance.')
   }
 }
+const hullColours=['Titanium','Midnight','Porcelain','Harbour blue','Graphite','Sea mist','Kauri bronze','Deep jade','Pacific pearl']
 const query=new URLSearchParams(location.search)
+const hull=query.get('hull')
+const selected=hullColours.includes(hull)?{hull}:{}
 const tour=query.get('tour')==='1'
 if(tour){
   const a=document.getElementById('tour-link')
@@ -132,7 +141,7 @@ const choice=query.get('boat')
 const study=query.get('bow')==='both'
 const options=[...views,'Upper lounge','Upper table','Upper helm','Rails','Lounge','Joinery','Skipper','Fit plan','Davit']
 const requested=new URLSearchParams(location.search).get('view')?.toLowerCase()
-const first=tour?'Above':options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
+const first=tour?'Exterior':options.find(name=>name.toLowerCase()===requested)??(study?'Fit plan':null)
 const order=first?[first,...options.filter(v=>v!==first)]:options
 for(const label of options)angle.add(new Option(label))
 const place=new URLSearchParams(location.search).get('location')
@@ -142,13 +151,13 @@ function opening(){
   if(tour)return {...initial(),...startLayout,...changeSize(),...readChoices(query)}
   return {...initial(place),...startLayout,...changeSize(sizes.find(m=>m.id===choice)),
     ...(first?.startsWith('Upper ')?{style:'Flybridge'}:{}),
-    ...(choice==='65ft'?{length:19.812,style:'Flybridge'}:{}),...presentation(query),cargo,
+    ...(choice==='65ft'?{length:19.812,style:'Flybridge'}:{}),...presentation(query),...selected,cargo,
     ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
     loads:study?'Both':query.get('bow')==='tender'||first==='Davit'||first==='Fit plan'?'Tender':'Off',hook:first==='Davit'?'Run':'Parked'}
 }
-import {proof} from '../../../shared/design/proof.mjs?v=qa1'
+import {proof} from '../../../shared/design/proof.mjs?v=inlet11'
 function deckGuide({canvas,read,change,showView}){
-  const action=proof({canvas,studio:'Yacht studio',describe:()=>{
+  const action=proof({canvas,studio:'Marine configurator',compactActions:true,describe:()=>{
     const s=read()
     return [currentView,s.light,s.hull,s.fabric,s.trim,s.top,s.style==='Flybridge'?(s.skyOpen?'Open sky':'Hardtop'):s.style].join(' · ')
   }})
@@ -176,7 +185,7 @@ function deckGuide({canvas,read,change,showView}){
     roof.textContent=read().skyOpen?'Fit hardtop':'Open sky'
   }
 }
-await run({film:true,studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Edit yacht',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
+await run({film:true,studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Configure',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')

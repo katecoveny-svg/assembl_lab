@@ -120,8 +120,6 @@ header .pill{color:inherit;background:#0b102218;border:1px solid #fff9}
 .end{z-index:2}
 #ask{scroll-margin-top:108px}
 section>div{transform:translateY(var(--float,0px));opacity:var(--show,1)}
-section h2{transform-origin:left;transform:scale(calc(.9 + .1 * var(--show,1)));letter-spacing:calc(-.045em + .05em * (1 - var(--show,1)))}
-section h2 .reveal{display:inline-block;padding-bottom:.04em}
 a,button{transition:scale .32s,box-shadow .32s,text-shadow .32s,background-color .32s}
 @media(hover:hover){
  body:not(.still) #services:hover{box-shadow:0 10px 18px -13px #fff}
@@ -192,7 +190,6 @@ section:focus-visible{outline:1px solid #fff8;outline-offset:-8px}
 }
 section>div{max-width:min(42vw,620px)}
 section h2{font-size:clamp(40px,min(5.05vw,8.8svh),92px);line-height:1.01;font-weight:590;letter-spacing:-.052em}
-section h2 br+.reveal{left:0;color:inherit}
 section p:not(.over){max-width:35ch;font-size:clamp(16px,1.24vw,21px);line-height:1.45;letter-spacing:-.01em;margin:18px 0 23px}
 section .over,#daylight .over{font:550 14px/1.3 Instrument,Arial,sans-serif;letter-spacing:.01em}
 .drag-hint{font-weight:420;opacity:.88}
@@ -359,9 +356,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #intro h1 span+span{transform:translateY(var(--second,0)) rotateX(var(--pitch,0deg))}
 #intro h1 b{display:inline-block;font:inherit;transform-origin:0 100%}
 @keyframes lift{
- from{clip-path:inset(0 0 100% -4%);transform:translateY(.85em) rotate(4deg);opacity:0}
+ from{transform:translateY(.33em);opacity:0}
  50%{opacity:1}
- to{clip-path:inset(-18% -5% -28% -5%);transform:none}
+ to{transform:none}
 }
 @keyframes firstlight{
  0%{background-position:108% 50%}
@@ -396,8 +393,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  body:not(.still) #services:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#ffe2ad,transparent);animation:catchlight 3.4s ease-in-out infinite}
  body:not(.still) #services span{transition:transform .35s}
  body:not(.still) #services:hover span{transform:translate(3px,-3px)}
- body:not(.still) section h2 .reveal{transform:translateY(calc((1 - var(--show,1)) * .48em));clip-path:inset(-.15em -.16em calc((1 - var(--show,1)) * 66% - .18em))}
- body:not(.still) section h2 br+.reveal{transform:translateY(calc((1 - var(--show,1)) * .85em))}
 }
 .still .crossing{display:none}
 @media(forced-colors:active){#intro h1 b{color:CanvasText!important}}
@@ -417,4 +412,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 @media(max-height:414px) and (orientation:landscape){
  #inside p:not(.over){display:none}
+}
+
+/* Move the whole text block. Give descenders room even at partial scroll. */
+section h2{line-height:1.045;letter-spacing:-.045em}
+section>div{width:100%;min-width:0;text-shadow:0 2px 18px #07102254}
+section .actions,section .down{text-shadow:none}
+section .over:empty{display:none}
+section .over .drag-hint{margin-left:0}
+section .over:before{display:none}
+section .over{margin-bottom:12px}
+section .actions>*{min-height:44px}
+@media(max-width:700px){section h2{font-size:min(10.8vw,6.4svh,62px)}}
+@media(max-height:540px) and (orientation:landscape){
+ section h2{font-size:min(5vw,8.3svh,37px)}
+ section .over{display:none}
+ section{padding-block:70px 16px}
+ section .actions{gap:6px}
 }

@@ -9,16 +9,6 @@ if(location.hash==='#what')$('services').click()
 const sections=[...document.querySelectorAll('[data-view]')]
 const settings=matchMedia('(prefers-reduced-motion: reduce)')
 const low=matchMedia('(pointer:coarse)').matches||innerWidth<780
-for(const el of sections){
- const heading=el.querySelector('h2')
- for(const node of [...heading.childNodes]){
-  if(node.nodeType!==3)continue
-  const span=document.createElement('span')
-  span.textContent=node.textContent
-  span.className='reveal'
-  node.replaceWith(span)
- }
-}
 const stage=$('stage'), models=new Map(),failed=new Set()
 const clamp=x=>Math.max(0,Math.min(1,x))
 let retirement,job=0,active='',previous=0,trim=0,reverse=false,dusk=false,angle=null,dirty=true
@@ -436,8 +426,11 @@ function frame(t){
  sound.shift(.11+.89*clamp((.42-positions[0])/3.6))
  sections.forEach((section,i)=>{
   const offset=positions[i]
-  section.style.setProperty('--float',paused?'0px':(-offset*h*.875)+'px')
-  const visible=paused?1:clamp(1.57-Math.abs(offset)*3.32)
+  // Keep the whole caption on one baseline throughout the read window.
+  const distance=Math.abs(offset)
+  const exit=ease((distance-.35)/.125)
+  section.style.setProperty('--float',(distance>.55?0:-offset*h+(paused?0:Math.sign(offset)*exit*12))+'px')
+  const visible=paused?+(distance<.5):1-exit
   section.style.setProperty('--show',visible)
   section.classList.toggle('offstage',visible<.06)
  })
@@ -473,7 +466,7 @@ function frame(t){
  warming=''
  if(!paused&&!navigator.connection?.saveData){
   if(index===0&&u>.16)warming='pool'
-  if(index===2&&positions[index]<.15)warming='roof'
+  if(index===2&&positions[index]<-.12&&models.get('pool'))warming='roof'
   if(index===1&&positions[index]>.05)warming='yacht'
   if(warming)load(warming)
  }

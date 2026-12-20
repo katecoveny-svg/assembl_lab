@@ -42,6 +42,9 @@ const journey=async()=>{
    for(const link of home.querySelectorAll('section .actions a')){
     check(link.offsetHeight>=44&&link.hostname==='lab.assembl.co.nz','tool link '+link.href)
    }
+   const boat=new URL(home.querySelector('#aboard').href)
+   check(boat.pathname==='/architecture/yacht/' && boat.searchParams.get('view')==='exterior' && !boat.searchParams.has('tour'),'configure from the exterior')
+   check(!/\bYacht studio\b/i.test(home.body.textContent),'marine naming')
    const finishes=home.querySelector('#inside a[href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"]')
    check(finishes?.offsetHeight>=44 && finishes.offsetWidth>=44,'showroom finishes link '+width)
    check(home.querySelector('#inside #fabric[data-fabric="0"] span')?.textContent==='Linen','showroom fabric default')
