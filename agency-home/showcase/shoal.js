@@ -1,9 +1,9 @@
-// The same articulated meshes, scale atlas and optical models as Ocean Studio.
+// The same articulated meshes, scale shader and optical models as Ocean Studio.
 // Keep this module off the cave's startup path.
 import * as T from 'three'
-import {jelly} from './reef/moon.mjs?v=2'
-import {fishVertex,fishFragment} from './reef/skin.mjs?v=2'
-import {anatomy} from './reef/specimen.mjs?v=2'
+import {jelly} from './reef/moon.mjs?v=3'
+import {fishVertex,fishFragment} from './reef/skin.mjs?v=3'
+import {anatomy} from './reef/specimen.mjs?v=3'
 
 export function shoal(low,redraw){
  const world=new T.Scene(),cam=new T.PerspectiveCamera(49,1,.018,30)
@@ -11,13 +11,11 @@ export function shoal(low,redraw){
  target.depthTexture=new T.DepthTexture(1,1)
  const shared={elapsed:{value:0},current:{value:1},daylight:{value:1.12},luminescence:{value:1},
   sun:{value:new T.Vector3(-.27,.83,-.48).normalize()},depthShift:{value:0},
-  painted:{value:0},scales:{value:null}}
+  lantern:{value:new T.Vector3()}}
+ // Render the close fish at canvas resolution, independently of water quality.
+ const near=new T.Scene()
  let released=false
- const atlas=new T.TextureLoader().load('/showcase/reef/scales.webp',map=>{
-  if(released){map.dispose();return}
-  map.flipY=false;map.needsUpdate=true
-  shared.scales.value=map;shared.painted.value=1;redraw()
- })
+ queueMicrotask(()=>{if(!released)redraw()})
  const bell=jelly(T,shared,low)
  const orb={pos:[0,0,0],vel:[.02,0,.05],phase:0,size:.32}
  const shapes=new Map(),swimmers=[]
@@ -25,13 +23,13 @@ export function shoal(low,redraw){
   const key=species*2+Number(hero)
   if(!shapes.has(key))shapes.set(key,anatomy(T,species,hero,low))
   const stroke=new T.Vector4()
-  const opts={uniforms:{...shared,kind:{value:species},stroke:{value:stroke}},
+  const opts={defines:hero?{}:{DISTANT_SCHOOL:1},uniforms:{...shared,kind:{value:species},stroke:{value:stroke}},
    vertexShader:fishVertex,fragmentShader:fishFragment,side:T.DoubleSide}
   const fish=new T.Mesh(shapes.get(key),[new T.ShaderMaterial(opts),
    new T.ShaderMaterial({...opts,transparent:true,forceSinglePass:true})])
   fish.scale.setScalar(length)
   swimmers.push({fish,stroke,x,y,z,speed,radius,phase,species})
-  world.add(fish)
+  if(hero)near.add(fish);else world.add(fish)
  }
  // A snapper station-keeps over the ledge. Two schools pass at different depths.
  swim(0,-.075,-.079,.036,.465,0,0,.31,true)
@@ -157,14 +155,16 @@ export function shoal(low,redraw){
  quad.frustumCulled=false
  const copy=new T.Scene(),screen=new T.Camera();copy.add(quad)
  const focus=new T.Vector3(),goal=new T.Vector3(),tail=new T.Vector3()
+ const drift=new T.Vector2(),steer=new T.Vector2()
+ function look(x,y){steer.set(T.MathUtils.clamp(x,-1,1),T.MathUtils.clamp(y,-1,1))}
  let previous=-1
- function render(bay,time,u,subject,still){
+ function render(bay,time,u,subject,still,quality=1){
   const {renderer}=bay
   renderer.getDrawingBufferSize(size)
-  const scale=Math.min(1,Math.sqrt((low?870000:1860000)/(size.x*size.y)))
+  const scale=Math.min(1,Math.sqrt((low?740000:1620000)/(size.x*size.y)))*quality
   size.multiplyScalar(scale).floor()
   if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y)
-  const aspect=size.x/size.y,t=time+u*1.2
+  const aspect=size.x/size.y,t=time+u*.72
   shared.elapsed.value=t
   const span=Math.min(1,Math.max(.39,aspect))
   extent.set(aspect/span,1/span)
@@ -172,16 +172,21 @@ export function shoal(low,redraw){
   const age=t-touch.z,flinch=age>0?age*Math.exp(-3.65*age)*9:0
   for(const a of swimmers){
    const {fish,stroke,x,y,z,speed,radius,phase,species}=a
+   // Drop the most distant pair first when the renderer is fill-bound.
+   fish.visible=!(quality<.78&&z< -1.3)
+   if(!fish.visible)continue
    const cadence=t*(species===1?2.22:1.79)+phase
    const kick=.5+.5*cos(cadence)
-   const beat=phase+t*(species===1?8.1:5.92)+1.52*sin(cadence)+.26*sin(2*cadence)
+   const beat=phase+t*(species===1?10.5:8.45)+1.72*sin(cadence)+.33*sin(2*cadence)
    let yaw,pitch,bank
    if(!species){
-    const d=t*.675+.37
-    yaw=.27+.405*sin(d)+.109*sin(t*1.64)+.3*flinch
-    pitch=.105*cos(.86*t)+.034*sin(d)-.14*flinch
-    bank=.13*cos(d)+.062*sin(beat-.86)+.18*flinch
-    fish.position.set(x+.078*cos(d)+.017*cos(cadence)-.043*flinch,
+    const d=t*.83+.42+.14*sin(.41*t)
+    // Glide through the water on a slant. Load the tail before each surge,
+    // then coast as the body unrolls.
+    yaw=.14+.416*sin(d)+.12*sin(t*1.51)+.14*flinch+.15*drift.x
+    pitch=.143*cos(.92*t)+.044*sin(d)-.17*flinch
+    bank=.237*cos(d)+.085*sin(beat-.86)+.2*flinch
+    fish.position.set(x+.091*cos(d)-.016*sin(cadence)-.036*flinch,
      y-.03*sin(.86*t)+.004*sin(beat*.5)-.031*(.5+.5*cos(d))+.026*flinch,z-.096*cos(d)+.02*sin(cadence))
    }else{
     const limit=radius*(.64*Math.max(1,aspect)+.42)
@@ -195,17 +200,21 @@ export function shoal(low,redraw){
     bank=.154*sin(w)+.08*sin(beat)
    }
    fish.rotation.set(bank,yaw,pitch,'YZX')
-   stroke.set(beat+.82*flinch,.34+.63*kick+.19*flinch,bank*1.26,phase+.79)
+   // A turn takes the tail out of the plane of the viewer. Narrow the
+   // fluke swing in the turn, then lengthen the stroke on the straight.
+   const reach=species?1:1-.49*Math.abs(sin(yaw))
+   stroke.set(beat+.82*flinch,(.47+.63*kick+.12*flinch)*reach,bank*1.09,phase+.79)
   }
   const lead=swimmers[0].fish
   tail.set(.405,0,.065*sin(swimmers[0].stroke.x-4.5))
   wake.lerp(lead.localToWorld(tail),still||previous<0?1:1-Math.exp(-Math.max(0,time-previous)*6))
-  orb.phase=2.86*t;orb.pos[0]=.145+.035*sin(t*.54)
-  orb.pos[1]=.148+.023*cos(.67*t)-.009*cos(orb.phase)
+  orb.phase=2.55*t+.31*sin(t*2.55);orb.pos[0]=.145+.035*sin(t*.54)
+  orb.pos[1]=.148+.023*cos(.67*t)-.016*cos(orb.phase-.5)
   orb.pos[2]=.31+.047*cos(.55*t)
   bell.pose(orb,t,false)
+  shared.lantern.value.copy(bell.root.position)
   const k=still||previous<0?1:1-Math.exp(-5.4*Math.max(0,time-previous))
-  previous=time
+  drift.lerp(steer,k);previous=time
   const edge=1-T.MathUtils.smoothstep(Math.min(u,1-u),.0,.22)
   field.visible=edge<.83
   const follow=subject===1?bell.root.position:lead.position
@@ -213,10 +222,16 @@ export function shoal(low,redraw){
   if(subject)goal.set(follow.x,follow.y-.028*(1-span),subject===1?.291:.448-.78*follow.z)
   focus.lerp(goal,k)
   cam.aspect=aspect;cam.fov=2*Math.atan(.418/span)*180/PI
-  const z=1.37-.34*u
+  const glide=T.MathUtils.smoothstep(u,.18,.82)-.5
+  const free=1-Math.min(1,focus.z*3.)
+  const z=1.2-(.258*free+.072)*glide+.012*sin(t*.9)
   kelp.visible=edge<.85
-  cam.position.set((u-.5)*.13+focus.x,.014+focus.y+.038*sin(u*PI),z-focus.z)
-  cam.rotation.x=-.062+edge*(u<.5?1.61:-1.61)
+  const orbit=drift.x*.229+.023*sin(.64*t)
+  cam.position.set(glide*.113*free+focus.x+orbit,.014+focus.y+.038*sin(u*PI)+.011*sin(t*.74)+drift.y*.074,z-focus.z)
+  cam.rotation.order='YXZ'
+  cam.rotation.y=orbit/(z-focus.z)*.84
+  cam.rotation.z=.022*sin(t*.67)+.042*drift.x
+  cam.rotation.x=-.062-.062*drift.y+edge*(u<.5?1.61:-1.61)
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
   halo.copy(bell.root.position).project(cam)
   const dist=cam.position.z-orb.pos[2]
@@ -229,6 +244,10 @@ export function shoal(low,redraw){
    bay.surface(renderer,time,1,(u-.5)*1.25,aspect)
    renderer.autoClear=false;renderer.render(world,cam)
    renderer.setRenderTarget(null);renderer.autoClear=true;renderer.render(copy,screen)
+   // The two depth ranges never overlap. Only the school and reef pass
+   // through the lower-resolution buffer. The bell is always nearer.
+   renderer.autoClear=false
+   renderer.render(near,cam)
    if(edge<.83){
     renderer.getDrawingBufferSize(size)
     bell.draw(renderer,cam,target,size)
@@ -239,11 +258,11 @@ export function shoal(low,redraw){
  }
  function dispose(){
   released=true
-  for(const root of [bell.root,world,quad,bell.pick])root.traverse(o=>{
+  for(const root of [bell.root,world,near,quad,bell.pick])root.traverse(o=>{
    o.geometry?.dispose()
    for(const m of [o.material].flat())m?.dispose()
   })
-  target.dispose();atlas.dispose()
+  target.dispose()
  }
- return {render,dispose,stir}
+ return {render,dispose,stir,look}
 }

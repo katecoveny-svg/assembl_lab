@@ -131,13 +131,24 @@ function focusReef(value){
  schedule()
 }
 button('follow',()=>focusReef((subject+1)%3))
+let diveDrag=null
+inlet.addEventListener('pointermove',e=>{
+ if(!diveDrag||e.pointerId!==diveDrag.id||paused)return
+ reef?.look((diveDrag.x-e.clientX)*2.65/innerWidth,(e.clientY-diveDrag.y)*2/innerHeight)
+})
+function releaseDive(){diveDrag=null;reef?.look(0,0)}
+inlet.addEventListener('lostpointercapture',releaseDive)
 inlet.addEventListener('pointerdown',e=>{
+ if(!paused&&e.isPrimary&&!e.target.closest('button,a')){
+  diveDrag={id:e.pointerId,x:e.clientX,y:e.clientY}
+  inlet.setPointerCapture(e.pointerId)
+ }
  if(!paused&&e.isPrimary&&!e.target.closest('button,a'))reef?.stir(e.clientX/innerWidth,e.clientY/innerHeight)
 })
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=2');reef=shoal(low,schedule)}
+ try{const {shoal}=await import('./shoal.js?v=3');reef=shoal(low,schedule)}
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
@@ -259,9 +270,9 @@ lens.onwebglcontextlost=e=>{e.preventDefault();fallback();schedule()}
 lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;failed.delete('yacht');init()}
 // A single renderer and reflection pass serve both the cave and the boat.
 let scale=1,slow=0,settle=0,previousY=0,resizeAt=0
-function fitBay(w,h){
- const key=w+'x'+h+'@'+scale
- if(size!==key){land.resize(w,h,scale);size=key}
+function fitBay(w,h,quality=scale){
+ const key=w+'x'+h+'@'+quality
+ if(size!==key){land.resize(w,h,quality);size=key}
 }
 function fly(q,w,h,still,dt){
  const p=still?(q<.62?0:q):q
@@ -460,9 +471,9 @@ function frame(t){
   dirty=false
  }
  if(name==='yacht'){
-  fitBay(w,h)
+  fitBay(w,h,below&&reef?Math.max(.85,scale):scale)
   if(below&&reef){
-   try{reef.render(land,clock,paused?.5:u,subject,still)}
+   try{reef.render(land,clock,paused?.5:u,subject,still,paused?1:scale)}
    catch(e){console.warn('Reef unavailable',e);reefFailed=true;reef.dispose();reef=null;schedule()}
   }else view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(.5,fromBoat),turn,tilt,trim)
  }

@@ -1,13 +1,13 @@
-// Hand-placed anatomical stations on the three-row 1254 px colour atlas.
+// Anatomical measurements in the original 1254-unit profile space.
 // x, crown, belly and half-width are in a common local space. The radius
 // at the cheek, jaw and peduncle is independent of the lateral silhouette.
 const forms=[
   {
-    axis:260,nose:12,length:1233,eye:[158,231,33],chin:[335,100,354,13,32],
+    axis:260,nose:12,length:1233,eye:[158,231,28],chin:[335,100,354,13,32],
     stations:[[22,300,355,31],[45,272,374,44],[85,224,391,60],[135,177,403,74],[196,128,414,85],[260,99,425,91],[340,78,432,101],[449,74,435,109],[552,85,434,105],[675,112,409,94],[777,154,372,73],[858,189,336,46],[925,214,318,30],[959,220,312,22],[997,225,306,8]],
     dorsal:[351,896,23,2],ventral:[646,871,11,3],fork:[1123,89,439,944],pectoral:[347,297,35,201,71],pelvic:[353,418,119,37]
   },{
-    axis:684,nose:16,length:1225,eye:[122,677,34],chin:[708,73,733,8,26],
+    axis:684,nose:16,length:1225,eye:[122,677,29],chin:[708,73,733,8,26],
     stations:[[24,691,724,25],[44,660,746,35],[78,621,772,44],[122,584,793,53],[180,555,815,63],[245,532,835,72],[348,512,856,82],[441,502,864,89],[548,503,861,87],[661,517,836,77],[765,544,798,61],[849,586,766,45],[925,624,739,30],[965,641,731,20],[1010,648,723,8]],
     dorsal:[339,935,35,2],ventral:[524,921,26,3],fork:[1136,523,858,960],pectoral:[276,700,26,174,59],pelvic:[303,837,114,46]
   },{
@@ -67,11 +67,13 @@ export function anatomy(T,index,detailed,compact=false){
     const u=i/nx,x=mix(nose,end,u*(.095+.905*u))
     const [top,bottom,half]=at(x)
     const roll=sqrt(fit((x-nose)/(start-nose)))
-    const h=mix(lip-2,top,roll),b=mix(lip+2,bottom,roll)
+    const h=mix(lip-6,top,roll),b=mix(lip-3,bottom,roll)
     const v=fit((x-nose)/(corner-nose)),seal=1-v*v*(3-2*v)
-    const ridge=mix(lip,hinge,v**1.38)
+    // The jaw turns under the snout before sweeping back to the hinge.
+    const ridge=mix(lip,hinge,v**1.27)-4.6*seal+1.7*sin(PI*v)*seal
+    const tip=1-Math.exp(-.069*(x-nose))
     const centre=mix((h+b)/2,ridge,fit((corner+36-x)/36))
-    return {x,h,b,z:half*roll,centre,seal,gap:thick*.159*seal}
+    return {x,h,b,z:half*roll,centre,seal,gap:thick*(.036+.028*tip)*seal}
   })
   function face(i,side,lower,v){
     const {x,h,b,z,centre,seal,gap}=rings[i]
@@ -83,8 +85,11 @@ export function anatomy(T,index,detailed,compact=false){
     // Rounded lip with a shadowed fold, continuous into the cheeks.
     const w=max(0,flank-(1-v)**10*seal*min(flank*.11,2.6))
     const weight=lower?seal*c*c:0
-    const tx=max(x,nose+4)
-    return [x,y,side*w,tx,mix(y,(h+b)*.5,.018),seal>0?-1-weight:orbit(x,y)]
+    // Parameterise the undistorted body, from belly to dorsal ridge.
+    // Both sides share their coordinates at the two keel seams.
+    const arc=Math.asin(2*fit((b-y)/(b-h))-1)/PI+.5
+    const tx=(x-nose)/f.length
+    return [x,y,side*w,tx*1254,arc*1254,seal>0?-1-weight:orbit(x,y)]
   }
   const m=Math.max(4,Math.round(ny/4))
   for(const side of [-1,1]){
@@ -105,12 +110,12 @@ export function anatomy(T,index,detailed,compact=false){
     const [h,b]=at(x)
     sheet(0,detailed?4:1,detailed?24:8,(u,v)=>{
       const y=mix(h,b,v)
-      return [x,y,width(x,y)*(2*u-1),x+7,y,3]
+      return [x,y,width(x,y)*(2*u-1),1254*(x-nose)/f.length,1254*(.5+Math.asin(1-2*v)/PI),3]
     })
   }
   for(const side of [-1,1]){
     // A continuous convex cornea and a fleshy rim, seated in the orbit.
-    sheet(1,detailed?(compact?26:48):13,detailed?(compact?9:18):4,(u,v)=>{
+    sheet(1,detailed?(compact?32:50):13,detailed?(compact?11:18):4,(u,v)=>{
       const a=2*PI*u,rr=v*1.11
       const x=ex+r*rr*cos(a),y=ey+r*.953*rr*sin(a)
       const bulge=r*(.36*(1-min(1,rr*rr))+.061*bell((rr-.99)/.09))
@@ -134,7 +139,7 @@ export function anatomy(T,index,detailed,compact=false){
   const [notch,top,bottom,base]=f.fork
   sheet(6,detailed?(compact?46:87):20,detailed?13:3,(u,v)=>{
     const s=2*u-1,e=abs(s),h=s<0?f.axis-top:bottom-f.axis
-    const root=base+(1219-base)*e**1.22
+    const root=base-11+(1215-base)*e**1.57
     const edge=notch+(1240-notch)*e**1.69-2.6*abs(sin(PI*23*u))
     const x=mix(root,edge,v),y=f.axis+s*h*(.94+.06*v)
     return [x,y,3.2*sin(PI*s)*v,x-5*v,y,1-e]
