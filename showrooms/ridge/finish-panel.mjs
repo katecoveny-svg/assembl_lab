@@ -60,7 +60,8 @@ export function mountEstimator(root,cfg){
     download.disabled=false
   }
   function setQuantities(next,offline=false){
-    status.textContent=offline?'Saved model takeoff · 3D unavailable on this device · unverified NZD':'Live model takeoff · indicative NZD · unverified rates'
+    status.textContent=offline==='loading'?'Saved model takeoff · assembling 3D · unverified NZD'
+      :offline?'Saved model takeoff · 3D unavailable on this device · unverified NZD':'Live model takeoff · indicative NZD · unverified rates'
     items=next;takeoff.replaceChildren()
     for(const c of catalogue){
       const zones={}
