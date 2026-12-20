@@ -31,7 +31,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const point=(az,r,y)=>[Math.cos(az)*r,y,Math.sin(az)*r];
 const quad=(a,b,c,t)=>lerp(lerp(a,b,t),lerp(b,c,t),t);
 
-export function makeNativeFoliage(species, three,{compact=false}={}){
+export function makeNativeFoliage(species, three,{compact=false,distant=false}={}){
  const {Geometry,Attribute,Color}=three;
  const id=species.id, clan=clans[id];
  if(!clan)return null;
@@ -179,10 +179,10 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
   }
  }
  if(clan==='fan'||clan==='straps'){
-  const flax=clan==='fan', fans=flax?5:compact?3:4;
+  const flax=clan==='fan', fans=distant?3:flax?5:compact?3:4;
   for(let group=0;group<fans;group++){
    const heading=group*2.39996+random(-.35,.35), cx=point(heading,spread*random(.013,.115),0);
-   const n=flax?8:id==='rengarenga'?4:5;
+   const n=distant?4:flax?8:id==='rengarenga'?4:5;
    for(let j=0;j<n;j++){
     const side=j%2?1:-1, opening=j/(n-1), az=heading+(flax?side*PI*.5+random(-.18,.18):j*2.39996+random(-.25,.25));
     const reachable=spread*(.07+.47*opening)*random(.78,1.19);
@@ -192,9 +192,9 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
    }
   }
   if(id==='harakeke'||id==='rengarenga'||id==='libertia'){
-   const flaxFlower=id==='harakeke', iris=id==='libertia', count=flaxFlower?2:compact?2:3;
+   const flaxFlower=id==='harakeke', iris=id==='libertia', count=distant?1:flaxFlower?2:compact?2:3;
    const stemTone=flaxFlower?color('#584637'):lerp(middle,dark,.35);
-   const florets=flaxFlower?4:2;
+   const florets=distant?1:flaxFlower?4:2;
    for(let i=0;i<count;i++){
     const a=i*2.4+random(-.38,.38),p=point(a,spread*.053,0);
     const top=point(a,spread*random(.10,.26),h*random(flaxFlower?1.03:.84,flaxFlower?1.29:1.06));
@@ -220,7 +220,7 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
   }
  }else if(clan==='umbel'){
   // Agapanthus is a cultivated ornamental in the existing mixes, separate from the NZ natives.
-  const heads=compact?2:3, flowers=compact?9:11;
+  const heads=distant?1:compact?2:3, flowers=distant?6:compact?9:11;
   for(let i=0;i<(compact?12:15);i++){
    const az=i*2.39996+random(-.18,.18),f=r();
    strap(az,point(az,.018,0),spread*random(.20,.48),h*(.18+.33*f),random(.009,.017),h*random(.13,.25),f);
@@ -244,7 +244,7 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
  }else if(clan==='cone'){
   // Echinacea is another ornamental in the planted border. Rays hang below
   // a raised copper receptacle on leafy, irregularly spaced stems.
-  const heads=compact?3:4, rays=compact?11:15;
+  const heads=distant?1:compact?3:4, rays=distant?9:compact?11:15;
   for(let j=0;j<heads;j++){
    const az=j*2.4+random(-.3,.3),root=point(az,spread*.04,0),head=point(az,spread*random(.18,.36),h*random(.73,.97));
    const mid=add(lerp(root,head,.54),point(az+.8,.015,0)),fn=t=>quad(root,mid,head,t);
@@ -280,7 +280,7 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
   }
  }else if(clan==='wire-rush'){
   // Jointed oioi culms rise in uneven fans, with dark sheaths at staggered nodes.
-  const stems=compact?26:47;
+  const stems=distant?17:compact?26:47;
   for(let i=0;i<stems;i++){
    const a=i*2.39996+random(-.24,.24), radius=random(.07,.49)*spread;
    const base=point(a,radius*.35,0),height=h*random(.45,1.04),lean=point(a,radius*.63,0);
@@ -296,14 +296,14 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
    }
   }
  }else if(clan==='grass'){
-  const n=id==='toetoe'?61:72;
+  const n=distant?32:id==='toetoe'?61:72;
   for(let i=0;i<n;i++){
    const az=i*2.39996+random(-.24,.24), outer=random(.1,1);
    const size=id==='toetoe'?.56:.82;
    blade(az,point(az,spread*random(.007,.103),.01),spread*(.16+.38*outer),h*size*random(.14,.79)*(1-.32*outer),
      Math.min(.012,spread*.011)*random(.28,1.17),h*size*random(.17,.41),outer<.36,lerp(middle,light,r()*.59));
   }
-  if(id==='toetoe')for(let j=0;j<8;j++){
+  if(id==='toetoe')for(let j=0;j<(distant?2:8);j++){
    const a=j*2.39996+random(-.25,.25), outer=spread*random(.24,.54), peak=h*random(.7,1.02);
    const p=point(a,spread*random(.025,.09),0),q=point(a,outer*.57,peak*.91),end=point(a,outer,peak);
    const fn=t=>quad(p,q,end,t);
@@ -336,7 +336,7 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
  }else if(clan==='mophead'){
   // Separate woody canes and individual florets; no crossing atlas cards.
   const tones=['#536996','#7b8fb4','#9c9cba','#adabc3'].map(color);
-  const count=compact?7:8, flecks=compact?20:22;
+  const count=distant?4:compact?7:8, flecks=distant?6:compact?20:22;
   const rim = compact
    ? [[.05,0,0],[.45,-.67,.07],[.94,-.48,.05],[1.09,.04,.20],[.86,.58,.10],[.40,.68,.07]]
    : [[.06,0,.02],[.32,-.42,.07],[.60,-.68,.12],[.94,-.59,.10],[1.09,-.23,.13],[1.08,.18,.18],[.87,.60,.14],[.63,.66,.09],[.30,.37,.06]];
@@ -398,21 +398,22 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
    }
   }
  }else if(clan==='shrub'||clan==='mat'){
-  const mat=clan==='mat', beak=id==='kakabeak', stems=mat?9:beak?12:14;
+  const mat=clan==='mat', beak=id==='kakabeak', stems=distant?6:mat?9:beak?12:14;
   for(let i=0;i<stems;i++){
    const az=i*2.39996, p=point(az,spread*.05,.005),q=point(az,spread*random(.19,.40),h*random(.34,.87)),y=point(az,spread*random(.28,.49),h*random(.31,.83));
    const stem=t=>quad(p,q,y,t);tube(Array.from({length:5},(_,k)=>stem(k/4)),mat?.0015:spread*.009,.001,bark,4,.47,1);
-   for(let j=0;j<9;j++) {
+   for(let j=0;j<9;j+=distant?2:1) {
     const at=(j+.5)/9, t=stem(at), a=az+(j%2?-1:1)*random(.72,1.24);
     if(beak)for(let k=0;k<6;k++){const piece=add(t,point(a,(.014+.016*k),k*.009));canopyLeaf(piece,a+(k%2?.84:-.84),random(.028,.056),.31,.60);}
     else canopyLeaf(t,a,spread*random(mat?.036:.092,mat?.095:.164),random(.37,.49),.64);
    }
    if(mat||beak){
-    const c=add(y,[0,beak?-.027:.012,0]);
+    const c=y;
     for(let j=0;j<5;j++)bladeFlower(add(c,point(j*TAU/5,.010,0)),j*TAU/5,beak?-.064:.014,flower);
    }else{
+    const tip=add(y,[0,h*.21,0]);pedicel(y,tip,.003,middle,.47,.71);
     for(let j=0;j<12;j++){
-     const a=j*2.39996,c=add(y,point(a,spread*.017,h*.25*j/12));
+     const a=j*2.39996,c=lerp(y,tip,j/12);
      bladeFlower(c,a,.023,lerp(flower,color('#c4b7ce'),r()*.3));
     }
    }
@@ -425,32 +426,33 @@ export function makeNativeFoliage(species, three,{compact=false}={}){
    const a=i*TAU/5;
    tube([point(a,spread*.19,.012),point(a,spread*.075,h*.032),[0,h*.08,0]],spread*.009,spread*.022,bark,5);
   }
-  const branches=manuka?9:kowhai?10:12;
+  const branches=distant?7:manuka?9:kowhai?10:12;
   for(let i=0;i<branches;i++){
    const az=i*2.39996+random(-.17,.17), ratio=i/(branches-1);
    const root=[axis[0]*(.2+.8*ratio),h*(.20+.42*ratio),axis[2]*ratio];
    const tip=point(az,spread*random(.24,.45)*(1-.33*ratio),h*(.57+.28*ratio)+h*random(-.05,.105));
    const mid=lerp(root,tip,.6);mid[1]-=h*random(.01,.10);
    tube([root,lerp(root,mid,.50),mid,tip], spread*(manuka?.020:.028)*(1-.53*ratio),spread*.0025,bark,6,.13);
-   for(let k=0;k<6;k++){
+   for(let k=0;k<6;k+=distant?2:1){
     const at=k/6, q=lerp(mid,tip,at*.92);
     const phi=az+(k%2?-.87:.73)+random(-.59,.64), span=spread*random(.074,.171);
     const end=add(q,point(phi,span,h*random(.036,.151))), twig=lerp(q,end,.49);
     tube([q,twig,end],spread*.004,spread*.0013,lerp(bark,middle,.17),4,.39);
-    const count=manuka?24:kowhai?8:24;
+    const count=distant?9:manuka?17:kowhai?8:24;
     for(let m=0;m<count;m++){
-     const ang=m*2.39996+az, t=(m+.4)/(count+1), rd=span*random(.15,.99), leafBase=add(lerp(q,end,t),point(ang,rd,random(-.07,.097)*h));
+     const ang=m*2.39996+az, t=(m+.4)/(count+1), rd=span*random(.07,.72), node=lerp(q,end,t), leafBase=add(node,point(ang,rd,random(-.013,.024)*h));
+     if(manuka)pedicel(node,leafBase,spread*.0017,bark,.39*t,.47)
      if(kowhai){
       const len=spread*random(.029,.065), y=add(leafBase,point(ang,len,-len*.26));
       for(let j=0;j<3;j++)for(let side of [-1,1]){
        const x=lerp(leafBase,y,(j+.4)/3), dir=ang+side*.88;
        canopyLeaf(x,dir,spread*random(.013,.027),random(.37,.52),.46);
       }
-     }else canopyLeaf(leafBase,ang,spread*random(manuka?.023:.033,manuka?.044:.079),manuka?.26:.43,.61);
+     }else canopyLeaf(leafBase,ang,spread*random(manuka?.032:.033,manuka?.062:.079),manuka?.235:.43,.61);
      if(m%6===0&&k%3!==0){
       const q=add(leafBase,[0,spread*.013,0]);
       if(id==='pohutukawa')for(let g=0;g<7;g++)bladeFlower(q,ang+g*2.4,spread*random(.018,.046),lerp(flower,color('#e36846'),r()*.41));
-      else if(manuka)for(let g=0;g<5;g++)bladeFlower(q,g*TAU/5,spread*.013,color('#ede2cc'));
+      else if(manuka)openFlower(leafBase,point(ang,1,.57),.009,5,color('#ede2cc'),.47);
       else for(let g=0;g<4;g++)bladeFlower(add(q,point(g*TAU/4,.02,0)),ang+g*2.4,-spread*.038,flower);
      }
     }

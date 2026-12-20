@@ -206,7 +206,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=deck5">
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=studios6">
   <style>
     /* Match the Lab's paper, type scale and line drawings. The examples
        are plain links and cost no additional scenes or image requests. */
@@ -262,7 +262,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
       .lab-purpose p:not(.lib-label) { margin-bottom:0; }
     }
   </style>
-  <script src="/lab/ui/home.js?v=deck5" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
+  <script src="/lab/ui/home.js?v=studios6" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -286,38 +286,38 @@ export function homePage(data) {
   const coast = find('coastal-showroom')?.url || houseViews.find(t=>t.label==='Coastal house')?.url;
   const ocean = find('ocean');
   const reef = ocean?.also?.find(a=>a.label==='Moon jelly')?.url || ocean?.url || open.url;
+  // Cards carry the route, camera/subject and poster as one choice. A link
+  // always works without WebGL, JavaScript, a mouse or a second selection.
   const picks = [
-    ['bloom', 'Design', 'Walk from the falls to the meadow. Plant wildflowers and share your garden.'],
-    ['garden-paint', 'Design', 'Brush in planting mixes and draw paths. Check the estimated cost.'],
-    ['manu', 'Aotearoa', 'Turn a tūī in the light or compare the scale of eight native birds.'],
-    ['fiordland', 'Aotearoa', 'Trace the glow of plankton on the water at Piopiotahi.'],
-    ['ruaumoko', 'Aotearoa', 'Explore GeoNet earthquakes in section and compare their recorded depths.'],
-    ['coastal-showroom', 'Spaces', 'Compare finishes and NZD allowances in Material Atelier. Export a selections schedule.'],
-    ['pool', 'Design', 'Try a shape and lining, then compare material quantities.'],
-    ['garden', 'Design', 'Place native plants, add a tūī and check selected NZD supply estimates.'],
-    ['house', 'Spaces', 'Walk an illustrative model of the house in changing light.', '/architecture/house/?house=tent&view=exterior'],
-    ['plan-drop', 'Spaces', 'Inspect a detailed example house. Best on a desktop with 3D graphics.', '/plan-studio/twins/drop/?example=1&tier=low'],
-    ['roof-solar', 'Design', 'Move the sun across a timber pavilion roof.', '/roof-solar/?study=pavilion&studyHour=14&tier=low'],
-    ['waitemata-tides', 'Aotearoa', 'See predicted Auckland tides and relative gauge changes when available.'],
-    ['interior-lighting', 'Spaces', 'Balance simulated light across the joinery and hearth.'],
-    ['waitomo', 'Aotearoa', 'Take an illustrated boat trip through a glow-worm cave.']
+    ['manu','Aotearoa','Turn Miromiro in the light or compare eight native birds at the same scale.','/lab/ui/studios/miromiro.webp','/manu/?bird=miromiro','Miromiro perched in profile'],
+    ['bloom','Design','Walk from the waterfall to the meadow, then plant a garden.','/bloom/walk-meadow.webp'],
+    ['waitomo','Aotearoa','Travel by boat beneath a canopy of glow-worms.','/catalogue/media/waitomo-1280.webp'],
+    ['house','Spaces','Explore the tent roof and timber deck in changing light.','/lab/ui/small/house.webp'],
+    ['ocean','Aotearoa','Follow a moon jelly through a simulated Hauraki Gulf reef.','/lab/ui/small/ocean.webp',reef],
+    ['lidar','Aotearoa','Fly over the waterfront in a 3D survey of central Auckland.','/landing/still-wide.webp','#auckland','Auckland waterfront LiDAR view'],
+    ['garden-paint','Design','Paint a garden in plan, walk the beds and save a plant schedule.','/paint-studio/posters/landscape-wide.webp'],
+    ['interior-lighting','Spaces','Balance the light on oak joinery and a travertine hearth.','/lab/ui/small/interior-lighting.webp'],
+    ['plan-drop','Spaces','Trace a PDF, check dimensions and walk through the openings.','/plan-studio/twins/drop/check/preview.webp','/plan-studio/twins/drop/check/','Two-room cutaway in Plan to walk'],
+    ['ruaumoko','Aotearoa','Explore recorded earthquakes in section beneath the terrain.','/worlds/ruaumoko/relief.webp'],
+    ['pool','Design','Choose a pool shape and lining to compare quantities.','/lab/ui/small/pool.webp'],
+    ['coastal-showroom','Spaces','Compare Coastal House selections and export a schedule.','/lab/ui/small/coastal-showroom.webp'],
+    ['waitemata-tides','Aotearoa','Check predicted Auckland tides and available gauge readings.','/catalogue/media/waitemata-tides-1280.webp'],
+    ['roof-solar','Design','Move the sun across a pavilion roof.','/lab/v3/img/tiles/roof-solar-16d-glass.webp','/roof-solar/?study=pavilion&studyHour=14&tier=low'],
+    ['garden','Design','Place native plants and check sample supply costs.','/nz-planting-studio/garden-pool/views/specimens.webp']
   ];
-  const selected = picks.map(([slug,group,line,href],i)=>{
-    const t=find(slug)
-    if (!t) throw new Error('Studio missing from tool catalogue: '+slug)
-    const title=esc(t.title.replace(/^Assembl /,''))
-    const link=esc(href||t.url)
-    const number=String(i+1).padStart(2,'0')
-    return {
-      row:`<div class="entry" data-kind="${group}" data-id="${slug}">
-        <button hidden aria-label="Preview ${title}" aria-controls="preview-${slug}" aria-pressed="${i===0}"><span>${number}</span>${title}</button>
-        <a href="${link}" aria-label="Open ${title}"><span>${title}</span>${arrow}</a></div>`,
-      plate:`<a id="preview-${slug}" class="plate" href="${link}"${i?' hidden':''}>
-        ${slug==='bloom' ? '<template id="garden-fallback"><img src="/bloom/walk-meadow.webp" width="1200" height="675" alt="Wildflowers at the meadow’s edge" decoding="async" loading="lazy"></template><noscript><img src="/bloom/walk-meadow.webp" width="1200" height="675" loading="lazy" alt="Wildflowers at the meadow’s edge"></noscript>' :
-          picture(t,{alt:t.alt,sizes:'auto, (max-width:740px) 96vw, 58vw',portrait:false,low:true})}
-        <div><span class="lib-label">${number} &nbsp; / &nbsp; ${group}${slug==='bloom'?' <span data-walk-label></span>':['cover','scene'].includes(t.label)?' · '+LABEL[t.label]:''}</span>
-        <h3>${title} ${arrow}</h3><p>${esc(line)}</p></div></a>`
-    }
+  const selected = picks.map(([slug,group,line,poster,href,alt])=>{
+    const t=slug==='lidar'?{title:'Auckland LiDAR'}:slug==='plan-drop'?{title:'Plan to walk'}:find(slug)
+    if (!t) throw new Error('Studio missing from tool catalogue '+slug)
+    const photo=`<img src="${poster}" loading="lazy" decoding="async" width="960" height="600" alt="${esc(alt||t.alt)}">`
+    const walk=slug==='bloom'
+    return `<article class="studio-card" data-kind="${group}" data-id="${slug}">
+      <a href="${esc(href||t.url)}">
+        <div class="still-frame" id="preview-${slug}">${walk?`<template id="garden-fallback">${photo}</template><noscript>${photo}</noscript>`:photo}
+          <span class="lib-label">${group}${walk?' <span data-walk-label></span>':''}</span>
+        </div>
+        <h3>${esc(t.title.replace(/^Assembl /,''))} ${arrow}</h3><p>${esc(line)}</p>
+      </a>${walk?'<button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>':''}
+    </article>`
   })
   const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
   return `${head({ home: true, title: 'assembl lab | Interactive tools and prototypes for business', desc: 'Try working examples built in Aotearoa. Explore a house in 3D, compare sample costs or see what a customer needs to confirm before requesting a quote.', canonical: 'https://lab.assembl.co.nz/' })}
@@ -364,16 +364,24 @@ export function homePage(data) {
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" data-preview="ocean" href="${esc(reef)}">
-      ${picture(ocean,{sizes:'(max-width:850px) 50vw, 34vw',portrait:false,low:true})}
-      <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio ${arrow}</strong><span>Follow a moon jelly or inspect a fish</span></div>
+    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
+      <img src="/lab/ui/studios/ridge.webp" width="1080" height="680" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
+      <div><small>Waiheke · Material study</small><strong>Ridge House ${arrow}</strong><span>Try finishes and compare NZD allowances</span></div>
     </a>
-    <a class="feature" data-preview="materials" href="${esc(coast)}">
-      <img src="/showrooms/coastal-house/specification/b-2-1.webp" width="1440" height="900" alt="Kitchen island, oak cabinetry and pendant lights in the Coastal House example" loading="lazy" decoding="async" fetchpriority="low">
-      <div><small>Coastal House · Specification Studio</small><strong>Finishes ${arrow}</strong><span>Compare timber, stone and upholstery</span></div>
+    <a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
+      <img src="/lab/ui/studios/fiord.webp" width="1280" height="800" alt="Timber dinghy in moonlight in the Piopiotahi simulation">
+      <div><small>Piopiotahi · After dark</small><strong>Fiordland ${arrow}</strong><span>Trace light across the water</span></div>
     </a>
   </div>
   </div>
+  <section id="studios" aria-labelledby="studio-label">
+    <div class="shelf-title"><div><p class="lib-label">Interactive studios · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
+    <div class="choose" role="group" aria-label="Filter studios" hidden>
+      ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
+    </div></div>
+    <div class="studio-grid">${selected.join('\n')}</div>
+    <a class="full-list" href="/catalogue/#everything">Browse all ${entries(data).length} tools ${arrow}</a>
+  </section>
   <div class="shortcuts">
     <nav class="studios" aria-label="Open a studio">
       <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds ${arrow}</a>
@@ -465,7 +473,7 @@ export function homePage(data) {
             <path d="M11 17 47 8 70 11 37 20 11 17ZM37 20v16m-2-15v14m-9-16v15m19-16v15m10-18v14M4 30l45 7 39-13M48 37v15M15 32v14m9-13v14m9-12v14m29-16v14m13-18v13"/>
           </svg>
         </div>
-        <p>Walk through a Waiheke house in 3D. Compare finishes by day and at dusk.</p>
+        <p>Compare editable finish allowances in the Waiheke model and export a measured schedule.</p>
         <span class="lib-btn">Explore Ridge House ${arrow}</span>
       </a>
       <a href="/louvre-studio/?width=4.2&amp;depth=3&amp;finish=Carbon&amp;light=1#review">
@@ -483,19 +491,6 @@ export function homePage(data) {
         <span class="lib-btn">Check a sample brief ${arrow}</span>
       </a>
     </div>
-  </section>
-  <section id="studios" aria-labelledby="studio-label">
-    <div class="shelf-title"><div><p class="lib-label">3D sales tools · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
-    <div class="choose" role="group" aria-label="Filter studios" hidden>
-      ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
-    </div></div>
-    <div class="collection">
-      <div class="plates">${selected.map(s=>s.plate).join('\n')}
-        <button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>
-      </div>
-      <div class="entries">${selected.map(s=>s.row).join('\n')}</div>
-    </div>
-    <a class="full-list" href="/catalogue/#everything">Browse all ${entries(data).length} tools ${arrow}</a>
   </section>
   <dialog class="garden-live" aria-label="Garden Bloom walk">
     <div class="garden-head">

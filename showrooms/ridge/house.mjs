@@ -1,3 +1,4 @@
+import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
 import { interiors } from './interiors.mjs?v=r2'
@@ -45,6 +46,9 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   // Only moving panels have their own batch. Grain tracks the long edge
   // of each board. All other joins are welded into one mesh per finish.
   const movable=[],stores=new Map()
+  const takeoff=createTakeoff();let takeoffId=0
+  const zone=y=>y===upper?'Upper suite':y===floor?'Living level':'Lower pavilion'
+  const area=(group,y,w,h,basis)=>takeoff.area(group+'-'+(++takeoffId),group,zone(y),w,h,basis)
   let target=body
   const floor=3.20,upper=6.055,pod=.34
   function member(m,g,x,y,z,color=0xffffff,k=1,mapAxes=0){
@@ -108,6 +112,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
     const panel=(a,b,c,h)=>box(cast,x,y+c,(a+b)/2,.212,h,b-a)
     const skin=(a,b,c,h)=>{
       if(b-a<.01)return
+      area('cladding',y,b-a,h,'Side return, projected skin module')
       const count=Math.ceil((b-a)/.139)
       const pitch=(b-a)/count
       box(charcoal,x+.118*hand,y+c,(a+b)/2,.04,h,b-a)
@@ -134,6 +139,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         box(cedarLining,x,y+h+(h<1?-.029:.029),mid,.34,.023,b-a+.054)
       }
       box(trim,x-.025*hand,y+1.332,mid-.127,.079,1.839,.032)
+      area('frame',y,b-a-.046,1.836,'Side glazing pane proxy')
       member(glass,new T.PlaneGeometry(b-a-.046,1.836).rotateY(hand*PI/2),x-.025*hand,y+1.339,mid)
     }
     box(trim,x,y+2.813,dz,.312,.045,width+.048)
@@ -144,6 +150,8 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   for(const [a,b,y,z,n] of [[-9.69,10.31,floor,3.5,7.08],[-10.5,-2,upper,3.94,7.5],[2.83,8.27,pod,3.13,6.38]]){
     const dz=z-n*.5,start=z-n,face=y===upper?3.24:y===pod?2.39:2.769
     const l=a+.208,r=b-.208,width=r-l
+    area('floor',y,width,face-start,'Nominal oak plank zone')
+    area('soffit',y,width,z-face,'Nominal cedar soffit zone')
     span(cast,a,b,y-.145,dz,.249,n)
     // Only the copper flashing and narrow fly rafter are visible at the edge.
     span(cast,a,b,y+2.652,dz,.291,n)
@@ -206,6 +214,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
     // A concealed cove keeps the warm light shallow on the ceiling return.
     span(wood,l,r,y+2.402,rear+.16,.062,.158,0xac8e6d)
     span(lamp,l+.1,r-.1,y+2.437,rear+.188,.006,.024)
+    area('cladding',y,b-a-.114,2.535,'Rear cladding module')
     span(fins,a+.057,b-.057,y+1.249,start+.061,2.535,.124)
     for(let x=a+.123;x<b-.08;x+=.174)
       box(fins,x,y+1.254,start-.018,.052,2.521,.039,0x92857c)
@@ -221,6 +230,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   for(let x=-9.285;x<-2.1;x+=1.23)box(cast,x,1.445,2.813,.006,2.904,.006,0x978a7f)
 
   function slats(a,b,y,z){
+    area('cladding',y,b-a,2.481,'Front slat screen coverage')
     const count=Math.ceil((b-a)/.103),pitch=(b-a)/count
     span(charcoal,a,b,y+1.243,z-.067,2.491,.064)
     for(let n=0;n<count;n++){
@@ -245,6 +255,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         movable.push([target,(move>0?count-1-i:-i)*w])
       }
       const x=a+(i+.5)*w,q=z+i*.047
+      area('frame',y,w-.028,2.394,'Front glazing pane proxy')
       member(glass,new T.PlaneGeometry(w-.028,2.394),x,y+1.238,q)
       for(const s of [-1,1]){
         const edge=x+s*(w-.032)*.5
@@ -319,7 +330,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       cylinder(trim,x-.874,h+.516,z,.044,.043)
     }
   }
-  interiors({T,scene,tex,low,shadow,PI,sin,cos,V,rand,asset,cedar,coal,linen,walnut,concrete,stone,oak,
+  interiors({takeoff,T,scene,tex,low,shadow,PI,sin,cos,V,rand,asset,cedar,coal,linen,walnut,concrete,stone,oak,
     light,clock,surface,cast,fibre,trim,bronz,clay,wood,deck,fins,plaster,travertine,glass,lamp,
     fabric,paint,shade,floor,upper,pod,member,box,cylinder,turn,contact,span,stop,shadeRoom})
   // The custom light pass runs after physical daylight and before tone
@@ -537,9 +548,10 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       map.needsUpdate=needs
     }
   }
-  return {reflections,
+  return {reflections, quantities:takeoff.snapshot(),
 
-    update({cladding,frame,sofa,dim,dusk}){
+    update({cladding,frame,sofa,floor:finish=0,dim,dusk}){
+      deck.color.set([0xffedd2,0xe2ad71,0x865c49][finish])
       fins.map=cladding===0?coal:cedar;fins.bumpMap=fins.map
       fins.color.set([0xf1e7e3,0xdcab87,0x8f7562][cladding])
       trim.color.set([0x2d2827,0xa0855f,0xf1e7d9][frame])

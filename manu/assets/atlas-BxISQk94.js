@@ -1,4 +1,5 @@
-import { dressSpecimen } from './specimen.js?v=barbs2';
+import {observe} from './perched.mjs'
+import { dressSpecimen } from './specimen.js?v=feather4';
 import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,d as dressBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
 import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
 /** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
@@ -92,7 +93,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   const worldY=new Vector3(0,1,0), worldX=new Vector3(1,0,0), q=new Quaternion();
   const home=new Quaternion();
   // The bird faces +Z; seen from +Z, a positive yaw brings the bill to screen right.
-  home.setFromEuler(new Euler(.06,.88,0,'YXZ'));spin.quaternion.copy(home);
+  spin.quaternion.copy(home);
   let bird                =null, current='', zoom=1, magnification=1, shared=false, close=false, paused=false;
   let dusk=false, light=0, visible=true, frame=0, last=0, turn=0, vx=0, vy=0, resetTurn=false, baseSpan=2;
   let entrance=1, direction=1;
@@ -116,6 +117,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     if(!bird || bird.preening || paused || reduced.matches)return;
     if(bird.preen()){resetZoom();wake();}
   };
+  let tickBird;
   let perch=false,focus=0,portrait=0;
   // In a paused study the camera and light colour can change without
   // moving any caster. Reuse the depth map until the pose or species changes.
@@ -185,7 +187,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
       if(Math.abs(vx)+Math.abs(vy)<.002)vx=vy=0;
       if(Math.abs(turn)<1e-5)turn=0;
     }
-    if(!paused&&!reduced.matches)bird.update(dt);
+    if(!paused&&!reduced.matches)tickBird(dt);
     entrance=Math.min(1,entrance+dt/.36);
     spin.position.x=direction*.18*(1-entrance)**3;
     const physical=shared?MEASURED[current].length/500:1;
@@ -228,11 +230,12 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     const order=Object.keys(NZ_SPECIES);
     direction=Math.sign(order.indexOf(id)-order.indexOf(current));
     entrance=current&&id!==current&&!reduced.matches?0:1;
+    home.setFromEuler(new Euler(.04,id==='piwakawaka' ? 1.04 : 1.12,0,'YXZ'));
     current=id;const species=NZ_SPECIES[id];
     bird=createBird({species:{...species,plumage:{density:width < 650 ? .9 : .82,fuzzLayers:species.plumage?.fuzzLayers ?? (width<650?2:4)}}});
     if(width<650)bird.feathers.contour.castShadow=false;
     bird.root.position.x=GRIP_X;bird.layer     ('hop').home=GRIP_X;bird.setPerch(contact,[GRIP_X,GRIP_X]);
-    bird.mind.quiet=true;bird.mind.pinGaze=[18,6,0];holder.add(bird.root);bird.update(0);
+    tickBird=observe(bird,id);holder.add(bird.root);bird.update(0);
     dressSpecimen(bird,branch,contact,msaa);
     const box=new Box3(),pt=new Vector3();
     bird.root.updateMatrixWorld(true);

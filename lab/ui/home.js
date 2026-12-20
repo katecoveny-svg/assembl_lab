@@ -606,39 +606,20 @@
   sync();
 })();
 
-// Navigation stays native. Preview selection never reorders the links.
+// Filter visible links without changing their order or moving keyboard focus.
 ;(() => {
   const section = document.querySelector('#studios')
-  if (!section) return
-  const filters = section.querySelector('.choose')
-  const entries = [...section.querySelectorAll('.entry')]
-  const previews = entries.map(row => document.getElementById('preview-' + row.dataset.id))
-  const hover = matchMedia('(hover:hover) and (pointer:fine)')
-  let active = 0
-  function show(i) {
-    if (entries[i].hidden || active === i) return
-    previews[active].hidden = true
-    entries[active].querySelector('button').setAttribute('aria-pressed','false')
-    active = i
-    previews[i].hidden = false
-    entries[i].querySelector('button').setAttribute('aria-pressed','true')
-  }
-  entries.forEach((entry,i) => {
-    const button = entry.querySelector('button')
-    button.hidden = false
-    button.addEventListener('click', () => show(i))
-    entry.addEventListener('focusin', () => show(i))
-    // Scrolling the list beneath a resting pointer must not swap previews
-    // or fetch image after image. In data saver only explicit picks load.
-    entry.addEventListener('pointermove', e => {
-      if (e.pointerType === 'mouse' && hover.matches && !navigator.connection?.saveData) show(i)
-    })
-  })
+  const filters = section?.querySelector('.choose')
+  if (!filters) return
+  const cards = section.querySelectorAll('.studio-card')
   for (const button of filters.children) button.addEventListener('click', () => {
     for (const b of filters.children) b.setAttribute('aria-pressed',String(b===button))
-    for (const row of entries) row.hidden = button.textContent !== 'All' && row.dataset.kind !== button.textContent
-    show(entries.findIndex(row => !row.hidden))
+    for (const card of cards) {
+      card.hidden = button.textContent !== 'All' && card.dataset.kind !== button.textContent
+      // Let the existing walk release its context when its card is filtered away.
+      if (card.dataset.id==='bloom') card.querySelector('#preview-bloom').hidden=card.hidden
+    }
+    window.dispatchEvent(new Event('scroll'))
   })
   filters.hidden = false
-  section.classList.add('interactive')
 })()
