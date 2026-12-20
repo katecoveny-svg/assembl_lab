@@ -28,23 +28,29 @@ export function lookout(T,scene,redraw){
     float band=dot(d,normalize(vec3(.69,-.57,-.45)))+.19*(vapour-.52);
     float lane=exp(-abs(band)*7.);
     float west=clamp(.55+.5*d.x,.0,1.);
-    vec3 dark=mix(vec3(.014,.03,.087),vec3(.085,.035,.122),vapour);
-    vec3 c=mix(dark,vec3(.213,.107,.235),exp(-y*7.));
+    vec3 dark=mix(vec3(.009,.024,.063),vec3(.054,.03,.079),vapour);
+    vec3 c=mix(dark,vec3(.133,.124,.198),exp(-y*7.));
     c+=vec3(.029,.087,.205)*vapour;
-    c+=vec3(.75,.42,.32)*(.27+.68*west)*exp(-y*20.);
+    c+=vec3(.84,.51,.36)*(.34+.73*west)*exp(-y*12.);
     c+=vec3(.31,.45,.72)*lane*(.48*mist+.7*pow(dust,3.))*smoothstep(.02,.17,y);
     c+=vec3(.21,.155,.23)*exp(-abs(band-.051)*31.)*mist*dust;
     c*=1.-.52*exp(-abs(band+.08*mist)*55.)*vapour;
     vec2 hill=normalize(d.xz+vec2(.00001));
     float near=.004+.036*cloud(hill*5.)+.007*n(hill*73.)+.003*n(hill*251.);
     float far=.019+.068*cloud(hill*3.4+5.)+.005*n(hill*89.);
-    c=mix(c,vec3(.12,.116,.203)+.1*west,1.-smoothstep(far,far+.0018,y));
-    c=mix(c,vec3(.042,.06,.111)+.029*exp(-y*64.),1.-smoothstep(near,near+.0018,y));
+    float ridge=n(419.*hill+vec2(1.3,2.))*n(147.*hill);
+    far+=.004*ridge;
+    near+=.005*n(303.*hill);
+    float fog=exp(-y*56.);
+    c=mix(c,vec3(.171,.167,.231)+.09*west+vec3(.15,.091,.064)*fog+.011*ridge,1.-smoothstep(far,far+.0012,y));
+    c=mix(c,vec3(.052,.069,.109)+.055*fog+.005*ridge,1.-smoothstep(near,near+.0018,y));
     if(d.y<.001){
      float tide=-min(0.,d.y);
      vec2 lake=hill/(tide+.008);
      float streak=n(vec2(lake.x*2.,length(lake)*6.));
-     c=vec3(.025,.061,.106)+vec3(.31,.182,.261)*exp(-tide*23.)*(.14+.82*streak);
+     float swash=n(vec2(lake.x*1.73,length(lake)*1.82));
+     c=vec3(.025,.061,.106)+vec3(.31,.182,.261)*exp(-tide*23.)*(.14+.5*streak+.15*swash);
+     c*=1.-.7*smoothstep(.17,.34,tide);
     }
     c+=(rand(gl_FragCoord.xy)-.5)/255.;
     gl_FragColor=vec4(c,1.);
@@ -96,7 +102,7 @@ export function lookout(T,scene,redraw){
   stars.setAttribute('stellar',new T.Float32BufferAttribute(values,3))
   pts.visible=true;redraw()
  }).catch(()=>{})
- const deck=new T.MeshStandardMaterial({color:0x76655a,roughness:.57,metalness:.07})
+ const deck=new T.MeshStandardMaterial({color:0x785035,roughness:.57,metalness:.07})
  deck.onBeforeCompile=s=>{
   s.vertexShader='varying vec2 timber;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n timber=position.xy;')
   s.fragmentShader='varying vec2 timber;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -107,9 +113,16 @@ export function lookout(T,scene,redraw){
    float grain=sin((p.y*144.+1.37*sin(p.x*1.26+board)+.43*sin(p.y*48.+p.x))*2.);
    float post=length(max(abs(abs(p)-vec2(1.935,1.435))-.07,0.));
    float spot=length(max(abs(p)-vec2(1.81,1.25),0.));
-   outgoingLight*=.3+.26*exp(-spot*1.5);
-   outgoingLight+=vec3(.34,.17,.073)*exp(-spot*2.)*(.5+.24*cos(p.y*2.));
+   outgoingLight*=.21+.22*exp(-spot*1.5);
+   outgoingLight+=vec3(.167,.073,.031)*exp(-spot*2.)*(.5+.24*cos(p.y*2.));
    outgoingLight*=1.-.87*exp(-post*8.);
+   // Occlusion under the fluted plinth, six seats and each foot.
+   float r=length(p);
+   float a=mod(atan(p.x,-p.y)-.22+.5235988,1.04719755)-.5235988;
+   vec2 seat=r*vec2(sin(a),cos(a))-vec2(0.,1.038);
+   vec2 foot=abs(seat)-.17253;
+   outgoingLight*=(1.-.87*exp(-r*r*1.63))*(1.-.92*exp(-max(0.,r-.301)*24.));
+   outgoingLight*=(1.-.64*exp(-dot(seat,seat)*12.))*(1.-.94*exp(-length(foot)*29.));
    outgoingLight*=.82+.07*grain+.18*fract(sin(board*287.13)*1.e4);
    // Filter board gaps at grazing angles to avoid dotted, crawling seams.
    float aa=min(.42,max(fwidth(p.y*7.),.001));
@@ -124,12 +137,89 @@ export function lookout(T,scene,redraw){
  const floor=new T.Mesh(new T.PlaneGeometry(12,10),deck)
  floor.receiveShadow=true;floor.rotation.x=-Math.PI/2
  scene.add(floor)
- const warm=new T.PointLight(0xffcf9c,6,5)
- warm.position.set(0,2.16,0);scene.add(warm)
+ const warm=new T.PointLight(0xffc689,2.85,4.6)
+ warm.position.set(0,2.16,0);scene.add(warm);scene.environmentIntensity=.48
  return {update(camera,ratio,orbit,up){
   sky.position.copy(camera.position)
   uniforms.pixel.value=ratio
   sky.rotation.y=.055+orbit*.14
   pts.rotation.x=.99*up
  },dispose(){dead=true;request.abort()}}
+}
+// Evening setting. Sweep a section around each local vertical axis and
+// accumulate by material so the woven chair backs cost a single draw.
+export function supper(T,scene,workshop){
+ const {batch,vertex,finish}=workshop(T),tau=Math.PI*2
+ const tint=(name,color,roughness,metalness=0)=>new T.MeshStandardMaterial({
+  name,color,roughness,metalness,side:T.DoubleSide,vertexColors:true})
+ const ash=tint('Oiled ash',0x996038,.46)
+ const brass=tint('Aged brass',0xbc8a46,.31,.72)
+ const flax=tint('Linen',0xffedd1,.93)
+ const plate=tint('Porcelain',0xf9f1df,.29)
+ const ceramic=tint('Celadon',0x557265,.26)
+ const fire=new T.MeshBasicMaterial({name:'Candle',color:new T.Color(6,2.15,.48),toneMapped:false})
+ ash.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 ashP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nashP=position;')
+  s.fragmentShader='varying vec3 ashP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    float g=ashP.z*350.+ashP.y*160.+2.5*sin(ashP.z*41.+ashP.x*3.);
+    diffuseColor.rgb*=.95+.064*cos(g*.34)+.07*sin(g)*(1.-smoothstep(.5,2.,fwidth(g)));
+  `)
+ }
+ const {sin,cos}=Math
+ function spin(m,x,z,profile,steps=32,a=0,arc=tau){
+  const b=batch(m),k=profile.length
+  for(let i=0;i<=steps;i++){
+   const t=a+i/steps*arc,u=sin(t),v=cos(t)
+   for(let j=0;j<k;j++){
+    const [r,y]=profile[j],lo=profile[Math.max(0,j-1)],hi=profile[Math.min(k-1,j+1)]
+    const dr=hi[0]-lo[0],dy=hi[1]-lo[1],l=Math.hypot(dr,dy)||1
+    // Muted bounce below the seat and the table apron. Attenuate the
+    // environment near joints as well as where the spindles meet the floor.
+    const radius=Math.hypot(x+r*u,z+r*v)
+    const occlusion=.16+.84*T.MathUtils.smoothstep(y,0,.91)
+    const light=y>.73?1:occlusion*(.38+.62*T.MathUtils.smoothstep(radius,.35,1.15))
+    const q=vertex(b,[x+r*u,y,z+r*v],[dy*u/l,-dr/l,dy*v/l],r*t,y,undefined,light)
+    if(i&&j)b.i.push(q-k-1,q-1,q,q-k-1,q,q-k)
+   }
+  }
+ }
+ function rail(x,z,y,r,thick,theta){
+  const profile=Array.from({length:9},(_,n)=>[r+thick*cos((n-2)*tau/8),y+thick*sin((n-2)*tau/8)])
+  spin(ash,x,z,profile,25,theta-1.34,2.68)
+ }
+ // Fluted central pedestal leaves room for chair legs.
+ spin(ash,0,0,[[.32,.006],[.32,.052],[.216,.082],[.176,.613],[.27,.684],[.27,.69]],48)
+ for(let i=0;i<48;i++){
+  const x=.205*sin(i*tau/48),z=.205*cos(i*tau/48)
+  spin(ash,x,z,[[.013,.078],[.012,.682]],6)
+ }
+ spin(ash,0,0,[[0,.683],[.78,.683],[.808,.702],[.815,.725],[.811,.737],[.799,.742],[0,.742]],84)
+ for(let j=0;j<6;j++){
+  const a=j*tau/6+.22,x=sin(a),z=cos(a),cx=x*1.038,cz=z*1.038
+  for(let i=0;i<4;i++){
+   const theta=a+(i+.5)*tau/4
+   spin(ash,cx+.244*sin(theta),cz+.244*cos(theta),[[.012,.007],[.019,.391]],9)
+  }
+  spin(ash,cx,cz,[[0,.374],[.239,.374],[.244,.411],[.225,.418],[0,.418]],32)
+  spin(flax,cx,cz,[[0,.414],[.214,.414],[.228,.425],[.228,.453],[.216,.466],[.18,.474],[0,.48]],36)
+  for(let i=-9;i<=9;i++){
+   const t=a+i*.145
+   spin(ash,cx+.246*sin(t),cz+.246*cos(t),[[i%9?.004:.013,.39],[i%9?.004:.012,.85]],6)
+  }
+  rail(cx,cz,.605,.246,.012,a)
+  rail(cx,cz,.848,.246,.022,a)
+  spin(plate,.599*x,.599*z,[[.078,.743],[.13,.753],[.135,.759],[.132,.763],[.098,.753],[0,.751]],35)
+  spin(ceramic,.599*x,.599*z,[[.049,.754],[.093,.779],[.091,.783],[.055,.761],[0,.76]],32)
+  spin(brass,.46*x+.153*z,.46*z-.153*x,[[.024,.744],[.032,.805],[.031,.825],[.024,.827],[.015,.803]],18)
+ }
+ for(const [x,z,h,r] of [[0,0,.22,.064],[-.15,.086,.147,.054],[.176,.09,.098,.049]]){
+  spin(brass,x,z,[[r+.01,.743],[r+.011,.758],[r,.761]],24)
+  spin(flax,x,z,[[r,.758],[r,.74+h],[0,.74+h]],22)
+  spin(fire,x,z,[[.003,.74+h],[.009,.754+h],[.001,.784+h]],8)
+ }
+ finish(scene,'Supper')
+ const candle=new T.PointLight(0xffa35b,.31,1.9,2)
+ candle.position.set(0,1.04,.033);scene.add(candle)
+ return t=>{candle.intensity=.31+.025*sin(5*t)+.014*sin(13.31*t)}
 }

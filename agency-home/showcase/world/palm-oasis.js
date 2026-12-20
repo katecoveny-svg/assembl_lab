@@ -775,14 +775,24 @@ export function coastGarden(T,group,low,night=false){
  // Branch collars share a buffer with the shaded rock outcrops.
  const wood=[],tint=[],faces=[]
  function limb(nodes,stone=false){
-  const offset=wood.length/3,n=stone?8:6
+  // Round each fork through its growth nodes, then transport a tapered
+  // cross section along the curve. Keep the angular rock sections.
+  if(!stone&&nodes.length>2){
+   const stem=nodes,curve=new T.CatmullRomCurve3(stem.map(row=>row[0]))
+   const count=3*(stem.length-1)
+   nodes=Array.from({length:count+1},(_,j)=>{
+    const i=Math.min(stem.length-2,Math.floor(j/3)),u=j/3-i
+    return [curve.getPoint(j/count),stem[i][1]*(1-u)+stem[i+1][1]*u]
+   })
+  }
+  const offset=wood.length/3,n=stone?8:7
   let right=pt(0,0,1)
   nodes.forEach(([p,w],i)=>{
    const axis=nodes[Math.min(nodes.length-1,i+1)][0].clone().sub(nodes[Math.max(0,i-1)][0]).normalize()
    right.addScaledVector(axis,-right.dot(axis)).normalize()
    const up=axis.clone().cross(right)
    for(let j=0;j<n;j++){
-    const a=j*tau/n,rad=w*r(.82,1.14)
+    const a=j*tau/n,rad=w*(.97+.071*sin(a*3+i*.59)+.033*cos(a*4-i*.11))
     const q=p.clone().addScaledVector(right,rad*cos(a)).addScaledVector(up,rad*sin(a))
     wood.push(q.x,q.y,q.z)
     const wash=night?Math.exp(-.32*((q.x+5.8)**2+(q.z+2.74)**2)-.52*Math.max(0,q.y-.32)):0
@@ -798,13 +808,16 @@ export function coastGarden(T,group,low,night=false){
   limb([[p,h*.059],[off(p,lean-.35,h*.05,h*.24),h*.038],[joint,h*.041]])
   for(let j=0;j<9;j++){
    const a=j*2.4+lean,dir=a+sin(j)*.6
-   const elbow=off(joint,dir,h*r(.04,.09),h*r(.02,.15))
-   const b=off(elbow,a,h*r(.07,.21),h*r(-.062,.089))
+   const elbow=off(joint,dir,h*r(.04,.09),h*r(.064,.15))
+   const b=off(elbow,a,h*r(.07,.21),h*r(.043,.142))
    const end=off(b,a+r(-.6,.6),h*r(.075,.26),h*r(.105,.28))
-   limb([[joint,h*.026],[elbow,h*.021],[b,h*.014],[off(b,dir+.72,.063*h,.063*h),h*.012],[end,h*.007]])
+   limb([[joint,h*.022],[elbow,h*.016],[b,h*.011],[off(b,a+.19,.039*h,.046*h),h*.008],[end,h*.005]])
    for(let k=0;k<5;k++){
     const f=a+k*2.4,tip=off(end,f,h*r(.06,.17),h*r(-.02,.21))
-    limb([[end,h*.011],[tip,h*.002]])
+    limb([[end,h*.005],[off(end,f+.22,h*.038,h*.017),h*.0032],[tip,h*.0012]])
+    if(k===1||k===3)for(let m=0;m<7;m++){
+     spray(b,f+m*2.4,h*.108,h*r(.017,.129),h*.085,m%2,r(.62,1.1))
+    }
     const size=h*r(.117,.21)
     for(let m=0;m<(low?7:10);m++){
      const phi=f+m*2.4,l=1-m/10
@@ -835,11 +848,20 @@ export function coastGarden(T,group,low,night=false){
   }
  }
  if(night){
-  tree(-6.31,-2.94,3.97,1.31);tree(5.95,-4.9,3.97,3.4)
+  tree(-6.64,-4.17,3.82,1.31);tree(6.35,-5.11,4.49,3.4)
   const skirt=new T.Mesh(new T.BoxGeometry(12.02,.54,10.02),new T.MeshStandardMaterial({color:0x241b16,envMapIntensity:.08,roughness:.97}))
   skirt.position.y=-.274;group.add(skirt)
-  bed(-6,-4.82,0,12,.52)
-  bed(-6,-5.23,0,12,1.36);bed(-6.24,3.2,-PI/2,8,1.13);bed(6.05,-5,PI/2,7.7,1.14)
+  bed(-6,-4.82,0,12,.38)
+  bed(-6,-5.23,0,12,.92);bed(-6.24,3.2,-PI/2,8,1.13);bed(6.05,-5,PI/2,7.7,1.14)
+  // The deck runs into a sheltered bank, including the camera side.
+  // Lower sedges in the centre preserve the dining sightline.
+  for(let j=0;j<58;j++){
+   const x=r(-6,6),z=r(4.94,5.67)
+   const h=.32+.51*Math.abs(Math.sin(.53*x))+.23*r()
+   bush(x,z,h*(x>-.1?.61:1),j%3!==0)
+   if(j%3===0)bush(x,4.8,h*.4,true)
+  }
+  bed(6.16,2.55,PI/2,3.2,.9)
  }else{
   // Leave a clear arrival path and a low sightline over the bay.
   tree(-11.42,-8.61,5.99,1.42);tree(-12.27,.41,4.86,2.81)
@@ -879,7 +901,10 @@ export function coastGarden(T,group,low,night=false){
   s.vertexShader='uniform float gust, evening; attribute float wind;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    float drift=wind*(sin(position.x*.82+position.z*.46+gust*1.29)+.36*sin(position.z*2.1+gust*2.35));
    vec3 transformed=position+vec3(drift,.13*drift,.41*drift);
-   vColor.rgb*=mix(vec3(1.,1.,1.),vec3(.083,.135,.24),evening);
+   float skyward=smoothstep(.1,3.6,position.y);
+   vec3 skyFill=mix(vec3(.092,.105,.123),vec3(.13,.20,.29),skyward);
+   skyFill*=.87+.22*cos(dot(position,vec3(2.2,5.1,1.7)));
+   vColor.rgb*=mix(vec3(1.),skyFill,evening);
   `)
  }
  const plants=new T.Mesh(geo,leafMat)

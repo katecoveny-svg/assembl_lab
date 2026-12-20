@@ -55,7 +55,7 @@ button('up',()=>{
 })
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
- const [T,{makeRoof},{lookout},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=2'),import('./world/palm-oasis.js?v=bay10')])
+ const [T,{makeRoof,workshop},{lookout,supper},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=3'),import('./world/palm-oasis.js?v=bay11')])
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -75,34 +75,43 @@ async function roof(canvas){
  const env=new T.DataTexture(data,128,64,T.RGBAFormat,T.HalfFloatType)
  env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true
  scene.environment=env
- const sun=new T.DirectionalLight(0xffd2a3,2.7)
+ const sun=new T.DirectionalLight(0xffca91,1.48)
  sun.position.set(-3.3,8,-2.3);sun.castShadow=true
  Object.assign(sun.shadow.camera,{top:4,bottom:-4,left:-4,right:4,far:18})
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.008;sun.shadow.bias=-.0001
- const edge=new T.DirectionalLight(0x8bb8ff,2.1)
+ const edge=new T.DirectionalLight(0x94b6ff,1.25)
  edge.position.set(3,1,-3)
- const fill=new T.DirectionalLight(0xced8ff,1.1)
+ const fill=new T.DirectionalLight(0xced8ff,.55)
  fill.position.set(-.4,.8,3)
  scene.add(model,sun,edge,fill)
+ const lightTable=supper(T,scene,workshop)
  const garden=coastGarden(T,scene,low,true)
  const night=lookout(T,scene,schedule)
+ let breeze=0
  let blade=null,mobile=false,up=0,width=1,height=1
  return {resize(w,h){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((low?950000:2000000)/(w*h))));renderer.setSize(w,h,false)
+  const pixels=low?1670000:4350000
+  renderer.setPixelRatio(Math.min(devicePixelRatio*(window.visualViewport?.scale||1),low?2.4:2,Math.sqrt(pixels/(w*h))))
+  renderer.setSize(w,h,false)
   mobile=w<701||w/h<1
-  width=w;height=h
+  width=w;height=h;camera.aspect=w/h
  },draw(p,orbit,elevation){
   if(paused||Math.abs(+overhead-up)<.002)up=+overhead
   else{up+=(+overhead-up)*.102;schedule()}
   const k=ease(up)
-  const a=.96-p*.86+orbit
-  const distance=Math.max(7.1,(mobile?8.8:14.1)/camera.aspect)
-  const r=distance*(1-k)+.47*k
-  const h=Math.max(.33,.65+distance*(.27-p*.51+elevation*.62))
-  camera.fov=36+46*k
-  camera.setViewOffset(width,height,(mobile?0:-width*.16)*(1-k),height*(mobile?.132:.012)*(1-k),width,height)
-  camera.position.set(r*Math.sin(a),h*(1-k)+.87*k,r*Math.cos(a))
-  camera.lookAt(0,1.33+.99*k,0)
+  const a=.84-p*.46+orbit
+  const distance=mobile?Math.max(7.5,8.42/camera.aspect):Math.max(6.9,12.49/camera.aspect)
+  const r=distance*(1-k)+.21*k
+  const h=Math.max(1.29,2.39-.61*p+elevation*3.6)
+  camera.fov=36+55*k
+  camera.setViewOffset(width,height,(mobile?0:-width*.16)*(1-k),height*(mobile?Math.min(.235,.154+Math.max(0,710-height)*.00058):.006)*(1-k),width,height)
+  camera.position.set(r*Math.sin(a),h*(1-k)+1.21*k+.27*Math.sin(k*Math.PI),r*Math.cos(a))
+  camera.lookAt(0,1.29+1.26*k,0)
+  lightTable(clock)
+  clearTimeout(breeze)
+  if(!paused&&!document.querySelector('dialog[open]')){
+   breeze=setTimeout(()=>{if(active==='roof'&&!document.hidden)schedule()},74)
+  }
   garden.update(clock,1)
   night.update(camera,renderer.getPixelRatio(),orbit,k)
   const goal=angle??(30+p*52)
@@ -111,7 +120,7 @@ async function roof(canvas){
   model.userData.adjust({...config,angle:blade})
   renderer.render(scene,camera)
  },dispose(){
-  night.dispose();garden.dispose()
+  clearTimeout(breeze);night.dispose();garden.dispose()
   const resources=new Set([env])
   scene.traverse(o=>{
    if(o.geometry)resources.add(o.geometry)
@@ -150,7 +159,7 @@ inlet.addEventListener('pointerdown',e=>{
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=6');reef=shoal(low)}
+ try{const {shoal}=await import('./shoal.js?v=7');reef=shoal(low)}
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
@@ -172,7 +181,7 @@ async function load(name){
    land.moor(moor)
    view=land
   }else{
-   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay12')).createSummer({canvas,low,reduced:settings.matches})
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay13')).createSummer({canvas,low,reduced:settings.matches})
    stage.append(canvas)
   }
   models.set(name,{view,canvas})
