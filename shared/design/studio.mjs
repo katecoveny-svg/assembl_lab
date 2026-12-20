@@ -123,7 +123,8 @@ export function stage(canvas,design){
     else renderer.setSize(w,h,false)
     const portrait=camera.aspect<1
     camera.aspect=w/h
-    if(ready&&(design.preview||portrait!==(camera.aspect<1)))view(active)
+    if(ready&&(design.preview||portrait!==(camera.aspect<1)||
+      (design.orbitLimits?.(state,active,1)&&!manualOrbit)))view(active)
     camera.updateProjectionMatrix()
     dirty=true
   }
@@ -170,6 +171,11 @@ export function stage(canvas,design){
     // pan are disabled. Release its two-finger gesture in fixed-eye views.
     controls.touches.TWO=look?null:pinchGesture
     span=0
+    // Reset per-view constraints before changing rooms or house type.
+    if(design.orbitLimits){
+      controls.minAzimuthAngle=-Infinity
+      controls.maxAzimuthAngle=Infinity
+    }
     if(look){
       const ahead=new T.Vector3(...at).sub(camera.position).normalize()
       controls.target.copy(camera.position).addScaledVector(ahead,.02)
@@ -177,6 +183,8 @@ export function stage(canvas,design){
     }else{
       controls.target.set(...at)
       Object.assign(controls,{minDistance:.45,maxDistance:42,minPolarAngle:0,maxPolarAngle:Math.PI*.496,enableZoom:true,enablePan:true,rotateSpeed:1})
+      const bounds=design.orbitLimits?.(state,label,camera.position.distanceTo(controls.target))
+      if(bounds)Object.assign(controls,bounds)
     }
     if(summer()&&!look){
       // A low saved viewpoint may deliberately look slightly upward.

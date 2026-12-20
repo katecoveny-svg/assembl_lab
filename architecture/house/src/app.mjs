@@ -13,7 +13,7 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
-import {run} from '../../../shared/design/studio.mjs?v=canopy5'
+import {run} from '../../../shared/design/studio.mjs?v=frame11'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
 import {createHouse,views} from './scene.mjs?v=shore1'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
@@ -159,7 +159,18 @@ const preload=[warmLight(),warmBark()]
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
 await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?750:480))])
 const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Kitchen','Inside','Outlook']
-await run({film:true,studioLighting:true,guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+// Keep the front elevation inside the clearing. Profile, Grove and
+// Plan retain their full ranges, including the long side elevation.
+function orbitLimits(state,label,distance){
+  if(!tent(state)||label!=='Exterior')return
+  return {
+    maxDistance:Math.min(42,distance*1.08),
+    minDistance:Math.min(5,distance*.32),
+    minAzimuthAngle:-.47,maxAzimuthAngle:.34,
+    enablePan:false
+  }
+}
+await run({orbitLimits,film:true,studioLighting:true,guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
 if(summer&&!document.getElementById('toggle').disabled){

@@ -166,7 +166,7 @@
       }
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
         import('/shared/design/studio.mjs?v=flow1'),
-        import('/architecture/yacht/src/scene.mjs?v=mooring4'),
+        import('/architecture/yacht/src/scene.mjs?v=helm10'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         // Let the ordinary camera links and first paint lead the module setup.
@@ -188,14 +188,14 @@
       // loaded together only on a visitor's first request to go aboard.
       prepare = async () => {
         const [{cabin},{startLayout},{changeSize},{schemes}] = await Promise.all([
-          import('/architecture/yacht/src/cabin.mjs?v=qa2'),
+          import('/architecture/yacht/src/cabin.mjs?v=cabin10'),
           import('/architecture/yacht/src/layout.mjs'),
           import('/architecture/yacht/src/sizing.mjs'),
           import('/architecture/yacht/src/palettes.mjs')
         ]);
         const interior = createYacht(cabin);
-        return (s, kit) => interior({...s,...startLayout,...changeSize(),...schemes.Soundings,
-          palette:'Soundings',mood:'Auto',style:s.upper?'Flybridge':'Sport cruiser',
+        return (s, kit) => interior({...s,...startLayout,...changeSize(),...schemes['Bay linen'],
+          palette:'Bay linen',mood:'Auto',style:s.upper?'Flybridge':'Sport cruiser',
           skyOpen:false,loads:'Off',hook:'Parked',cargo:'Clear'},kit);
       };
       function draw(s, kit) {
@@ -464,7 +464,7 @@
     const plate = document.querySelector('#preview-bloom');
     const label = plate.querySelector('[data-walk-label]');
     const seed = {seed:742,hour:0,empty:false,marks:[]};
-    const directions = 'Move around Garden Bloom with the arrow keys or drag. Press Escape to close.';
+    const directions = 'Move around the garden with the arrow keys or drag. Press Escape to close.';
     let active, still, target, due, releaseDue, failed;
     function release(item) {
       if (!item) return;
@@ -474,7 +474,6 @@
       item.canvas.remove();
     }
     function illustration() {
-      if (!plate.querySelector('img')) plate.prepend(document.querySelector('#garden-fallback').content.cloneNode(true));
       label.textContent = '· Saved view';
     }
     function present(item) {
@@ -489,7 +488,6 @@
       if (full) canvas.setAttribute('aria-label',directions);
       else canvas.removeAttribute('aria-label');
       world.show(seed,full ? !still : true);
-      plate.querySelector('img')?.remove();
       label.textContent = '· Live 3D';
       if (full) {
         frame.hidden = true;
@@ -545,7 +543,7 @@
           if (!target) release(active);
           releaseDue = null;
         },1800);
-        if (quiet || failed) illustration();
+        illustration();
         if (garden.open && !reason && (save || failed)) gallery(failed || 'Still views · Data saver');
         return;
       }
@@ -606,20 +604,3 @@
   sync();
 })();
 
-// Filter visible links without changing their order or moving keyboard focus.
-;(() => {
-  const section = document.querySelector('#studios')
-  const filters = section?.querySelector('.choose')
-  if (!filters) return
-  const cards = section.querySelectorAll('.studio-card')
-  for (const button of filters.children) button.addEventListener('click', () => {
-    for (const b of filters.children) b.setAttribute('aria-pressed',String(b===button))
-    for (const card of cards) {
-      card.hidden = button.textContent !== 'All' && card.dataset.kind !== button.textContent
-      // Let the existing walk release its context when its card is filtered away.
-      if (card.dataset.id==='bloom') card.querySelector('#preview-bloom').hidden=card.hidden
-    }
-    window.dispatchEvent(new Event('scroll'))
-  })
-  filters.hidden = false
-})()

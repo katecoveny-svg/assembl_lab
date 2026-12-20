@@ -139,25 +139,14 @@ export function archive(data) {
 const reliefCredit = '<p>Relief adapted from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>. New Zealand terrain data © 2011 Crown copyright, Land Information New Zealand and the New Zealand Government. Global ETOPO1 terrain data from NOAA. GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>.</p>';
 const waterfrontCredit = '<p>Auckland waterfront photography adapted from <a href="https://data.linz.govt.nz/layer/121852-auckland-0075m-urban-aerial-photos-index-tiles-2024-2025/">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> via LINZ. Licensed by Auckland Council under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>';
 
-const serviceBriefs = arrow => `    <section class="lab-project" id="services" aria-labelledby="project-title">
-      <div>
-        <p class="lib-label">Work with assembl</p>
-        <h2 id="project-title">Where shall we start?</h2>
-        <p class="lib-close__p">Choose a service to start an editable brief, or describe the problem in your own words.</p>
-        <a class="lib-btn" href="/brief/">Build a project brief ${arrow}</a>
-      </div>
-      <nav class="lab-services" aria-label="Start a brief by service">
-        <a href="/brief/?service=discovery#plan"><strong>Strategy &amp; discovery workshops</strong>${arrow}<span>Use customer research and business data to decide what to tackle first.</span></a>
-        <a href="/brief/?service=journeys#plan"><strong>Agentic customer journeys &amp; service design</strong>${arrow}<span>Map where AI hands over to staff in a service blueprint. Test it with customers.</span></a>
-        <a href="/brief/?service=case#plan"><strong>Business cases &amp; recommendations</strong>${arrow}<span>Compare options and show the assumptions behind costs and expected returns.</span></a>
-        <a href="/brief/?service=software#plan"><strong>Working software &amp; interactive 3D prototypes</strong>${arrow}<span>Test a working product with customers before investing in a wider rollout.</span></a>
-        <a href="/brief/?service=delivery#plan"><strong>Delivery &amp; collaboration</strong>${arrow}<span>Agree who owns each decision and what evidence they need for sign-off.</span></a>
-        <a href="/brief/?service=pitch#plan"><strong>Proposals &amp; pitches</strong>${arrow}<span>Give clients a campaign or product idea they can try during the pitch.</span></a>
-      </nav>
+const serviceBriefs = () => `<section id="services" class="lab-contact">
+      <h2>What would you like to build?</h2>
+      <a class="lib-btn" href="/brief/">Start a project</a>
+      <a href="/catalogue/">All tools</a>
     </section>`;
 
 export function close(data, credits = '', homeArrow = '') {
-  const more = (data.more || []).map((m) => `<li><a href="${m.url}">${esc(m.label)}</a></li>`).join('');
+  const more = (homeArrow ? [] : data.more || []).map((m) => `<li><a href="${m.url}">${esc(m.label)}</a></li>`).join('');
   return `<footer class="lib-close">
   <div class="lib-close__in">
 ${homeArrow ? serviceBriefs(homeArrow) : `    <h2>What would you like your client to see?</h2>
@@ -206,63 +195,8 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=studios6">
-  <style>
-    /* Match the Lab's paper, type scale and line drawings. The examples
-       are plain links and cost no additional scenes or image requests. */
-    #business {
-      padding:clamp(42px,4.6vw,92px) var(--lib-gut);
-      background:var(--lib-paper);
-    }
-    .lab-purpose, .lab-project, .lab-paths, .lab-services { display:grid; gap:clamp(20px,3vw,60px); }
-    .lab-purpose { grid-template-columns:1.4fr 1fr; align-items:center; }
-    .lab-purpose .lib-label, .lab-project .lib-label { margin:0 0 14px; color:var(--lib-rose); }
-    .lab-purpose h2 { max-width:13ch; font-size:clamp(2.35rem,4.7vw,6rem); text-wrap:balance; }
-    .lab-purpose p:not(.lib-label), .lab-project .lib-close__p {
-      color:var(--lib-body); margin:0 0 .35em; max-width:46ch;
-      font-size:clamp(1.03rem,1.3vw,1.48rem); line-height:1.42; text-wrap:pretty;
-    }
-    .lab-paths { grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(22px,2.5vw,46px); margin-top:clamp(24px,3.4vw,60px); }
-    .lab-paths a, .lab-services a { border-top:1px solid var(--lib-line); text-decoration:none; }
-    .lab-paths a { display:grid; grid-template-rows:auto 1fr auto; position:relative; padding:22px 0 0; }
-    .lab-paths h3 { font-size:clamp(1.4rem,1.86vw,2.8rem); text-wrap:balance; }
-    .lab-paths p, .lab-services span {
-      font-size:clamp(.97rem,1.1vw,1.3rem); line-height:1.46; color:var(--lib-body); text-wrap:pretty;
-    }
-    .lab-paths p { margin:.6em 0 .4em; max-width:40ch; }
-    .lab-paths .lib-btn { justify-self:start; }
-    .lab-paths a:is(:focus-visible,:hover) .lib-btn { color:var(--lib-rose); border-color:transparent; }
-    .lab-paths svg.study { width:clamp(62px,6.1vw,115px); height:auto; stroke-width:1.2; stroke-linejoin:round; }
-    .lab-paths .subject { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .lab-project { grid-template-columns:1fr 2.08fr; padding-bottom:18px; }
-    .lab-project .lib-close__p { margin-top:1em; }
-    .lab-services { grid-template-columns:1fr 1fr; row-gap:16px; }
-    .lab-services a { display:block; position:relative; padding:1em 0 .4em; }
-    .lab-services strong { display:block; font-size:clamp(1.15rem,1.42vw,1.8rem); font-weight:500; line-height:1.16; letter-spacing:-.03em; padding-right:1.5em; }
-    .lab-services svg { position:absolute; right:0; top:1.27em; }
-    .lab-services span { display:block; margin-top:.4em; max-width:39ch; }
-    .lab-services a:is(:hover,:focus-visible) strong { text-decoration:underline; text-underline-offset:.23em; }
-    @media (max-width:1020px) {
-      .lab-project { grid-template-columns:1fr; }
-      .lab-project .lib-close__p { max-width:55ch; }
-    }
-    @media (max-width:650px) { .lib-home .home-link[href="#business"] { display:none; } }
-    @media (min-width:721px) and (max-width:1190px) {
-      .lab-paths {grid-template-columns:repeat(2,minmax(0,1fr))}
-    }
-    @media (max-width:880px) {
-      .lab-purpose { grid-template-columns:1fr 1fr; }
-      .lab-paths .subject { flex-direction:column-reverse; align-items:start; }
-    }
-    @media (max-width:720px) {
-      .lab-purpose, .lab-paths, .lab-services { grid-template-columns:1fr; gap:14px; }
-      .lab-paths .subject { flex-direction:row; align-items:center; }
-      .lab-paths a { padding:16px 0 5px; }
-      .lab-paths p { max-width:56ch; margin:.2em 0 0; }
-      .lab-purpose p:not(.lib-label) { margin-bottom:0; }
-    }
-  </style>
-  <script src="/lab/ui/home.js?v=studios6" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=lab-clean10">
+  <script src="/lab/ui/home.js?v=lab-clean10" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -279,46 +213,8 @@ export function homePage(data) {
   <a href="/catalogue/">All tools</a>
 </main></body></html>
 `;
-  const nativeGarden = find('garden').also.find(a=>a.label==='Native Garden Studio');
-  const bloom = find('bloom');
-  const houseViews = find('house')?.also || [];
-  const summer = houseViews.find(t=>t.label==='Kiwi Summer')?.url || find('house')?.url || open.url;
-  const coast = find('coastal-showroom')?.url || houseViews.find(t=>t.label==='Coastal house')?.url;
-  const ocean = find('ocean');
-  const reef = ocean?.also?.find(a=>a.label==='Moon jelly')?.url || ocean?.url || open.url;
-  // Cards carry the route, camera/subject and poster as one choice. A link
-  // always works without WebGL, JavaScript, a mouse or a second selection.
-  const picks = [
-    ['manu','Aotearoa','Turn Miromiro in the light or compare eight native birds at the same scale.','/lab/ui/studios/miromiro.webp','/manu/?bird=miromiro','Miromiro perched in profile'],
-    ['bloom','Design','Walk from the waterfall to the meadow, then plant a garden.','/bloom/walk-meadow.webp'],
-    ['waitomo','Aotearoa','Travel by boat beneath a canopy of glow-worms.','/catalogue/media/waitomo-1280.webp'],
-    ['house','Spaces','Explore the tent roof and timber deck in changing light.','/lab/ui/small/house.webp'],
-    ['ocean','Aotearoa','Follow a moon jelly through a simulated Hauraki Gulf reef.','/lab/ui/small/ocean.webp',reef],
-    ['lidar','Aotearoa','Fly over the waterfront in a 3D survey of central Auckland.','/landing/still-wide.webp','#auckland','Auckland waterfront LiDAR view'],
-    ['garden-paint','Design','Paint a garden in plan, walk the beds and save a plant schedule.','/paint-studio/posters/landscape-wide.webp'],
-    ['interior-lighting','Spaces','Balance the light on oak joinery and a travertine hearth.','/lab/ui/small/interior-lighting.webp'],
-    ['plan-drop','Spaces','Walk through a furnished house or bring your own plan and review the model.','/plan-studio/twins/drop/hero.webp','/plan-studio/twins/drop/','The Waiheke example house in Plan to twin'],
-    ['ruaumoko','Aotearoa','Explore recorded earthquakes in section beneath the terrain.','/worlds/ruaumoko/relief.webp'],
-    ['pool','Design','Choose a pool shape and lining to compare quantities.','/lab/ui/small/pool.webp'],
-    ['coastal-showroom','Spaces','Compare Coastal House selections and export a schedule.','/lab/ui/small/coastal-showroom.webp'],
-    ['waitemata-tides','Aotearoa','Check predicted Auckland tides and available gauge readings.','/catalogue/media/waitemata-tides-1280.webp'],
-    ['roof-solar','Design','Move the sun across a pavilion roof.','/lab/v3/img/tiles/roof-solar-16d-glass.webp','/roof-solar/?study=pavilion&studyHour=14&tier=low'],
-    ['garden','Design','Place native plants and check sample supply costs.','/nz-planting-studio/garden-pool/views/specimens.webp']
-  ];
-  const selected = picks.map(([slug,group,line,poster,href,alt])=>{
-    const t=slug==='lidar'?{title:'Auckland LiDAR'}:find(slug)
-    if (!t) throw new Error('Studio missing from tool catalogue '+slug)
-    const photo=`<img src="${poster}" loading="lazy" decoding="async" width="960" height="600" alt="${esc(alt||t.alt)}">`
-    const walk=slug==='bloom'
-    return `<article class="studio-card" data-kind="${group}" data-id="${slug}">
-      <a href="${esc(href||t.url)}">
-        <div class="still-frame" id="preview-${slug}">${walk?`<template id="garden-fallback">${photo}</template><noscript>${photo}</noscript>`:photo}
-          <span class="lib-label">${group}${walk?' <span data-walk-label></span>':''}</span>
-        </div>
-        <h3>${esc(t.title.replace(/^Assembl /,''))} ${arrow}</h3><p>${esc(line)}</p>
-      </a>${slug==='plan-drop'?'<a href="/plan-studio/twins/drop/?drop=1" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px">Import a PDF or model ↗</a>':''}${walk?'<button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>':''}
-    </article>`
-  })
+  const bloom=find('bloom')
+  const walk = '<img src="/bloom/walk-meadow.webp" width="1280" height="800" loading="lazy" alt="Wildflowers beside the lake in the interactive garden">'
   const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
   return `${head({ home: true, title: 'assembl lab | Interactive tools and prototypes for business', desc: 'Try working examples built in Aotearoa. Explore a house in 3D, compare sample costs or see what a customer needs to confirm before requesting a quote.', canonical: 'https://lab.assembl.co.nz/' })}
 <body class="lib lib-home">
@@ -326,12 +222,10 @@ export function homePage(data) {
 <header class="lib-nav">
   <nav class="lib-nav__in" aria-label="Lab">
     <a class="lib-word" href="/" aria-label="assembl lab, home"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
-    <a class="home-link" href="#business">For business</a>
-    <a class="home-link" href="#yacht">Yacht</a>
-    <a class="home-link" href="#studios">Studios</a>
-    <a class="home-link" href="#auckland">LiDAR</a>
+    <a class="home-link" href="#studios">Explore</a>
+    <a class="home-link" href="/catalogue/">All tools</a>
     <button class="motion" type="button" hidden>Pause motion</button>
-    <a class="lib-btn" href="/catalogue/">All tools <span class="tool-total">${entries(data).length}</span> ${arrow}</a>
+    <a class="lib-btn" href="/brief/">Start a project</a>
   </nav>
 </header>
 <main id="main">
@@ -340,13 +234,13 @@ export function homePage(data) {
     <div class="view" id="boat-view">
       <nav class="perspectives" aria-label="Yacht views">
         <a data-camera="Exterior" href="/architecture/yacht/?view=exterior&amp;time=sunset">Hull</a>
-        <a data-camera="Helm" href="/architecture/yacht/?view=helm&amp;palette=soundings&amp;time=sunset">Helm</a>
-        <a data-camera="Saloon" href="/architecture/yacht/?view=saloon&amp;palette=soundings&amp;time=sunset">Saloon</a>
-        <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=soundings&amp;time=sunset">Flybridge</a>
+        <a data-camera="Helm" href="/architecture/yacht/?view=helm&amp;palette=bay-linen&amp;time=sunset">Helm</a>
+        <a data-camera="Saloon" href="/architecture/yacht/?view=saloon&amp;palette=bay-linen&amp;time=sunset">Saloon</a>
+        <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=bay-linen&amp;time=sunset">Flybridge</a>
       </nav>
       <div class="hull-orbit" role="slider" tabindex="0" aria-label="Rotate the yacht" aria-valuemin="-20" aria-valuemax="46" aria-valuenow="0" hidden></div>
       <button class="expand-yacht" type="button" aria-pressed="false" aria-controls="boat-view" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>Expand</span></button>
-      <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Step aboard ${arrow}</a>
+      <a class="step-in" href="${esc(open.url)}" aria-label="Open Yacht studio">Open yacht</a>
       ${open.slug === 'yacht' ? `<template id="boat-fallback"><picture>
         <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/swell-phone.jpg" width="1080" height="1160">
         <img src="/lab/ui/swell.jpg" srcset="/lab/ui/swell.jpg 1600w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
@@ -355,141 +249,35 @@ export function homePage(data) {
     <div class="deck">
       <div>
         <p class="lib-label"><span>Simulation</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
-        <h1 id="boat-title"><a class="studio-link" href="${open.url}">${esc(open.title)}${arrow}</a></h1>
+        <h1 id="boat-title"><a class="studio-link" href="${open.url}">Yacht configurator${arrow}</a></h1>
       </div>
       <div class="light" role="group" aria-label="Simulated light" hidden>
         ${['Afternoon','Sunset','Blue hour'].map((name) => `<button type="button" aria-pressed="${name === 'Sunset'}">${name}</button>`).join('')}
       </div>
-      <a class="next" href="#studios">More studios ${arrow}</a>
+      <a class="next" href="#studios">Explore the Lab</a>
     </div>
   </section>
-  <div class="highlights">
-    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
-      <img src="/lab/ui/studios/ridge.webp" width="1080" height="680" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
-      <div><small>Waiheke · Material study</small><strong>Ridge House ${arrow}</strong><span>Try finishes and compare NZD allowances</span></div>
+  <div class="highlights" id="studios">
+    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;dusk=0">
+      <img src="/lab/ui/studios/ridge-living.webp" width="1166" height="737" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
+      <div><small>Waiheke Island</small><strong>Ridge House</strong><span>Walk through the house and compare finishes.</span></div>
     </a>
-    <a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
-      <img src="/lab/ui/studios/fiord.webp" width="1280" height="800" alt="Timber dinghy in moonlight in the Piopiotahi simulation">
-      <div><small>Piopiotahi · After dark</small><strong>Fiordland ${arrow}</strong><span>Trace light across the water</span></div>
+    <a class="feature" href="${esc(find('waitomo').url)}">
+      <img src="/catalogue/media/waitomo-1280.webp" width="1280" height="800" loading="lazy" alt="Glowworms reflected in the underground river">
+      <div><small>Waitomo</small><strong>Glowworm caves</strong><span>Take a boat along the underground river.</span></div>
     </a>
   </div>
   </div>
-  <section id="studios" aria-labelledby="studio-label">
-    <div class="shelf-title"><div><p class="lib-label">Interactive studios · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
-    <div class="choose" role="group" aria-label="Filter studios" hidden>
-      ${['All','Spaces','Design','Aotearoa'].map(s=>`<button aria-pressed="${s==='All'}">${s}</button>`).join('')}
-    </div></div>
-    <div class="studio-grid">${selected.join('\n')}</div>
-    <a class="full-list" href="/catalogue/#everything">Browse all ${entries(data).length} tools ${arrow}</a>
-  </section>
-  <div class="shortcuts">
-    <nav class="studios" aria-label="Open a studio">
-      <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds ${arrow}</a>
-      <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
-      <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
-      <a href="#studios">Explore studios ↓</a>
-      <a href="#auckland">Auckland LiDAR ↓</a>
-    </nav>
-    <details class="scene-index">
-      <summary>Scene index</summary>
-      <nav class="moments" aria-label="Open a scene">
-        <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds · Garden, pool &amp; pavilion ${arrow}</a>
-        <a href="/showrooms/summer/?scene=pool">Palm Springs · Walk the house ${arrow}</a>
-        <a href="/showrooms/summer/?scene=launch">Wānaka · At the jetty ${arrow}</a>
-        <a href="/showrooms/coastal-pavilion/">Coastal pavilion ${arrow}</a>
-        <a href="/auckland/fireworks/?chapter=1">Waitematā fireworks ${arrow}</a>
-        <a href="${esc(nativeGarden.url)}">${esc(nativeGarden.label)} ${arrow}</a>
-        <a href="${esc(find('garden-paint').url)}">Landscape Paint Studio ${arrow}</a>
-        <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
-        <a href="/manu/">Manu · Native birds ${arrow}</a>
-        <a href="/showrooms/studies/?scene=seasons">Backyard Seasons ${arrow}</a>
-        <a href="/showrooms/studies/?scene=build">Before You Build ${arrow}</a>
-        <a href="/architecture/yacht/?view=helm&amp;time=sunset">Fit out a helm ${arrow}</a>
-        <a href="${esc(summer)}">Kiwi Summer ${arrow}</a>
-        <a href="${esc(summer)}&amp;view=kitchen">Outdoor kitchen ${arrow}</a>
-        <a href="${esc(summer)}&amp;weather=rain&amp;view=pool">Rain on the pool ${arrow}</a>
-        <a href="/ocean/?mode=reef&amp;fish=maomao&amp;zoom=1.33">Blue maomao ${arrow}</a>
-        <a href="/nz-planting-studio/garden-pool/?view=pool&amp;paint=Pool">Paint the pool ${arrow}</a>
-        <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Sizes">Pool sizes and estimates ${arrow}</a>
-        <a href="/nz-planting-studio/garden-pool/?paint=Wildlife">Add a tūī ${arrow}</a>
-        <a href="/nz-planting-studio/garden-pool/?view=plan">Garden plan ${arrow}</a>
-        <a href="/waitemata-tides/">Waitematā Tides ${arrow}</a>
-        <a href="/architecture/yacht/?view=upper%20table&amp;time=dusk">Flybridge at dusk ${arrow}</a>
-        <a href="/ocean/?mode=shore">Shore study ${arrow}</a>
-        <a href="/architecture/yacht/?view=saloon">Yacht saloon ${arrow}</a>
-        <a href="#auckland">Fly over Auckland ↓</a>
-      </nav>
-    </details>
-  </div>
-  <section id="business" aria-labelledby="business-title">
-    <div class="lab-purpose">
-      <div>
-        <p class="lib-label">Working examples · Built in Aotearoa</p>
-        <h2 id="business-title">What slows down a sale?</h2>
-      </div>
-      <div>
-        <p>We use sales data and customer feedback to design campaigns, test new services and build tools that help buyers decide.</p>
-        <a class="lib-btn" href="#services">Plan a project with assembl ↓</a>
-      </div>
+  <section id="meadow" aria-labelledby="garden-heading">
+    <div class="still-frame" id="preview-bloom">
+      ${walk}
+      <span hidden data-walk-label></span>
     </div>
-    <div class="lab-paths">
-      <a href="/showrooms/grounds/?example=winter">
-        <div class="subject">
-          <h3>Test a budget</h3>
-          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
-            <circle cx="67" cy="12" r="9" fill="#f5d1b7" stroke="none"/>
-            <path d="M3 39 52 23 90 34 39 54Z" fill="#f3e8df"/>
-            <path d="M11 39 54 25 68 29 25 44Z" fill="#b2d0cf"/>
-            <path d="M27 42 58 32m-17 5 4 1m4-4 4 1M30 46l42-16m-37 18 42-16"/>
-            <path d="M47 29V15l32 10v11m-10 4V27M50 30V22m13 5v8M37 19v13L16 25V14"/>
-            <path d="M13 13 29 8 54 16 36 22Z" fill="#fffdfb"/>
-            <path d="M63 20 81 25 69 29 51 24Z" fill="#eac7bb"/>
-            <path d="M12 30v-9m0 7C-5 14 17 3 12 28c6-15 13-4 0 0Z" fill="#ced8bf"/>
-          </svg>
-        </div>
-        <p>What fits NZ$120,000? Change the pool, check winter shade and shortlist NZ products for a quote.</p>
-        <span class="lib-btn">Try the outdoor brief ${arrow}</span>
-      </a>
-      <a href="/louvre-studio/">
-        <div class="subject">
-          <h3>Compare costs</h3>
-          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
-            <path fill="#f0d5bd" stroke="none" d="M8 37 50 45 84 33 43 26Z"/>
-            <path fill="#fffdfb" d="M8 17 40 4 84 12 51 26Z"/>
-            <path d="M14 18 46 5M21 19 53 7M28 21 60 8M35 22 67 9M42 24 74 10M48 25 81 12M8 17v3l43 9 33-14v-3M51 26v3M10 20v23m40-14v24M82 16v23M40 27v5"/>
-          </svg>
-        </div>
-        <p>Save a motorised roof. Switch to manual blades and see how the sample supply cost changes.</p>
-        <span class="lib-btn">Try Louvre Studio ${arrow}</span>
-      </a>
-      <a href="/showrooms/ridge/">
-        <div class="subject">
-          <h3>See the design</h3>
-          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
-            <circle cx="67" cy="16" r="13" fill="#efc5af" stroke="none"/>
-            <path d="M1 49 26 41 53 46 91 31"/>
-            <path fill="#dce5dc" d="M10 31 48 37 84 26V39L48 52 10 45Z"/>
-            <path fill="#fffdfb" d="M16 33V16L47 9 66 12V26L37 36Z"/>
-            <path d="M11 17 47 8 70 11 37 20 11 17ZM37 20v16m-2-15v14m-9-16v15m19-16v15m10-18v14M4 30l45 7 39-13M48 37v15M15 32v14m9-13v14m9-12v14m29-16v14m13-18v13"/>
-          </svg>
-        </div>
-        <p>Compare editable finish allowances in the Waiheke model and export a measured schedule.</p>
-        <span class="lib-btn">Explore Ridge House ${arrow}</span>
-      </a>
-      <a href="/louvre-studio/?width=4.2&amp;depth=3&amp;finish=Carbon&amp;light=1#review">
-        <div class="subject">
-          <h3>Check an enquiry</h3>
-          <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
-            <path fill="#ecdada" stroke="none" d="M15 11 47 4 55 43 23 51Z"/>
-            <path fill="#fffdfb" d="M28 5h28l10 10v37H28z"/>
-            <path d="M56 5v10h10M35 21h22m-22 7h17m-17 7h13m-13 7h10"/>
-            <circle cx="66" cy="39" r="12.5" fill="#dce5dc"/>
-            <path d="m60 39 4 4 8-9"/>
-          </svg>
-        </div>
-        <p>Choose “Review brief” to catch missing measurements before your team signs off.</p>
-        <span class="lib-btn">Check a sample brief ${arrow}</span>
-      </a>
+    <div class="meadow-copy">
+      <h2 id="garden-heading">Wildflower garden</h2>
+      <p>Follow the path past the waterfall, then plant a meadow of your own.</p>
+      <button class="garden-open lib-btn" type="button" hidden aria-haspopup="dialog">Walk in 3D</button>
+      <a href="${esc(bloom.url)}">Design a garden ${arrow}</a>
     </div>
   </section>
   <dialog class="garden-live" aria-label="Garden Bloom walk">
@@ -546,7 +334,6 @@ export function homePage(data) {
       </div>
     </div>
   </section>
-  <a class="directory" href="/catalogue/">All tools <span class="lib-label">${entries(data).length} tools + archive</span>${arrow}</a>
   <noscript><p><a href="/tamaki-from-the-air/#flight">Open the flight</a> · <a href="/tamaki-from-the-air/#lidar-about">What is LiDAR?</a></p></noscript>
 </main>
 ${close(data, credits, arrow)}
