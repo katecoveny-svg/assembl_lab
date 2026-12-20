@@ -1,25 +1,4 @@
-<!doctype html><html lang="en-NZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Plan to walk · assembl lab</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; worker-src 'self' blob:; font-src 'self' blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<link rel="stylesheet" href="./plan.css"></head><body>
-<header><a href="/">assembl <span>lab</span></a><nav><button id="draw" class="on">Plan</button><button id="model">Cutaway</button><button id="walk">Walk inside</button></nav></header>
-<main><div id="board">
-<div id="paper"><canvas id="map"></canvas></div><div id="space" hidden></div>
-<div id="tools"><button id="undo">Undo</button><button id="smaller" aria-label="Zoom out">−</button><button id="bigger" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
-<div id="keys" hidden><button data-d="0,-1" aria-label="Forward">↑</button><button data-d="-1,0" aria-label="Left">←</button><button data-d="0,1" aria-label="Back">↓</button><button data-d="1,0" aria-label="Right">→</button></div>
-<div id="tips" role="status"></div></div>
-<aside><div id="edit"><small id="mode">Two-room example</small><h1>Plan to walk</h1>
-<div class="line"><label class="primary" for="upload">Choose PDF or image</label><input id="upload" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"><button id="example">Example</button></div>
-<div id="pages" hidden>Page <select id="page"></select></div>
-<p>Files stay on this device. Trace one level at a time. Changing the sheet clears your current trace.</p>
-<h2>01 &nbsp; Check scale</h2><div class="line"><label>Written length · m<input id="length" type="number" min=".01" step="any" value="7.6"></label><button data-tool="scale">Set span</button><button data-tool="verify">Check</button></div>
-<p id="check"></p>
-<h2>02 &nbsp; Trace the shell</h2><div class="line" id="palette"><button data-tool="pan">Pan</button><button data-tool="wall">Wall</button><button data-tool="door">Door</button><button data-tool="window">Window</button><button data-tool="pin">Start</button><button data-tool="delete">Erase</button></div>
-<p id="stats"></p>
-<details open><summary>Assumed dimensions · m</summary>
-<div class="grid"><label>Wall height<input id="height" type="number" step=".05" min="2.2" max="8"></label><label>Thickness<input id="thick" type="number" step=".01" min=".06" max=".6"></label><label>Door width<input id="door" type="number" step=".01" min=".55" max="3"></label><label>Window width<input id="windowWidth" type="number" step=".01" min=".3" max="6"></label></div>
-<p>Openings finish at 2.1 m. Sills sit at 0.85 m. The floor and walk-mode ceiling are rectangular guides around your walls. Confirm heights from sections.</p></details><details><summary>Review wall lengths</summary><ol id="lengths"></ol></details>
-</div>
-<div id="tour" hidden><small id="renderer"></small><h1 id="heading"></h1><p id="guide"></p><div id="pins" class="line"></div><button id="reset">Reset view</button><p id="review"></p></div>
-<hr><div class="line"><button id="save">Save trace</button><label for="json">Open trace</label><input id="json" type="file" accept=".json"></div>
-<p>Geometry only. No PDF or image is included. Keep a separate copy of the drawing. This is a manual scale study for design review.</p>
-</aside></main><script type="module" src="./plan.mjs"></script></body></html>
+<!doctype html><html lang="en-NZ"><head><meta charset="utf-8"><title>Plan to twin · assembl lab</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="0; url=/plan-studio/twins/drop/"></head>
+<body><a href="/plan-studio/twins/drop/">Explore the 3D house</a> · <a href="/plan-studio/twins/drop/?drop=1">Import a plan</a> · <a href="manual.html">Manual trace</a></body></html>

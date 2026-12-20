@@ -1,6 +1,6 @@
 import {observe} from './perched.mjs?v=plume5'
-import { dressSpecimen } from './specimen.js?v=plume5';
-import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,d as dressBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
+import { dressSpecimen } from './specimen.js?v=plume6';
+import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
 import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
 /** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
  *  positive y moves it up), so the chrome over the scene (a panel, a dock) never covers it. */
@@ -83,11 +83,11 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   const spin=new Group(), holder=new Group();spin.add(holder);scene.add(spin);
   const branch = (await loadBranch('/manu/models/perch.glb').catch(() => {
     const fallback=createBranch();
-    // The generic twig already carries buds. Keep just its stem before dressing it.
+    // The generic twig already carries buds. Keep just its stem for the study.
     for(const o of fallback.group.children.slice(2)) fallback.group.remove(o);
     return fallback;
   })).group;
-  dressBranch(branch, 'kowhai');
+  // Keep the perch clear through the full orbit, including the reverse profile.
   const contact=perchFrames(branch);holder.add(branch);
   const target=new Vector3(), normalCentre=new Vector3(), head=new Vector3();
   const worldY=new Vector3(0,1,0), worldX=new Vector3(1,0,0), q=new Quaternion();
@@ -141,7 +141,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   function rotate(y,x){spin.quaternion.premultiply(q.setFromAxisAngle(worldY,y)).premultiply(q.setFromAxisAngle(worldX,x));}
   function adjustZoom(factor){
     // Pinch, wheel and keys all keep the selected subject under the lens.
-    zoom=MathUtils.clamp(zoom*factor,.55,close||perch?4.25:3.4);
+    zoom=MathUtils.clamp(zoom*factor,.55,close||perch?3.45:2.55);
     if(zoom<=1){close=false;gripMode(false);showDetail(false);}
     wake();
   }
@@ -206,9 +206,13 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     }
     portrait=MathUtils.lerp(portrait,+close,blend);
     if(Math.abs(portrait-(+close))<.002)portrait=+close;
-    if(portrait>0){
-      head.copy(bird.rig.rest.head.worldPos).add(bird.root.position);
-      holder.position.lerp(head.negate(),.93*portrait);
+    // Keep the eye in the clear part of the stage through a wheel or
+    // pinch zoom. Rest space avoids chasing each breathing or gaze motion.
+    const follow=MathUtils.smoothstep(magnification,1.04,2.55)*(1-focus)
+    const bias=Math.max(.91*portrait,.8*follow)
+    if(bias>0){
+      head.copy(bird.rig.rest.head.worldPos).add(bird.root.position)
+      holder.position.lerp(head.negate(),bias)
     }
     const f=framing?.()??{x:0,y:0,fill:1};
     const span=(shared?2.1:baseSpan)/magnification/(f.fill??1);

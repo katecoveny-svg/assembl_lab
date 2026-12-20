@@ -297,7 +297,7 @@ export function homePage(data) {
     ['lidar','Aotearoa','Fly over the waterfront in a 3D survey of central Auckland.','/landing/still-wide.webp','#auckland','Auckland waterfront LiDAR view'],
     ['garden-paint','Design','Paint a garden in plan, walk the beds and save a plant schedule.','/paint-studio/posters/landscape-wide.webp'],
     ['interior-lighting','Spaces','Balance the light on oak joinery and a travertine hearth.','/lab/ui/small/interior-lighting.webp'],
-    ['plan-drop','Spaces','Trace a PDF, check dimensions and walk through the openings.','/plan-studio/twins/drop/check/preview.webp','/plan-studio/twins/drop/check/','Two-room cutaway in Plan to walk'],
+    ['plan-drop','Spaces','Walk through a furnished house or bring your own plan and review the model.','/plan-studio/twins/drop/hero.webp','/plan-studio/twins/drop/','The Waiheke example house in Plan to twin'],
     ['ruaumoko','Aotearoa','Explore recorded earthquakes in section beneath the terrain.','/worlds/ruaumoko/relief.webp'],
     ['pool','Design','Choose a pool shape and lining to compare quantities.','/lab/ui/small/pool.webp'],
     ['coastal-showroom','Spaces','Compare Coastal House selections and export a schedule.','/lab/ui/small/coastal-showroom.webp'],
@@ -306,7 +306,7 @@ export function homePage(data) {
     ['garden','Design','Place native plants and check sample supply costs.','/nz-planting-studio/garden-pool/views/specimens.webp']
   ];
   const selected = picks.map(([slug,group,line,poster,href,alt])=>{
-    const t=slug==='lidar'?{title:'Auckland LiDAR'}:slug==='plan-drop'?{title:'Plan to walk'}:find(slug)
+    const t=slug==='lidar'?{title:'Auckland LiDAR'}:find(slug)
     if (!t) throw new Error('Studio missing from tool catalogue '+slug)
     const photo=`<img src="${poster}" loading="lazy" decoding="async" width="960" height="600" alt="${esc(alt||t.alt)}">`
     const walk=slug==='bloom'
@@ -316,7 +316,7 @@ export function homePage(data) {
           <span class="lib-label">${group}${walk?' <span data-walk-label></span>':''}</span>
         </div>
         <h3>${esc(t.title.replace(/^Assembl /,''))} ${arrow}</h3><p>${esc(line)}</p>
-      </a>${walk?'<button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>':''}
+      </a>${slug==='plan-drop'?'<a href="/plan-studio/twins/drop/?drop=1" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px">Import a PDF or model ↗</a>':''}${walk?'<button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>':''}
     </article>`
   })
   const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';

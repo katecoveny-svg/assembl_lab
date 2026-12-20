@@ -157,7 +157,7 @@ $('save').onclick=()=>{
 update()
 select(stop,false)
 try{
-  const mod=await import('./view.mjs?v=allow3')
+  const mod=await import('./view.mjs?v=gulf4')
   view=await mod.createView($('screen'),cfg)
   estimator.setQuantities(view.quantities)
   select(stop,false)

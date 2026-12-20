@@ -187,7 +187,30 @@ export function dressSpecimen(bird           ,branch         ,contact           
   const plume=bird.feathers.contour.material                        ;
   // With no multisampling a transparent fuzz shell otherwise hides the face.
   // Lift only low-value keratin in shadow; leave the white collar unchanged.
-  finish(plume,'silk-'+msaa,s=>s.replace('#include <roughnessmap_fragment>',`
+  // Contour, flight and fuzz share the same material. Work in the original
+  // vane coordinates so the barb pattern stays fixed during a wing flex.
+  finish(plume,'vane5-'+msaa,s=>s
+    .replace('#ifdef ALPHA_TO_COVERAGE\n  if (!flight)', '#if 1\n  if (!flight)')
+    .replace('v * 520.0 - au * 38.0 + rnd * 6.28',
+      'v * (489.0+76.0*rnd) - au*(36.0-17.0*v) - au*au*8.0 + rnd*6.28')
+    .replace('mix(0.42, 1.25, strip * strip)', 'mix(.74,1.08,strip)')
+    .replace('vBase.rgb * 2.6 + 0.004', 'vBase.rgb * 1.48 + .001')
+    .replace('pig += vBase.rgb * 1.2 * smoothstep(0.8, 0.98, lead) + vBase.rgb * 0.5 * smoothstep(0.88, 1.0, au);',`
+      // Broad low contrast groups remain even where individual barbs
+      // are narrower than a pixel. Attenuate before they alias.
+      float band = arg * .253 + .51*sin(arg*.117+rnd*6.28);
+      float grain = sin(band)*(1.-smoothstep(.8,2.9,fw*.32));
+      pig *= 1.+.107*grain+.12*fBarb;
+      pig += vec3(.002,.0038,.0034)*(.5+.5*grain)*smoothstep(.18,.89,v);
+      pig *= 1.-.09*smoothstep(.79,1.,au);
+    `)
+    .replace('pig * 2.0 + vec3(0.006, 0.006, 0.008)', 'pig * 1.25 + vec3(.002,.003,.0035)')
+    .replace('0.55, 0.6, 0.75) * fEdge','0.069, 0.082, 0.09) * fEdge')
+    .replace('mix(2.5, 1.6, fSoft)','mix(.94,1.23,fSoft)')
+    .replace('scale ? 0.42 : mix(0.86, 0.97, plush)','scale ? 0.72 : mix(0.91, 0.98, plush)')
+    .replace('smoothstep(0.8, 1.0, edge) * 0.45','smoothstep(0.8, 1.0, edge) * 0.16')
+    .replace('step(h2, 0.035) * smoothstep(0.55, 0.75, au)', 'step(h2, .095) * smoothstep(.68, .93, au)')
+    .replace('#include <roughnessmap_fragment>',`
     ${msaa?'':'if (diffuseColor.a < 0.36) discard;'}
     #include <roughnessmap_fragment>
   `).replace('totalEmissiveRadiance += fl * fIriMask;',`
@@ -209,7 +232,7 @@ export function dressSpecimen(bird           ,branch         ,contact           
     float barb=cos(6.283185*arc)*resolved;
     float groove=exp(-pow(abs(rachis-.064)*25.,2.))*narrow;
     float tipLight=smoothstep(.58,.95,along)*(1.-fFuzz)*narrow;
-    float vane=1.+.128*fBarb*fSoft+.143*narrow*filament-.14*groove;
+    float vane=1.+.093*fBarb*fSoft+.072*narrow*filament-.14*groove;
     vane+=.058*barb*(1.-fFuzz)+.036*tipLight;
     vane*=1.-.115*(1.-smoothstep(.13,.65,along))*(1.-fFuzz);
     vane*=1.-.09*fEdge*narrow;
