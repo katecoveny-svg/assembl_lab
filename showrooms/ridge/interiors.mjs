@@ -1,11 +1,14 @@
-import {kitchen} from './kitchen.mjs?v=inlet9'
+import {kitchen} from './kitchen.mjs?v=section15'
 
 // Coordinates in metres. Fixed furnishings share the house's material
 // batches. A clear strip through the middle joins the sliders to the hall.
 export function interiors(ctx){
   const {T,low,PI,sin,cos,V,rand,surface,fibre,trim,bronz,clay,wood,travertine,
     lamp,fabric,paint,floor,upper,member,box,cylinder,turn,contact,shadeRoom}=ctx
+  const {place}=ctx
+  place(-1.338,6.20,-PI/2)
   kitchen(ctx)
+  place()
   const ink=0x302921,rust=0xa45334,flax=0xe1cfb4,fern=0x586144
   const mirror=surface(0xdfddd5,.14,.72,null,0,{envMapIntensity:1.7})
   shadeRoom?.(mirror)
@@ -130,8 +133,8 @@ export function interiors(ctx){
       for(let j=0;j<4;j++)uv.setXY(j,(u+4+uv.getX(j)*(width-8))/1024,1-(v+4+uv.getY(j)*504)/1024)
       member(art,g,x,y,z+.057)
     }
-    panel(-4.12,floor+1.62,1.51,1.18,0,0,608)
-    panel(-2.78,floor+1.62,1.036,1.18,608,0,416)
+
+
     panel(-8.29,upper+1.756,1.23,.954,0,512,512)
     panel(8.147,floor+1.746,1.345,.929,512,512,512)
   }
@@ -214,6 +217,7 @@ export function interiors(ctx){
       box(fibre,u,y+.024,z,.012+rand()*.016,.001,d-.32,c,0,0,.826+rand()*.123)
     }
   }
+  place(-3.42)
   rug(-3.013,floor,-.066,4.965,3.88,0xdabfa8,true)
   function salon(){
     const x=-3.433,z=-1.359,w=3.39,y=floor+.025
@@ -473,42 +477,19 @@ export function interiors(ctx){
   cylinder(paint,treeX,floor+.429,treeZ,.224,.011,ink)
   indoorTree(treeX,floor+.429,treeZ)
 
-  function consoleTable(){
-    const x=1.515,z=-2.937
-    contact(x,floor,z,4.23,1.06)
-    box(wood,x,floor+.091,z,2.572,.175,.343,0x705642)
-    box(wood,x,floor+.408,z,2.788,.495,.43,0x765945)
-    box(travertine,x,floor+.682,z,2.868,.053,.496,0xffedd1,.013)
-    for(let i=0;i<5;i++){
-      const u=x+(i-2)*.555
-      box(wood,u,floor+.401,z+.235,.55,.473,.035,0xf4cfad,.005)
-      for(let j=-4;j<=4;j++)
-        box(wood,u+j*.059,floor+.402,z+.256,.036,.472,.012,0xe7bd97)
-      rod(bronz,V(u+.15,floor+.522,z+.279),V(u+.15,floor+.522,z+.25),.021)
-    }
-    const h=floor+.709
-    pot(.422,h,z,.391,.146,0x914e33)
-    pot(.678,h,z+.015,.211,.089,0x312e2a)
-    book(1.363,h,z,.408,0x4e5247,.03)
-    book(1.34,h+.046,z,.391,0xb98257,-.052)
-    bedside(2.516,h,z)
-    // Shallow pleated stoneware relief, thrown off centre on a bronze backplate.
-    const cx=1.264,cy=floor+1.535
-    member(bronz,new T.CylinderGeometry(.423,.423,.038,56).rotateX(PI/2),cx,cy,-3.152)
-    const relief=new T.RingGeometry(.026,.487,low?120:240,low?9:18)
-    const pos=relief.attributes.position
-    for(let i=0;i<pos.count;i++){
-      const x=pos.getX(i),y=pos.getY(i),r=Math.hypot(x,y)/.487,a=Math.atan2(y,x)
-      const pleat=cos(30*a+r*4+.4*sin(5*a))
-      const s=1+.037*sin(4*a+r)+.021*cos(7*a)+.009*pleat
-      pos.setXYZ(i,s*x+.063*(1-r),s*y-.075*(1-r),
-        .024+.023*r*pleat+.035*sin(r*PI)+.012*cos(a*3+r*6))
-    }
-    relief.computeVertexNormals()
-    member(travertine,relief,cx,cy,-3.104,0xd1ba96)
-    member(bronz,new T.CircleGeometry(.047,32),cx+.059,cy-.071,-3.096)
-  }
-  consoleTable()
+  place()
+  // Recessed desktop beneath the gallery light on the guest side.
+  box(wood,3.064,floor+.717,-2.849,2.042,.095,.696,0xdcb788,.015)
+  box(wood,2.432,floor+.342,-2.821,.511,.678,.596,0xcc9c68)
+  for(let i=0;i<3;i++)box(wood,2.432,floor+.127+i*.215,-2.509,.496,.205,.054,0xe8bd8a)
+  box(wood,4.019,floor+.357,-2.816,.059,.714,.652,0xd6ad85)
+  pot(2.39,floor+.765,-2.714,.214,.136,0xb27954)
+  foliage(2.39,floor+.968,-2.714,.531,8)
+  book(3.81,floor+.767,-2.862,.334,ink,.038)
+  box(fibre,3.36,floor+.455,-2.246,.509,.083,.434,0xa68e76,.04)
+  box(wood,3.36,floor+.717,-2.037,.477,.298,.047,0x955f34,.018)
+  for(const a of [-1,1])for(const b of [-1,1])
+    rod(wood,V(3.36+.211*a,floor,-2.246+.201*b),V(3.36+.181*a,floor+.43,-2.246+.177*b),.019,0xac805a)
 
   function dining(){
     const x=3.675,z=.043,y=floor
@@ -559,8 +540,8 @@ export function interiors(ctx){
     foliage(x-.107,h+.179,z,.321,5)
     turn(travertine,x+.321,h,z+.069,[[0,0],[.07,0],[.162,.061],[.17,.083],[.16,.083],[.131,.053],[0,.011]],0xceb499)
     // Turned rice-paper pendant with dark wire ribs and a small brass rose.
-    cylinder(bronz,x,y+2.427,z,.064,.055)
-    cylinder(trim,x,y+2.24,z,.006,.39)
+    cylinder(bronz,x,y+2.367,z,.064,.055)
+    cylinder(trim,x,y+2.207,z,.006,.331)
     const y0=y+1.785
     orb(lamp,x,y0,z,.436,0xffebbc,.261)
     for(let i=-4;i<=4;i++){
@@ -684,8 +665,31 @@ export function interiors(ctx){
     cylinder(fibre,u,y+.388,z,.223,.106,0xe0c6a5)
     orb(fibre,u,y+.442,z,.222,0xe0c6a5,.031)
   }
+  place(1.43)
   bureau()
+  place()
   suite(-8.29,upper,1.807,0x806c50,true)
-  suite(-4.07,upper,1.716,0xc0794e)
+  // Full height wardrobe then a single, quiet work room behind the suite.
+  const sy=upper
+  for(let i=0;i<3;i++){
+    const x=-6.28+i*.513
+    box(wood,x,sy+1.407,-2.86,.508,2.812,.646,0xe3bb8d)
+    box(bronz,x+.193,sy+1.09,-2.52,.013,.377,.026)
+  }
+  box(wood,-3.076,sy+.736,-1.872,2.31,.077,.736,0xdcb182,.018)
+  for(const side of [-1,1])box(wood,-3.076+side*.968,sy+.35,-1.872,.055,.709,.69,0xab7953)
+  book(-3.85,sy+.775,-1.71,.338,ink,.13)
+  book(-3.84,sy+.821,-1.68,.26,flax,.028)
+  pot(-2.277,sy+.775,-1.97,.273,.142,0xdbcdbe)
+  foliage(-2.277,sy+1.008,-1.97,.571,9)
+  box(fabric,-3.16,sy+.461,-1.15,.557,.089,.489,0xafa69d,.044)
+  box(wood,-3.16,sy+.71,-.913,.542,.324,.055,0xa26e42,.018)
+  for(const sign of [-1,1])for(const e of [-1,1]){
+    rod(wood,V(-3.16+.234*sign,sy,-1.15+.219*e),V(-3.16+.197*sign,sy+.432,-1.15+.193*e),.022,0xc59772)
+  }
+  contact(-3.16,sy,-1.15,1.03,1.1)
+  for(let i=0;i<3;i++)box(wood,-3.21,sy+1.37+.373*i,-3.047,2.267,.04,.282,0xc28b5d)
+  for(let i=0;i<12;i++)box(paint,-4.2+i*.062,sy+1.513,-3.065,.058,.215+rand()*.058,.212,[ink,flax,fern,rust][i%4])
+
   suite(8.147,floor,1.81,0x63705d,true)
 }

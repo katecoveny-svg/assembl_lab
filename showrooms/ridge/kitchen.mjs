@@ -32,7 +32,7 @@ export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom
    float reveal=smoothstep(-9.51,-9.46,hit.x)*(1.-smoothstep(5.6,5.68,hit.y))*smoothstep(3.26,3.37,hit.y);
    vec3 tint=mix(vec3(.024,.028,.031),vec3(.09,.12,.14),smoothstep(-.15,.43,ray.y));
    outgoingLight+=tint*(.28+.65*reveal*(1.-frame))*smoothstep(.07,.24,ray.z);
-   vec3 toLamp=vec3(-7.009,4.941,p.z>-.32?.724:-.76)-p;
+   vec3 toLamp=vec3(p.x< -1.32?-2.062:-.578,4.941,-.809)-p;
    float hot=1.-smoothstep(.072,.123,length(cross(toLamp,ray)));
    outgoingLight+=max(0.,sign(dot(ray,toLamp)))*hot*vec3(.61,.43,.24)*kitchenDimming;
    #include <opaque_fragment>`)
@@ -141,7 +141,16 @@ export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom
   g.rotateX(-PI/2)
   mesh(m,g,ix,y+.004,iz,col,1,1)
  }
- slab(shell,.859,1.17,.057,3.246,.184,0xf7f5ed)
+ slab(shell,.859,1.17,.057,3.246,.031,0xf7f5ed)
+ // A folded concrete cheek, with a timber end to the island.
+ const cheek=new T.BoxGeometry(.049,.793,1.97),pos=cheek.attributes.position
+ for(let i=0;i<pos.count;i++){
+   if(pos.getY(i)<0)pos.setX(i,pos.getX(i)-.24)
+   if(pos.getZ(i)<0&&pos.getY(i)<0)pos.setZ(i,pos.getZ(i)+.52)
+ }
+ cheek.computeVertexNormals()
+ mesh(shell,cheek,ix+.533,.456,.581,0xd1c8bc,1,1)
+ b(oak,ix,.921,-1.002,1.171,.017,1.254,0xe8b580,.004)
  slab(graphite,.837,1.052,.022,3.139,.175,iron)
  b(oak,ix-.013,.456,iz,.634,.772,2.39,0x846f5b)
  b(graphite,ix-.013,.051,iz,.52,.102,2.76,iron)
@@ -199,7 +208,9 @@ export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom
  // Opal diffuser and spun bronze shade, suspended in line with the island.
  for(const sign of [-1,1]){
   const z=iz+sign*.742
-  c(graphite,ix,2.443,z,.053,.026,iron)
+  const soffit=sign>0?2.704:2.48
+  c(graphite,ix,soffit-.012,z,.053,.026,iron)
+  c(graphite,ix,(2.417+soffit)*.5,z,.004,soffit-2.417,iron)
   c(graphite,ix,2.142,z,.004,.589,iron)
   c(graphite,ix,1.978,z,.014,.041,iron)
   c(graphite,ix,1.905,z,.033,.118,bronze)

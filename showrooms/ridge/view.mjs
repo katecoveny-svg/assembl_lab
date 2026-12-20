@@ -1,30 +1,33 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=room12'
-import { landscape, entryGrade, entryX } from './land.mjs?v=grove13'
+import { house } from './house.mjs?v=section15'
+import { landscape, entryGrade, entryX } from './land.mjs?v=section15'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
 const stops=[
-  [[2.15,5.97,27],[.12,4.91,2.77],31],
-  [[-.52,4.63,2.19],[-3.70,4.20,-.73],62],
-  [[-4.94,4.65,2.22],[-7.48,4.33,-.16],61],
-  [[-9.79,7.42,2.66],[-8.20,6.87,-.57],64],
-  [[.94,4.6,-1.66],[2.89,4.21,15.2],58],
-  [[entryX,entryGrade(11.26)+1.58,11.26],[entryX,4.18,2.69],66]
+  [[2.07,5.97,27],[-.16,4.62,2.75],31],
+  [[-.52,4.63,2.19],[-6.61,4.18,-.51],62],
+  [[-3.57,4.68,2.2],[-1.13,4.238,-.92],62],
+  [[-5.29,7.68,2.48],[-8.16,7.08,-.89],62],
+  [[-.54,4.79,1.82],[-.35,4.02,15.2],58],
+  [[entryX,entryGrade(11.26)+1.58,11.26],[entryX,4.18,2.69],66],
+  [[0,4.6,24],[0,4.6,0],32],
+  [[7.66,2.18,1.43],[4.58,1.74,-2.24],64],
+  [[-2.26,2.48,12.31],[-7.18,3.05,6.72],55]
 ]
-// Clear passage either side of the dining table, the island and the seating group.
-// Conservative footprints include space for the viewer at eye level.
 const furnishings=[
-  [-7.78,-5.87,-1.89,1.83],[-9.47,-5.74,-3.2,-2.24],
-  [-5.30,-1.54,-2.04,-.56],[-5.13,-3.71,.31,1.75],
-  [-1.86,-.54,-.68,.64],[-4.15,-2.13,-.78,.67],
-  [-1.80,-.97,-1.85,-1.31],[-1.23,-.15,-2.59,-1.70],
-  [-.16,3.12,-3.2,-2.43],[2.25,5.13,-1.24,1.33]
+  [-8.72,-4.96,-2.04,-.56],[-8.55,-7.13,.31,1.75],
+  [-5.28,-3.96,-.68,.64],[-7.57,-5.55,-.78,.67],
+  [-5.22,-4.39,-1.85,-1.31],[-4.65,-3.57,-2.59,-1.70],
+  [-3.25,.57,-1.58,.43],[-4.08,1.57,-3.2,-2.02],
+  [.96,2.08,-3.18,.51],[2.11,4.23,-3.2,-2.35],[2.87,3.77,-2.51,-1.78],[2.25,5.13,-1.24,1.33]
 ]
 function walkable(id,x,z){
-  if(id===3)return x>-10.02&&x< -6.38&&z> -2.07&&z<2.83&&
-    !(x> -9.43&&x< -7.15&&z< -.54)&&!(x> -9.18&&x< -7.4&&z<.26)&&!(x> -7.11&&z<1.78)
-  return id>0&&x>-8.11&&x<5.74&&z>-2.84&&z<2.47&&
+  if(id===7)return x>3.39&&x<7.94&&z> -1.68&&z<1.58
+  if(id===3)return x> -9.735&&x< -2.09&&z> -2.13&&z<2.88&&
+    !(x> -9.43&&x< -7.15&&z< -.54)&&!(x> -9.18&&x< -7.4&&z<.26)&&
+    !(x> -5.91&&x< -4.26&&z<1.795)&&!(x> -4.28&&z< -.61)&&!(x> -4.87&&x< -4.22&&z>2.01)
+  return id>0&&id<5&&x> -8.61&&x<5.94&&z> -2.87&&z<2.48&&
     !furnishings.some(([l,r,b,f])=>x>=l&&x<=r&&z>=b&&z<=f)
 }
 const ease=t=>t*t*(3-2*t)
@@ -163,13 +166,13 @@ export async function createView(canvas,config){
     const aspect=width/height
     if(!pose){
       const arm=new T.Spherical().setFromVector3(from.clone().sub(to))
-      arm.theta+=angle;arm.phi=clamp(arm.phi+pitch,.54,1.65)
-      // Use the glass line for framing. In portrait concentrate on the cantilever.
-      const portrait=clamp((1.05-aspect)*1.57,0,1)
-      to.x-=1.93*portrait
-      to.y+=.37*portrait
-      fov=2*Math.atan(Math.max(6.75,12.45/Math.max(aspect,.77))/arm.radius)*180/Math.PI
-      arm.radius*=Math.max(1,.44/aspect)*zoom
+      arm.theta+=clamp(angle,-.67,.51)
+      arm.phi=clamp(arm.phi+pitch,.69,1.57)
+      // Frame the entire elevation at rest. Move the lens in for details,
+      // keeping the physical eye in the clear corridor between the trees.
+      const half=Math.max(7.31,12.69/aspect)
+      arm.radius=Math.max(24.3,half/1.06)*Math.max(1,zoom)
+      fov=2*Math.atan(half*Math.min(1,zoom)/Math.max(24.3,half/1.06))*180/Math.PI
       from=to.clone().add(V().setFromSpherical(arm))
     }else{
       // In portrait let the sofa, table and rug occupy the frame.
@@ -184,6 +187,51 @@ export async function createView(canvas,config){
       fov=clamp(view*zoom+Math.max(0,1.16-aspect)*29,34,97)
     }
     return {from,to,fov}
+  }
+  // Look through the same live model with a parallel lens. Its near plane
+  // removes the front skin. Only the exposed cut edges and soil are added.
+  const sectionSky=new T.Color(0x313b47)
+  const parallel=new T.OrthographicCamera(-1,1,1,-1,22.21,67)
+  let sectionOffset=0,sectionRise=0,cut
+  const sectionFrame=new T.Vector2()
+  function sectionLens(){
+    const aspect=width/height,half=Math.max(6.96,11.84/aspect)*zoom
+    const dx=half*aspect
+    sectionFrame.set(dx*2,half*2)
+    sectionOffset=clamp(sectionOffset,-Math.max(0,11.84-dx),Math.max(0,11.84-dx))
+    sectionRise=clamp(sectionRise,-Math.max(0,6.96-half),Math.max(0,6.96-half))
+    parallel.position.set(sectionOffset-.11,4.64+sectionRise,24)
+    Object.assign(parallel,{left:-dx,right:dx,top:half,bottom:-half})
+    parallel.updateProjectionMatrix()
+    return parallel
+  }
+  function cutFaces(){
+    const drawing=new T.Group()
+    const ground=new T.MeshBasicMaterial({color:0x302d2a,toneMapped:false})
+    const edge=new T.MeshBasicMaterial({color:0x131720,toneMapped:false})
+    const lightEdge=new T.MeshBasicMaterial({color:0xe4d7c4,toneMapped:false})
+    function fill(pairs,m=edge,z=1.765){
+      const outline=new T.Shape(pairs.map(([x,y])=>new T.Vector2(x,y)))
+      const part=new T.Mesh(new T.ShapeGeometry(outline),m)
+      part.position.z=z;drawing.add(part)
+    }
+    function strip(l,r,b,t){fill([[l,b],[l,t],[r,t],[r,b]])}
+    fill([[-120,-120],[-120,3.72],[-18,3.72],[-9.97,3.94],[-9.97,3.13],[-9.15,3.08],[-9.15,2.77],[-1.62,2.77],
+      [-1.62,1.57],[2.91,1.11],[2.91,.39],[8.39,.39],[8.39,.08],[13,-.26],[17,-.38],[21,.21],[31,2.81],[120,2.81],[120,-120]],ground,1.74)
+    strip(-10.13,-1.62,5.91,6.235)
+    strip(-10.5,-1.62,9.15,9.46)
+    strip(-1.81,-1.62,6.23,9.17)
+    fill([[-10.5,9.19],[-10.5,7.24],[-10.14,5.91],[-9.93,5.91],[-10.30,7.25],[-10.30,9.19]])
+    strip(-9.15,10.31,2.875,3.2)
+    strip(-9.15,-8.96,2.34,5.91)
+    strip(-1.78,-1.62,.87,2.88)
+    fill([[-1.62,5.71],[-1.62,6.012],[10.31,5.75],[10.31,5.448]])
+    strip(10.12,10.31,3.2,5.47)
+    strip(2.91,3.116,-.68,2.88);strip(8.184,8.39,-.68,2.88)
+    strip(2.91,8.39,.376,.756)
+    fill([[-9.16,3.18],[10.31,3.18],[10.31,3.205],[-9.16,3.205]],lightEdge,1.78)
+    drawing.name='Live section · cut surfaces';scene.add(drawing)
+    return drawing
   }
   let lastDoorShadow=-Infinity
   const centre=V()
@@ -246,11 +294,21 @@ export async function createView(canvas,config){
     if(!reduced)land.tick?.(t*.001)
     pixelBudget(t,!!(dragging||flight||motion||door!==doorTarget))
     building.reflections?.()
-    renderer.render(scene,camera)
+    if(pose===6){
+      if(!cut)cut=cutFaces()
+      land.group.visible=false;cut.visible=true
+      const sky=scene.background
+      scene.background=sectionSky
+      try{renderer.render(scene,sectionLens())}
+      finally{scene.background=sky;land.group.visible=true;cut.visible=false}
+    }else{
+      if(pose===7)land.group.visible=false
+      try{renderer.render(scene,camera)}finally{land.group.visible=true}
+    }
     if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(flight||motion||door!==doorTarget)invalidate()
     else if(dragging)timer=setTimeout(invalidate,Math.max(16,lastMove+154-t))
-    else if(!reduced&&land.tick&&(pose===0||pose>=4))timer=setTimeout(invalidate,1000/idleHz)
+    else if(!reduced&&land.tick&&(pose===0||pose===4||pose===5||pose===8))timer=setTimeout(invalidate,1000/idleHz)
   }
   function invalidate(){
     clearTimeout(timer)
@@ -271,18 +329,23 @@ export async function createView(canvas,config){
   function move(x,y){
     lastMove=performance.now()
     flight=null
+    if(pose===6){
+      sectionOffset-=x*sectionFrame.x
+      sectionRise+=y*sectionFrame.y
+      invalidate();return
+    }
     angle-=x*(pose?4.3:3.6)
-    if(!pose)angle=clamp(angle,-1.45,1.24)
+    if(!pose)angle=clamp(angle,-.67,.51)
     pitch=clamp(pitch-y*(pose?2.38:1.87),pose?-1.22:-.97,pose?.88:.138)
     invalidate()
   }
   function scale(r){
     lastMove=performance.now()
-    flight=null;zoom=clamp(zoom*r,pose?.59:.47,pose?1.36:2.12)
+    flight=null;zoom=clamp(zoom*r,pose===6?.23:pose?.59:.47,pose===6?1:pose?1.36:2.12)
     invalidate()
   }
   function glide(delta){
-    if(!pose||pose===5||flight)return false
+    if(!pose||pose===5||pose===6||pose===8||flight)return false
     delta.y=0
     const d=delta.length()
     if(d<.04)return false
@@ -305,11 +368,11 @@ export async function createView(canvas,config){
     return glide(forward.multiplyScalar(.79*dz).addScaledVector(right,.79*dx))
   }
   function tap(x,y){
-    if(!pose||pose===5||flight)return
+    if(!pose||pose===5||pose===6||pose===8||flight)return
     const box=canvas.getBoundingClientRect()
     raycaster.setFromCamera({x:(x-box.left)/width*2-1,y:1-(y-box.top)/height*2},camera)
     const dir=raycaster.ray.direction
-    if(dir.y<-.015)glide(dir.clone().multiplyScalar(((pose===3?6.055:3.2)-feet.y)/dir.y))
+    if(dir.y<-.015)glide(dir.clone().multiplyScalar(((pose===3?6.24:pose===7?.756:3.2)-feet.y)/dir.y))
   }
   const touches=new Map()
   const gap=()=>{const [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -339,7 +402,7 @@ export async function createView(canvas,config){
     const walk={w:[0,1],s:[0,-1],a:[-1,0],d:[1,0],arrowup:[0,1],arrowdown:[0,-1]}
     const dir=walk[e.key.toLowerCase()]
     if(e.ctrlKey||e.metaKey||e.altKey)return
-    if(pose&&dir){e.preventDefault();if(!e.repeat||!motion)step(...dir)}
+    if(pose&&pose!==6&&pose!==8&&dir){e.preventDefault();if(!e.repeat||!motion)step(...dir)}
     else if(keys[e.key]){e.preventDefault();move(...keys[e.key])}
     if(e.key==='-'||e.key==='+'||e.key==='='){e.preventDefault();scale(e.key==='-'?1.11:.9)}
   },opts)
@@ -351,10 +414,12 @@ export async function createView(canvas,config){
     flight=animate&&!flight&&travel&&!reduced?
       {origin:camera.position.clone(),aim:centre.clone(),fov:camera.fov,start:performance.now(),
        duration:cross?1350:pose===5?4550:2780,entry:cross?0:pose===5?2:front?1:-1}:null
+    if(pose===6||id===6)shadow()
+    sectionOffset=sectionRise=0
     motion=null;pose=id;angle=0
     // Frame the water beyond the roof. Explicit saved camera values still
     // override this initial angle in restore().
-    pitch=id===0?-.122:0;zoom=1
+    pitch=id===0?-.065:0;zoom=1
     feet.set(...stops[id][0])
     invalidate()
   }
@@ -362,20 +427,27 @@ export async function createView(canvas,config){
   return {
     goto,scale,step, quantities:building.quantities,
     snapshot(){
+      if(pose===6)return [sectionOffset,sectionRise,zoom].map(n=>+n.toFixed(4)).join(',')
       const a=angle%(2*Math.PI)
       return [a,pitch,zoom,...(pose?[feet.x,feet.z]:[])].map(n=>+n.toFixed(4)).join(',')
     },
     restore(s){
       if(!s||s.length>65)return
       const a=s.split(',').map(Number)
+      if(pose===6){
+        if(a.length===3&&a.every(Number.isFinite)){
+          sectionOffset=a[0];sectionRise=a[1];zoom=clamp(a[2],.23,1);invalidate()
+        }
+        return
+      }
       if(!a.every(Number.isFinite)||a.length!==(pose?5:3))return
-      if(pose===5?(a[3]!==entryX||a[4]!==11.26):pose&&!walkable(pose,a[3],a[4]))return
+      if(pose===8?(a[3]!==-2.26||a[4]!==12.31):pose===5?(a[3]!==entryX||a[4]!==11.26):pose&&!walkable(pose,a[3],a[4]))return
       if(Math.abs(a[0])>(pose?Math.PI*2:1.45)||a[1]<-1.22||a[1]>.88)return
-      angle=a[0];pitch=a[1];zoom=clamp(a[2],pose?.59:.47,pose?1.36:2.12)
+      angle=pose?a[0]:clamp(a[0],-.67,.51);pitch=pose?a[1]:clamp(a[1],-.97,.138);zoom=clamp(a[2],pose?.59:.47,pose?1.36:2.12)
       if(pose)feet.set(a[3],feet.y,a[4])
       invalidate()
     },
-    fit(){goto(0,false);zoom=Math.max(1,.77/Math.max(.44,width/height))},
+    fit(){goto(0,false);zoom=1},
     update(key){
       doorTarget=+config.open
       if(key==='dusk'||!key)light()
