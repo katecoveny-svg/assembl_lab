@@ -134,7 +134,7 @@ export function oasis({T,group,low,tex,sun,deck=false}){
         const b=at(axis,az,.033+.021*sin(j+k),-.055)
         tube(wax,[[axis,.004,.6],[b,.002,.8]],3,0x8d5c42)
         const red=choose([0x953921,0x702617,0xa94c29])
-        for(let m=0;m<3;m++){
+        for(let m=0;m<(low?2:3);m++){
           const fruit=at(b,az+2.1*m,.013,-m*.009)
           tube(wax,[[fruit,.004,.78],[at(fruit,a,0,-.014),.012,1],[at(fruit,a,0,-.027),.003,.61]],4,red)
         }
@@ -154,7 +154,7 @@ export function oasis({T,group,low,tex,sun,deck=false}){
         const n=low?9:13
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.14+2.06*age+.24*sin(PI*f)),length*f*(2.81-3.53*age+(1-f)*(.67+1.95*age)))
+          const m=at(origin,a,length*f*(.27+2.28*age+.18*sin(PI*f)),length*f*(2.65-3.35*age+(1-f)*(.67+1.95*age)))
           m.addScaledVector(side,.135*sin(f*3.7+a)*f)
           const w=length*(.067+.421*sin(PI*f)**.83)*(1-.74*f**6)
           // A raised midrib remains visible between the split pinnae.
@@ -274,15 +274,15 @@ export function oasis({T,group,low,tex,sun,deck=false}){
       }
     }
   }
-  for(const side of [-1,1]){
+  if(deck)for(const side of [-1,1]){
     bougainvillea(side*10.31,-.57,2.45,3.6,PI/2)
     bougainvillea(side*10.83,-5.47,2.87,5.4,PI/2)
     bougainvillea(side*11.6,5.78,2.2,4.41,PI/2)
     bougainvillea(side*8.92,13.09,2.41,5.6)
     bougainvillea(side*4.7,-10.52,2.74,5.75)
   }
-  bougainvillea(-1.83,13.1,1.55,4.2)
-  bougainvillea(1.94,12.89,1.11,1.73,.09,true)
+  if(deck)bougainvillea(-1.83,13.1,1.55,4.2)
+  if(deck)bougainvillea(1.94,12.89,1.11,1.73,.09,true)
   // Analytic contact falloff on a single quad for each root or planter.
   function contact(p,size,density,y){
     const s=size*.91
@@ -300,8 +300,9 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     for(let j=0;j<(small?8:18);j++){
       const f=(j+.5)/(small?8:18),a=heading+(j%2)*PI+r(-.31,.31)+(j%3)*.56
       const len=r(.77,1.28)*h,w=(.028+.016*f)*len,tint=choose([0x566d31,0x697737,0x485e35,0x898642])
-      for(let i=0;i<=6;i++){
-        const t=i/6,twist=.33*Math.sin(j*5+heading)*t*t
+      const segments=low?4:6
+      for(let i=0;i<=segments;i++){
+        const t=i/segments,twist=.33*Math.sin(j*5+heading)*t*t
         const q=at(p,a+twist,len*t*(.09+.88*f*(.46+.54*t)),len*t*(1.19-.19*f-.94*t*t*f*f))
         for(let k=-1;k<=1;k++){
           const v=at(q,a+1.57+twist*2,k*w*(1-t**3),Math.abs(k)*w*.38*(1-t))
@@ -312,7 +313,7 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     }
   }
   for(const side of [-1,1]){
-    for(let j=0;j<21;j++){
+    for(let j=0;j<(low?16:21);j++){
       seed=(side<0?7357672:543765)+j*781
       const a=side*(10.57+r(0,1.04)),b=r(-10,11)
       const p=j%2?V(a,-.022,b):V(b,-.022,side>0?a+.97:a+1.46)
@@ -340,11 +341,11 @@ export function oasis({T,group,low,tex,sun,deck=false}){
   // multiple clumps around each larger specimen.
   seed=17112
   function tussock(p,h,straw){
-    const blades=low?11:19,a0=r(0,tau),radius=r(.55,.94)*h
+    const blades=low?9:19,a0=r(0,tau),radius=r(.55,.94)*h
     const tint=straw?choose([0xd6b277,0xbfa064,0xd7bc8d]):choose([0x9ba379,0x85884c,0x878549])
     contact(p,h*.83,.54,-.019)
     for(let j=0;j<blades;j++){
-      if(straw&&j<4&&h>.29){
+      if(straw&&j<(low?2:4)&&h>.29){
         const az=a0+j*spiral,rise=h*(1.14+.27*Math.sin(az*3))
         const neck=at(p,az,h*.34,rise)
         tube(wax,[[p,.002,.34],[at(p,az,.12*h,.72*rise),.002,1],[neck,.0015,1]],3,0xb39a60)
@@ -373,7 +374,7 @@ export function oasis({T,group,low,tex,sun,deck=false}){
       else tussock(p,h,i%6===0)
     }
   }
-  for(let j=0;j<(low?34:46);j++){
+  for(let j=0;j<(low?26:46);j++){
     const edge=j%4,side=edge<2?1:-1
     const cross=r(-9.7,10.1),dist=r(.55,1.79)
     const p=edge%2?V(cross,-.057,side>0?11+dist:-8-dist):V(side*(10+dist),-.057,cross)
@@ -401,8 +402,8 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     const foot=V(x,-.07,z),phase=r(0,tau)
     contact(foot,h*1.13,.83,-.022)
     const tint=choose([0x354f32,0x475d32,0x406043,0x546638])
-    for(let j=0;j<(low?10:15);j++){
-      const a=phase+j*spiral,f=(j+.4)/(low?10:15)
+    for(let j=0;j<(low?8:11);j++){
+      const a=phase+j*spiral,f=(j+.4)/(low?8:11)
       const joint=at(foot,a,h*(.06+.29*f),h*r(.17,.36))
       const tip=at(joint,a,h*r(.12,.38),h*(.78-.58*f)*r(.7,1.11))
       tube(wax,[[foot,.019,.31],[joint,.011,.52],[tip,.002,.7]],3,0x625035)
@@ -675,5 +676,211 @@ export function oasis({T,group,low,tex,sun,deck=false}){
   add(wax,'Harakeke and grasses')
   add(paper,'Palm fronds, leaves and bracts',{map,alphaTest:.366,alphaToCoverage:true})
   add(clay,'Wheel-thrown ceramic planters',{roughness:.44})
-  return {update(t,e=0){time.value=t;dusk.value=e;if(sun)beam.value.copy(sun.position).normalize()},dispose(){map.dispose()}}
+  const layer=deck?null:coastGarden(T,group,low)
+  return {update(t,e=0){layer?.update(t,e);time.value=t;dusk.value=e;if(sun)beam.value.copy(sun.position).normalize()},dispose(){layer?.dispose();map.dispose()}}
+}
+
+// Coastal shrub and canopy sprays. Each spray is bent over a branch in
+// world space. The four texture cells depict twigs, never entire trees.
+export function coastGarden(T,group,low,night=false){
+ let seed=350772
+ const r=(lo=0,hi=1)=>lo+(hi-lo)*((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const {sin,cos,sqrt,PI}=Math, tau=2*PI
+ const atlas=document.createElement('canvas')
+ atlas.width=atlas.height=1024
+ const pen=atlas.getContext('2d')
+ function line(x,y,a,b,w,color){
+  pen.beginPath();pen.moveTo(x,y);pen.lineTo(a,b);pen.lineWidth=w;pen.strokeStyle=color;pen.stroke()
+ }
+ function leaf(x,y,a,l,w,k){
+  pen.save();pen.translate(x,y);pen.rotate(a)
+  const col=f=>'rgb('+[152,173,104].map(v=>Math.floor(v*k*f)).join(',')+')'
+  for(const side of [-1,1]){
+   pen.fillStyle=col(side===1?1:.73)
+   pen.beginPath();pen.moveTo(0,0)
+   pen.bezierCurveTo(l*.33,w*side,l*.85,w*side,l,0)
+   pen.quadraticCurveTo(l*.52,w*.07,0,0);pen.fill()
+  }
+  line(0,0,l*.92,0,.9,col(1.4));pen.restore()
+ }
+ for(let cell=0;cell<4;cell++){
+  pen.save();pen.translate((cell%2)*512+256,(cell>>1)*512+501)
+  if(cell===3){
+   for(let j=0;j<142;j++){
+    const s=r(-1,1),reach=s*r(155,241),h=r(252,478)*(1-.42*s*s)
+    pen.beginPath();pen.moveTo(s*32,0)
+    pen.bezierCurveTo(s*51,-.64*h,.65*reach,-h,reach,-h*(1-.43*s*s))
+    pen.bezierCurveTo(.69*reach,-h+5,s*57+4,-.66*h,s*32+6,0)
+    const grad=pen.createLinearGradient(0,0,0,-h)
+    grad.addColorStop(0,'#181d0a');grad.addColorStop(.55,r()<.3?'#859047':'#a69e56')
+    grad.addColorStop(1,r()<.4?'#deba70':'#e6da9a');pen.fillStyle=grad;pen.fill()
+   }
+  }else{
+   const n=cell===2?19:14
+   for(let j=0;j<n;j++){
+    const s=(j%2?-1:1)*r(.23,1),x0=r(-40,40),h=r(276,457),spread=s*r(110,200)
+    let x=x0,y=0
+    for(let m=1;m<=9;m++){
+     const u=m/9,b=x0*(1-u)+spread*u**1.32+r(-6,6),d=-u*h*(1-.37*s*s)
+     line(x,y,b,d,6-4*u,'#635634');x=b;y=d
+     if(m<3)continue
+     for(let l=0;l<3;l++){
+      const size=r(25,55)*(cell===2?.76:1)
+      leaf(x,y,-1.54+s*.56+(l-1)*r(.58,1.57),size,size*r(.22,.43),(.47+.57*u)*r(.59,1.34))
+     }
+    }
+    // Tufts of crimson stamens occur on exposed terminal shoots.
+    if(cell===1&&j%3===1)for(let k=0;k<95;k++){
+     const a=-PI*.5+r(-1.36,1.36),l=r(12,34)
+     const bx=x+l*cos(a),by=y+l*sin(a)
+     line(x,y,bx,by,1.35,k%4?'#bd251d':'#ff5232')
+     pen.fillStyle=k%4?'#e23819':'#ffaa51';pen.fillRect(bx,by,1.85,1.85)
+    }
+   }
+  }
+  pen.restore()
+ }
+ const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace
+ const P=[],C=[],UV=[],I=[],W=[]
+ const pt=(x,y,z)=>new T.Vector3(x,y,z)
+ const off=(p,a,w,h)=>pt(p.x+w*cos(a),p.y+h,p.z+w*sin(a))
+ function spray(p,a,len,h,w,tile,shade){
+  const k=P.length/3,slant=r(-.22,.22),v=(tile>>1)*.5
+  const sun=.91+.25*cos(a-.78),gold=r(.83,1.15)
+  for(let j=0;j<3;j++){
+   const t=j*.5,m=off(p,a,len*t,h*t+len*t*(1-t)*.56)
+   for(const s of [-1,1]){
+    const q=off(m,a+PI/2,s*w*(.33+.74*t),s*slant*w*t)
+    P.push(q.x,q.y,q.z)
+    const value=tile===3?.91:tile===2?.53:.35
+    const l=shade*sun*(.13+.9*t)*r(.77,1.16)*(night?1:value)
+    // Bake amber uplight into the border foliage, without per-frame lights.
+    const u=night?Math.exp(-.77*(q.z+4.6)**2-1.33*q.y)*(
+      Math.exp(-1.24*(q.x+3.45)**2)+Math.exp(-1.13*(q.x-2.67)**2)):0
+    C.push(l*gold*(tile<2?.69:.92)*(1+18*u),l*(1+4*u),l*(tile===3?.76:1.13))
+    W.push(t*t*(.012+.038*len))
+    UV.push((tile%2)*.5+.25+s*.248,1-v-.497+.494*t)
+   }
+   const b=k+2*j
+   if(j)I.push(b-2,b-1,b,b,b-1,b+1)
+  }
+ }
+ // Branch collars share a buffer with the shaded rock outcrops.
+ const wood=[],tint=[],faces=[]
+ function limb(nodes,stone=false){
+  const offset=wood.length/3,n=stone?8:6
+  let right=pt(0,0,1)
+  nodes.forEach(([p,w],i)=>{
+   const axis=nodes[Math.min(nodes.length-1,i+1)][0].clone().sub(nodes[Math.max(0,i-1)][0]).normalize()
+   right.addScaledVector(axis,-right.dot(axis)).normalize()
+   const up=axis.clone().cross(right)
+   for(let j=0;j<n;j++){
+    const a=j*tau/n,rad=w*r(.82,1.14)
+    const q=p.clone().addScaledVector(right,rad*cos(a)).addScaledVector(up,rad*sin(a))
+    wood.push(q.x,q.y,q.z)
+    const wash=night?Math.exp(-.32*((q.x+5.8)**2+(q.z+2.74)**2)-.52*Math.max(0,q.y-.32)):0
+    const k=(stone?.11+.05*i:.36)*r(.56,1.12)*(night?.054+.64*wash:1)
+    tint.push(k*.29,k*(stone?.27:.195),k*(stone?.23:.128))
+    const b=offset+i*n+j,c=offset+i*n+(j+1)%n
+    if(i)faces.push(b-n,c-n,b,c-n,c,b)
+   }
+  })
+ }
+ function tree(x,z,h,lean){
+  const p=pt(x,-.12,z),joint=off(p,lean,h*.135,h*.29)
+  limb([[p,h*.059],[off(p,lean-.35,h*.05,h*.24),h*.038],[joint,h*.041]])
+  for(let j=0;j<9;j++){
+   const a=j*2.4+lean,dir=a+sin(j)*.6
+   const elbow=off(joint,dir,h*r(.04,.09),h*r(.02,.15))
+   const b=off(elbow,a,h*r(.07,.21),h*r(-.062,.089))
+   const end=off(b,a+r(-.6,.6),h*r(.075,.26),h*r(.105,.28))
+   limb([[joint,h*.026],[elbow,h*.021],[b,h*.014],[off(b,dir+.72,.063*h,.063*h),h*.012],[end,h*.007]])
+   for(let k=0;k<5;k++){
+    const f=a+k*2.4,tip=off(end,f,h*r(.06,.17),h*r(-.02,.21))
+    limb([[end,h*.011],[tip,h*.002]])
+    const size=h*r(.117,.21)
+    for(let m=0;m<(low?7:10);m++){
+     const phi=f+m*2.4,l=1-m/10
+     spray(tip,phi,size*(1.42-.63*l),size*(l*1.6-.45),size*.94,r()<.2?1:0,r(.56,1.21)*(.65+.48*l))
+    }
+   }
+  }
+ }
+ function bush(x,z,h,grass=false){
+  const p=pt(x,-.085,z),start=r(0,tau)
+  const count=grass?5:low?10:15
+  for(let k=0;k<count;k++){
+   const f=k/count,a=start+k*2.4
+   spray(p,a,h*(.21+.89*f),h*(1-.69*f*f)*r(.82,1.31),h*r(.38,.69),grass?3:2,r(.62,1.17)*(grass?1.13:.88))
+  }
+ }
+ function bed(x,z,dir,len,height){
+  for(let j=0;j<len*4;j++){
+   const t=j*.25,offset=r(-.69,.69),a=x+t*cos(dir)-offset*sin(dir),b=z+t*sin(dir)+offset*cos(dir)
+   const u=.65+.27*sin(.97*t+z)+.11*sin(3*t+x)
+   const h=height*r(.65,1.2)*u
+   bush(a,b,h+.13)
+   bush(a-.47*sin(dir),b+.47*cos(dir),r(.26,.61)*(.43+u*.65),true)
+   if(j%3===0&&!night){
+    const q=pt(a-.61*sin(dir),-.17,b+.61*cos(dir)),w=r(.21,.48)
+    limb([[q,w],[off(q,0,.04,w*.47),.88*w],[off(q,.7,.12,w*.76),.52*w],[off(q,.7,.13,w*.82),0]],true)
+   }
+  }
+ }
+ if(night){
+  tree(-6.31,-2.94,3.97,1.31);tree(5.95,-4.9,3.97,3.4)
+  const skirt=new T.Mesh(new T.BoxGeometry(12.02,.54,10.02),new T.MeshStandardMaterial({color:0x241b16,envMapIntensity:.08,roughness:.97}))
+  skirt.position.y=-.274;group.add(skirt)
+  bed(-6,-4.82,0,12,.52)
+  bed(-6,-5.23,0,12,1.36);bed(-6.24,3.2,-PI/2,8,1.13);bed(6.05,-5,PI/2,7.7,1.14)
+ }else{
+  // Leave a clear arrival path and a low sightline over the bay.
+  tree(-11.42,-8.61,5.99,1.42);tree(-12.18,4.14,4.51,1.8)
+  tree(9.32,-10.39,5.65,2.91);tree(11.91,6.18,4.81,-1.52)
+  tree(-6.85,12.56,4.12,.38)
+  bed(-11.48,10.78,-PI/2,20.8,1.71);bed(11.42,-9.55,PI/2,20,1.38)
+  bed(-10.4,-9.56,0,9.85,1.06);bed(1.26,-9.4,0,9.53,1.13)
+  bed(-2.7,-10.82,0,6,.56)
+  bed(-9.36,-11.25,0,7.96,1.83);bed(2.87,-11.43,0,7.5,1.67)
+  bed(-10,12.58,0,20,.92)
+  // A lower fringe behind the entry, with room for the path.
+  for(let i=0;i<42;i++){
+   const x=r(-4.5,3.26)
+   if(x>-.84 && x<.85)continue
+   bush(x,-r(8.52,9.33),r(.21,.53),true)
+  }
+ }
+ const geo=new T.BufferGeometry()
+ for(const [key,arr,n] of [['position',P,3],['color',C,3],['uv',UV,2],['wind',W,1]])geo.setAttribute(key,new T.Float32BufferAttribute(arr,n))
+ geo.setIndex(I)
+ const tick={value:0},light={value:night?1:0}
+ const leafMat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.38,alphaToCoverage:true})
+ leafMat.onBeforeCompile=s=>{
+  s.uniforms.gust=tick;s.uniforms.evening=light
+  s.vertexShader='uniform float gust, evening; attribute float wind;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   float drift=wind*(sin(position.x*.82+position.z*.46+gust*1.29)+.36*sin(position.z*2.1+gust*2.35));
+   vec3 transformed=position+vec3(drift,.13*drift,.41*drift);
+   vColor.rgb*=mix(vec3(1.,1.,1.),vec3(.083,.135,.24),evening);
+  `)
+ }
+ const plants=new T.Mesh(geo,leafMat)
+ plants.name='Windward canopy and coastal understory'
+ const frame=new T.BufferGeometry()
+ frame.setAttribute('position',new T.Float32BufferAttribute(wood,3))
+ frame.setAttribute('color',new T.Float32BufferAttribute(tint,3));frame.setIndex(faces);frame.computeVertexNormals()
+ const timber=new T.Mesh(frame,new T.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:night?.04:.45,side:T.DoubleSide}))
+ timber.material.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 trunk;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n trunk=position;')
+  s.fragmentShader='varying vec3 trunk;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 p=trunk.xz+vec2(.016,.038)*sin(8.*trunk.y+trunk.z*3.);
+   float grain=sin(191.*p.x+75.*p.y+2.*sin(p.y*37.));
+   float flake=fract(52.982*fract(dot(floor(trunk*vec3(53.,19.,65.)),vec3(.0671,.005837,.302))));
+   diffuseColor.rgb*=.61+.53*flake+.19*grain;
+  `)
+ }
+ timber.castShadow=timber.receiveShadow=true
+ plants.castShadow=!night
+ group.add(timber,plants)
+ return {update(t,e){tick.value=t;light.value=night?1:e},dispose(){map.dispose()}}
 }

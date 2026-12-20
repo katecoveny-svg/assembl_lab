@@ -142,7 +142,7 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    // Shift each high point off centre and leave low rocky spurs.
    const ridgeBias=home?1:.79+.31*f*Math.cos(a-seed*2.4)+.23*broken(x*.011+seed,z*.014)
    const y=home?(!deck&&x>-7&&x<5&&z>1.6&&z<8.8?-3:-.049)+smooth(edge/4)*(.47*patch-.37)-4.9*smooth(edge/(7.7+shore*2))-.24*Math.max(edge-10,0):
-    -1.7+height*.78*ridgeBias*Math.pow(Math.max(0,1-f*f),1.47)*(.92+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
+    -1.7+height*.68*ridgeBias*Math.pow(Math.max(0,1-f*f),1.22)*(.89+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
    if(!home&&y>-5.8){
     const range=Math.hypot(x,z),bin=Math.floor(1024*(.5+Math.atan2(x,z)/TAU))
     const slope=Math.min(255,Math.round(510*(y+5.8)/range))
@@ -156,7 +156,7 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
     }
    }
    // Broken canopy line, with a pale apron between foliage and tide.
-   const c=new T.Color(home?0x788054:0x112f29).lerp(new T.Color(home?0xc8b67c:0x465c32),sat(.42+patch*.81+canopy*.6))
+   const c=new T.Color(home?0x64543e:0x0f291f).lerp(new T.Color(home?0x978d65:0x43582e),sat(.42+patch*.81+canopy*.6))
    c.multiplyScalar(.76+.49*canopy+.22*patch)
    c.lerp(new T.Color(home?0xe5d1a9:0x92836e),smooth((-y-4.28+patch*.61)/.96))
    const k=pos.length/3
@@ -174,11 +174,11 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  const crowns=[],tones=[],faces=[]
  for(let i=0;i<pos.length;i+=3){
    const x=pos[i],y=pos[i+1],z=pos[i+2]
-   if(y< -4.5||x*x+z*z<1600||hash(i,3)>(low?.29:.49))continue
+   if(y< -4.5||x*x+z*z<1600||hash(i,3)>(low?.38:.66))continue
    // A sunlit shoulder above a shaded skirt softens the outline of
    // the nearest headlands. Keep distant crowns on the cheaper single ring.
-   const radius=.68+hash(i,9)*2.37,k=crowns.length/3
-   const near=x*x+z*z<245*245
+   const radius=1.24+hash(i,9)*2.98,k=crowns.length/3
+   const near=x*x+z*z<(low?171:245)**2
    const color=new T.Color(0x1d3728).lerp(new T.Color(0x697e46),hash(i,78)*.73)
    const rings=near?2:1
    for(let ring=0;ring<rings;ring++)for(let j=0;j<6;j++){
@@ -209,8 +209,8 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 spray=texture2D(noiseField,world.xz*.092+world.y*vec2(.061,-.076)).rgb;
    if(.62*spray.g+.38*tuft.b<.29)discard;
    vec3 leaf=tint*pair(vec3(1.6,1.46,1.22),vec3(.37,.25,.32))*(.18+.84*tuft.b+.81*spray.b);
-   float air=1.-exp(-.00098*max(0.,length(world.xz)-38.));
-   gl_FragColor=vec4(mix(leaf,pair(vec3(.23,.39,.57),vec3(.12,.072,.13)),air),1.);
+   float air=1.-exp(-.00076*max(0.,length(world.xz)-38.));
+   gl_FragColor=vec4(mix(leaf,pair(vec3(.19,.307,.398),vec3(.12,.072,.13)),air),1.);
  `+output})
  group.add(new T.Mesh(foliage,leaves))
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide,map:tex('sandy_gravel.webp')})
@@ -226,17 +226,28 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 clumps=texture2D(coastalField,q*.011).rgb;
    vec3 fine=texture2D(coastalField,q*.037+clumps.r*.026).rgb;
    float cover=smoothstep(.28,.76,.49*clumps.g+.31*fine.g+.20*fine.b);
-   vec3 forest=mix(vec3(.17,.29,.28),vec3(1.45,1.39,1.03),cover);
+   vec3 forest=mix(vec3(.13,.22,.26),vec3(1.13,1.14,.89),cover);
+   // Fragment the crown shadows and eroded sandstone at the waterline.
+   vec3 ripple=texture2D(coastalField,q*.082+fine.rg*.023).rgb;
+   forest*=.56+.85*ripple.g+.23*ripple.b;
    diffuseColor.rgb*=mix(clamp(.47+1.42*sand,.55,1.35),forest,offshore);
    if(isLawn>.5 && offshore<.01 && coastPoint.y>-.3){
      float turf=smoothstep(.18,.72,clumps.g*.44+fine.g*.56);
      diffuseColor.rgb=mix(vec3(.052,.086,.031),vec3(.144,.192,.082),turf)*(.55+.84*sand.g)*(.46+1.02*texture2D(coastalField,q*vec2(1.38,.81)).b);
    }
+   if(isLawn<.5 && offshore<.01 && coastPoint.y>-.45){
+     vec3 mulch=texture2D(coastalField,q*vec2(.71,1.12)).rgb;
+     diffuseColor.rgb*=mix(vec3(.36,.39,.31),vec3(1.07,1.17,.95),smoothstep(.23,.77,mulch.g*.58+fine.g*.42));
+   }
+   if(offshore>.5){
+     float salt=1.-smoothstep(-5.55,-3.16,coastPoint.y+.92*clumps.g-1.3*fine.b);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.15,.107)*(.23+.94*ripple.b+.27*fine.g),salt);
+   }
    float beach=1.-smoothstep(-5.66,-4.75,coastPoint.y+clumps.b*.53);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.41,.29)*(.66+fine.b*.62),beach);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.32,.22)*(.31+fine.b*.63+.42*ripple.b),beach);
  `).replace('#include <opaque_fragment>',`
-   float air=1.-exp(-.00098*max(0.,length(coastPoint.xz)-38.));
-   outgoingLight=mix(outgoingLight,mix(vec3(.23,.39,.57),vec3(.12,.072,.13),twilight),air);
+   float air=1.-exp(-.00076*max(0.,length(coastPoint.xz)-38.));
+   outgoingLight=mix(outgoingLight,mix(vec3(.19,.307,.398),vec3(.12,.072,.13),twilight),air);
    #include <opaque_fragment>
  `)}
  const land=new T.Mesh(g,mat);land.receiveShadow=true
