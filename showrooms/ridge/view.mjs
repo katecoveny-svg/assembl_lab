@@ -1,5 +1,5 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=inlet9'
+import { house } from './house.mjs?v=room12'
 import { landscape, entryGrade, entryX } from './land.mjs?v=grove10'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))

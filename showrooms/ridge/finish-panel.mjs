@@ -58,8 +58,6 @@ export function mountEstimator(root,cfg){
       })
     }
     download.disabled=false
-    const badge=document.getElementById('estimate-trigger')
-    if(badge){badge.textContent='Finishes · '+money(result.total);badge.dataset.amount=money(result.total);badge.parentElement.title='Unverified NZD allowance '+taxBasis}
   }
   function setQuantities(next,offline=false){
     status.textContent=offline?'Saved model takeoff · 3D unavailable on this device · unverified NZD':'Live model takeoff · indicative NZD · unverified rates'
@@ -77,8 +75,8 @@ export function mountEstimator(root,cfg){
   }
   download.onclick=()=>{
     if(!result)return
-    const lines=[['Ridge House · concept finishes schedule'],['Source','PR #717; house.mjs d5107b5f6017bcdd750233989a784fd59707a15d; app.mjs 660eaeea644511b7b19e3014aeab7a813cc124fa'],['Status','Unverified editable demonstration allowances, not quotes'],['Item','Selection','Quantity','Unit','Rate NZD ex GST','Subtotal NZD ex GST','Baseline NZD ex GST','Basis'],...result.rows.map(r=>[r.label,r.selected,r.quantity,r.unit,r.rate,r.subtotal,r.baseline,r.basis]),['Subtotal','','','','',result.subtotal],['GST',result.gst*100+'%','','','',result.tax],['Total','','','','',result.total],['Total vs original on selected GST basis','','','','',result.deltaWithTax],['Delta vs original ex GST','','','','',result.delta],['Exclusions',exclusions],[],['Takeoff ID','Group','Zone','Quantity','Unit','Measurement basis'],...items.map(p=>[p.id,p.group,p.zone,p.quantity,p.unit,p.basis]),[],['Alternative','Option','Rate NZD ex GST','Extended allowance NZD ex GST'],...result.rows.flatMap(r=>r.options.map((o,i)=>[r.label,o,rates[r.id][i],(r.quantity*rates[r.id][i]).toFixed(2)]))]
-    const url=URL.createObjectURL(new Blob(['\ufeff'+csv(lines)],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='Ridge-House-finishes.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+    const lines=[['Waiheke Island · concept finishes schedule'],['Source','PR #717; house.mjs d5107b5f6017bcdd750233989a784fd59707a15d; app.mjs 660eaeea644511b7b19e3014aeab7a813cc124fa'],['Status','Unverified editable demonstration allowances, not quotes'],['Item','Selection','Quantity','Unit','Rate NZD ex GST','Subtotal NZD ex GST','Baseline NZD ex GST','Basis'],...result.rows.map(r=>[r.label,r.selected,r.quantity,r.unit,r.rate,r.subtotal,r.baseline,r.basis]),['Subtotal','','','','',result.subtotal],['GST',result.gst*100+'%','','','',result.tax],['Total','','','','',result.total],['Total vs original on selected GST basis','','','','',result.deltaWithTax],['Delta vs original ex GST','','','','',result.delta],['Exclusions',exclusions],[],['Takeoff ID','Group','Zone','Quantity','Unit','Measurement basis'],...items.map(p=>[p.id,p.group,p.zone,p.quantity,p.unit,p.basis]),[],['Alternative','Option','Rate NZD ex GST','Extended allowance NZD ex GST'],...result.rows.flatMap(r=>r.options.map((o,i)=>[r.label,o,rates[r.id][i],(r.quantity*rates[r.id][i]).toFixed(2)]))]
+    const url=URL.createObjectURL(new Blob(['\ufeff'+csv(lines)],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='Waiheke-finishes.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
   tax.onchange=refresh
   reset.onclick=()=>{for(const c of catalogue){rates[c.id]=[...c.rates];views[c.id].alternatives.forEach(({input},i)=>{input.value=c.rates[i];input.removeAttribute('aria-invalid')})}refresh()}

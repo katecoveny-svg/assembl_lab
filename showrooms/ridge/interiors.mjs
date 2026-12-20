@@ -384,11 +384,94 @@ export function interiors(ctx){
       tint.setXYZ(i,tint.getX(i)*tone,tint.getY(i)*tone,tint.getZ(i)*tone)
     }
   }
-  const treeX=-.674,treeZ=-2.134
+  // A single woody stem, with short side shoots springing from the forks.
+  // One material across the leaves and one shared pair of leaf textures.
+  function indoorTree(x,y,z){
+    let seed=672
+    const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+    const sheet=document.createElement('canvas')
+    sheet.width=256;sheet.height=128
+    const g=sheet.getContext('2d'),wash=g.createLinearGradient(0,0,0,128)
+    ;['#a39777','#eeeccc','#fcfff3','#cdcfb7','#f0f0df','#afac93'].forEach((c,i)=>wash.addColorStop([0,.3,.49,.512,.66,1][i],c))
+    g.fillStyle=wash;g.fillRect(0,0,256,128)
+    for(let i=0;i<4600;i++){
+      g.fillStyle=random()>.5?'#f8fac925':'#302d171a'
+      g.fillRect(random()*256,random()*128,2,1)
+    }
+    for(const s of [-1,1])for(let i=0;i<16;i++){
+      const u=i*15+random()*8
+      g.strokeStyle='#ffffc97a';g.lineWidth=.85
+      g.beginPath();g.moveTo(u,64);g.quadraticCurveTo(u+26,64+s*52,u+65,64+s*65);g.stroke()
+    }
+    g.fillStyle='#ffffca';g.beginPath();g.moveTo(0,61);g.lineTo(256,64);g.lineTo(0,66);g.fill()
+    const map=new T.CanvasTexture(sheet)
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+    const leaf=surface(0xffffff,.51,0,map,0,{side:T.DoubleSide})
+    leaf.addEventListener('dispose',()=>map.dispose())
+    shadeRoom?.(leaf)
+    const pos=[],uv=[],idx=[],tints=[],rows=low?5:8,cols=low?2:4
+    function blade(base,a,reach,lift){
+      const n=pos.length/3,tilt=random()*1.68-.84,arc=.14+random()*.27
+      const bend=(random()-.5)*.43,width=.15+random()*.072
+      const colour=new T.Color().setHSL(.205+.065*random(),.24+random()*.19,.32+.15*random())
+      for(let j=0;j<=rows;j++){
+        const t=j/rows,edge=Math.pow(sin(t*PI),.74)*width*(.92+.21*t)
+        for(let i=0;i<=cols;i++){
+          const s=2*i/cols-1,d=edge*s,twist=tilt+.55*t
+          const lateral=d*cos(twist)+bend*t*t
+          pos.push(base.x+reach*(t*cos(a)-lateral*sin(a)),
+            base.y+reach*(lift*t+arc*sin(PI*t*.92)-.23*t*t+d*sin(twist)-.34*Math.abs(d)),
+            base.z+reach*(t*sin(a)+lateral*cos(a)))
+          uv.push(t,i/cols)
+          const b=(.60+.54*t)*(1-.19*Math.abs(s))
+          tints.push(colour.r*b,colour.g*b,colour.b*b)
+          if(i&&j){const v=n+j*(cols+1)+i;idx.push(v-cols-2,v-1,v,v-cols-2,v,v-cols-1)}
+        }
+      }
+    }
+    function limb(a,b,thick,tip){
+      if(thick<.004)rod(paint,a,b,thick,0x766747,tip,4)
+      else{
+        const p=a.clone().lerp(b,.46).add(V(.015*sin(a.y*27),-.018,.024*cos(b.x*33)))
+        const colour=thick>.015?0x6a5340:0x75634c
+        rod(paint,a,p,thick,colour,(thick+tip)*.51,low?5:8)
+        rod(paint,p,b,(thick+tip)*.52,colour,tip,low?5:8)
+      }
+      return b
+    }
+    const foot=V(x,y-.02,z)
+    const trunk=[foot,V(x+.047,y+.21,z+.026),V(x-.014,y+.43,z+.07),
+      V(x-.035,y+.67,z+.04),V(x+.039,y+.88,z-.034),V(x+.003,y+1.043,z-.12),V(x+.105,y+1.226,z-.17)]
+    for(let i=1;i<trunk.length;i++)limb(trunk[i-1],trunk[i],.042-.005*i,.036-.005*i)
+    for(let i=0;i<13;i++){
+      const a=i*2.4+.16,start=trunk[2+Math.floor(i*5/13)]
+      const span=.295+.24*random()-.012*i
+      const pt=(r,h,angle)=>start.clone().add(V(r*cos(angle),h,r*sin(angle)))
+      const elbow=limb(start,pt(span*.44,.09+random()*.13,a-.28),.014,.009)
+      const joint=limb(elbow,pt(span,.26+random()*.085,a),.009,.005)
+      for(let k=0;k<4;k++){
+        const root=k?joint:elbow
+        const b=a+(k-1.5)*1.12,tip=root.clone().add(V(.19*cos(b),.09+.18*random(),.19*sin(b)))
+        limb(root,tip,.005,.0013)
+        for(let j=0;j<8;j++){
+          const node=root.clone().lerp(tip,.082+j*.131),heading=b+2.399*j
+          const end=limb(node,node.clone().add(V(.031*cos(heading),.024,.031*sin(heading))),.0018,.001)
+          blade(end,heading,.105+.09*random(),random()*.76-.27+j*.079)
+        }
+      }
+    }
+    const mesh=new T.BufferGeometry()
+    mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    mesh.setIndex(idx);mesh.computeVertexNormals()
+    member(leaf,mesh,0,0,0)
+    mesh.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  }
+  const treeX=-.755,treeZ=-2.31
   contact(treeX,floor,treeZ,1.063,1.012)
   turn(travertine,treeX,floor,treeZ,[[0,0],[.186,0],[.242,.392],[.238,.475],[.223,.475],[.219,.428],[0,.413]],0xb29b80)
   cylinder(paint,treeX,floor+.429,treeZ,.224,.011,ink)
-  foliage(treeX,floor+.429,treeZ,1.413,low?12:18)
+  indoorTree(treeX,floor+.429,treeZ)
 
   function consoleTable(){
     const x=1.515,z=-2.937
@@ -409,9 +492,21 @@ export function interiors(ctx){
     book(1.363,h,z,.408,0x4e5247,.03)
     book(1.34,h+.046,z,.391,0xb98257,-.052)
     bedside(2.516,h,z)
-    // Round bronze-rimmed mirror with a recessed centre.
-    member(bronz,new T.TorusGeometry(.526,.016,7,low?38:62),1.264,floor+1.535,-3.143)
-    member(mirror,new T.CircleGeometry(.523,low?38:62),1.264,floor+1.535,-3.154)
+    // Shallow pleated stoneware relief, thrown off centre on a bronze backplate.
+    const cx=1.264,cy=floor+1.535
+    member(bronz,new T.CylinderGeometry(.423,.423,.038,56).rotateX(PI/2),cx,cy,-3.152)
+    const relief=new T.RingGeometry(.026,.487,low?120:240,low?9:18)
+    const pos=relief.attributes.position
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),r=Math.hypot(x,y)/.487,a=Math.atan2(y,x)
+      const pleat=cos(30*a+r*4+.4*sin(5*a))
+      const s=1+.037*sin(4*a+r)+.021*cos(7*a)+.009*pleat
+      pos.setXYZ(i,s*x+.063*(1-r),s*y-.075*(1-r),
+        .024+.023*r*pleat+.035*sin(r*PI)+.012*cos(a*3+r*6))
+    }
+    relief.computeVertexNormals()
+    member(travertine,relief,cx,cy,-3.104,0xd1ba96)
+    member(bronz,new T.CircleGeometry(.047,32),cx+.059,cy-.071,-3.096)
   }
   consoleTable()
 
