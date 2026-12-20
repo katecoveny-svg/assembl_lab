@@ -18,7 +18,7 @@ const plan=garden&&query.get('mode')==='plan'
 const summer=studio==='house'&&query.get('study')==='summer'
 const house=summer?'coastal':query.get('house')
 const pool=/^(pool|shallows)$/i.test(query.get('view'))
-const title=yacht?'Yacht studio':garden?(plan?'Garden plan':pool?'Pool configurator':'Garden and pool'):
+const title=yacht?'Marine configurator':garden?(plan?'Garden plan':pool?'Pool configurator':'Garden and pool'):
   summer?'Kiwi Summer':house==='coastal'?'Coastal House':house==='pavilion'?'Waiheke Pavilion':'Waiheke Tent House'
 const style=document.createElement('style')
 style.textContent=`
@@ -93,7 +93,7 @@ function link(parent,label,href){
 function artwork(){
   if(pavilion)return [pavilionPlate(),'Waiheke Pavilion · Dusk lighting study']
   if(living)return ['/architecture/house/views/living.jpg','Waiheke Tent House · Design by Chris Tate · Approximate reconstruction']
-  if(yacht)return [matchMedia('(max-aspect-ratio:4/5)').matches?'/lab/ui/swell-phone.jpg':'/lab/ui/swell.jpg','Yacht Studio · Exterior study at sunset']
+  if(yacht)return [matchMedia('(max-aspect-ratio:4/5)').matches?'/lab/ui/swell-phone.jpg':'/lab/ui/swell.jpg','Marine configurator · Exterior at sunset']
   if(garden)return pool?['swim-studio.jpg','Pool study']:['garden-1280.webp','Courtyard garden']
   if(house==='pavilion')return ['lighting-studio.jpg','Pavilion lighting']
   if(house==='coastal')return [null,'Coastal terrace illustration']

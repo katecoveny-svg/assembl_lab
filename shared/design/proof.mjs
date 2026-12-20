@@ -37,7 +37,7 @@ function board(name,frames){
   })
   return sheet
 }
-export function proof({canvas,studio,describe,bar,beforePin}){
+export function proof({canvas,studio,describe,bar,beforePin,compactActions=false}){
   const host=document.createElement('div')
   if(bar)bar.append(host)
   else document.getElementById('views').before(host)
@@ -80,7 +80,7 @@ export function proof({canvas,studio,describe,bar,beforePin}){
   if(bar)host.setAttribute('inline','')
   const el=sel=>ui.querySelector(sel),pin=el('#pin'),dialog=el('dialog'),area=el('.stage'),range=el('input')
   // Keep the real actions for wide screens and mirror their current labels on phones.
-  if(!bar && studio==='Yacht studio'){
+  if(!bar && compactActions){
     const row=el('.row'), menu=document.createElement('select')
     menu.setAttribute('aria-label','Yacht actions')
     const prompt=new Option('More actions','')

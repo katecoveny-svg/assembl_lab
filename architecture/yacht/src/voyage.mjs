@@ -3,9 +3,8 @@ import {coatings,hardware} from './deck.mjs'
 import {schemes} from './palettes.mjs'
 const [rib,ski]=Object.keys(craft)
 export const stops=[
-  ['Above','Come aboard','Explore a 20.4 m flybridge concept. Drag to look around, try finishes at each stop and share your shortlist at the end.'],
+  ['Exterior','Choose a hull colour','Compare finishes in the evening light. Drag to turn the boat.',['hull',['Titanium','Deep jade','Pacific pearl','Midnight','Kauri bronze']],['coating',Object.keys(coatings)]],
   ['Above','From the air','Compare deck colours against the roof glazing and sun pads.',['deck',['Teak','Silvered teak']]],
-  ['Exterior','Choose a hull','Keep this angle and watch the highlight along the shoulder change.',['hull',['Deep jade','Pacific pearl','Kauri bronze']],['coating',Object.keys(coatings)]],
   ['Rails','Along the rail','Match the handrail, feet and cleats to the paint. Drag for a closer look.',['hardware',Object.keys(hardware)]],
   ['Platform','What fits aft?',null,['cargo',['Clear',rib,ski]],['extension',[0,.4]]],
   ['Saloon','Inside at anchor','Compare the upholstery, cabinetry and stone together under the same light.',['palette',Object.keys(schemes)]],
@@ -17,7 +16,7 @@ export const stops=[
   ['Harbour','Your shortlist','Email Assembl about this concept or send the shortlist to your own builder for pricing and a fit check.']
 ]
 export function readChoices(query){
-  const state={skyOpen:false,style:'Flybridge',drive:'Panoramic',sounder:'Radar',hull:'Deep jade',light:'Afternoon',palette:'Bay linen'}
+  const state={skyOpen:false,style:'Flybridge',drive:'Panoramic',sounder:'Radar',hull:'Deep jade',light:'Sunset',palette:'Bay linen'}
   for(const [,,, ...fields] of stops)for(const [key,values] of fields){
     const v=values.find(a=>String(a)===query.get(key))
     if(v!==undefined)state[key]=v
@@ -55,7 +54,7 @@ export function voyage(s,update,view){
     }
     card.replaceChildren()
     const info=node('div','')
-    node('small',end?'ASSEMBL   /   20.4 M':i?'ON BOARD   /   '+String(i).padStart(2,'0')+' OF '+String(stops.length-2).padStart(2,'0'):'BAY OF ISLANDS   /   20.4 M',info)
+    node('small',end?'ASSEMBL   /   20.4 M':'BAY OF ISLANDS   /   '+String(i+1).padStart(2,'0')+' OF '+String(stops.length-1).padStart(2,'0'),info)
     const heading=node('h2',title,info)
     heading.tabIndex=-1
     node('p',copy??fit(s),info)
@@ -89,12 +88,12 @@ export function voyage(s,update,view){
       email.href='mailto:?subject=Assembl%20yacht%20fit-out%20enquiry&body='+encodeURIComponent('Could you review and price this concept?\n\n'+brief)
       email.title='Add your builder’s address in your email app'
       const ask=node('a','Enquire with Assembl ↗',options)
-      ask.href='mailto:assembl@assembl.co.nz?subject=Yacht%20studio%20enquiry&body='+encodeURIComponent('Please contact me about this yacht concept.\n\n'+brief)
+      ask.href='mailto:assembl@assembl.co.nz?subject=Marine%20configurator%20enquiry&body='+encodeURIComponent('Please contact me about this yacht concept.\n\n'+brief)
     }
     const nav=node('div','')
     nav.className='journey'
     if(i)button('Back',()=>{i--;draw(true)},nav)
-    button(!i?'Start tour →':end?'Replay ↻':i===stops.length-2?'Shortlist →':'Next →',()=>{i=end?0:i+1;draw(true)},nav).className='go'
+    button(end?'Replay ↻':i===stops.length-2?'Shortlist →':'Next →',()=>{i=end?0:i+1;draw(true)},nav).className='go'
     if(move){
       card.scrollTop=0
       requestAnimationFrame(()=>{view(pose);heading.focus({preventScroll:true})})
