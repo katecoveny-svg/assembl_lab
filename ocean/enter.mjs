@@ -19,7 +19,7 @@ try{
     await openShore(params)
   }else{
     const [{explore},T]=await Promise.all([import('./explore.mjs?v=current4'),
-      params.get('still')==='1'?null:Promise.race([import('three').catch(()=>null),new Promise(resolve=>setTimeout(resolve,10000,null))])])
+      params.get('still')==='1'?null:Promise.race([import('/lab/v3/r187/three.mjs').catch(()=>null),new Promise(resolve=>setTimeout(resolve,10000,null))])])
     await explore(T,params)
   }
 }catch(error){
