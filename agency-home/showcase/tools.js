@@ -54,7 +54,7 @@ button('up',()=>{
 })
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
- const [T,{makeRoof},{lookout}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=1')])
+ const [T,{makeRoof},{lookout},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=2'),import('./world/palm-oasis.js?v=bay9')])
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -83,6 +83,7 @@ async function roof(canvas){
  const fill=new T.DirectionalLight(0xced8ff,1.1)
  fill.position.set(-.4,.8,3)
  scene.add(model,sun,edge,fill)
+ const garden=coastGarden(T,scene,low,true)
  const night=lookout(T,scene,schedule)
  let blade=null,mobile=false,up=0,width=1,height=1
  return {resize(w,h){
@@ -101,6 +102,7 @@ async function roof(canvas){
   camera.setViewOffset(width,height,(mobile?0:-width*.16)*(1-k),height*(mobile?.132:.012)*(1-k),width,height)
   camera.position.set(r*Math.sin(a),h*(1-k)+.87*k,r*Math.cos(a))
   camera.lookAt(0,1.33+.99*k,0)
+  garden.update(clock,1)
   night.update(camera,renderer.getPixelRatio(),orbit,k)
   const goal=angle??(30+p*52)
   if(angle===null||paused||blade===null||Math.abs(goal-blade)<.08)blade=goal
@@ -108,7 +110,7 @@ async function roof(canvas){
   model.userData.adjust({...config,angle:blade})
   renderer.render(scene,camera)
  },dispose(){
-  night.dispose()
+  night.dispose();garden.dispose()
   const resources=new Set([env])
   scene.traverse(o=>{
    if(o.geometry)resources.add(o.geometry)
@@ -169,7 +171,7 @@ async function load(name){
    land.moor(moor)
    view=land
   }else{
-   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay9')).createSummer({canvas,low,reduced:settings.matches})
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay10')).createSummer({canvas,low,reduced:settings.matches})
    stage.append(canvas)
   }
   models.set(name,{view,canvas})

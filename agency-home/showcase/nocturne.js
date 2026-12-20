@@ -36,10 +36,10 @@ export function lookout(T,scene,redraw){
     c+=vec3(.21,.155,.23)*exp(-abs(band-.051)*31.)*mist*dust;
     c*=1.-.52*exp(-abs(band+.08*mist)*55.)*vapour;
     vec2 hill=normalize(d.xz+vec2(.00001));
-    float near=.008+.057*cloud(hill*5.)+.015*n(hill*75.);
-    float far=.033+.094*cloud(hill*3.4+5.);
+    float near=.004+.036*cloud(hill*5.)+.007*n(hill*73.)+.003*n(hill*251.);
+    float far=.019+.068*cloud(hill*3.4+5.)+.005*n(hill*89.);
     c=mix(c,vec3(.12,.116,.203)+.1*west,1.-smoothstep(far,far+.0018,y));
-    c=mix(c,vec3(.038,.059,.119),1.-smoothstep(near,near+.0014,y));
+    c=mix(c,vec3(.042,.06,.111)+.029*exp(-y*64.),1.-smoothstep(near,near+.0018,y));
     if(d.y<.001){
      float tide=-min(0.,d.y);
      vec2 lake=hill/(tide+.008);
@@ -111,7 +111,13 @@ export function lookout(T,scene,redraw){
    outgoingLight+=vec3(.34,.17,.073)*exp(-spot*2.)*(.5+.24*cos(p.y*2.));
    outgoingLight*=1.-.87*exp(-post*8.);
    outgoingLight*=.82+.07*grain+.18*fract(sin(board*287.13)*1.e4);
-   outgoingLight*=1.-.77*smoothstep(.472,.495,groove)-.2*smoothstep(.498,.5,joint);
+   // Filter board gaps at grazing angles to avoid dotted, crawling seams.
+   float aa=min(.42,max(fwidth(p.y*7.),.001));
+   float crisp=1.-smoothstep(.18,.42,aa);
+   outgoingLight*=1.-.58*crisp*(1.-smoothstep(.004,.016+aa*.56,.5-groove))-.19*smoothstep(.492,.5,joint);
+   float lamps=exp(-1.1*pow(abs(p.x+3.45),2.))+exp(-1.1*pow(abs(p.x-2.67),2.));
+   outgoingLight+=vec3(.21,.083,.019)*lamps*exp(-1.85*abs(p.y+4.64));
+   outgoingLight*=1.-.7*smoothstep(3.78,5.,-p.y);
    #include <opaque_fragment>
   `)
  }

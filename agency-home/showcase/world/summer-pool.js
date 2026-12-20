@@ -7,9 +7,9 @@ import {house} from './palm-house.js?v=ps7'
 import {terrace} from './palm-terrace.js?v=ps7'
 import {dining} from './palm-dining.js?v=bay6'
 import {lounge} from './palm-lounge.js?v=bay5'
-import {desert} from './palm-desert.js?v=bay5'
+import {desert} from './palm-desert.js?v=bay6'
 import {life} from './palm-life.js?v=ps7'
-import {oasis} from './palm-oasis.js?v=bay8'
+import {oasis} from './palm-oasis.js?v=bay9'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
