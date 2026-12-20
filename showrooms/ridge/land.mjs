@@ -363,9 +363,10 @@ export function landscape({T,scene,low,tex}){
   const v=V().crossVectors(axis,u).normalize(),phase=R(0,tau)
   const sides=detail===1?(low&&r<.05?3:4):detail===2?(low?5:6):low?8:11
   const mid=V(R(-bend,bend),R(-bend*.34,bend*.34),R(-bend,bend))
+  const point=f=>a.clone().lerp(b,f).addScaledVector(mid,sin(f*PI))
   for(let j=0;j<=detail;j++){
    const f=j/detail
-   const center=a.clone().lerp(b,f).addScaledVector(mid,sin(f*PI))
+   const center=point(f)
    const width=s+(r-s)*pow(1-f,1.22)
    for(let i=0;i<=sides;i++){
     const q=i/sides*tau
@@ -375,6 +376,13 @@ export function landscape({T,scene,low,tex}){
     if(i&&j)wood.quad(idx-sides-2,idx-sides-1,idx-1,idx)
    }
   }
+  // Interpolate the segment that was actually tessellated, even when
+  // the parent limb bends away from the line between its end points.
+  if(detail<3)return
+  return t=>{
+   const f=t*detail,i=min(detail-1,floor(f))
+   return point(i/detail).lerp(point((i+1)/detail),f-i)
+  }
  }
  function spray(p,a,h,w,value,tint=0xe0dfbf){
   const base=V(cos(a),h,sin(a)).normalize(),side=V(-sin(a),0,cos(a)).applyAxisAngle(base,R(-1.35,1.35))
@@ -382,11 +390,11 @@ export function landscape({T,scene,low,tex}){
   const lean=V().crossVectors(base,side)
   // Cull the innermost, overlapping sprays on distant trees. Consume
   // the same random samples so the rest of the garden stays in place.
-  if(low&&w>.69&&(abs(p.x)>15||p.z>17||p.z<-10)&&value<.62)return
-  const steps=low||w>.75?1:2
+  if(low&&w>.4&&(abs(p.x)>14||p.z>16||p.z<-9)&&value<.805)return
+  const steps=low||w>.82?1:2
   for(let j=0;j<=steps;j++){
    const f=j/steps,m=p.clone().addScaledVector(base,w*f).addScaledVector(lean,.13*w*sin(PI*f))
-   const span=w*(.4+.125*f)
+   const span=w*(.343+.128*f)
    const i=canopy.put(m.clone().addScaledVector(side,-span),tint,value*(.45+.72*f),u,v+.496*f)
    canopy.put(m.addScaledVector(side,span),tint,value*(.42+.67*f),u+.496,v+.496*f)
    if(j)canopy.quad(i-2,i-1,i,i+1)
@@ -395,9 +403,10 @@ export function landscape({T,scene,low,tex}){
  const palette=[0xfde9ab,0xe5e2af,0xcfcaaf,0x9ea996,0xdedebb]
  function crown(p,w,n,level,tint=choose(palette)){
   for(let i=0;i<n;i++){
-   const a=i*2.39996,d=R(0,.42),z=R(-.15,.36)
-   const b=offset(p,a,d*w*.69,w*z*.68)
-   spray(b,a,R(-.53,1.31),w*R(.7,1.12),level*(.77+z)*R(.79,1.19),tint)
+   const a=i*2.39996+.41*p.x+.76*p.z,d=R(0,.42),z=R(-.15,.36)
+   const b=offset(p,a,d*w*.32,w*z*.34)
+   const fall=p.y>3?.27*sin(p.x*.86+p.z*.38)+.13:0
+   spray(b,a,R(-.65,1.07)-fall,w*R(.66,1.17),level*(.88+z)*R(.77,1.18),tint)
   }
  }
  function tree(x,z,h,w,lean){
@@ -406,17 +415,17 @@ export function landscape({T,scene,low,tex}){
   contact(x,z,2.3*w,.82)
   const root=base.clone().addScaledVector(up,-.61*w)
   const fork=base.clone().add(V(lean*.32,h*.335,-.13))
-  limb(root,fork,.52*w,.248*w,.23*w,5)
+  const stem=limb(root,fork,.52*w,.248*w,.37*w,5,0xbca99a)
   const arms=4
   for(let j=0;j<arms;j++){
    const heading=tau*j/arms+R(-.27,.27)
-   const start=fork.clone().lerp(base,R(.02,.59))
+   const start=stem(R(.52,.98))
    const q=offset(fork,heading,w*R(.7,1.91),h*R(.151,.37));q.x+=lean*.55
-   limb(start,q,.198*w,.092*w,.32*w,3)
+   const support=limb(start,q,.198*w,.092*w,.41*w,3,0xb8a692)
    const forks=3
    for(let k=0;k<forks;k++){
     const a=heading+R(-1.36,1.36),tip=offset(q,a,R(.71,2.37)*w,h*R(.103,.252))
-    const elbow=q.clone().lerp(start,R(0,.042))
+    const elbow=support(R(.77,1))
     limb(elbow,tip,.115*w,.031*w,.32*w,2)
     const twigs=4
     for(let m=0;m<twigs;m++){
@@ -444,7 +453,9 @@ export function landscape({T,scene,low,tex}){
     limb(start,end,a[3],b[3],.091,3,tint)
    }
   }
-  branch(trunk,0xe2d5cc)
+  branch(trunk,0xcebcaf)
+  lowerBoughs.push([here(trunk[3]),right?1.28:1.75,2.16],
+   [here(trunk[4]),right?2.38:.97,1.81])
   for(let k=0;k<9;k++){
    const a=k*2.4
    const end=offset(p,a,R(1.12,2.44),0)
@@ -479,10 +490,31 @@ export function landscape({T,scene,low,tex}){
     limb(base,elbow,.074,.048,.173,2)
     limb(elbow,tip,.054,.024,.151,2)
     for(let k=0;k<5;k++){
-     const q=offset(tip,az+k*2.4,R(.18,.87),R(.05,.8))
+     const q=offset(tip,az+k*2.4,R(.2,1.02),R(-.29,.775))
      limb(tip,q,.025,.006,.08)
      crown(q,R(.64,1.21),low?9:11,R(.81,1.42))
     }
+   }
+  }
+ }
+ // Low, wind-pruned limbs break the bare zone below each crown.
+ // Work outwards from existing forks. Each pair of tips shares a parent.
+ const lowerBoughs=[]
+ function branchFans(p,heading,length){
+  const knee=offset(p,heading,length*.53,-.18)
+  const crook=offset(knee,heading+.34,length*.42,.31)
+  limb(p,knee,.147,.091,.23,3,0xaa9984)
+  limb(knee,crook,.101,.061,.158,3,0xc2ae93)
+  for(let i=0;i<5;i++){
+   const a=heading+(i-2)*.61
+   const base=i===0?knee:crook
+   const q=offset(base,a,R(.53,1.18),R(-.07,.69))
+   limb(base,q,.057,.024,.127,2,0xb6a695)
+   for(let j=0;j<4;j++){
+    const b=a+.97*j-1.13,end=offset(q,b,R(.32,.87),R(-.41,.74))
+    limb(q,end,.024,.006,.061)
+    crown(end,R(.48,.87),low?6:9,R(.9,1.47))
+    spray(end,b,-1.44,R(.36,.76),.99,0xd0d5b7)
    }
   }
  }
@@ -497,7 +529,8 @@ export function landscape({T,scene,low,tex}){
   const cabbage=kind===2,rush=kind===0,leafCount=(low?10:14)*(cabbage?3:1)
   const phase=R(0,tau),fan=R(0,tau)
   const palette=cabbage?[0x849749,0x607e35,0x8b9e4d]:rush?[0xc2ab67,0x80783d,0x938641]:[0x567235,0x788c3c,0x51743d,0x3c562e]
-  const m=rush?2:low?4:5
+  const distant=abs(p.x)>11||p.z>13||p.z< -5
+  const m=rush?2:low?(distant?3:4):5
   for(let i=0;i<leafCount;i++){
    const f=(i+.35)/leafCount
    const a=rush||cabbage?i*2.4+phase:fan+i*PI+R(-.49,.49)
@@ -518,6 +551,12 @@ export function landscape({T,scene,low,tex}){
     const middle=V(q.x-dz*sweep,q.y,q.z+dx*sweep)
     const across=V(-dz*breadth+dx*ca*rise,-sa*rise,dx*breadth+dz*ca*rise)
     const light=(.32+.76*t)*(.9+.12*curl)
+    // Collapse the sub-millimetre tip to a point on phones.
+    if(low&&j===m&&!keeled){
+     const n=grass.put(middle,pigment,light,.5,1)
+     grass.index.push(n-2,n-1,n)
+     continue
+    }
     const n=grass.put(middle.clone().addScaledVector(across,-r),pigment,light*.85,0,t)
     if(keeled){
      const keel=V(dx*ca*breadth+dz*rise,-sa*breadth,dz*ca*breadth-dx*rise)
@@ -547,22 +586,58 @@ export function landscape({T,scene,low,tex}){
   }
   contact(x,z,.97)
  }
+ // Three crown ages share one cutout. The spine, alternating pinnae
+ // and irregular secondary notches are drawn once in frond coordinates.
+ function fernTexture(){
+  const sheet=document.createElement('canvas')
+  sheet.width=low?768:1152;sheet.height=low?192:288
+  const g=sheet.getContext('2d')
+  g.scale(sheet.width/1024,sheet.height/256)
+  for(const sign of [-1,1])for(let i=0;i<36;i++){
+   const t=i/36,x=102+t*865+(sign>0?8:0)
+   const reach=110*pow(sin(PI*(.113+.885*t)),.67)*(1+.071*cos(7.35*i+sign))
+   const w=(11.3-6.1*t*t)*(1+.15*sin(i*4.3))
+   const sweep=(29+45*t)*(1-.26*t*t)
+   g.fillStyle=i%3===0?'#dee4c6':i%3===1?'#f0f2db':'#fffef0'
+   g.beginPath()
+   for(const side of [-1,1])for(let j=0;j<=20;j++){
+    const u=side<0?j/20:1-j/20
+    const width=w*(1-.88*u*u)*(j%2?.74:1.07)
+    const X=x+u*sweep-.094*reach*sin(PI*u)+side*width
+    const Y=128+sign*(reach*u-1.5)
+    if(!j&&side<0)g.moveTo(X,Y);else g.lineTo(X,Y)
+   }
+   g.fill()
+   g.strokeStyle='#a2ac76';g.lineWidth=1.3
+   g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+.29*sweep,128+sign*reach*.46,x+sweep,128+sign*reach);g.stroke()
+  }
+  g.fillStyle='#c6bb8e';g.beginPath();g.moveTo(0,122);g.lineTo(1019,128);g.lineTo(0,134);g.fill()
+  const map=new T.CanvasTexture(sheet)
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=low?2:4
+  return map
+ }
+ const fernMap=fernTexture()
  function fern(x,z,h,s){
   const p=at(x,z);p.y-=.145
-  const tip=offset(p,R(0,tau),.12,h+.145)
+  const phase=R(0,tau)
+  const tip=offset(p,phase,.12+.11*h,h+.145)
   contact(x,z,s*1.24,.83)
-  limb(p,tip,.148,.092,.13,5,0x68523c)
-  const n=low?11:16,m=low?6:9
+  limb(p,tip,h>.5?.129:.067,.079,.109,5,0x786353)
+  const n=low?11:16,m=low?(h<1||abs(x)>13?4:6):8
   for(let i=0;i<n;i++){
-   const f=i/n,a=i*2.4,r=R(.85,1.13)*s,tone=choose([0x678549,0x829c5e,0x51743d,0x618249])
+   const f=i/n,a=i*2.39996+phase,r=R(.83,1.18)*s,tone=choose([0x729047,0x849f54,0x578045,0x597949])
    const q=tip.clone()
+   const roll=.48*sin(a*2.7),old=f>.85
    for(let j=0;j<=m;j++){
-    const t=j/m,angle=.23+f*.95+t*(.67+f*1.82)
-    if(j){q.x+=cos(a)*r/m*sin(angle);q.z+=sin(a)*r/m*sin(angle);q.y+=r/m*cos(angle)}
-    const w=.181*r*(.49+.51*ease(t*5))
-    const idx=ferns.put(V(q.x-w*sin(a),q.y-.21*w,q.z+w*cos(a)),tone,.7+.58*t,.005+.485*t,.504)
-    ferns.put(q,tone,.8+.6*t,.005+.485*t,.625)
-    ferns.put(V(q.x+w*sin(a),q.y-.23*w,q.z-w*cos(a)),tone,.75+.48*t,.005+.485*t,.746)
+    const t=j/m,angle=.17+f*1.03+t*(.73+f*1.56)+.11*cos(phase+i)
+    const heading=a+roll*t*t
+    if(j){q.x+=cos(heading)*r/m*sin(angle);q.z+=sin(heading)*r/m*sin(angle);q.y+=r/m*cos(angle)}
+    const width=r*(.122+.021*cos(3*a)),tilt=roll*t
+    const tint=old?0x988453:tone
+    const k=(.55+.62*t)*(1.18-.45*f)
+    const idx=ferns.put(V(q.x-width*sin(heading),q.y-(.3+tilt)*width,q.z+width*cos(heading)),tint,k,t,.005)
+    ferns.put(q,tint,k*1.13,t,.5)
+    ferns.put(V(q.x+width*sin(heading),q.y-(.3-tilt)*width,q.z-width*cos(heading)),tint,k*.92,t,.995)
     if(j){ferns.quad(idx-3,idx-2,idx,idx+1);ferns.quad(idx-2,idx-1,idx+1,idx+2)}
    }
   }
@@ -860,6 +935,18 @@ export function landscape({T,scene,low,tex}){
  }
  for(const [x,z,r] of [[-3.52,4.83,1.25],[-2.43,4.17,.88],[2.83,5.28,.83],[4.83,6.39,.95],[-1.47,5.18,.65]])
   fern(x,z,r*.24,r)
+ seed=325159
+ for(const args of lowerBoughs)branchFans(...args)
+ // The exposed bank behind the western tree needs a second storey of
+ // foliage. Stagger the group up the bank and leave gaps between crowns.
+ for(const [x,z,h,r] of [[-11.94,6.36,2.51,1.83],[-10.77,7.12,1.49,1.54],[-9.26,5.06,.56,1.36],[11.62,6.64,1.88,1.83],[9.17,6.26,.69,1.24]])
+  fern(x,z,h,r)
+ for(let i=0;i<32;i++){
+  const x=-10.94-R(.21,4.65),z=R(-1.21,7.64)
+  const root=at(x,z),r=R(.51,1.47)
+  crown(offset(root,i,.08,r*.43),r,low?7:11,1.14,choose(palette))
+  contact(x,z,r)
+ }
  seed=pathSeed
  const vegetation={side:T.DoubleSide,vertexColors:true,roughness:.91}
  function standard(name,batch,options,cast=true){
@@ -923,7 +1010,7 @@ export function landscape({T,scene,low,tex}){
  const trunk=standard('Coastal pōhutukawa • branches and buttresses',wood,{map:tex(asset('pohutukawa-bark')),
    normalMap:tex(asset('pohutukawa-bark-n'),1,1,true),normalScale:new T.Vector2(.81,.81)})
  const leaves=standard('Branch sprays • pōhutukawa and coastal scrub',canopy,{map:tex(asset('pohutukawa-sprays')),alphaTest:.36})
- const frond=standard('Ponga • arching fronds',ferns,{map:tex('/agency-home/showcase/tex/flora-atlas.webp',1,1,true),alphaTest:.225})
+ const frond=standard('Ponga • arching fronds',ferns,{map:fernMap,alphaTest:.26})
  const grassNode=standard('Harakeke and tī kōuka',grass,{roughness:.54})
  const sedges=standard('Pūrei and copper tussock',meadow,{roughness:.71})
  const blossom=standard('Toetoe, kōrari and hebe',flowers,{roughness:.68})
@@ -935,7 +1022,7 @@ export function landscape({T,scene,low,tex}){
   const isBlade=m===grassNode||m===sedges
   const isFern=m===frond
   const foliage=m!==trunk
-  const wave=isSpray?'fract(uv.y*2.)*.018':isFern?'uv.x*.089':m===blossom?'.018':m===trunk?'0.':'uv.y*uv.y*.046'
+  const wave=isSpray?'fract(uv.y*2.)*.018':isFern?'uv.x*uv.x*.059':m===blossom?'.018':m===trunk?'0.':'uv.y*uv.y*.046'
   m.material.customProgramCacheKey=()=>'ridge3-'+m.name
   m.material.onBeforeCompile=s=>{
    s.uniforms.twilight=dusk;s.uniforms.elapsed=elapsed
@@ -949,6 +1036,15 @@ export function landscape({T,scene,low,tex}){
       transformed+=bend*vec3(1.,-.27,.42);
     `)
    s.fragmentShader='uniform float twilight;varying vec2 leafUV; varying vec3 root;\n'+s.fragmentShader
+   if(isSpray)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     // Silver lower leaves and sun-warmed tips. Break up the uniform
+     // colour of the canopy without another texture fetch.
+     float crownLight=.5+.5*sin(root.x*1.37+root.z*.67+root.y*2.53);
+     float tipLight=fract(leafUV.y*2.);
+     diffuseColor.rgb*=mix(vec3(.64,.91,.83),vec3(1.26,1.14,.83),crownLight);
+     diffuseColor.rgb+=vec3(.016,.023,.012)*tipLight*(.29+.71*crownLight);
+   `)
    if(isBlade)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
      float u=leafUV.x;
@@ -989,7 +1085,7 @@ export function landscape({T,scene,low,tex}){
     ${isFern?`
      float lower=step(.0,-dot(normal,viewMatrix[1].xyz));
      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.077+sky*.083)*vec3(.7,.91,.88);
-     reflectedLight.indirectDiffuse+=lower*vec3(.041,.064,.056)*(.45+.71*sky);
+     reflectedLight.indirectDiffuse+=lower*vec3(.019,.034,.026)*(.45+.71*sky);
     `:''}
    `)
   }
@@ -1035,5 +1131,5 @@ export function landscape({T,scene,low,tex}){
     reflectedLight.indirectDiffuse+=dusk*diffuseColor.rgb*vec3(1.61,.62,.28)*pool+vec3(.0056,.0026,.0084)*dusk;
    `)
  }
- return {update(evening=0){dusk.value=evening;stepLights.material.color.setScalar(.36+3.54*evening)},tick(seconds){elapsed.value=seconds},dispose(){ao.dispose();air.dispose();shore.dispose()}}
+ return {update(evening=0){dusk.value=evening;stepLights.material.color.setScalar(.36+3.54*evening)},tick(seconds){elapsed.value=seconds},dispose(){fernMap.dispose();ao.dispose();air.dispose();shore.dispose()}}
 }
