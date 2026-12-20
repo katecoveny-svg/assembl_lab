@@ -125,25 +125,27 @@ const sky=`
 // All banks and canopy clusters share one static indexed draw.
 function landscape(noise,low){
  const pos=[],faces=[],shade=[]
+ // A low, asymmetric canopy. Anchor the skirt inside the underlying bank.
  function crown(x,y,z,r){
-  const k=pos.length/3
-  pos.push(x,y+r*.72,z)
+  const k=pos.length/3,phase=noise(x*2.1,z*1.2)
+  const lift=r*(.39+.31*phase),lean=(phase-.68)*r*.6
+  pos.push(x+lean,y+lift,z+.08*r)
   shade.push(1,0,1)
-  for(let j=0;j<6;j++){
-   const t=j*tau/6+.44*x
-   pos.push(x+r*Math.cos(t),y+r*(.22-.36*noise(x+j,z)),z+r*.76*Math.sin(t))
-   shade.push(1,0,.45)
-   const a=k+1+j,b=k+1+(j+1)%6
-   faces.push(k,b,a,k+7,a,b)
+  for(let j=0;j<7;j++){
+   const t=j*tau/7+.44*x,tip=noise(x+j,z)
+   pos.push(x+r*(.6+.33*tip)*Math.cos(t),y+lift*(.28+.49*tip),z+r*(.49+.14*tip)*Math.sin(t))
+   shade.push(1,0,.34+.37*tip)
+   const a=k+1+j,b=k+1+(j+1)%7
+   faces.push(k,b,a,k+8,a,b)
   }
-  pos.push(x,y-r,z)
-  shade.push(1,0,.1)
+  pos.push(x,y-r*1.35,z)
+  shade.push(1,0,.01)
  }
  function bank(z,depth,knots){
-  const rows=low?15:23
+  const rows=low?22:32
   const stride=rows+1
   const west=knots[0][0],width=knots[knots.length-1][0]-west
-  const nx=Math.ceil(width/(low?.73:.45))
+  const nx=Math.ceil(width/(low?.55:.37))
   let segment=0
   const base=pos.length/3,trees=[]
   for(let i=0;i<=nx;i++){
@@ -151,7 +153,7 @@ function landscape(noise,low){
    while(knots[segment+1][0]<x)segment++
    const a=knots[segment],b=knots[segment+1]
    const t=(x-a[0])/(b[0]-a[0])
-   const blend=.35*t+.65*smooth(t)
+   const blend=.71*t+.29*smooth(t)
    const h=lerp(a[1],b[1],blend),shore=lerp(a[2],b[2],blend)
    const bluff=smooth((noise(.086*x,z)-.28)*2.8)
    const beach=smooth((noise(x*.052,z*.21)-.38)*3.6)*(1-bluff)
@@ -163,20 +165,20 @@ function landscape(noise,low){
     const shape=Math.pow(Math.sin(Math.PI*v),.76-.39*bluff+.58*beach)
     const bush=smooth((.68*noise(px*.102,pz*.09)+.32*fold-.31)*4)
     const relief=h*(.93+.19*fold)+.58*(noise(.53*px,pz*.62)-.5)+.21*(noise(px*2,pz*2)-.5)
-    const y=-.38+shape*(.38+relief)
+    const y=-.38+shape*(.38+relief+.21*(noise(px*4.3,pz*3.1)-.5))
     pos.push(px,y,pz)
     shade.push(bush,beach,0)
     const k=base+i*stride+j
     if(i*j)faces.push(k-stride-1,k-1,k,k-stride-1,k,k-stride)
-    if(bush>.55&&y>.58&&v<.74&&noise(x*3.2,pz*4.17)>(low?.83:.867)){
-     trees.push([px,y,pz,.29+.68*noise(px*1.74,pz)])
+    if(bush>.49&&y>1.24&&v<.74&&noise(x*3.2,pz*4.17)>(low?.75:.805)){
+     trees.push([px,y,pz,.21+.57*noise(px*1.74,pz)])
     }
    }
   }
   for(const tree of trees)crown(...tree)
  }
  // Northland Regional Council 2018–20 LiDAR via LINZ, CC BY 4.0.
- // Use the Yacht Studio height grid for the outer islands. Rotate the
+ // Use the marine terrain grid for the outer islands. Rotate the
  // viewing axis and compress distance to frame this fictional anchorage.
  const bytes=atob(relief),n=offsets.length,indices=new Int32Array(n*n).fill(-1)
  const a=-132*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
@@ -187,7 +189,7 @@ function landscape(noise,low){
   const X=15+(x*c-z*s)*.197,Z=-50+(x*s+z*c)*.197
   if(Z < -126 && Math.abs(X)<-Z*1.83+60){
    indices[k]=pos.length/3
-   pos.push(X,(height*1.05+cover*.69)*.197,Z)
+   pos.push(X,(height*1.05+cover*.69)*.197+.64*(noise(X*.83,Z*.58)-.5),Z)
    shade.push(smooth((cover-.6)/5),smooth((4-height)/3),0)
   }
   k++
@@ -222,29 +224,38 @@ const rock=`
   if(P.y<0.)discard;
   vec3 normal=normalize(N);
   float dist=length(cameraPosition-P);
-  vec2 q=vec2(P.x+.22*P.z,P.y+.39*P.z);
-  float fold=fb(q*.33);
-  float twig=fb(q*vec2(2.4,3.7)+fold*1.27);
-  float leaf=n(vec2(P.x*1.62,P.y*2.1)+fold+twig*.49+P.z*.28);
-  float shade=smoothstep(.31,.73,.52*leaf+.48*twig);
-  float brush=smoothstep(.13,.65,hill.x+.62*(twig-.52)+.18*(leaf-.5));
-  float light=clamp(dot(normal,normalize(vec3(-sign(P.x)*.84,.49,-.31))),0.,1.);
-  float crown=clamp(.57*hill.z+twig*.76+.23*fold,0.,1.);
-  vec3 fern=mix(vec3(.034,.084,.092),vec3(.196,.257,.145),crown*crown);
-  vec3 grass=mix(vec3(.156,.196,.118),vec3(.45,.384,.206),fold);
-  vec3 col=mix(grass,fern,brush);
-  col*=.63+.66*light+.56*(twig-.43)+.47*(shade-.44);
-  col+=vec3(.11,.102,.046)*smoothstep(.43,.97,shade)*brush*(.34+.66*light);
-  float strand=.23+.28*hill.y+.37*(twig-.45);
-  float cliff=.36+.79*(1.-normal.y)+.42*fold;
-  vec3 basalt=mix(vec3(.084,.104,.113),vec3(.355,.309,.251),twig*(.5+.76*light));
-  vec3 sand=vec3(.674,.551,.404)*(.52+.48*light+.22*twig);
-  float bay=smoothstep(.09,.81,hill.y+.26*(twig-.4));
-  vec3 coast=mix(basalt,sand,bay);
-  col=mix(coast,col,smoothstep(.0,.29,P.y-mix(cliff,strand,bay)+.41*hill.z));
-  col+=vec3(.24,.27,.27)*exp(-P.y*12.)*(.19+twig);
+  // Cross-slope sampling. The old planar projection collapsed into long
+  // diagonal streaks on slopes parallel to its projection axis.
+  vec2 q=vec2(P.x-sign(P.x)*P.z*.31,P.y*1.36-.08*P.z);
+  vec2 secondary=vec2(P.z-.36*P.x,1.23*P.y+.09*P.x);
+  float fold=fb(P.xz*.18);
+  vec2 bend=rnd(q*1.42+fold*2.).gb-.5;
+  float twig=fb(q*vec2(1.62,1.83)+bend*.86+fold*1.27);
+  vec2 patches=secondary*vec2(1.21,3.12)+twig+fold;
+  vec3 leaf=rnd(patches+q*.83).rgb;
+  vec2 tips=q*vec2(7.43,5.61)+leaf.gb*1.28;
+  vec4 fleck=rnd(tips);
+  float light=clamp(.28+dot(normal,normalize(vec3(-sign(P.x)*.78,.41,-.36)))*.72,0.,1.);
+  float bush=smoothstep(.08,.68,hill.x+.36*(fold-.5)+.24*(twig-.5));
+  float contour=.52*twig+.26*leaf.r+.22*fleck.b;
+  float scatter=smoothstep(.33,.69,contour);
+  float sunward=smoothstep(.015,.36,contour-rnd(tips+vec2(-.69,.7)).b*.49-.18);
+  float broken=clamp(.33*hill.z+.5*scatter+.35*sunward,0.,1.);
+  vec3 shade=mix(vec3(.057,.092,.096),vec3(.182,.217,.141),broken);
+  vec3 grass=mix(vec3(.105,.139,.108),vec3(.39,.331,.175),fold);
+  vec3 col=mix(grass,shade,bush);
+  col*=.65+.42*light+.24*(fold-.5)+.33*(leaf.g-.5)+.22*(fleck.b-.5);
+  col+=vec3(.097,.081,.043)*smoothstep(.39,.92,sunward)*(.4+.6*light);
+  float strand=.135+.21*hill.y+.17*(twig-.46);
+  float cliff=.32+.48*(1.-normal.y)+.33*fold;
+  float layers=rnd(vec2(q.x*2.4,9.1*P.y+.59*q.x)+bend).g;
+  vec3 basalt=mix(vec3(.086,.098,.096),vec3(.378,.301,.22),(.51*twig+.49*layers)*(.56+.72*light));
+  vec3 sand=vec3(.629,.515,.409)*(.53+.38*light+.21*twig);
+  float bay=smoothstep(.08,.8,hill.y+.35*(twig-.4));
+  col=mix(mix(basalt,sand,bay),col,smoothstep(-.07,.22,P.y-mix(cliff,strand,bay)+.19*(leaf.b-.45)));
+  col+=vec3(.24,.27,.27)*exp(-P.y*12.)*(.13+twig);
   // Warm mist at the waterline, cool aerial perspective between ridges.
-  float fog=1.-exp(-.00275*max(0.,dist-53.));
+  float fog=1.-exp(-.0031*max(0.,dist-33.));
   vec3 air=mix(vec3(.393,.365,.379),vec3(.709,.551,.462),smoothstep(188.,421.,dist));
   col=mix(col,air,fog);
   col+=vec3(.138,.107,.068)*exp(-P.y*.56)*fog;
@@ -352,7 +363,7 @@ const water=`
   gl_FragColor=vec4(color,1.);
  }`
 export function threshold(canvas,low){
- const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!low&&devicePixelRatio<1.5,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!low||devicePixelRatio<1.5,powerPreference:'high-performance'})
  let failed=false
  renderer.debug.onShaderError=(_gl,program,vert,frag)=>{
   failed=true;console.error(_gl.getShaderInfoLog(vert),_gl.getShaderInfoLog(frag),_gl.getProgramInfoLog(program))
@@ -526,11 +537,12 @@ export function threshold(canvas,low){
   w=width;h=height
   // Budget against the requested device density, keeping an opening
   // pixel per CSS pixel on standard displays even under adaptive load.
-  const dpr=Math.min(Math.max(quality>=.91?1:quality,devicePixelRatio*quality),low?2.35:2,Math.sqrt((low?1650000:3920000)/(w*h)))
+  const dpr=Math.min(Math.max(quality>=.91?1:quality,devicePixelRatio*quality*Math.min(2,window.visualViewport?.scale||1)),low?2.35:2,Math.sqrt((low?1650000:3920000)/(w*h)))
   renderer.setDrawingBufferSize(w,h,dpr)
   renderer.getDrawingBufferSize(viewport)
   uniforms.pointScale.value=Math.max(.93,dpr*.89)
-  mirror.setSize(Math.round(viewport.x*(low?.51:.59)),Math.round(viewport.y*(low?.51:.59)))
+  const ratio=low?.59:.68
+  mirror.setSize(Math.round(viewport.x*ratio),Math.round(viewport.y*ratio))
   mirrorStamp=-1
  }
  function disturb(u,v,amount){

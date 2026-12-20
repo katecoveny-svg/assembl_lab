@@ -153,8 +153,9 @@ export function lounge({T,group,low,tex,swatch}){
  // Screen-printed cotton lumbar cushion. Draw the print once in cloth
  // space so the piping, folds and weave stay independent of its colour.
  const screen=document.createElement('canvas')
- screen.width=screen.height=192
+ screen.width=screen.height=768
  const ink=screen.getContext('2d')
+ ink.scale(4,4)
  ink.fillStyle='#fae6be';ink.fillRect(0,0,192,192)
  for(let j=0;j<2;j++)for(let i=0;i<2;i++){
   const x=96*i,y=96*j
@@ -169,6 +170,7 @@ export function lounge({T,group,low,tex,swatch}){
   ink.restore()
  }
  const print=new T.CanvasTexture(screen)
+ print.anisotropy=linen.map.anisotropy
  print.wrapS=print.wrapT=T.RepeatWrapping;print.colorSpace=T.SRGBColorSpace
  materials.cotton=gloss(.84,{...linen,map:print})
  const cushion=pillows(T,low,grid,piece,tube)
@@ -467,6 +469,25 @@ export function lounge({T,group,low,tex,swatch}){
     shader.uniforms.coralGobo={value:gobo}
     shader.fragmentShader='uniform sampler2D coralGobo; uniform vec3 coralPos;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',lighting)
    }
+  }
+ }
+ // Cloth repeats every half metre. Resolve the warp and weft only when
+ // the screen has sufficient samples to avoid shimmering on a walkthrough.
+ for(const m of [materials.cloth,materials.cotton,materials.accent]){
+  const original=m.onBeforeCompile,key=m.customProgramCacheKey()
+  m.customProgramCacheKey=()=>key+'-basket1'
+  m.onBeforeCompile=function(shader,renderer){
+   original.call(this,shader,renderer)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec2 yarn=vMapUv*vec2(182.,204.);
+    vec2 footprint=fwidth(yarn);
+    vec2 resolved=1.-smoothstep(vec2(.21),vec2(.51),footprint);
+    vec2 rib=cos(6.283185*yarn)*resolved;
+    float over=.5+.5*sin(3.141593*yarn.x)*sin(3.141593*yarn.y);
+    float twill=mix(rib.x,rib.y,over);
+    diffuseColor.rgb*=1.+.108*twill+.039*min(rib.x,rib.y);
+   `)
   }
  }
  let lit=true,hour=0
