@@ -1581,6 +1581,8 @@ export function landscape({T,scene,low,tex}){
  }
  const stoneFace=tex(asset('rock_face_03'))
  const soil=standard('Mulch, weathered clay and native ground cover',terrain,{map:tex(asset('chips-color'))},false)
+ // Shade the distant gulf only in gaps between the building, bank and trees.
+ if(low){soil.renderOrder=-1;islandNode.renderOrder=20;tide.renderOrder=30}
  soil.material.onBeforeCompile=s=>{
   footlights(s)
   Object.assign(s.uniforms,{cover:{value:ao},stoneFace:{value:stoneFace},scrub:{value:scrubMap},air:{value:air},dusk,elapsed})

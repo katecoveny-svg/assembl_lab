@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { house } from './house.mjs?v=canopy16'
-import { landscape, entryGrade, entryX } from './land.mjs?v=canopy16'
+import { landscape, entryGrade, entryX } from './land.mjs?v=arrival17'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -163,6 +163,9 @@ export async function createView(canvas,config){
   // Let input, the poster and image decoding proceed between the two builds.
   await new Promise(resolve=>setTimeout(resolve,0))
   const building=house(context)
+  // Let nearby opaque walls mask the view outside before drawing foliage.
+  // Preserve the depth order of glass, curtains and contact shadows.
+  if(low)land.group.renderOrder=1
   performance.mark('assembl-house-geometry')
   scene.environment=await skyReady
   scene.environmentRotation.y=.7
@@ -172,7 +175,7 @@ export async function createView(canvas,config){
   const [bay]=await Promise.all([reflection,readyMaps,prewarm])
   building.setBay(bay)
   performance.mark('assembl-house-materials')
-  let notify
+  let notify,entered=false
   const presented=new Promise(resolve=>{notify=resolve})
   function present(){
     // The browser can queue several seconds of GPU work. A submission
@@ -393,7 +396,15 @@ export async function createView(canvas,config){
     if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(flight||motion||door!==doorTarget)invalidate()
     else if(dragging)timer=setTimeout(invalidate,Math.max(16,lastMove+154-t))
-    else if(!reduced&&land.tick&&(pose===0||pose===4||pose===5||pose===8))timer=setTimeout(invalidate,1000/idleHz)
+    else queueWind()
+  }
+  function queueWind(){
+    // Give the compositor a chance to reveal the house and process a tap
+    // before animating leaves. A user action always overrides the idle timer.
+    if(!disposed&&entered&&!reduced&&!frame&&land.tick&&[0,4,5,8].includes(pose)){
+      clearTimeout(timer)
+      timer=setTimeout(invalidate,1000/idleHz)
+    }
   }
   function invalidate(){
     clearTimeout(timer)
@@ -515,6 +526,8 @@ export async function createView(canvas,config){
   return {
     presented,goto,scale,step, quantities:building.quantities,
     showReady(ms){
+      entered=true
+      queueWind()
       if(metrics&&!metrics.textContent.startsWith('3D '))metrics.textContent='3D '+(ms/1000).toFixed(2)+'s · '+metrics.textContent
     },
     snapshot(){
