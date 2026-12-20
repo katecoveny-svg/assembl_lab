@@ -24,21 +24,24 @@ const vertex=`
     float lift=max(0.,-p.y);
     // The crown leads the bell margin. A short power stroke draws the
     // fringe in. On relaxation the tissue and oral arms follow with delay.
-    float contract=pow(.5+.5*sin(f-r*.79-lift*2.),2.4);
+    float contract=pow(.5+.5*sin(f-r*1.06-lift*2.7+.14*sin(8.*a)),2.16);
+    float wave=sin(a*4.+t*1.73-3.*r);
+    p.y+=.017*wave*r*r+.013*sin(16.*a-f)*r*r*r*r;
+    p.xz*=1.+.024*sin(a*5.-t*.76)*r*r;
     float phase=sin(f*.5+2.*a);
     if(tissue.x<2.5){
-      p.xz*=1.-(.012+.196*r*r)*contract;
+      p.xz*=1.-(.012+.239*r*r)*contract;
       p.y+=.055*contract*(1.-r)-.093*r*r*contract+.008*phase*r*r;
     }else if(tissue.x<3.5){
-      p.xz*=1.-.201*contract;
+      p.xz*=1.-.241*contract;
       p.y-=.092*contract-.008*phase;
       p.x+=q*q*(.024*sin(t*3.+a*3.)-.035*current);
       p.z+=q*q*.026*cos(4.*a+t*2.);
     }else{
-      float lag=f-q*2.-tissue.z;
+      float lag=f-q*3.6-tissue.z;
       p.xz*=1.+.065*sin(lag*1.6);
-      p.x+=q*q*(.084*sin(t*1.96+q*5.+tissue.z)-.093*current-.043*drive);
-      p.z+=q*q*.071*cos(t*1.91+q*4.+tissue.z);
+      p.x+=q*q*(.105*sin(t*1.96-q*5.+tissue.z)-.093*current-.043*drive);
+      p.z+=q*q*.093*cos(t*1.91-q*4.+tissue.z);
       p.y+=.034*cos(lag)+.021*sin(11.*q+t*2.8+tissue.z)*q;
     }
     world=(modelMatrix*vec4(p,1.)).xyz;
@@ -84,8 +87,8 @@ const fragment=`
     float alpha=.5;
     // A travelling crest of light follows the contraction down the bell.
     float crest=.5+.5*cos(pulse-q*4.8+.26*sin(5.*a));
-    float fire=luminescence*(.58+.42*crest);
-    vec3 glow=mix(vec3(.035,.86,1.),vec3(.42,.32,1.),.5+.45*sin(a*3.+q*4.-elapsed*.48));
+    float fire=luminescence*(.52+.62*crest);
+    vec3 glow=mix(vec3(.072,.943,1.),vec3(.42,.32,1.),.5+.45*sin(a*3.+q*4.-elapsed*.48));
     if(kind<1.5){
       // The mesoglea scatters along radial canals, branching on the way
       // to the rim. Transparent areas refract the *current* school and reef.
@@ -113,7 +116,7 @@ const fragment=`
         vec3(1.,.95,.86)*(.8*spec+.18*rim+.27*spots+.151*band)*daylight;
       alpha=sat(.26+.4*rim+.48*spec+.26*canal+.21*edge+.22*band+.2*spots+.22*fibre);
       col=mix(col,refractColour*vec3(.59,.91,1.)+.22*milk,.28*luminescence);
-      col+=fire*glow*(.11+.47*rim+.96*canal+.86*band+.34*fibre+.42*edge+.45*spots);
+      col+=fire*glow*(.125+.49*rim+1.32*canal+1.06*band+.52*fibre+.53*edge+.49*spots);
       alpha+=fire*(.12*rim+.2*band+.26*canal);
       if(kind<.5)alpha*=.54;
     }else if(kind<2.5){

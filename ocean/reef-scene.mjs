@@ -1,22 +1,21 @@
 import {colony} from './cycle.mjs'
 import {clearance} from './relief.mjs'
 import {newJelly,drift,pilot} from './passage.mjs'
-import {moon,jelly} from './moon.mjs?v=current4'
+import {moon,jelly} from './moon.mjs?v=shoal6'
 import {species} from './fish.mjs?v=1'
-import {anatomy} from './specimen.mjs?v=current4'
-import {fishVertex,fishFragment} from './skin.mjs?v=current4'
+import {anatomy} from './specimen.mjs?v=shoal6'
+import {fishVertex,fishFragment} from './skin.mjs?v=shoal6'
 import {reef} from './reef-world.mjs?v=tidelight3'
 import {school,step,scatter} from './shoal.mjs?v=gulf'
 
 export function createReef(T,compact=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.018,48)
-  const shared={elapsed:{value:0},sun:{value:new T.Vector3(-.39,.63,-.78).normalize()},
+  const shared={luminescence:{value:.58},lantern:{value:new T.Vector3()},elapsed:{value:0},sun:{value:new T.Vector3(-.39,.63,-.78).normalize()},
     daylight:{value:1},depthShift:{value:0},current:{value:1}}
   shared.shadowA={value:new T.Vector4()}
   shared.shadowB={value:new T.Vector4()}
   shared.shadowC={value:new T.Vector4()}
   shared.sightline={value:new T.Vector3()}
-  const scales={value:null},painted={value:0}
   shared.substrate={value:null};shared.coated={value:0}
   shared.bed={value:new T.Vector4(0,0,0,0)}
   shared.canopy={value:.48}
@@ -24,7 +23,7 @@ export function createReef(T,compact=false){
   const shapes=species.map((_,i)=>[anatomy(T,i,false,compact),anatomy(T,i,true,compact)])
   const members=school(compact)
   for(const a of members){
-    const uniforms={...shared,scales,painted,kind:{value:a.type},stroke:{value:new T.Vector4(0,0,0,a.id+.79)}}
+    const uniforms={...shared,kind:{value:a.type},stroke:{value:new T.Vector4(0,0,0,a.id+.79)}}
     const config={uniforms,vertexShader:fishVertex,fragmentShader:fishFragment,side:T.DoubleSide}
     const mesh=new T.Mesh(shapes[a.type][+a.guide],[new T.ShaderMaterial(config),new T.ShaderMaterial({...config,transparent:true,forceSinglePass:true})])
     mesh.scale.setScalar(a.size);mesh.userData.fish=a.id
@@ -82,6 +81,7 @@ export function createReef(T,compact=false){
     }
     nursery?.pose(time)
     medusa.pose(orb,time,orb.controlled)
+    shared.lantern.value.copy(medusa.root.position)
     for(const a of members){
       if(a.guide)shared[['shadowA','shadowB','shadowC'][a.type]].value.set(...a.pos,a.size)
       a.mesh.position.set(...a.pos)
@@ -204,7 +204,6 @@ export function createReef(T,compact=false){
     },
     drawJelly(renderer,target,size){medusa.draw(renderer,camera,target,size)},
     setSubstrate(texture){shared.substrate.value=texture;shared.coated.value=1},
-    setScales(texture){scales.value=texture;painted.value=1},
     advance,look,pick,disturb,choose,reset,
     get moving(){return pending},get selected(){return animals[selected]},get wide(){return wide},
     get zoom(){return zoom},get yaw(){return yaw},get pitch(){return pitch},

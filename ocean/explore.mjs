@@ -1,6 +1,6 @@
 import {frameStudy} from '../shared/design/frame-study.mjs'
-import {createReef} from './reef-scene.mjs?v=current4'
-import {moon} from './moon.mjs?v=current4'
+import {createReef} from './reef-scene.mjs?v=shoal6'
+import {moon} from './moon.mjs?v=shoal6'
 import {reefTime} from './passage.mjs'
 import {year} from './year.mjs'
 import {swimming} from './swimming.mjs'
@@ -35,7 +35,7 @@ export async function explore(T,params){
         texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
         set(texture)
       }
-      const maps=Promise.allSettled([surface('scales.webp',rig.setScales),surface('reef-bed.webp',rig.setSubstrate)])
+      const maps=Promise.allSettled([surface('reef-bed.webp',rig.setSubstrate)])
       // Geometry can move before texture detail arrives.
       maps.then(()=>redraw())
     }
@@ -354,7 +354,7 @@ export async function explore(T,params){
     if(playing&&delta>0&&delta<1.4){
       slow=delta>.14?slow+6:delta>.07?slow+3:delta>(compact?.038:.024)?slow+1:Math.max(0,slow-1)
       fast=delta<(compact?.034:.018)?fast+1:0
-      const minimum=soft?.57:.67
+      const minimum=soft?.69:.82
       if((slow>11&&quality>minimum)||(fast>170&&quality<1)){
         quality=slow>11?Math.max(minimum,quality-(delta>.11?.225:.1)):Math.min(1,quality+.07)
         slow=fast=0;size()
