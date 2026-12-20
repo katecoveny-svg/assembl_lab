@@ -187,8 +187,6 @@ input[aria-invalid=true]{outline:2px solid #ab3d2b}
 @media(max-width:780px){#running{top:59px}fieldset{margin-top:5px}#options:has(#estimator:target) #running{position:static}}
 @container(max-width:760px){
  #design{padding:0 12px}#design svg{display:none}
- #estimate-trigger{font-size:0}#estimate-trigger:before{content:'Finishes';font-size:14px}
- #estimate-trigger:after{content:attr(data-amount);font-size:12px;display:block}
 }
 
 #stage.saved #screen{background:center/cover url('/lab/ui/studios/ridge.webp');cursor:auto;touch-action:auto}
@@ -228,4 +226,20 @@ fieldset button small{letter-spacing:0;text-transform:none}
  #stage nav{top:51px}
  #stage #adjust button:not(.square) svg{display:none}
  #stage #adjust button:not(.square){font-size:13px;padding-inline:8px}
+}
+
+/* One room indicator in the navigation. Announce changes to screen readers. */
+footer .location{position:absolute;clip-path:inset(50%);width:1px;height:1px;margin:0;overflow:hidden;white-space:nowrap}
+#stage footer{justify-content:flex-end}
+#stage #walkbar{left:var(--pad);right:auto;transform:none}
+@media(max-width:780px) and (min-height:541px){
+ #stage:not(.saved) #walkbar{bottom:calc(var(--edge) + 58px + env(safe-area-inset-bottom));left:16px}
+}
+@media(max-height:540px) and (max-width:580px){
+ #stage #walkbar{bottom:62px}
+}
+#stage #tip{max-width:none;text-align:left}
+@media(prefers-reduced-motion:no-preference){
+ #stage.inside #tip{animation:tip-out .45s ease 5s forwards}
+ @keyframes tip-out{to{opacity:0}}
 }

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#262523">
-<title>Ridge House · Waiheke Island | assembl.</title>
+<title>Waiheke Island · Architectural walkthrough | assembl.</title>
 <meta name="description" content="Walk through a three-level house on a Waiheke hillside. Compare finishes, open the glazing and save a design brief. An interactive architectural concept from assembl.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=inlet9">
+<link rel="stylesheet" href="ridge.css?v=room12">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
@@ -23,8 +23,8 @@
 <main>
  <section id="stage" aria-label="Waiheke architectural concept">
   <canvas id="screen" tabindex="0" aria-label="Interactive 3D house. Drag to look around, pinch or scroll to zoom, or use arrow keys and plus and minus. Indoors, tap the floor or use W A S D to walk."></canvas>
-  <div id="loading" role="status"><i></i><span>assembling Ridge House</span></div>
-  <div id="failure" hidden><p>Ridge House · Saved room view<br>3D needs WebGL. Prices still update.</p><button id="retry">Retry 3D</button></div>
+  <div id="loading" role="status"><i></i><span>assembling</span></div>
+  <div id="failure" hidden><p>Saved room view<br>3D needs WebGL. Prices still update.</p><button id="retry">Retry 3D</button></div>
   <header>
    <a href="/#studios" aria-label="Back to Assembl Lab"><img src="/agency-home/pavilion/assets/wordmark.svg" alt="assembl."></a>
    <nav class="glass" aria-label="Views"><button data-stop="0" aria-pressed="true">House</button><button data-stop="5">Garden</button><button data-stop="1">Living</button><button data-stop="2">Kitchen</button><button data-stop="3">Suite</button><button data-stop="4">Bay</button></nav>
@@ -36,7 +36,7 @@
     <span id="tip" role="status"></span>
   </div>
   <footer>
-   <div class="location"><small id="caption">Waiheke Island &nbsp; / &nbsp; Concept</small><h1 id="name" aria-live="polite">Ridge House</h1></div>
+   <h1 class="location" id="name" aria-live="polite">Exterior</h1>
    <div class="actions">
     <div class="glass" id="adjust">
       <button id="day"><svg><use href="#sun"/></svg><span>Daylight</span></button>
@@ -59,12 +59,12 @@
    <label class="dimmer" for="dim">Interior lights <output id="level">88%</output></label>
    <input type="range" id="dim" min="0" max="100" step="1" value="88">
    <div class="row"><button class="secondary" id="original">Restore original</button><button class="primary" id="review">Review brief <svg><use href="#arrow"/></svg></button></div>
-   <p class="note">Finishes are visual studies. Check samples in the light at your site.</p>
+   <p class="note">Colours vary with light. Check physical samples on site.</p>
    <section id="estimator" tabindex="-1" aria-label="Finish allowances"></section>
   </section>
   <section id="summary" hidden>
     <h2>Your design brief</h2>
-    <p class="note">Ridge House · Waiheke Island<br>Three levels in concrete, timber and glass.</p>
+    <p class="note">Waiheke Island · Architectural walkthrough<br>Three levels in concrete, timber and glass.</p>
     <dl id="details"></dl>
     <label for="budget">Target budget <span>NZD, optional</span></label>
     <input id="budget" type="text" inputmode="numeric" maxlength="14" placeholder="Enter a target">
@@ -77,7 +77,7 @@
   </section>
  </aside>
 </main>
-<noscript>Enable JavaScript to explore Ridge House in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=grove10"></script>
+<noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
+<script type="module" src="app.mjs?v=room12"></script>
 </body>
 </html>

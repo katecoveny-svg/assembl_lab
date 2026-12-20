@@ -1,14 +1,10 @@
 import {snapshot} from './takeoff-snapshot.mjs'
-import {mountEstimator} from './finish-panel.mjs'
+import {mountEstimator} from './finish-panel.mjs?v=room12'
 const $=id=>document.getElementById(id)
-const views=['Ridge House','Living room','Kitchen','Upper suite','The bay','Garden path']
+const views=['Exterior','Living room','Kitchen','Upper suite','The bay','Garden path']
 const presets={cladding:0,frame:0,sofa:0,floor:0,dusk:true,open:false,dim:88}
 const cfg={...presets}
 const estimator=mountEstimator($('estimator'),cfg)
-// The visual phone badge repeats the amount in generated content.
-// Announce one label and one amount, including after rate edits.
-const badge=$('estimate-trigger')
-new MutationObserver(()=>$('design').setAttribute('aria-label',badge.textContent)).observe(badge,{childList:true})
 const palette=[
   ['cladding','Timber cladding',['Charred','Cedar','Smoked'],['#302d2d','#aa6845','#805944']],
   ['frame','Window frames',['Graphite','Bronze','Chalk'],['#2d2827','#95734a','#efe5d4']],
@@ -31,7 +27,6 @@ function select(id,enter=true){
   if(id===1&&enter&&!cfg.open){cfg.open=true;update('open')}
   nav.forEach(el=>pressed(el,Number(el.dataset.stop)===id))
   $('name').textContent=views[id]
-  $('caption').textContent=id?'Ridge House  /  Waiheke Island':'Waiheke Island  /  Concept'
   $('walk').querySelector('span').textContent=id===5?'Walk up steps':'Walk inside'
   $('walk').hidden=!!id&&id!==5
   $('fit').hidden=!!id
@@ -142,7 +137,7 @@ $('budget').oninput=e=>{
 $('save').onclick=()=>{
   const budget=$('budget').value,request=$('request').value.trim()
   const text=[
-    'RIDGE HOUSE  /  WAIHEKE ISLAND','Architectural concept by assembl.',
+    'WAIHEKE ISLAND','Architectural concept by assembl.',
     'Three levels of concrete and timber on a coastal hillside.','',
     'FINISHES & PREFERENCES',...schedule().map(pair=>pair.join('   —   ')),
     'Selected view   —   '+views[stop],
@@ -151,18 +146,18 @@ $('save').onclick=()=>{
     '\nTO CONFIRM WITH THE DESIGNER',
     'Check site access, engineering, sun exposure and consent requirements.',
     'Confirm finish samples, dimensions and supplier prices before costing.',
-    'This visual study includes partial finish allowances only, not a construction estimate or construction drawings.',
+    'This brief includes partial finish allowances only, not a construction estimate or construction drawings.',
     estimator.schedule(),
-    '\nOPEN THE 3D STUDY',link()
+    '\nOPEN THE WALKTHROUGH',link()
   ].join('\n')
   const a=document.createElement('a')
-  a.download='Ridge-House-brief.txt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+  a.download='Waiheke-brief.txt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 update()
 select(stop,false)
 try{
-  const mod=await import('./view.mjs?v=grove10')
+  const mod=await import('./view.mjs?v=room12')
   view=await mod.createView($('screen'),cfg)
   estimator.setQuantities(view.quantities)
   select(stop,false)
@@ -172,7 +167,7 @@ try{
 }catch(error){
   console.error(error)
   $('stage').classList.add('saved')
-  $('screen').setAttribute('aria-label','Saved render of the original Ridge House living room')
+  $('screen').setAttribute('aria-label','Saved render of the living room')
   $('screen').removeAttribute('tabindex')
   for(const b of document.querySelectorAll('legend button'))b.hidden=true
   estimator.setQuantities(snapshot,true)
