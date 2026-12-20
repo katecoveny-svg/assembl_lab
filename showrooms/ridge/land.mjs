@@ -301,8 +301,14 @@ export function landscape({T,scene,low,tex}){
    vec2 grove=plane*vec2(.062,.08);
    float fold=cloud(grove);
    float f=noiseAt(grove*.32+4.2);
-   float crown=noiseAt(plane*.48)+.51*noiseAt(plane*.97);
+   float fineCrown=noiseAt(plane*.97);
+   float crown=noiseAt(plane*.48)+.51*fineCrown;
    float thicket=noiseAt(plane*.16+vec2(f,fold)*1.9);
+   // Filter the smallest relief as the bank recedes. The second sample
+   // follows the sun across the canopy, picking up sheltered slopes.
+   float groveDetail=1.-smoothstep(.55,2.8,length(fwidth(plane)));
+   float shadeEdge=noiseAt(plane*.48+vec2(-.36,.41));
+   float shelter=(crown-.51*fineCrown-shadeEdge)*groveDetail;
    float shoreGrove=smoothstep(.04,.93,thicket+.18*(crown-.73));
    float windward=clamp(.42+.38*dot(terrainNormal,normalize(vec3(.68,.33,.65)))+.5*(shade-.79),.07,1.);
    float haze=1.-exp(-max(0.,l-55.)*.00177);
@@ -310,6 +316,8 @@ export function landscape({T,scene,low,tex}){
    vec3 pasture=mix(vec3(.423,.484,.244),vec3(.294,.286,.188),dusk);
    float grassland=smoothstep(.435,.69,fold*.56+.44*f+.18*(windward-.53))*smoothstep(.75,7.,above);
    vec3 head=mix(bush,pasture,grassland);
+   head+=mix(vec3(.16,.20,.115),vec3(.043,.039,.014),grassland)*shelter;
+   head+=vec3(.023,.017,.006)*shoreGrove*windward;
    head*=(.68+.64*windward)*shade;
    head+=vec3(.061,.105,.034)*(shoreGrove-.48)*(1.-grassland);
    head+=dusk*vec3(.058,.026,.003)*smoothstep(.52,.89,windward);
@@ -1144,7 +1152,7 @@ export function landscape({T,scene,low,tex}){
   const isFern=m===frond
   const foliage=m!==trunk
   const wave=isSpray?'fract(uv.y*2.)*.018':isFern?'uv.x*uv.x*.059':m===blossom?'.018':m===trunk?'0.':'uv.y*uv.y*.046'
-  m.material.customProgramCacheKey=()=>'ridge3-'+m.name
+  m.material.customProgramCacheKey=()=>'ridge4-'+(isBlade?'blade':m.name)
   m.material.onBeforeCompile=s=>{
    s.uniforms.twilight=dusk;s.uniforms.elapsed=elapsed
    s.vertexShader='varying vec2 leafUV; varying vec3 root; uniform float elapsed;\n'+s.vertexShader
@@ -1356,7 +1364,8 @@ export function landscape({T,scene,low,tex}){
  for(const [p,a,w] of leafJoints){
   const count=low?5:7
   for(let j=0;j<count;j++){
-   const b=a+j*2.4,outer=w*R(.64,1.1)
+   // Offset successive sprays along each fork, with a shorter windward face.
+   const b=a+j*2.39996+.29*sin(j*3.7+p.z),outer=w*R(.72,1.25)*(1.-.17*cos(b-.61))
    tuft(p,b,outer*.59,R(-.21,1.33)*outer,outer*R(.47,1.11),j%3?1:0,
     choose([0x668149,0x4e724a,0x60845a,0x718a4b]),R(.65,1.24),R(-.9,.9))
   }
@@ -1368,9 +1377,13 @@ export function landscape({T,scene,low,tex}){
   s.vertexShader='uniform float elapsed,dusk;\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     float wave=dot(position.xz,vec2(.48,.61))-elapsed*1.61;
-    float tip=step(.24,mod(uv.y,.5));
+    float tip=smoothstep(.014,.465,mod(uv.y,.5));
     transformed.xz+=tip*vec2(.037,.014)*(sin(wave)+.39*sin(2.63*wave+position.y));
     float sunward=.72+.22*sin(dot(position,vec3(.89,1.65,.73)))+.12*cos(position.x*.51-position.z*.78);
+    float high=smoothstep(-1.,5.,position.y);
+    float speck=sin(4.02*position.y+2.18*position.x)*cos(2.1*position.z+position.y);
+    sunward*=.92+.14*high+.09*speck;
+    vColor.rgb*=mix(vec3(.83,.94,1.07),vec3(1.11,1.03,.89),clamp(sunward*tip+.19*high,0.,1.));
     vec3 last=mix(vec3(.21,.29,.41),vec3(.69,.55,.38),smoothstep(.34,1.,sunward));
     vColor.rgb*=mix(vec3(1.13,1.13,1.07),last,dusk)*sunward;
   `)
