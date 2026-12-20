@@ -101,17 +101,27 @@ export function interiors(ctx){
     for(const s of [1,-1])for(let j=0;j<=Z;j++)for(let i=0;i<=X;i++){
       const u=-cos(i*PI/X),v=-cos(j*PI/Z)
       const a=Math.abs(u),b=Math.abs(v),e=Math.max(a,b)
-      const fullness=((1-a**(loose?2.8:7.8))*(1-b**(loose?3:6.2)))**(loose?.405:.214)
-      const draw=(a,b,k)=>(1-Math.abs(sin(a*11+b*2.8+k)))**4*Math.abs(b)**5
-      const crease=draw(u,v,phase)+draw(v,u,phase+.4)
-      const lift=1-(loose?.39:.122)*crease+(loose?.118:.043)*sin(u*6+phase)*cos(v*4)
-      tone.push((s===1?1.045:.85)*(1-.19*Math.min(1,crease)-.172*e**12))
-      const edge=loose?.014:.009
-      const pt=V(u*(w*.5-edge*b**4-(loose?.029:.005)*(1-b*b)),
-        h*(s*fullness*lift*.5+(loose?.04:.013)*e*sin(4*u+3*v+phase)),
-        v*(d*.5-edge*a**5-(loose?.02:.006)*(1-a*a))).applyEuler(orient)
+      // Loose fill settles into the lower corners. Keep both faces
+      // coincident along their shared welt, even on the low-detail grid.
+      const back=tilt>.85,settled=back&&v>0?v:0
+      const fullness=((1-a**(loose?2.34:6.8))*(1-b**(loose?2.26:5.4)))**(loose?.47:.255)
+      const draw=(a,b,k)=>(1-Math.abs(sin(a*8.3+b*2.2+k)))**2*Math.abs(b)**3
+      const crease=Math.min(1,draw(u,v,phase)+draw(v,u,phase+.4))
+      const stress=sin(u*5.1+phase)*cos(v*4.8+phase*.3)
+      const squish=loose?.13*settled:.037*(1-e)
+      const lift=1-squish-(loose?.48:.18)*crease+(loose?.126:.039)*stress
+      const tuck=back?settled**3:Math.max(0,-v)**4
+      tone.push((s===1?1.045:.85)*(1-.25*crease-.205*e**9-.182*tuck))
+      const edge=loose?.023:.013
+      const dip=loose?.026*(1-a*a)*(.67+.33*sin(phase+4*u)):0
+      const pt=V(u*(w*.5-edge*b**4-(loose?.035:.003)*(1-b*b)+(loose?.008:0)*settled),
+        h*(s*fullness*lift*.5+(loose?.077:.015)*e*sin(4*u+3*v+phase)),
+        v*(d*.5-edge*a**5-dip)).applyEuler(orient)
       const k=p.length/3,l=k+X+1
-      p.push(...pt.toArray());uv.push((u*w+.17*h*u**7)*1.36,(v*d+.17*h*v**7)*1.36)
+      // Consistent linen scale on the cushions and the upholstered base.
+      // Offset adjacent pieces so the same slub never repeats in a row.
+      p.push(...pt.toArray())
+      uv.push((u*w+.21*h*u**7)*1.15+phase,(v*d+.21*h*v**7)*1.15+phase*.53)
       if(i<X&&j<Z){
         if(s>0)ix.push(k,l,k+1,k+1,l,l+1)
         else ix.push(k,k+1,l,k+1,l+1,l)
@@ -178,9 +188,9 @@ export function interiors(ctx){
       pad(fabric,q,y+.393,z+.087,.978,.21,.87,0xfffaf0,0,0,0,false,true)
       pad(fabric,q,y+.694,z-.12,.991,.229,.576,0xfdf5e6,1.39+i*.015,.019*i,.025*i,false,true)
     }
-    pad(fibre,x-1.187,y+.724,z+.095,.526,.221,.493,fern,1.291,.27,-.14,true,true)
-    pad(fibre,x-.847,y+.68,z+.164,.463,.214,.412,0xd99a63,1.288,.206,.092,true,true)
-    pad(fibre,x+1.17,y+.706,z+.139,.529,.245,.498,rust,1.32,-.38,-.15,true,true)
+    pad(fibre,x-1.187,y+.724,z+.095,.526,.238,.493,fern,1.262,.27,-.21,true,true)
+    pad(fibre,x-.847,y+.68,z+.187,.463,.225,.412,0xd99a63,1.217,.206,.164,true,true)
+    pad(fibre,x+1.17,y+.706,z+.139,.529,.26,.498,rust,1.29,-.38,-.2,true,true)
     pad(fibre,x+.866,y+.622,z+.236,.51,.17,.288,flax,1.21,-.22,.06,true,true)
     // Bent walnut arms frame the sling chairs on the opposite side.
     function chair(a,b,t,c){

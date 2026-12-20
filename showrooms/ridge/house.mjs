@@ -1,7 +1,7 @@
 import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
-import { interiors } from './interiors.mjs?v=r2'
+import { interiors } from './interiors.mjs?v=breeze6'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 

@@ -151,7 +151,16 @@ export function landscape({T,scene,low,tex}){
    float chopA=noiseAt(drift*vec2(.92,1.75)+advect);
    float chopB=noiseAt(mat2(1.92,-2.16,1.27,2.63)*q-advect*1.3);
    float ripples=.55*chopA+.45*chopB;
-   float slope=(ripples-.5)*(.43+.74*shelter)*(.34+.66*distanceFade);
+   // Metre-scale cross chop disappears in the footprint of a shallow
+   // viewing ray. Carry the wind across the inlet on longer, curved fronts.
+   // Both noise bands share a drift but travel at different speeds.
+   vec2 reach=w.xz+vec2(7.*fetch,5.*lane+2.8*swell);
+   float catspaw=noiseAt(reach*vec2(.038,.31)+elapsed*vec2(.019,.083));
+   float crest=noiseAt(mat2(.093,.134,-.072,.72)*reach+elapsed*vec2(.012,.28));
+   float band=.62*(catspaw-.5)+.38*(crest-.5);
+   float midSea=1.-smoothstep(185.,710.,distanceToShore);
+   float slope=((ripples-.5)*(.39+.64*shelter)*(.34+.66*distanceFade)
+               +.39*band*midSea)*(.75+.54*lane);
    float grazing=exp(-4.05*max(0.,-d.y+.152*slope));
    float facing=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.))));
    vec3 deep=mix(vec3(.023,.363,.413),vec3(.048,.202,.259),dusk);
@@ -159,8 +168,11 @@ export function landscape({T,scene,low,tex}){
    vec3 horizon=mix(vec3(.811,.892,.925),vec3(.933,.824,.686),dusk);
    col=mix(deep,reflected,grazing);
    col=mix(col,horizon,.86*pow(grazing,4.1));
-   col+=vec3(.056,.049,.041)*(lane-.52)*(.28+.72*distanceFade);
-   col+=.062*(fetch-.5)+.047*(swell-.5)*distanceFade+.152*slope;
+   // At a grazing angle the bright faces return sky and the low faces
+   // show the blue-green water. Maintain the sign of the Fresnel response.
+   col+=vec3(.098,.088,.076)*(lane-.52)*midSea;
+   col-=vec3(.083,.068,.041)*band*midSea;
+   col+=.095*(fetch-.5)+.036*(swell-.5)*distanceFade-.035*slope;
    float bearing=atan(w.x,-w.z)/6.283185+.5;
    float viewSlope=-d.y+.28*slope+.048*(swell-.5);
    float texel=(bearing+.003*slope)*512.-.5;
@@ -177,7 +189,10 @@ export function landscape({T,scene,low,tex}){
    col=mix(col,horizon,smoothstep(650.,1680.,distanceToShore)*.76);
    float path=pow(facing,55.)*exp(-10.*abs(viewSlope-.145));
    col+=vec3(.78,.411,.14)*dusk*path*(.35+1.28*smoothstep(.57,.83,ripples));
-   float glitter=smoothstep(.716,.925,ripples)*smoothstep(.32,.72,lane);
+   float glitter=smoothstep(.70,.92,ripples)*smoothstep(.32,.72,lane);
+   float broken=smoothstep(.147,.375,band+.56*(ripples-.5));
+   float sheen=broken*smoothstep(.42,.73,lane)*midSea;
+   col+=mix(vec3(.135,.167,.153),vec3(.113,.109,.087),dusk)*sheen;
    col+=vec3(.58,.63,.62)*glitter*distanceFade*(.52-.29*dusk);
    col+=vec3(1.,.79,.47)*dusk*path*glitter*1.85;
    vec2 scatter=vec2(1.93*(chopA-.5),4.8*(chopB-.5));
@@ -205,7 +220,10 @@ export function landscape({T,scene,low,tex}){
    const t=i/n,angle=a+(t-.5)*span
    const head=max(0,profile(peaks,t))
    const foot=radius+profile(bays,t)+min(1,head/4)*(2.6*cos(53*t+phase)+1.24*sin(94*t+phase))
-   const shoulder=.37+.14*sin(phase+8*t)+.07*cos(16*t)
+   // Bring short bluffs closer to the shore. Leave long fingers
+   // between them to break up the convex, equally rounded skyline.
+   const bluff=ease(.44+.61*cos(21*t+phase)+.23*sin(47*t-phase))
+   const shoulder=.425+.092*sin(phase+8*t)+.057*cos(16*t)-.212*bluff
    const depth=min(138,radius*.35)*(.82+.19*cos(t*16+phase))
    const j0=floor((angle/tau+.5)*512)
    const j1=floor((angle/tau+.5+span/n/tau)*512)
@@ -223,9 +241,10 @@ export function landscape({T,scene,low,tex}){
     const slope=pow(max(0,sin(.5*PI*across)),.87+.15*sin(phase+13*t))
     const fold=sin(phase*3+33*t+v*4)+.51*cos(68*t-5*v)+.25*sin(121*t+v)
     const grain=ease(head/3)*(near?R(-.57,.51):R(-.29,.29))
-    const y=sea+(head+1.35)*slope*(1+.041*fold)-1.35+grain
+    const spur=.071*sin(38*t+phase+v*6)+.036*cos(86*t-7*v+phase)
+    const y=sea+(head+1.35)*slope*(1+.043*fold+spur)-1.35+grain
     const shade=.82+.074*fold+.096*cos(16*t+v*4+phase)+R(-.04,.04)
-    const idx=land.put(V(sin(angle)*rad,y,-cos(angle)*rad),0xffffff,shade)
+    const idx=land.put(V(sin(angle)*rad,y,-cos(angle)*rad),0xffffff,shade,t*span*radius+phase*51,y+15+v*depth*.31)
     if(i&&j)land.quad(idx-m-2,idx-1,idx-m-1,idx)
    }
   }
@@ -236,8 +255,8 @@ export function landscape({T,scene,low,tex}){
    [.452,1080,.617,1.91,[0,12,16,31,33,25,27,0],[0,71,-39,20]],
    [-.36,474,.83,2.98,[0,13,17,18,12,22,24,19,9,7,2,0],[0,-48,-7,20,3,-30,-5]],
    [.372,508,.43,4.8,[0,4,5,14,16,12,13,20,12,0],[24,0,-58,14,-12]],
-   [-.617,193,.92,3.38,[0,6,15,10,12,14,16,13,10,5,6,3,0],[0,-32,14,23,8,18,-10,4,-17]],
-   [.598,190,.676,5.22,[0,2,2.8,7,8,11,9,16,12,5,0],[0,12,6,-20,-19,21,6]],
+   [-.617,193,.92,3.38,[0,6,15,10,12,14,16,13,10,5,6,5,1,1.5,0],[0,-32,14,23,8,18,-10,4,-17]],
+   [.598,190,.676,5.22,[0,1.2,4.9,5,4,7,8,11,9,16,12,5,0],[0,12,6,-20,-19,21,6]],
    [1.16,420,1.09,3.,[0,13,22,28,26,23,14,28,17,0],[12,-60,-30,33,38,0]],
    [1.63,208,.72,2.14,[0,3,9,9,7,14,12,9,5,0],[8,-6,19,-6,-27,11]],
    [2.41,832,1.48,1.43,[0,8,17,15,35,43,39,21,16,7,0],[20,-55,46,70,-28]],
@@ -253,15 +272,17 @@ export function landscape({T,scene,low,tex}){
  const islandNode=weather('Offshore headlands',land.geo(),`
    float l=length(w.xz);
    float above=w.y+15.;
-   vec2 plane=vec2(atan(w.x,-w.z)*l,above);
-   vec2 grove=w.xz*.059+vec2(.025,-.066)*above;
+   // Map by distance along and up the bank. Projecting everything
+   // vertically streaks the bluffs at steep viewing angles.
+   vec2 plane=ridgeUV;
+   vec2 grove=plane*vec2(.062,.08);
    float fold=cloud(grove);
    float f=noiseAt(grove*.32+4.2);
-   float crown=noiseAt(plane*.44)+.51*noiseAt(plane*.95);
+   float crown=noiseAt(plane*.48)+.51*noiseAt(plane*.97);
    float thicket=noiseAt(plane*.16+vec2(f,fold)*1.9);
    float shoreGrove=smoothstep(.04,.93,thicket+.18*(crown-.73));
    float windward=clamp(.42+.38*dot(terrainNormal,normalize(vec3(.68,.33,.65)))+.5*(shade-.79),.07,1.);
-   float haze=1.-exp(-max(0.,l-55.)*.00193);
+   float haze=1.-exp(-max(0.,l-55.)*.00177);
    vec3 bush=mix(vec3(.085,.187,.164),vec3(.049,.121,.13),dusk);
    vec3 pasture=mix(vec3(.423,.484,.244),vec3(.294,.286,.188),dusk);
    float grassland=smoothstep(.435,.69,fold*.56+.44*f+.18*(windward-.53))*smoothstep(.75,7.,above);
@@ -269,18 +290,20 @@ export function landscape({T,scene,low,tex}){
    head*=(.68+.64*windward)*shade;
    head+=vec3(.061,.105,.034)*(shoreGrove-.48)*(1.-grassland);
    head+=dusk*vec3(.058,.026,.003)*smoothstep(.52,.89,windward);
-   head+=((.168-.105*grassland)*(crown-.755)+.124*(fold-.49))*(1.-.51*dusk);
-   float rockHeight=.83+2.43*noiseAt(plane*.079)+.99*(fold-.5);
+   head+=((.195-.117*grassland)*(crown-.755)+.124*(fold-.49))*(1.-.51*dusk);
+   float scarp=1.-smoothstep(.31,.89,abs(normalize(terrainNormal).y));
+   float rockHeight=.54+1.88*noiseAt(plane*.079)+.69*(fold-.5)+4.1*scarp;
    float rock=1.-smoothstep(.1,rockHeight,above);
    vec3 stone=mix(vec3(.39,.36,.299),vec3(.207,.199,.173),dusk);
-   head=mix(head,stone+.161*(crown-.75),rock*.79);
+   float shelf=noiseAt(vec2(.27*plane.x,above*1.59+plane.x*.078));
+   head=mix(head,stone*(.58+.72*shelf)+.137*(crown-.75),rock*.91);
    head*=.64+.36*smoothstep(.02,.85,above);
    vec3 mist=mix(vec3(.688,.809,.889),vec3(.452,.563,.639),dusk);
    col=mix(head,mist,haze);
    col+=mix(vec3(.094,.097,.085),vec3(.292,.163,.062),dusk)*haze*haze;
  `)
- islandNode.material.vertexShader='attribute vec3 color; varying float shade;varying vec3 terrainNormal;'+vertexShader.replace('w=','shade=color.r;terrainNormal=normal;w=')
- islandNode.material.fragmentShader='varying float shade;varying vec3 terrainNormal;'+islandNode.material.fragmentShader
+ islandNode.material.vertexShader='attribute vec3 color; varying float shade;varying vec3 terrainNormal;varying vec2 ridgeUV;'+vertexShader.replace('w=','shade=color.r;terrainNormal=normal;ridgeUV=uv;w=')
+ islandNode.material.fragmentShader='varying float shade;varying vec3 terrainNormal;varying vec2 ridgeUV;'+islandNode.material.fragmentShader
 
  // Moored yachts give the open water scale. Deck, topsides, cabin lights,
  // shrouds and spars share one small indexed mesh. Distances in metres.
@@ -479,14 +502,28 @@ export function landscape({T,scene,low,tex}){
    const pigment=f>.86&&R()>.55?0x926839:choose(palette)
    const dx=cos(a),dz=sin(a)
    const q=p.clone()
+   const keeled=!rush&&!cabbage&&l>.78&&p.z>3.7&&p.z<12&&abs(p.x)<10&&(!low||i%3===1)
+   const curl=sin(phase+i*2.4),twist=cos(a+phase+i*.57)
    for(let j=0;j<=m;j++){
-    const t=j/m,angle=(.11+f*.95)+t*f*(cabbage?2.26:rush?1.67:1.21)
+    const t=j/m,angle=(.11+f*.95)+t*f*(cabbage?2.26:rush?1.67:1.21)+.29*curl*t*t
     if(j){q.x+=dx*l/m*sin(angle);q.z+=dz*l/m*sin(angle);q.y+=l/m*cos(angle)}
-    const r=w*(1-t**3.21)+.00034
-    const light=.32+.69*t
-    const n=grass.put(V(q.x-dz*r,q.y,q.z+dx*r),pigment,light*.81,0,t)
-    grass.put(V(q.x+dz*r,q.y+.39*r,q.z-dx*r),pigment,light,1,t)
-    if(j)grass.quad(n-2,n-1,n,n+1)
+    // Rotate the cross-section about the local tangent. Older tips
+    // curl out of the fan and show the paler underside to the sun.
+    const r=w*(1-t**2.67)+.00034
+    const roll=twist*(.22+t*t*1.13),rise=sin(roll),breadth=cos(roll)
+    const ca=cos(angle),sa=sin(angle),sweep=l*curl*.068*t*t
+    const middle=V(q.x-dz*sweep,q.y,q.z+dx*sweep)
+    const across=V(-dz*breadth+dx*ca*rise,-sa*rise,dx*breadth+dz*ca*rise)
+    const light=(.32+.76*t)*(.9+.12*curl)
+    const n=grass.put(middle.clone().addScaledVector(across,-r),pigment,light*.85,0,t)
+    if(keeled){
+     const keel=V(dx*ca*breadth+dz*rise,-sa*breadth,dz*ca*breadth-dx*rise)
+     grass.put(middle.clone().addScaledVector(keel,r*(.59-.46*t)),pigment,light*.73,.5,t)
+    }
+    grass.put(middle.addScaledVector(across,r),pigment,light,1,t)
+    if(j&&keeled){
+     grass.quad(n-3,n-2,n,n+1);grass.quad(n-2,n-1,n+1,n+2)
+    }else if(j)grass.quad(n-2,n-1,n,n+1)
    }
   }
  }
