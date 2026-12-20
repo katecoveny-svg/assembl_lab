@@ -251,7 +251,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=8')
+  const {threshold}=await import('./threshold.js?v=9')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -278,7 +278,7 @@ function fly(q,w,h,still,dt){
  if(!land)init()
  if(land){
   try{
-   fitBay(w,h)
+   fitBay(w,h,p<.36?Math.max(.85,scale):scale)
    if(!lens.classList.contains('live')){
     stage.querySelectorAll('canvas.live').forEach(c=>c.classList.remove('live'))
     lens.classList.add('live')
