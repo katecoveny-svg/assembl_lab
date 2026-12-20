@@ -165,7 +165,7 @@ async function load(name){
  try{
   let view
   if(name==='yacht'){
-   const {moor}=await import('./marine.js?v=5')
+   const {moor}=await import('./marine.js?v=6')
    land.moor(moor)
    view=land
   }else{
@@ -251,7 +251,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=9')
+  const {threshold}=await import('./threshold.js?v=10')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
