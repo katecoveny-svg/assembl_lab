@@ -1,5 +1,5 @@
-import {observe} from './perched.mjs'
-import { dressSpecimen } from './specimen.js?v=feather4';
+import {observe} from './perched.mjs?v=plume5'
+import { dressSpecimen } from './specimen.js?v=plume5';
 import {W as WebGLRenderer,S as SRGBColorSpace,P as PCFShadowMap,N as NeutralToneMapping,a as Scene,O as OrthographicCamera,b as PMREMGenerator,H as HemisphereLight,D as DirectionalLight,G as Group,l as loadBranch,c as createBranch,d as dressBranch,p as perchFrames,Q as Quaternion,E as Euler,V as Vector2,M as MathUtils,e as Vector3,f as NZ_SPECIES,g as createBird,h as GRIP_X,B as Box3,i as MEASURED,L as LM} from "./flora-DQLnFpmS.js"
 import {R as RoomEnvironment} from "./RoomEnvironment-DTCoY9ld.js"
 /** Where the bird should sit on a full-bleed stage: a shift of its centre in CSS px (positive x moves it right,
@@ -113,9 +113,14 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   forest.onclick=()=>{
     canopy=!canopy;backdrop.hidden=!canopy;forest.setAttribute('aria-pressed',String(canopy));wake();
   };
+  const inspect=()=>{
+    if(innerWidth<720&&stage.getBoundingClientRect().top < -44){
+      stage.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
+    }
+  }
   preen.onclick=()=>{
     if(!bird || bird.preening || paused || reduced.matches)return;
-    if(bird.preen()){resetZoom();wake();}
+    if(bird.preen()){inspect();resetZoom();wake();}
   };
   let tickBird;
   let perch=false,focus=0,portrait=0;
@@ -130,7 +135,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   gripMode(false);
   grip.onclick=()=>{
     gripMode(!perch);close=false;showDetail(false);
-    zoom=perch?3.2:1;turn=vx=vy=0;wake();
+    if(perch)inspect();zoom=perch?3.2:1;turn=vx=vy=0;wake();
   };
   const resetZoom=()=>{gripMode(false);zoom=1;close=false;showDetail(false);turn=0;vx=0;vy=0;resetTurn=true;};
   function rotate(y,x){spin.quaternion.premultiply(q.setFromAxisAngle(worldY,y)).premultiply(q.setFromAxisAngle(worldX,x));}
@@ -172,8 +177,8 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
       key.intensity=1.65;rim.color.setHex(0xdbe8ff);
     }
     if(bird.plumage){
-      bird.plumage.uFlash.value=canopy ? .68:1;
-      bird.plumage.uGlint.value=canopy ? .76:1;
+      bird.plumage.uFlash.value=canopy ? .77:1;
+      bird.plumage.uGlint.value=canopy ? .69:1;
     }
     const unavailable=paused||reduced.matches||bird.preening;
     if(preen.disabled!==unavailable){
@@ -232,7 +237,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     entrance=current&&id!==current&&!reduced.matches?0:1;
     home.setFromEuler(new Euler(.04,id==='piwakawaka' ? 1.04 : 1.12,0,'YXZ'));
     current=id;const species=NZ_SPECIES[id];
-    bird=createBird({species:{...species,plumage:{density:width < 650 ? .9 : .82,fuzzLayers:species.plumage?.fuzzLayers ?? (width<650?2:4)}}});
+    bird=createBird({species:{...species,plumage:{...species.plumage,density:width < 650 ? .94 : 1,fuzzLayers:species.plumage?.fuzzLayers ?? (width<650?2:4)}}});
     if(width<650)bird.feathers.contour.castShadow=false;
     bird.root.position.x=GRIP_X;bird.layer     ('hop').home=GRIP_X;bird.setPerch(contact,[GRIP_X,GRIP_X]);
     tickBird=observe(bird,id);holder.add(bird.root);bird.update(0);
@@ -266,6 +271,6 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();}).observe(stage);
   document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);measure();
   return {select,zoom:adjustZoom,turn(n){if(reduced.matches)rotate(n,0);else turn+=n;wake();},reset(){resetZoom();wake();},
-    detail(){gripMode(false);close=!close;zoom=close?2.85:1;turn=vx=vy=0;wake();return close;},scale(on){shared=on;resetZoom();wake();},
+    detail(){gripMode(false);close=!close;if(close)inspect();zoom=close?2.85:1;turn=vx=vy=0;wake();return close;},scale(on){shared=on;resetZoom();wake();},
     dusk(on){dusk=on;wake();},pause(on){paused=on;wake();},refresh(){wake();},get state(){return {bird:current,perch,zoom,shared,close,dusk,paused,canopy,preening:bird?.preening??false,rotation:spin.quaternion.toArray(),width,height,scale:spin.scale.x,draws:renderer.info.render.calls};}};
 }

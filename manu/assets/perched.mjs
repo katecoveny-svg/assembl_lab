@@ -22,6 +22,11 @@ export function observe(bird,id){
  const gaze=bird.mind.pinGaze=[16,4,0]
  bird.mind.quiet=true
  let t=0,next=.67+random()*.54,start=-4,duration=speed,count=0,from=gaze.slice(),to=gaze.slice(),peering=false,amount=0,turn=0
+ // The atlas pins the toes and gaze. Keep the independent layers that
+ // quiet mode leaves dormant, without triggering flight off the perch.
+ const mind=bird.mind,blink=bird.layer('blink'),wings=bird.layer('wings')
+ const lively=['hihi','tauhou','piwakawaka'].includes(id)
+ let lid=.85+random()*1.32,settle=2.4+random()*1.6,adjust=0
  const prior=bird.onPose
  bird.onPose=(p,m)=>{
    prior?.(p,m)
@@ -35,7 +40,15 @@ export function observe(bird,id){
    p.bodyPitch+=bow*.078+shift*.014
    p.bodyShift.y-=dip*(bow+shift*.34)
    p.bodyShift.z+=dip*bow*.89
-   p.bodyRoll+=turn*shift*.025
+   p.bodyRoll+=turn*shift*.035
+   // Follow a change of gaze with the sternum, then counterbalance with
+   // the tail. Head and foot frames stay under the anatomical solver.
+   const settleBack=ease((phase-.08)/.19)*(1-ease((phase-.34)/.32))
+   p.bodyShift.x+=turn*settleBack*.014
+   p.headShift.y-=dip*settleBack*.57
+   p.tailPitch+=settleBack*.026
+   p.wing.L.lift+=Math.max(0,turn)*settleBack*.041
+   p.wing.R.lift+=Math.max(0,-turn)*settleBack*.041
    p.headShift.z+=bow*(id==='kereru'?.032:.012)
    p.headPitch+=bow*.055
    p.headShift.y+=.003*Math.sin(t*3.1)
@@ -43,11 +56,24 @@ export function observe(bird,id){
    p.tailPitch-=tail*rad*flick*amount
    p.tailYaw-=turn*shift*.07
    p.tailRoll+=turn*flick*(id==='piwakawaka'?.21:.04)
-   if(id==='piwakawaka')p.tailRoll+=.12
+   if(id==='piwakawaka'){
+     p.tailRoll+=.21+.09*Math.sin(.92*t)
+     p.tailFan=Math.min(.97,p.tailFan+.17+.09*Math.cos(t*2.7))
+   }
  }
  return dt=>{
    if(!bird.preening){
     t+=dt
+    if(t>=lid){
+     blink.start(mind,random()<.19)
+     lid=t+blend(lively?1.7:2.8,lively?4.2:6.2,random())
+    }
+    if(t>=settle&&t-start>.27){
+     if(adjust%3===1)wings.shuffle(mind)
+     else bird.ruffle(adjust%3===0?'throat':'puff',.24+.18*random())
+     adjust++
+     settle=t+blend(lively?4:6,lively?8:12,random())
+    }
     if(t>=next){
       start=t;count++
       duration=speed*(.84+.36*random())
