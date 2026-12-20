@@ -177,7 +177,7 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  const g=new T.BufferGeometry()
  for(const [key,arr,n] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(arr,n))
  g.setIndex(idx);g.computeVertexNormals()
- // A ragged tree line at the silhouette. One offset triangle per
+ // A ragged tree line at the silhouette. Two staggered shoulders per
  // stand, with the surface below carrying the continuous canopy shade.
  const crowns=[],tones=[]
  for(let i=0;i<pos.length;i+=3){
@@ -186,9 +186,11 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    const dx=x/range,dz=z/range,r=.57+hash(i,9)*1.38
    const w=r*(.85+hash(i,8)),h=r*(.39+.55*hash(i,2)),bias=hash(i,7)-.5
    const color=new T.Color(0x1c392f).lerp(new T.Color(0x657147),hash(i,78)*.58)
-   for(const s of [-1,0,1]){
-    const f=s||bias,t=s?.42:1.27
-    crowns.push(x+dz*f*w,y+(s?-.69*h:h),z-dx*f*w)
+   const rise=.26+.51*hash(i,21)
+   for(const s of [-1,-.46,1, 1,-.46,.24]){
+    const base=Math.abs(s)===1
+    const f=base?s:s+.55*bias,t=base?.42:s<0?.83:1.29
+    crowns.push(x+dz*f*w,y+(base?-.76*h:s<0?rise*h:(1.-.44*rise)*h),z-dx*f*w)
     tones.push(color.r*t,color.g*t,color.b*t)
    }
  }
@@ -226,7 +228,9 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 leaf=texture2D(coastalField,contour*.056+fine.rg*.017).rgb;
    vec3 shade=texture2D(coastalField,contour*.056+fine.rg*.017+vec2(.004,.008)).rgb;
    float relief=smoothstep(-.23,.24,leaf.g-shade.g);
+   float seam=clumps.b-.5;
    forest*=.44+.91*relief+.26*leaf.b;
+   forest*=vec3(.93+seam*.38,.98+seam*.11,1.01-seam*.26);
    // Fragment the crown shadows and eroded sandstone at the waterline.
    vec3 ripple=texture2D(coastalField,q*.082+fine.rg*.023).rgb;
    forest*=.56+.85*ripple.g+.23*ripple.b;

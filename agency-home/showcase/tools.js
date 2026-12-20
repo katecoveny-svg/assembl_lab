@@ -172,7 +172,7 @@ async function load(name){
    land.moor(moor)
    view=land
   }else{
-   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay11')).createSummer({canvas,low,reduced:settings.matches})
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay12')).createSummer({canvas,low,reduced:settings.matches})
    stage.append(canvas)
   }
   models.set(name,{view,canvas})
@@ -249,7 +249,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=11')
+  const {threshold}=await import('./threshold.js?v=12')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -266,6 +266,7 @@ function fallback(){
 lens.onwebglcontextlost=e=>{e.preventDefault();fallback();schedule()}
 lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;failed.delete('yacht');init()}
 // A single renderer and reflection pass serve both the cave and the boat.
+let idleAt=0
 let scale=1,slow=0,settle=0,previousY=0,resizeAt=0
 function fitBay(w,h,quality=scale){
  const key=w+'x'+h+'@'+quality
@@ -390,7 +391,9 @@ function frame(t){
  const u=clamp((fromBoat-.5)/Math.max(.01,length-1))
  const below=!inlet.hidden&&fromBoat>=.5&&leg<=.5
  const bay=leg<.5
- if(bay&&!still){
+ if(motion||held)idleAt=t+360
+ const travelling=t<idleAt&&!still
+ if(bay&&travelling){
   const target=low?34:20
   if(elapsed>0&&elapsed<500){
    slow=clamp(slow+(elapsed>target*1.38?.115:-.044))
@@ -400,7 +403,10 @@ function frame(t){
    const next=slow>.83?Math.max(.66,scale-.17):settle>.9?Math.min(1,scale+.17):scale
    if(next!==scale){scale=next;slow=settle=0;resizeAt=t+2200}
   }
- }else if(paused)scale=1
+ }else if(!travelling){
+  // Settle at the true native target even after an expensive entry frame.
+  slow=settle=0;scale=1
+ }
  const dive=paused?+below:ease((Math.min(fromBoat,1-leg)-.37)/.127)
  const show=below?(paused?1:ease(Math.min(u,1-u)/.22)):0
  inlet.style.setProperty('--depth',show)
@@ -494,8 +500,12 @@ function frame(t){
  }
  stage.classList.remove('assembling')
  const {view,canvas}=model
+ if(name==='pool'&&model.travelling!==travelling){
+  model.travelling=travelling
+  dirty=true
+ }
  if(dirty){
-  if(name!=='yacht')view.resize(w,h)
+  if(name!=='yacht')view.resize(w,h,travelling)
   dirty=false
  }
  if(name==='yacht'){
@@ -545,6 +555,8 @@ function frame(t){
 }
 document.addEventListener('close',schedule,true)
 addEventListener('scroll',schedule,{passive:true})
-addEventListener('resize',()=>{dirty=true;schedule()})
+function layoutChanged(){size='';dirty=true;schedule()}
+addEventListener('resize',layoutChanged)
+window.visualViewport?.addEventListener('resize',layoutChanged)
 
 schedule()

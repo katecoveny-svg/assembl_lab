@@ -6,8 +6,8 @@ import {passage,clearScene} from './palm-walk.js?v=bay5'
 import {house} from './palm-house.js?v=ps7'
 import {terrace} from './palm-terrace.js?v=bay8'
 import {dining} from './palm-dining.js?v=bay6'
-import {lounge} from './palm-lounge.js?v=bay6'
-import {desert} from './palm-desert.js?v=bay7'
+import {lounge} from './palm-lounge.js?v=bay7'
+import {desert} from './palm-desert.js?v=bay8'
 import {life} from './palm-life.js?v=ps7'
 import {oasis} from './palm-oasis.js?v=bay10'
 
@@ -24,7 +24,7 @@ export async function createSummer(options){
   for(const part of pieces)part?.setLinen?.(linen[dye])
   water.invalidate()
  }
- let room,galley,water,dye=0,evening=0,mood=0,scale=1,w=1,h=1,slow=0,dead=false
+ let room,galley,water,dye=0,evening=0,mood=0,w=1,h=1,dead=false
  function dispose(){if(!dead){dead=true;clearScene(ctx,pieces)}}
  try{
   for(const builder of [desert,court,house,lounge,dining,terrace,oasis,life]){
@@ -45,11 +45,20 @@ export async function createSummer(options){
   }
   shade.bake(solids,ground,{x:0,z:-3.24,x0:-9.4,x1:9.4,z0:-7.55,z1:1.07},true)
   await ctx.ready()
+  if(renderer.extensions.has('KHR_parallel_shader_compile')){
+   await renderer.compileAsync(scene,camera)
+  }else{
+   renderer.compile(scene,camera)
+   await new Promise(resolve=>setTimeout(resolve,0))
+  }
  }catch(err){dispose();throw err}
- function resize(width,height){
+ function resize(width,height,travelling=false){
   w=Math.max(1,width);h=Math.max(1,height)
-  const dpr=Math.min(devicePixelRatio||1,low?1.85:1.65,Math.sqrt((low?1020000:2220000)/(w*h)))
-  ctx.resize(w,h,dpr*scale)
+  const zoom=Math.min(2,window.visualViewport?.scale||1)
+  const budget=travelling?(low?1020000:2220000):(low?1680000:4420000)
+  const cap=travelling?(low?1.85:1.65):(low?2.4:2)
+  const dpr=Math.min((devicePixelRatio||1)*zoom,cap,Math.sqrt(budget/(w*h)))
+  ctx.resize(w,h,dpr)
   walk.size(w,h);water.invalidate()
  }
  function save(){return {...walk.state(),fabric:dye,dusk:evening}}
@@ -114,10 +123,6 @@ export async function createSummer(options){
    ctx.light(mood)
   }
   for(const part of pieces)part?.update?.(t,mood)
-  if(!reduced&&dt>0&&dt<.16&&scale===1){
-   slow=Math.max(0,slow+(dt>.062?1:-.54))
-   if(slow>16){scale=.88;resize(w,h)}
-  }
   renderer.render(scene,camera)
  }
  function tap(x,y){
