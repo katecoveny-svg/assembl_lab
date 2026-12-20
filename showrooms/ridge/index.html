@@ -7,7 +7,7 @@
 <title>Waiheke Island · Architectural walkthrough | assembl.</title>
 <meta name="description" content="Walk through a three-level house on a Waiheke hillside. Compare finishes, open the glazing and save a design brief. An interactive architectural concept from assembl.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=room12">
+<link rel="stylesheet" href="ridge.css?v=arrival14">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
 <link rel="modulepreload" href="./view.mjs?v=grove13">
@@ -32,7 +32,10 @@
 <main>
  <section id="stage" aria-label="Waiheke architectural concept">
   <canvas id="screen" tabindex="0" aria-label="Interactive 3D house. Drag to look around, pinch or scroll to zoom, or use arrow keys and plus and minus. Indoors, tap the floor or use W A S D to walk."></canvas>
-  <div id="loading" role="status"><i></i><span>assembling</span></div>
+  <div id="loading">
+    <img id="first-view" alt="" decoding="async">
+    <span role="status"><i aria-hidden="true"></i><b aria-hidden="true">Preview · </b>assembling 3D</span>
+  </div>
   <div id="failure" hidden><p>Saved room view<br>3D needs WebGL. Prices still update.</p><button id="retry">Retry 3D</button></div>
   <header>
    <a href="/#studios" aria-label="Back to Assembl Lab"><img src="/agency-home/pavilion/assets/wordmark.svg" alt="assembl."></a>
@@ -87,6 +90,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=grove13"></script>
+<script type="module" src="app.mjs?v=arrival14"></script>
 </body>
 </html>
