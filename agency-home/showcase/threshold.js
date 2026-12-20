@@ -1,6 +1,7 @@
 // An imagined Northland inlet. All distances in metres. Coordinates are Y-up.
 // One lens for the landscape, a second mirrored at the surface of the inlet.
 import * as T from 'three'
+import {offsets,relief} from '/architecture/yacht/src/bay-grid.mjs'
 
 const tau=Math.PI*2
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -140,11 +141,10 @@ function landscape(noise,low){
   shade.push(1,0,.1)
  }
  function bank(z,depth,knots){
-  const distant=z<-190
-  const rows=distant?10:low?15:23
+  const rows=low?15:23
   const stride=rows+1
   const west=knots[0][0],width=knots[knots.length-1][0]-west
-  const nx=Math.ceil(width/(distant?1.36:low?.73:.45))
+  const nx=Math.ceil(width/(low?.73:.45))
   let segment=0
   const base=pos.length/3,trees=[]
   for(let i=0;i<=nx;i++){
@@ -169,20 +169,45 @@ function landscape(noise,low){
     shade.push(bush,beach,0)
     const k=base+i*stride+j
     if(i*j)faces.push(k-stride-1,k-1,k,k-stride-1,k,k-stride)
-    if(!distant&&bush>.55&&y>.58&&v<.74&&noise(x*3.2,pz*4.17)>(low?.83:.867)){
+    if(bush>.55&&y>.58&&v<.74&&noise(x*3.2,pz*4.17)>(low?.83:.867)){
      trees.push([px,y,pz,.29+.68*noise(px*1.74,pz)])
     }
    }
   }
   for(const tree of trees)crown(...tree)
  }
- bank(-356,52,[[-410,0,0],[-338,22,5],[-218,15,-5],[-176,24,5],[-127,17,8],[-82,19,-3],[-50,11,0],[-26,10,0],[4,0,0]])
- bank(-339,47,[[39,0,0],[67,5,0],[83,5,-4],[115,13,-6],[137,10,0],[185,18,9],[236,17,2],[259,21,5],[385,0,0]])
- bank(-220,33,[[-215,0,0],[-161,15,0],[-119,9,5],[-92,11,0],[-79,9,-5],[-64,10,-3],[-36,3,4],[-22,0,0]])
- bank(-214,36,[[64,0,0],[87,4,4],[104,10,2],[136,13,-9],[161,11,5],[212,16,0],[280,0,0]])
- bank(-158,24,[[-162,0,0],[-116,10,5],[-82,7,-5],[-65,2,-8],[-42,2,-6],[-29,4,2],[-25,3.9,3],[-17,1,1],[-7,0,0]])
- bank(-147,25,[[32,0,0],[42,1,3],[52,4.4,3],[65,6.9,-2],[71,6.2,0],[93,3,-3],[105,7,-2],[119,9,1],[169,0,0]])
- bank(-119,12,[[26,0,0],[31,.62,0],[35,1.67,2],[39,1.39,0],[46,.38,0],[51,0,0]])
+ // Northland Regional Council 2018–20 LiDAR via LINZ, CC BY 4.0.
+ // Use the Yacht Studio height grid for the outer islands. Rotate the
+ // viewing axis and compress distance to frame this fictional anchorage.
+ const bytes=atob(relief),n=offsets.length,indices=new Int32Array(n*n).fill(-1)
+ const a=-132*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+ for(let i=0,k=0;i<bytes.length;i+=2){
+  const height=bytes.charCodeAt(i),cover=bytes.charCodeAt(i+1)
+  if(!height){k+=cover;continue}
+  const x=offsets[k%n],z=offsets[Math.floor(k/n)]
+  const X=15+(x*c-z*s)*.197,Z=-50+(x*s+z*c)*.197
+  if(Z < -126 && Math.abs(X)<-Z*1.83+60){
+   indices[k]=pos.length/3
+   pos.push(X,(height*1.05+cover*.69)*.197,Z)
+   shade.push(smooth((cover-.6)/5),smooth((4-height)/3),0)
+  }
+  k++
+ }
+ function corner(k){
+  if(indices[k]>=0)return indices[k]
+  const x=offsets[k%n],z=offsets[Math.floor(k/n)]
+  indices[k]=pos.length/3
+  pos.push(15+(x*c-z*s)*.197,-.54,-50+(x*s+z*c)*.197)
+  shade.push(0,0,0)
+  return indices[k]
+ }
+ const above=k=>indices[k]>=0&&pos[3*indices[k]+1]>0
+ for(let j=1;j<n;j++)for(let i=1;i<n;i++){
+  const k=j*n+i
+  if(!above(k)&&!above(k-1)&&!above(k-n)&&!above(k-n-1))continue
+  const u=corner(k-n-1),v=corner(k-1),w=corner(k-n),r=corner(k)
+  faces.push(u,v,w,w,v,r)
+ }
  bank(-73,21,[[-104,0,0],[-78,7,3],[-55,8,-1],[-43,4.1,-4],[-28,3.9,2],[-24,2.7,3],[-22,.53,3],[-17,0,0]])
  bank(-62,16,[[49,0,0],[58,2,3],[62,4,4],[70,4.8,0],[77,3.9,-5],[86,6,-3],[118,0,0]])
  const geo=new T.BufferGeometry()
@@ -201,15 +226,15 @@ const rock=`
   vec2 q=vec2(P.x+.22*P.z,P.y+.39*P.z);
   float fold=fb(q*.33);
   float twig=fb(q*vec2(2.4,3.7)+fold*1.27);
-  float leaf=n(vec2(P.x*2.17,P.y*3.1)+fold+twig*.49+P.z*.28);
+  float leaf=n(vec2(P.x*1.62,P.y*2.1)+fold+twig*.49+P.z*.28);
   float shade=smoothstep(.31,.73,.52*leaf+.48*twig);
-  float brush=smoothstep(.18,.66,hill.x+.62*(twig-.52)+.18*(leaf-.5));
+  float brush=smoothstep(.13,.65,hill.x+.62*(twig-.52)+.18*(leaf-.5));
   float light=clamp(dot(normal,normalize(vec3(-sign(P.x)*.84,.49,-.31))),0.,1.);
   float crown=clamp(.57*hill.z+twig*.76+.23*fold,0.,1.);
   vec3 fern=mix(vec3(.034,.084,.092),vec3(.196,.257,.145),crown*crown);
   vec3 grass=mix(vec3(.156,.196,.118),vec3(.45,.384,.206),fold);
   vec3 col=mix(grass,fern,brush);
-  col*=.68+.77*light+.56*(twig-.43)+.37*(shade-.44);
+  col*=.63+.66*light+.56*(twig-.43)+.47*(shade-.44);
   col+=vec3(.11,.102,.046)*smoothstep(.43,.97,shade)*brush*(.34+.66*light);
   float strand=.23+.28*hill.y+.37*(twig-.45);
   float cliff=.36+.79*(1.-normal.y)+.42*fold;
@@ -220,10 +245,11 @@ const rock=`
   col=mix(coast,col,smoothstep(.0,.29,P.y-mix(cliff,strand,bay)+.41*hill.z));
   col+=vec3(.24,.27,.27)*exp(-P.y*12.)*(.19+twig);
   // Warm mist at the waterline, cool aerial perspective between ridges.
-  float fog=1.-exp(-.0044*max(0.,dist-53.));
+  float fog=1.-exp(-.00335*max(0.,dist-53.));
   vec3 air=mix(vec3(.36,.445,.49),vec3(.66,.689,.71),smoothstep(188.,421.,dist));
   col=mix(col,air,fog);
   col+=vec3(.138,.107,.068)*exp(-P.y*.56)*fog;
+  col*=1.-.31*exp(-P.y*5.)*(1.-fog);
   gl_FragColor=vec4(col,1.);
  }`
 const water=`
@@ -327,7 +353,7 @@ export function threshold(canvas,low){
  const viewport=new T.Vector2()
  const taps=Array.from({length:5},()=>new T.Vector4(0,0,-10,0))
  const berth=new T.Vector3(26,0,-90)
- let vessel
+ let vessel,reflectedOrbit,reflectedElevation,reflectedPaint
  const lens=lensMap()
  const uniforms={pointScale:{value:1},lens:{value:lens},underway:{value:0},mooring:{value:berth.clone()},yaw:{value:0},clock:{value:0},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},energy:{value:0},taps:{value:taps}}
  function add(geo,source,vs=vertex,options={}){
@@ -342,7 +368,7 @@ export function threshold(canvas,low){
  lake.renderOrder=1
  // Cross sections run from the sea lip back into the cavern.
  const across=low?255:356,depth=low?152:201
- const pos=[],faces=[],uv=[],lights=[],seeds=[]
+ const pos=[],faces=[],uv=[],lights=[],seeds=[],rowEnd=[]
  const start=-.83,arc=Math.PI-2*start
  for(let j=0;j<=depth;j++){
   const z=-4+32*j/depth
@@ -357,7 +383,8 @@ export function threshold(canvas,low){
    pos.push(x,y,z)
    uv.push(u*.19,z*.18)
    const k=j*(across+1)+i
-   if(i*j)faces.push(k-across-2,k-1,k,k-across-2,k,k-across-1)
+   // Keep the last visible row beneath the displaced reflected waterline.
+   if(i*j&&Math.max(y,pos[3*(k-1)+1],pos[3*(k-across-1)+1],pos[3*(k-across-2)+1])>-.85)faces.push(k-across-2,k-1,k,k-across-2,k,k-across-1)
    if(j&&i&&y>1.6&&z>-.6&&z<21){
     const cluster=noise(u*.44,z*.59)*.66+noise(u*.99,z*1.2)*.34
     const count=Math.max(0,cluster-.448)*4.95*(low?1.67:1)
@@ -368,6 +395,7 @@ export function threshold(canvas,low){
     }
    }
   }
+  rowEnd.push(faces.length)
  }
  const shell=new T.BufferGeometry()
  shell.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -504,6 +532,9 @@ export function threshold(canvas,low){
   const slide=lerp(side+dx*1.92,.12,smooth(p*1.93))+.45*Math.sin(travel*Math.PI*2)
   cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.389)),lerp(height,1.05,skim)+bob,z)
   cave.visible=strands.visible=glowworms.visible=z> -4.1
+  // The cave is indexed front to back. Omit all sections behind
+  // the lens as the viewer passes through the entrance.
+  if(cave.visible)shell.setDrawRange(0,rowEnd[Math.ceil(clamp((z+4)/32)*depth)])
   cam.aspect=aspect
   const horizon=lerp(y+3.27/(start*ratio),portrait?.378:.48,smooth(p*1.6))
   const line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
@@ -527,10 +558,24 @@ export function threshold(canvas,low){
   uniforms.underway.value=4*run*away
   vessel?.update(t,angle,paint,anchor,p>.27&&skim<.93)
   uniforms.clock.value=t;uniforms.energy.value=glow
-  if(skim<.9&&(mirrorStamp<0||t-mirrorStamp>(low?.081:.047)||tip!==p+progress)){
+  const changed=reflectedOrbit!==orbit||reflectedElevation!==elevation||reflectedPaint!==paint
+  if(skim<.9&&(changed||mirrorStamp<0||t-mirrorStamp>(low?.081:.047)||tip!==p+progress)){
+   reflectedOrbit=orbit;reflectedElevation=elevation;reflectedPaint=paint
+   // Fragments below the mirrored horizon cannot reach visible water.
+   // Leave room for wave distortion and unclip when tipping into the dive.
+   const floor=Math.floor(mirror.height*Math.max(0,line-.115-2*skim))
+   mirror.scissor.set(0,floor,mirror.width,mirror.height-floor)
+   mirror.scissorTest=floor>0
    lake.visible=false;renderer.setRenderTarget(mirror)
    const full=uniforms.pointScale.value
-   uniforms.pointScale.value=full*.53;renderer.render(scene,mirrored)
+   // Never spend a shadow update on the mirrored copy.
+   const needsShadow=renderer.shadowMap.needsUpdate
+   renderer.shadowMap.needsUpdate=false
+   vessel?.reflect(true)
+   uniforms.pointScale.value=full*.53
+   renderer.render(scene,mirrored)
+   vessel?.reflect(false)
+   renderer.shadowMap.needsUpdate=needsShadow
    uniforms.pointScale.value=full
    renderer.setRenderTarget(null);lake.visible=true;mirrorStamp=t;tip=p+progress
   }

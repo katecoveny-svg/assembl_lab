@@ -280,7 +280,7 @@ function batchHull(root,studio){
 }
 
 export function createYacht(interior){
-  return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky}){
+  return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky,inlet=false,compact=false}){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
     scene.environmentIntensity=night?.092:warm?.32:.45
     // One light direction for warm sky, shadows and water highlights.
@@ -556,7 +556,7 @@ export function createYacht(interior){
       // Buttons, reveals and other small fittings only need two bevel
       // steps per edge. Keep full silhouettes for the upholstery and hull.
       const fine=Math.max(w,h,d)>.36&&r>.017
-      const segments=interior?(fine?[12,8,10]:[6,4,6]):(fine?[8,6,8]:[4,4,4])
+      const segments=compact?(fine?[4,4,4]:[2,2,2]):interior?(fine?[12,8,10]:[6,4,6]):(fine?[8,6,8]:[4,4,4])
       const g=new T.BoxGeometry(w,h,d,...segments)
       const a=g.attributes.position,n=g.attributes.normal
       const lim=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=lim.clone().negate()
@@ -586,8 +586,8 @@ export function createYacht(interior){
     function line(points,r,m){
       const curve=new T.CatmullRomCurve3(points.map(vec))
       const steel=m===bright||m===chrome
-      const spans=interior?Math.max(16,points.length*2):Math.max(12,Math.ceil(points.length*1.35))
-      const radial=interior?(steel?16:8):(steel?12:6)
+      const spans=compact?Math.max(6,Math.ceil(points.length*.84)):interior?Math.max(16,points.length*2):Math.max(12,Math.ceil(points.length*1.35))
+      const radial=compact?(steel?6:5):interior?(steel?16:8):(steel?12:6)
       return add(new T.TubeGeometry(curve,spans,r,radial),m)
     }
     const path=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
@@ -872,15 +872,18 @@ export function createYacht(interior){
     }
     outfit(s,{line,rod,soft,hull,carbon,chrome,bright,teak,ink,white,station,section})
     batchHull(root,!!interior)
-    if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
-    else bayOfIslands(add,night,warm)
+    // The homepage supplies its own terrain and planar water pass.
+    if(!inlet){
+      if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
+      else bayOfIslands(add,night,warm)
+    }
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
     const moorings=interior?anchorage(T,add,s.location==='Waitematā',s.sea):null
-    const waves=sea(camera,root,s.sea,s.light,L,B,sunward)
+    const waves=inlet?null:sea(camera,root,s.sea,s.light,L,B,sunward)
     const animate=(time,dirty)=>{
       rippleClock.value=time*(s.sea==='Calm'?.44:s.sea==='Chop'?1.32:.85)
       moorings?.(time)
-      waves(time,dirty)
+      waves?.(time,dirty)
       detail?.animate(time)
     }
     return {animate,positions(label,aspect){
