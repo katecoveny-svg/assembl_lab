@@ -1,10 +1,14 @@
+import {snapshot} from './takeoff-snapshot.mjs'
+import {mountEstimator} from './finish-panel.mjs'
 const $=id=>document.getElementById(id)
 const views=['Ridge House','Living room','Kitchen','Upper suite','The bay','Garden path']
-const presets={cladding:0,frame:0,sofa:0,dusk:true,open:false,dim:88}
+const presets={cladding:0,frame:0,sofa:0,floor:0,dusk:true,open:false,dim:88}
 const cfg={...presets}
+const estimator=mountEstimator($('estimator'),cfg)
 const palette=[
   ['cladding','Timber cladding',['Charred','Cedar','Smoked'],['#302d2d','#aa6845','#805944']],
   ['frame','Window frames',['Graphite','Bronze','Chalk'],['#2d2827','#95734a','#efe5d4']],
+  ['floor','Oak flooring',['Oak','Honey','Espresso'],['#dfc7a4','#c68f54','#57382c']],
   ['sofa','Upholstery',['Oat','Clay','Olive'],['#dfcbae','#ad5234','#687559']]
 ]
 const params=new URLSearchParams(location.search)
@@ -43,6 +47,10 @@ for(const [key,title,names,colors] of palette){
   const row=document.createElement('fieldset')
   const legend=document.createElement('legend')
   legend.textContent=title
+  const focusView=document.createElement('button')
+  focusView.textContent=key==='cladding'?'See exterior ↗':'See in room ↗'
+  focusView.onclick=()=>select(key==='cladding'?0:1)
+  legend.append(focusView)
   const set=document.createElement('div')
   names.forEach((name,n)=>{
     const btn=document.createElement('button')
@@ -54,7 +62,13 @@ for(const [key,title,names,colors] of palette){
       chip.style.backgroundImage='url(/agency-home/pavilion/assets/'+file+'.webp)'
       chip.style.backgroundBlendMode='soft-light'
     }
-    btn.append(chip,name)
+    if(key==='floor'){
+      chip.style.backgroundImage='url(/architecture/house/materials/oak_veneer_01-diff.webp)'
+      chip.style.backgroundBlendMode='multiply'
+    }
+    const diff=document.createElement('small')
+    diff.id='diff-'+key+n
+    btn.append(chip,name,diff)
     btn.onclick=()=>{cfg[key]=n;update(key)}
     set.append(btn)
   })
@@ -70,6 +84,7 @@ function schedule(){
 }
 function update(key){
   view?.update(key)
+  estimator.refresh()
   for(const [name,,names] of palette)names.forEach((_,n)=>pressed($(name+n),n===cfg[name]))
   $('day').querySelector('span').textContent=cfg.dusk?'Daylight':'Dusk'
   $('doors').querySelector('span').textContent=cfg.open?'Close doors':'Open doors'
@@ -131,7 +146,8 @@ $('save').onclick=()=>{
     '\nTO CONFIRM WITH THE DESIGNER',
     'Check site access, engineering, sun exposure and consent requirements.',
     'Confirm finish samples, dimensions and supplier prices before costing.',
-    'This visual study does not include an estimate or construction drawings.',
+    'This visual study includes partial finish allowances only, not a construction estimate or construction drawings.',
+    estimator.schedule(),
     '\nOPEN THE 3D STUDY',link()
   ].join('\n')
   const a=document.createElement('a')
@@ -141,13 +157,21 @@ $('save').onclick=()=>{
 update()
 select(stop,false)
 try{
-  const mod=await import('./view.mjs?v=r2')
+  const mod=await import('./view.mjs?v=allow3')
   view=await mod.createView($('screen'),cfg)
+  estimator.setQuantities(view.quantities)
   select(stop,false)
   if(stop===Number(params.get('view')))view.restore(params.get('camera'))
   requestAnimationFrame(()=>{$('loading').hidden=true;$('walkbar').hidden=false})
   addEventListener('pagehide',e=>{if(!e.persisted)view.dispose()})
 }catch(error){
   console.error(error)
+  $('stage').classList.add('saved')
+  $('screen').setAttribute('aria-label','Saved render of the original Ridge House living room')
+  $('screen').removeAttribute('tabindex')
+  for(const b of document.querySelectorAll('legend button'))b.hidden=true
+  estimator.setQuantities(snapshot,true)
   $('loading').hidden=true;$('failure').hidden=false
 }
+
+if(params.get('finishes')==='1')panel(false)

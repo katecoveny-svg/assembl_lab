@@ -7,7 +7,7 @@
 <title>Ridge House · Waiheke Island | assembl.</title>
 <meta name="description" content="Walk through a three-level house on a Waiheke hillside. Compare finishes, open the glazing and save a design brief. An interactive architectural concept from assembl.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=r2">
+<link rel="stylesheet" href="ridge.css?v=allow3">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
@@ -24,9 +24,9 @@
  <section id="stage" aria-label="Waiheke architectural concept">
   <canvas id="screen" tabindex="0" aria-label="Interactive 3D house. Drag to look around, pinch or scroll to zoom, or use arrow keys and plus and minus. Indoors, tap the floor or use W A S D to walk."></canvas>
   <div id="loading" role="status"><i></i><span>assembling Ridge House</span></div>
-  <div id="failure" hidden><h2>3D is unavailable</h2><p>Try a browser with WebGL enabled. You can still select finishes and save a brief.</p><button id="retry">Try again</button></div>
+  <div id="failure" hidden><p>Ridge House · Saved room view<br>3D needs WebGL. Prices still update.</p><button id="retry">Retry 3D</button></div>
   <header>
-   <a href="/" aria-label="Assembl Lab"><img src="/agency-home/pavilion/assets/wordmark.svg" alt="assembl."></a>
+   <a href="/#studios" aria-label="Back to Assembl Lab"><img src="/agency-home/pavilion/assets/wordmark.svg" alt="assembl."></a>
    <nav class="glass" aria-label="Views"><button data-stop="0" aria-pressed="true">House</button><button data-stop="5">Garden</button><button data-stop="1">Living</button><button data-stop="2">Kitchen</button><button data-stop="3">Suite</button><button data-stop="4">Bay</button></nav>
    <div class="top"><button class="glass" id="brief">Design brief <svg><use href="#arrow"/></svg></button><button class="glass square" id="expand-view" aria-label="Enter full screen"><svg><use href="#expand"/></svg></button></div>
   </header>
@@ -43,7 +43,7 @@
       <button id="doors"><svg><use href="#panes"/></svg><span>Open doors</span></button>
       <button class="square" id="reset" aria-label="Reset camera"><svg><use href="#undo"/></svg></button>
     </div>
-    <button id="design"><svg><use href="#sliders"/></svg>Finishes</button>
+    <button id="design"><svg><use href="#sliders"/></svg><span id="estimate-trigger">Finishes</span></button>
    </div>
   </footer>
 
@@ -54,12 +54,13 @@
    <button class="square" id="dismiss" aria-label="Close panel"><svg><use href="#close"/></svg></button>
   </div>
   <section id="options">
-   <h2>Materials &amp; light</h2>
+   <div id="running"><a href="#estimator">Edit rates ↓</a><output id="running-total" aria-live="polite">Measuring…</output><span id="running-diff"></span></div>
    <div class="choices" id="palettes"></div>
    <label class="dimmer" for="dim">Interior lights <output id="level">88%</output></label>
    <input type="range" id="dim" min="0" max="100" step="1" value="88">
    <div class="row"><button class="secondary" id="original">Restore original</button><button class="primary" id="review">Review brief <svg><use href="#arrow"/></svg></button></div>
    <p class="note">Finishes are visual studies. Check samples in the light at your site.</p>
+   <section id="estimator" tabindex="-1" aria-label="Finish allowances"></section>
   </section>
   <section id="summary" hidden>
     <h2>Your design brief</h2>
@@ -77,6 +78,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore Ridge House in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=r2"></script>
+<script type="module" src="app.mjs?v=allow3"></script>
 </body>
 </html>

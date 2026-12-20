@@ -133,3 +133,10 @@ html.hero-embed.hero-drawn #canvas-wrap{opacity:1}
   #pui .note{display:none}
   #pui .tray{overflow-y:auto;max-height:37vh}
 }
+
+#pui #pui-aspect{position:fixed;top:126px;left:14px;border-radius:24px;display:flex;padding:3px;z-index:51}
+#pui #pui-aspect button,#pui #pui-csv{font:500 13px var(--sans,system-ui);border-radius:22px;min-height:40px;padding:0 13px}
+#pui #pui-aspect button[aria-pressed=true],#pui #pui-aspect button:hover,#pui #pui-csv{color:#17241d;background:#f4f4ec}
+#pui #pui-aspect button[hidden]{display:none}
+@media(max-width:760px){#pui #pui-aspect{left:10px;top:109px}#pui #pui-aspect button{min-height:44px;padding:0 11px}}
+@media(max-height:440px){#pui #pui-aspect{top:60px;left:166px}}

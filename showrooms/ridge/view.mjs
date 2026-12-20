@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=r2'
-import { landscape } from './land.mjs?v=r2'
+import { house } from './house.mjs?v=allow3'
+import { landscape } from './land.mjs?v=allow3'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -291,7 +291,7 @@ export async function createView(canvas,config){
   }
   resize();light();building.update(config);building.open(door)
   return {
-    goto,scale,step,
+    goto,scale,step, quantities:building.quantities,
     snapshot(){
       const a=angle%(2*Math.PI)
       return [a,pitch,zoom,...(pose?[feet.x,feet.z]:[])].map(n=>+n.toFixed(4)).join(',')

@@ -135,7 +135,7 @@ export function nativeCanopy(buf,sp,far,V,Color,Attribute) {
     return buf.addVertex(pt.x,pt.y,pt.z,0,1,0,col,flex,part)
   }
   const quad=(a,b,c,d)=>{buf.addTri(a,b,c);buf.addTri(b,d,c)}
-  const wood = new Color(palm?'#dde0ce':fern?'#887366':cabbage?'#f2eee3':'#d7d4ca')
+  const wood = new Color(palm?'#dde0ce':fern?'#c5b3a0':cabbage?'#f2eee3':'#d7d4ca')
   function limb(from,to,rad,tip,sides,steps,bend,flex0,flex1,root=false){
     const phase=rnd()*turn, delta=to.clone().sub(from)
     const points=[]
@@ -247,16 +247,52 @@ export function nativeCanopy(buf,sp,far,V,Color,Attribute) {
       }
     }
   }else if(fern) {
-    const top=v(-.08,h*.68,.075)
-    limb(v(0,-.06),top,.148,.107,far?8:16,far?6:14,v(.12,0,-.03),0,.2,true)
-    const count=far?12:20
+    // A tapered, slightly bowed stipe, mantle of old bases and arching pinnae.
+    // Every lateral starts on a node of the rachis and shares its wind weight.
+    const top=v(-.14,h*.616,.088)
+    limb(v(0,-.08),top,.116,.074,far?8:14,far?8:21,v(.113,0,-.072),0,.2,true)
+    for(let k=0;k<(far?6:19);k++){
+      const a=k*2.4, start=top.clone().add(v(.02,-.19*rnd(),-.01))
+      limb(start,top.clone().add(polar(a,.107+rnd()*.055,.06-rnd()*.28)),.042,.009,4,2,polar(a,.04,.084),.18,.22)
+    }
+    const count=far?13:19
     for(let i=0;i<count;i++){
-      const a=i*2.4+rnd()*.22,t=i/count
-      const old=t>.73
-      const length=old?.72:w*(.54+.13*rnd())*(.65+.35*sin(t*3.3))
-      const dir=polar(a,length,old?-.78:h*(.29-.53*t))
-      spray(top,dir,polar(a+Math.PI/2,1,.15*rnd()).normalize(),old?.34:.57,-1,
-        tint(old?'#846c4c':t>.33?'#73915a':'#98b765',.75+rnd()*.55),.2,.9,old?.09:.37,far?4:9)
+      const a=i*2.39996+rnd()*.36,t=i/count,old=t>.81
+      const L=old?.33+.35*rnd():w*(.49+.145*rnd())*(.52+.49*sin(.13+t*3.52))
+      const dir=polar(a,L,old?-.58-rnd()*.42:h*(.35-.63*t)+.15*rnd())
+      const across=polar(a+Math.PI/2,1,0),bow=old?.17:.23+.19*rnd()
+      const colour=tint(old?'#836547':t>.29?'#447242':'#78964a',.7+rnd()*.38)
+      if(far){spray(top,dir,across,old?.21:.47,-1,colour,.2,.86,bow,6);continue}
+      const N=old?9:18,twist=(rnd()-.5)*.29
+      let last
+      for(let j=0;j<=N;j++){
+        const u=j/N,flex=.2+.66*u
+        const p=top.clone().addScaledVector(dir,u).addScaledVector(across,twist*u*u)
+        p.y+=bow*sin(Math.PI*u)
+        const edge=(p,C,weight)=>vertex(p,C,weight,1,.944,.875)
+        const r=.016*(1-.93*u),k=edge(p.clone().addScaledVector(across,-r),colour,flex)
+        edge(p.clone().addScaledVector(across,r),tint(colour,.71),flex)
+        if(j)quad(last,last+1,k,k+1)
+        last=k
+        if(u<.17||j===N)continue
+        const tangent=dir.clone().addScaledVector(across,2*u*twist)
+        tangent.y+=Math.PI*bow*cos(Math.PI*u);tangent.normalize()
+        for(const sign of [-1,1]){
+          const len=L*.237*Math.pow(sin(Math.PI*(u-.14)/.86),.67)*(.84+.28*rnd())
+          const axis=across.clone().multiplyScalar(sign*len).addScaledVector(tangent,len*(.21+.46*u))
+          const shade=tint(colour,.73+.38*rnd())
+          let prev
+          for(let m=0;m<=3;m++){
+            const f=m/3,q=p.clone().addScaledVector(axis,f)
+            q.y+=len*(.16*sin(f*3.14)-f*f*(.13+t*.42)+sign*twist*f)
+            const width=L/N*[.18,.48,.33,.008][m]
+            const n=edge(q.clone().addScaledVector(tangent,-width),tint(shade,.72+.27*f),flex+.065*f)
+            edge(q.clone().addScaledVector(tangent,width),tint(shade,.83+.36*f),flex+.065*f)
+            if(m)quad(prev,prev+1,n,n+1)
+            prev=n
+          }
+        }
+      }
     }
   } else if(cabbage) {
     const fork=v(.16,h*.44,-.09)
@@ -325,9 +361,9 @@ export function nativeCanopy(buf,sp,far,V,Color,Attribute) {
               kowhai?.094:.062,far?1:2)
             if(n<2&&detail()<(kowhai?.57:.56)){
               const flower=base.clone().addScaledVector(axis,.72)
-              flower.y+=far?0:(kowhai?.072:.049)
+              flower.y+=far?0:(kowhai?.094:.062)*.56
               spray(flower,polar(angle,.057,kowhai?-.205:.169),side,kowhai?.12:.195,kowhai?6:5,
-                tint(kowhai?'#ffc342':'#de2837',.72+detail()*.44),.84,.92)
+                tint(kowhai?'#ffc342':'#de2837',.72+detail()*.44),.8232,.91)
             }
           }
         }

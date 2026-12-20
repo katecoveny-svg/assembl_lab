@@ -155,3 +155,50 @@ dt,label span{color:var(--light)}
  aside{width:min(51vw,365px);max-height:100%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#loading i{animation:none}}
+
+/* Private finishes estimator: keeps the original stage and responsive sheet. */
+#estimator{border-top:1px solid var(--sep);margin-top:22px;padding-bottom:22px}
+#estimator h2{margin-top:20px}
+.estimate-note{font-size:13px;line-height:1.45;color:var(--light);margin:8px 0;overflow-wrap:anywhere}
+.estimate-total{display:block;font-size:clamp(25px,3vw,34px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#estimator .estimate-tax{display:flex;align-items:center;gap:9px;min-height:44px;margin:0}
+#estimator .estimate-tax input{width:20px;height:20px;accent-color:#534b3f;flex:none}
+.estimate-item,#estimator>details{border-top:1px solid var(--sep);padding:0 0 6px}
+#estimator summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px}
+.estimate-item summary strong{float:right;font-variant-numeric:tabular-nums;font-weight:600}
+.estimate-rate{display:grid;grid-template-columns:minmax(52px,1fr) minmax(74px,92px) minmax(60px,1fr);gap:5px;align-items:center;padding:4px 3px;font-size:13px}
+.estimate-rate.selected{background:#eae5d9;border-radius:6px}
+#estimator .estimate-rate label{margin:0;font-size:13px;overflow-wrap:anywhere}
+#estimator .estimate-rate input{width:100%;min-width:0;padding:8px 6px;font-size:16px;min-height:44px}
+.estimate-rate output{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.estimate-export,.estimate-reset{width:100%;margin-top:8px}
+#estimator [aria-invalid=true]{outline:2px solid #ad5543}
+
+#running {position:sticky;top:72px;z-index:1;background:var(--paper);border-bottom:1px solid var(--sep);padding:10px 0}
+#running a,fieldset legend button{float:right;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#running output{font-size:clamp(20px,2vw,26px);font-weight:540;display:block;letter-spacing:-.04em;overflow-wrap:anywhere}
+#running span{display:block;clear:both;font-size:13px;color:var(--light)}
+fieldset legend{width:100%;line-height:44px}
+fieldset>div{margin-top:4px}
+fieldset small{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+fieldset button{min-width:0}
+#estimator{scroll-margin-top:94px}
+input[aria-invalid=true]{outline:2px solid #ab3d2b}
+@media(max-width:780px){#running{top:59px}fieldset{margin-top:5px}#options:has(#estimator:target) #running{position:static}}
+@container(max-width:760px){
+ #design{padding:0 12px}#design svg{display:none}
+ #estimate-trigger{font-size:0}#estimate-trigger:before{content:'Finishes';font-size:14px}
+ #estimate-trigger:after{content:attr(data-amount);font-size:12px;display:block}
+}
+
+#stage.saved #screen{background:center/cover url('/lab/ui/studios/ridge.webp');cursor:auto;touch-action:auto}
+#stage.saved :is(nav,#adjust,.location,#walkbar){display:none!important}
+#stage.saved footer{align-items:flex-end;justify-content:flex-end}
+#stage.saved #failure{inset:auto auto 25px 20px;display:flex;flex-direction:row;gap:14px;padding:9px 16px;text-align:left;background:#16130edb;border-radius:14px;z-index:1;font-size:14px}
+@container(max-width:680px){#stage.saved #failure{inset:auto 12px 92px 12px;justify-content:space-between;font-size:13px;padding:8px 12px}}
+@media(max-width:780px){main:has(aside:not([hidden])) #stage.saved #failure{bottom:12px}}
+#stage.saved #failure button{flex-shrink:0}
+#stage.saved #failure[hidden]{display:none}
+#running{top:73px}
+@media(max-width:780px){#running{top:59px}}
+fieldset button small{letter-spacing:0;text-transform:none}

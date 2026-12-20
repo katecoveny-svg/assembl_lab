@@ -77,6 +77,7 @@ function shell() {
       <div class="bar g" role="toolbar" aria-label="Tools"></div>
     </div>
     <button class="g" id="pui-enter" aria-controls="pui-views">${ico('view')}Walk the site</button>
+    ${STUDIO==='landscape'?'<div id="pui-aspect" class="g"><button id="pui-high">Overview</button><button id="pui-plan">Plan</button><button id="pui-edge" aria-pressed="false">Fence</button></div>':''}
     <div class="g" id="pui-views" role="group" aria-label="Viewpoints" hidden>
       <button id="pui-back" aria-label="Previous view">${ico('back')}</button>
       <span id="pui-view-name" aria-live="polite" aria-atomic="true"></span>
@@ -128,6 +129,21 @@ function explore() {
   const { camera, controls, terrainEngine } = api;
   if (!camera || !controls?.target || !api.setCamera) { enter.hidden = true; return; }
   const stops = VIEWS[STUDIO], reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (STUDIO==='landscape') {
+    $('pui-high').onclick=()=>api.setCamera(...(innerWidth<=760?[3.1,6.9,13.6]:[4.25,5.65,11.9]),-2.1,.68,-3.85)
+    $('pui-plan').onclick=()=>{
+      const range=17/Math.tan(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)
+      controls.maxDistance=Math.max(controls.maxDistance,range)
+      api.setCamera(0,range,.06,0,0,0)
+    }
+    const segments=api.heroEnv?.boundary?.fenceSegments||[]
+    $('pui-edge').hidden=!segments.length
+    $('pui-edge').onclick=e=>{
+      const visible=e.currentTarget.getAttribute('aria-pressed')!=='true'
+      for (const seg of segments)seg.mesh.visible=visible
+      e.currentTarget.setAttribute('aria-pressed',String(visible))
+    }
+  }
   const pose = () => [...camera.position.toArray(), ...controls.target.toArray()];
   const height = (x, z) => terrainEngine?.getHeight(x, z) || 0;
   let saved, index, frame;
@@ -429,18 +445,18 @@ function archRows() {
   for (const r of rows) { if (r[3]) total += r[3]; out.push(r); }
   for (const i of q.featureItems) { total += i.subtotal; out.push([i.prop.name, 'Feature', i.count, i.subtotal]); }
   for (const i of q.plantItems.slice().sort((a, b) => b.subtotal - a.subtotal)) { total += i.subtotal; out.push([i.plant.maori, `${i.plant.grade} · ${nzd(i.plant.priceNZD)} each`, i.count, i.subtotal]); }
-  for (const i of [...q.bulkItems, ...q.pavingItems]) { total += i.cost; out.push([i.surface.name, i.surface.spec, i.areaM2.toFixed(0) + ' m²', i.cost]); }
-  return { rows: out, total, fine: 'Indicative, excluding GST, structure, services and fees. Cladding and roof rates from the cladding and stone studio; plants and surfaces from the assembl NZ price book. Not a quote and not a design sign-off. The low groundcover drawn between plants is for the look and is not in this list.' };
+  for (const i of [...q.bulkItems, ...q.pavingItems]) { total += i.cost; out.push([i.surface.name, i.surface.spec, i.areaM2.toFixed(2) + ' m²', i.cost]); }
+  return { rows: out, total, fine: 'Unverified NZD allowances, excluding GST, structure, services and fees. Cladding and roof rates from the cladding and stone studio; plants and surfaces from the assembl NZ price book. Not a quote and not a design sign-off. The low groundcover drawn between plants is for the look and is not in this list.' };
 }
 function gardenRows() {
   const q = api.getQuote(), out = [];
   for (const i of q.plantItems.slice().sort((a, b) => b.subtotal - a.subtotal)) out.push([i.plant.maori, `${i.plant.botanical} · ${i.plant.grade} · ${nzd(i.plant.priceNZD)} each`, i.count, i.subtotal]);
-  for (const i of [...q.bulkItems, ...q.pavingItems]) out.push([i.surface.name, i.surface.spec, i.areaM2.toFixed(0) + ' m²', i.cost]);
-  for (const i of q.edgingItems || []) out.push([i.edging?.name || 'Edging', 'Edging', (i.lengthM ?? i.length ?? 0).toFixed?.(0) + ' m', i.cost ?? i.subtotal]);
+  for (const i of [...q.bulkItems, ...q.pavingItems]) out.push([i.surface.name, i.surface.spec, i.areaM2.toFixed(2) + ' m²', i.cost]);
+  for (const i of q.edgingItems || []) out.push([i.edging?.name || 'Edging', 'Edging', (i.lengthM ?? i.length ?? 0).toFixed?.(2) + ' m', i.cost ?? i.subtotal]);
   for (const i of q.featureItems) out.push([i.prop.name, i.prop.subtitle || '', i.count, i.subtotal]);
   for (const i of q.extraItems || []) out.push([i.label || i.name, i.note || '', i.qty, i.qty * i.unitPrice]);
   if (q.poolSubtotal) out.push(['Pool, fence and consent', 'From the pool price book', '', q.poolSubtotal]);
-  return { rows: out, total: q.subtotalExclGst, fine: `Indicative, excluding GST${q.includeLabour ? '' : ' and labour'}. ${q.totalPlants} plants, ${q.speciesCount} kinds. Plant grades and rates from the assembl NZ price book; edit to your supplier's before quoting. The low groundcover drawn between plants is for the look and is not in this list.` };
+  return { rows: out, total: q.subtotalExclGst, fine: `Unverified NZD allowances, excluding GST${q.includeLabour ? '' : ' and labour'}. ${q.totalPlants} plants, ${q.speciesCount} kinds. Plant grades and rates from the assembl NZ price book; edit to your supplier's before quoting. The low groundcover drawn between plants is for the look and is not in this list.` };
 }
 let lastSig = '';
 function cost(force) {
@@ -448,8 +464,25 @@ function cost(force) {
   const { rows, total, fine } = STUDIO === 'architecture' ? archRows() : gardenRows();
   $('pui-total').textContent = nzd(total);
   const sh = $('pui-sheet'); if (sh.hidden && !force) return;
-  const sig = rows.length + '|' + Math.round(total); if (sig === lastSig && !force) return; lastSig = sig;
-  sh.innerHTML = `<h2>${STUDIO === 'architecture' ? 'House and garden estimate' : 'Plant list and estimate'}</h2><table>${rows.map(([a, sub, n, c]) => `<tr><td>${esc(a)}<small>${esc(sub)}</small></td><td class="n">${esc(n)}</td><td class="c">${c === undefined ? '' : c == null ? 'no rate yet' : nzd(c)}</td></tr>`).join('')}<tr class="total"><td>Indicative total</td><td></td><td class="c">${nzd(total)}</td></tr></table><p class="fine">${esc(fine)}</p>`;
+  const sig = JSON.stringify([rows,total,fine]); if (sig === lastSig && !force) return; lastSig = sig;
+  sh.innerHTML = `<h2>${STUDIO === 'architecture' ? 'House and garden estimate' : 'Plant list and estimate'}</h2><table>${rows.map(([a, sub, n, c]) => `<tr><td>${esc(a)}<small>${esc(sub)}</small></td><td class="n">${esc(n)}</td><td class="c">${c === undefined ? '' : c == null ? 'no rate yet' : nzd(c)}</td></tr>`).join('')}<tr class="total"><td>Indicative total</td><td></td><td class="c">${nzd(total)}</td></tr></table><p class="fine">${esc(fine)}</p><button id="pui-csv">Save schedule · CSV</button>`;
+  $('pui-csv').onclick=()=>{
+    const file=new Blob([schedule(rows,total,fine)],{type:'text/csv;charset=utf-8'})
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(file)
+    link.download=STUDIO+'-allowances.csv'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  }
+}
+function schedule(rows,total,fine){
+  const encoded=value=>{
+    const s=String(value??'')
+    return '"'+((typeof value==='string' && /^\s*[+=@-]/.test(s)?"'":'')+s).replaceAll('"','""')+'"'
+  }
+  const cols=[['Item','Specification','Count or measure','NZD excl GST'],...rows,
+    ['Indicative total','Unverified rates','',total],['Scope',fine,'','']]
+  return '\uFEFF'+cols.map(row=>row.map(encoded).join(',')).join('\r\n')
 }
 function refresh() { cost(); bloom(); }
 
@@ -469,8 +502,7 @@ function prepare(s) {
   if (STUDIO === 'landscape') {
     setSelect('pool-preset', 'none');
     try { s.archEngine.setVisible(false); } catch {}
-    // the terrace pavers in front of the house become lawn when there is no house
-    try { s.engine.paintSurfacePolygon([{ x: -11.9, z: -10.4 }, { x: -1.1, z: -10.4 }, { x: -1.1, z: -5 }, { x: -11.9, z: -5 }], 0, 0.3); } catch {}
+    for (const seg of b?.fenceSegments||[]) seg.mesh.visible=false
   }
   if (STUDIO === 'architecture') setSelect('pool-preset', 'none');
 }

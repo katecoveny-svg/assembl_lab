@@ -30,7 +30,7 @@
   <script type="importmap">
 {"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}
 </script>
-  <link rel="stylesheet" href="/lab/ui/home.css?v=deck5">
+  <link rel="stylesheet" href="/lab/ui/home.css?v=studios6">
   <style>
     /* Match the Lab's paper, type scale and line drawings. The examples
        are plain links and cost no additional scenes or image requests. */
@@ -86,7 +86,7 @@
       .lab-purpose p:not(.lib-label) { margin-bottom:0; }
     }
   </style>
-  <script src="/lab/ui/home.js?v=deck5" defer></script>
+  <script src="/lab/ui/home.js?v=studios6" defer></script>
 </head>
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
@@ -131,16 +131,143 @@
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" data-preview="ocean" href="/ocean/?mode=reef&amp;fish=aurelia">
-      <img src="/lab/ui/reef-cover.webp" srcset="/lab/ui/small/ocean.webp 864w, /lab/ui/reef-cover.webp 1760w" sizes="(max-width:850px) 50vw, 34vw" width="1760" height="1060" loading="lazy" fetchpriority="low" decoding="async" alt="Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef">
-      <div><small>Hauraki Gulf · Reef simulation</small><strong>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Follow a moon jelly or inspect a fish</span></div>
+    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
+      <img src="/lab/ui/studios/ridge.webp" width="1080" height="680" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
+      <div><small>Waiheke · Material study</small><strong>Ridge House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Try finishes and compare NZD allowances</span></div>
     </a>
-    <a class="feature" data-preview="materials" href="/showrooms/coastal-house/specification/">
-      <img src="/showrooms/coastal-house/specification/b-2-1.webp" width="1440" height="900" alt="Kitchen island, oak cabinetry and pendant lights in the Coastal House example" loading="lazy" decoding="async" fetchpriority="low">
-      <div><small>Coastal House · Specification Studio</small><strong>Finishes <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Compare timber, stone and upholstery</span></div>
+    <a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
+      <img src="/lab/ui/studios/fiord.webp" width="1280" height="800" alt="Timber dinghy in moonlight in the Piopiotahi simulation">
+      <div><small>Piopiotahi · After dark</small><strong>Fiordland <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Trace light across the water</span></div>
     </a>
   </div>
   </div>
+  <section id="studios" aria-labelledby="studio-label">
+    <div class="shelf-title"><div><p class="lib-label">Interactive studios · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
+    <div class="choose" role="group" aria-label="Filter studios" hidden>
+      <button aria-pressed="true">All</button><button aria-pressed="false">Spaces</button><button aria-pressed="false">Design</button><button aria-pressed="false">Aotearoa</button>
+    </div></div>
+    <div class="studio-grid"><article class="studio-card" data-kind="Aotearoa" data-id="manu">
+      <a href="/manu/?bird=miromiro">
+        <div class="still-frame" id="preview-manu"><img src="/lab/ui/studios/miromiro.webp" loading="lazy" decoding="async" width="960" height="600" alt="Miromiro perched in profile">
+          <span class="lib-label">Aotearoa</span>
+        </div>
+        <h3>Manu · Native birds <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Turn Miromiro in the light or compare eight native birds at the same scale.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Design" data-id="bloom">
+      <a href="/bloom/">
+        <div class="still-frame" id="preview-bloom"><template id="garden-fallback"><img src="/bloom/walk-meadow.webp" loading="lazy" decoding="async" width="960" height="600" alt="Two birds fly over a wildflower pond and waterfall beneath snow-capped mountains in Garden Bloom."></template><noscript><img src="/bloom/walk-meadow.webp" loading="lazy" decoding="async" width="960" height="600" alt="Two birds fly over a wildflower pond and waterfall beneath snow-capped mountains in Garden Bloom."></noscript>
+          <span class="lib-label">Design <span data-walk-label></span></span>
+        </div>
+        <h3>Garden Bloom <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Walk from the waterfall to the meadow, then plant a garden.</p>
+      </a><button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>
+    </article>
+<article class="studio-card" data-kind="Aotearoa" data-id="waitomo">
+      <a href="/nz-planting-studio/waitomo-glowworm-caves">
+        <div class="still-frame" id="preview-waitomo"><img src="/catalogue/media/waitomo-1280.webp" loading="lazy" decoding="async" width="960" height="600" alt="Glow-worm caves, captured from the tool in a browser">
+          <span class="lib-label">Aotearoa</span>
+        </div>
+        <h3>Glow-worm caves <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Travel by boat beneath a canopy of glow-worms.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Spaces" data-id="house">
+      <a href="/architecture/house/?house=tent&amp;view=exterior">
+        <div class="still-frame" id="preview-house"><img src="/lab/ui/small/house.webp" loading="lazy" decoding="async" width="960" height="600" alt="Exterior of the Waiheke Tent House model">
+          <span class="lib-label">Spaces</span>
+        </div>
+        <h3>Waiheke Tent House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Explore the tent roof and timber deck in changing light.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Aotearoa" data-id="ocean">
+      <a href="/ocean/?mode=reef&amp;fish=aurelia">
+        <div class="still-frame" id="preview-ocean"><img src="/lab/ui/small/ocean.webp" loading="lazy" decoding="async" width="960" height="600" alt="Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef">
+          <span class="lib-label">Aotearoa</span>
+        </div>
+        <h3>Ocean Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Follow a moon jelly through a simulated Hauraki Gulf reef.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Aotearoa" data-id="lidar">
+      <a href="#auckland">
+        <div class="still-frame" id="preview-lidar"><img src="/landing/still-wide.webp" loading="lazy" decoding="async" width="960" height="600" alt="Auckland waterfront LiDAR view">
+          <span class="lib-label">Aotearoa</span>
+        </div>
+        <h3>Auckland LiDAR <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Fly over the waterfront in a 3D survey of central Auckland.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Design" data-id="garden-paint">
+      <a href="/nz-planting-studio/paint-studio.html?studio=landscape">
+        <div class="still-frame" id="preview-garden-paint"><img src="/paint-studio/posters/landscape-wide.webp" loading="lazy" decoding="async" width="960" height="600" alt="Planted beds and a gravel path overlooking water in Landscape Paint Studio">
+          <span class="lib-label">Design</span>
+        </div>
+        <h3>Landscape Paint Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Paint a garden in plan, walk the beds and save a plant schedule.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Spaces" data-id="interior-lighting">
+      <a href="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting">
+        <div class="still-frame" id="preview-interior-lighting"><img src="/lab/ui/small/interior-lighting.webp" loading="lazy" decoding="async" width="960" height="600" alt="Waiheke Pavilion at dusk with a linen floor lamp, sofa, travertine hearth and lit oak shelves">
+          <span class="lib-label">Spaces</span>
+        </div>
+        <h3>Waiheke pavilion lighting <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Balance the light on oak joinery and a travertine hearth.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Spaces" data-id="plan-drop">
+      <a href="/plan-studio/twins/drop/check/">
+        <div class="still-frame" id="preview-plan-drop"><img src="/plan-studio/twins/drop/check/preview.webp" loading="lazy" decoding="async" width="960" height="600" alt="Two-room cutaway in Plan to walk">
+          <span class="lib-label">Spaces</span>
+        </div>
+        <h3>Plan to walk <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Trace a PDF, check dimensions and walk through the openings.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Aotearoa" data-id="ruaumoko">
+      <a href="/worlds/ruaumoko-live.html">
+        <div class="still-frame" id="preview-ruaumoko"><img src="/worlds/ruaumoko/relief.webp" loading="lazy" decoding="async" width="960" height="600" alt="Terrain and undersea relief of Aotearoa in the earthquake model">
+          <span class="lib-label">Aotearoa</span>
+        </div>
+        <h3>Rūaumoko · Earthquakes <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Explore recorded earthquakes in section beneath the terrain.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Design" data-id="pool">
+      <a href="/nz-planting-studio/garden-pool/?view=pool">
+        <div class="still-frame" id="preview-pool"><img src="/lab/ui/small/pool.webp" loading="lazy" decoding="async" width="960" height="600" alt="Pool configurator in the browser">
+          <span class="lib-label">Design</span>
+        </div>
+        <h3>Pool configurator <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Choose a pool shape and lining to compare quantities.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Spaces" data-id="coastal-showroom">
+      <a href="/showrooms/coastal-house/specification/">
+        <div class="still-frame" id="preview-coastal-showroom"><img src="/lab/ui/small/coastal-showroom.webp" loading="lazy" decoding="async" width="960" height="600" alt="A low wool sofa and timber chair facing the islands in the Coastal House example">
+          <span class="lib-label">Spaces</span>
+        </div>
+        <h3>Specification Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Compare Coastal House selections and export a schedule.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Aotearoa" data-id="waitemata-tides">
+      <a href="/waitemata-tides/">
+        <div class="still-frame" id="preview-waitemata-tides"><img src="/catalogue/media/waitemata-tides-1280.webp" loading="lazy" decoding="async" width="960" height="600" alt="Waitematā tides, captured from the tool in a browser">
+          <span class="lib-label">Aotearoa</span>
+        </div>
+        <h3>Waitematā tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Check predicted Auckland tides and available gauge readings.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Design" data-id="roof-solar">
+      <a href="/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low">
+        <div class="still-frame" id="preview-roof-solar"><img src="/lab/v3/img/tiles/roof-solar-16d-glass.webp" loading="lazy" decoding="async" width="960" height="600" alt="Photovoltaic modules on a standing seam roof in the solar study">
+          <span class="lib-label">Design</span>
+        </div>
+        <h3>Roof solar <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Move the sun across a pavilion roof.</p>
+      </a>
+    </article>
+<article class="studio-card" data-kind="Design" data-id="garden">
+      <a href="/nz-planting-studio/garden-pool/?paint=Flora">
+        <div class="still-frame" id="preview-garden"><img src="/nz-planting-studio/garden-pool/views/specimens.webp" loading="lazy" decoding="async" width="960" height="600" alt="Botanical and wildlife specimens used by the garden editor">
+          <span class="lib-label">Design</span>
+        </div>
+        <h3>Garden and pool studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Place native plants and check sample supply costs.</p>
+      </a>
+    </article></div>
+    <a class="full-list" href="/catalogue/#everything">Browse all 20 tools <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+  </section>
   <div class="shortcuts">
     <nav class="studios" aria-label="Open a studio">
       <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
@@ -153,7 +280,7 @@
       <summary>Scene index</summary>
       <nav class="moments" aria-label="Open a scene">
         <a href="/showrooms/grounds/" title="Design a garden, pool and pavilion from a brief and budget">Grounds · Garden, pool &amp; pavilion <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-        <a href="/showrooms/summer/?scene=pool">Bay of Islands · Walk the house <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+        <a href="/showrooms/summer/?scene=pool">Palm Springs · Walk the house <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
         <a href="/showrooms/summer/?scene=launch">Wānaka · At the jetty <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
         <a href="/showrooms/coastal-pavilion/">Coastal pavilion <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
         <a href="/auckland/fireworks/?chapter=1">Waitematā fireworks <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
@@ -232,10 +359,10 @@
             <path d="M11 17 47 8 70 11 37 20 11 17ZM37 20v16m-2-15v14m-9-16v15m19-16v15m10-18v14M4 30l45 7 39-13M48 37v15M15 32v14m9-13v14m9-12v14m29-16v14m13-18v13"/>
           </svg>
         </div>
-        <p>Walk through a Waiheke house in 3D. Compare finishes by day and at dusk.</p>
+        <p>Compare editable finish allowances in the Waiheke model and export a measured schedule.</p>
         <span class="lib-btn">Explore Ridge House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></span>
       </a>
-      <a href="/louvre-studio/?example=deck">
+      <a href="/louvre-studio/?width=4.2&amp;depth=3&amp;finish=Carbon&amp;light=1#review">
         <div class="subject">
           <h3>Check an enquiry</h3>
           <svg class="study" viewBox="0 0 92 58" aria-hidden="true">
@@ -246,119 +373,10 @@
             <path d="m60 39 4 4 8-9"/>
           </svg>
         </div>
-        <p>Read a customer’s $11,000 deck brief. Check the suggested roof and see what the supplier still needs.</p>
+        <p>Choose “Review brief” to catch missing measurements before your team signs off.</p>
         <span class="lib-btn">Check a sample brief <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></span>
       </a>
     </div>
-  </section>
-  <section id="studios" aria-labelledby="studio-label">
-    <div class="shelf-title"><div><p class="lib-label">3D sales tools · Aotearoa</p><h2 id="studio-label">Explore the Lab</h2></div>
-    <div class="choose" role="group" aria-label="Filter studios" hidden>
-      <button aria-pressed="true">All</button><button aria-pressed="false">Spaces</button><button aria-pressed="false">Design</button><button aria-pressed="false">Aotearoa</button>
-    </div></div>
-    <div class="collection">
-      <div class="plates"><a id="preview-bloom" class="plate" href="/bloom/">
-        <template id="garden-fallback"><img src="/bloom/walk-meadow.webp" width="1200" height="675" alt="Wildflowers at the meadow’s edge" decoding="async" loading="lazy"></template><noscript><img src="/bloom/walk-meadow.webp" width="1200" height="675" loading="lazy" alt="Wildflowers at the meadow’s edge"></noscript>
-        <div><span class="lib-label">01 &nbsp; / &nbsp; Design <span data-walk-label></span></span>
-        <h3>Garden Bloom <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Walk from the falls to the meadow. Plant wildflowers and share your garden.</p></div></a>
-<a id="preview-garden-paint" class="plate" href="/nz-planting-studio/paint-studio.html?studio=landscape" hidden>
-        <img src="/paint-studio/posters/landscape-wide.webp" width="1400" height="900" loading="lazy" fetchpriority="low" decoding="async" alt="Planted beds and a gravel path overlooking water in Landscape Paint Studio">
-        <div><span class="lib-label">02 &nbsp; / &nbsp; Design</span>
-        <h3>Landscape Paint Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Brush in planting mixes and draw paths. Check the estimated cost.</p></div></a>
-<a id="preview-manu" class="plate" href="/manu/" hidden>
-        <img src="/catalogue/media/manu-1920.webp" srcset="/catalogue/media/manu-480.webp 480w, /catalogue/media/manu-1280.webp 1280w, /catalogue/media/manu-1920.webp 1920w, /catalogue/media/manu-2880.webp 2880w" sizes="auto, (max-width:740px) 96vw, 58vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Native birds, captured from the tool in a browser">
-        <div><span class="lib-label">03 &nbsp; / &nbsp; Aotearoa</span>
-        <h3>Manu · Native birds <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Turn a tūī in the light or compare the scale of eight native birds.</p></div></a>
-<a id="preview-fiordland" class="plate" href="/worlds/milford-bioluminescence.html" hidden>
-        <img src="/catalogue/media/fiordland.jpg" width="950" height="534" loading="lazy" fetchpriority="low" decoding="async" alt="A small boat beneath steep moonlit cliffs in a simulated fiord">
-        <div><span class="lib-label">04 &nbsp; / &nbsp; Aotearoa</span>
-        <h3>Fiordland after dark <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Trace the glow of plankton on the water at Piopiotahi.</p></div></a>
-<a id="preview-ruaumoko" class="plate" href="/worlds/ruaumoko-live.html" hidden>
-        <img src="/worlds/ruaumoko/relief.webp" width="1760" height="760" loading="lazy" fetchpriority="low" decoding="async" alt="Terrain and undersea relief of Aotearoa in the earthquake model">
-        <div><span class="lib-label">05 &nbsp; / &nbsp; Aotearoa</span>
-        <h3>Rūaumoko · Earthquakes <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Explore GeoNet earthquakes in section and compare their recorded depths.</p></div></a>
-<a id="preview-coastal-showroom" class="plate" href="/showrooms/coastal-house/specification/" hidden>
-        <img src="/showrooms/coastal-house/specification/a-0-0.webp" srcset="/lab/ui/small/coastal-showroom.webp 864w, /showrooms/coastal-house/specification/a-0-0.webp 1440w" sizes="auto, (max-width:740px) 96vw, 58vw" width="1440" height="900" loading="lazy" fetchpriority="low" decoding="async" alt="A low wool sofa and timber chair facing the islands in the Coastal House example">
-        <div><span class="lib-label">06 &nbsp; / &nbsp; Spaces</span>
-        <h3>Specification Studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Compare finishes and NZD allowances in Material Atelier. Export a selections schedule.</p></div></a>
-<a id="preview-pool" class="plate" href="/nz-planting-studio/garden-pool/?view=pool" hidden>
-        <img src="/catalogue/media/swim-studio.jpg" srcset="/lab/ui/small/pool.webp 864w, /catalogue/media/swim-studio.jpg 1560w" sizes="auto, (max-width:740px) 96vw, 58vw" width="1560" height="800" loading="lazy" fetchpriority="low" decoding="async" alt="Pool configurator in the browser">
-        <div><span class="lib-label">07 &nbsp; / &nbsp; Design</span>
-        <h3>Pool configurator <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Try a shape and lining, then compare material quantities.</p></div></a>
-<a id="preview-garden" class="plate" href="/nz-planting-studio/garden-pool/?paint=Flora" hidden>
-        <img src="/nz-planting-studio/garden-pool/views/specimens.webp" width="640" height="512" loading="lazy" fetchpriority="low" decoding="async" alt="Botanical and wildlife specimens used by the garden editor">
-        <div><span class="lib-label">08 &nbsp; / &nbsp; Design</span>
-        <h3>Garden and pool studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Place native plants, add a tūī and check selected NZD supply estimates.</p></div></a>
-<a id="preview-house" class="plate" href="/architecture/house/?house=tent&amp;view=exterior" hidden>
-        <img src="/catalogue/media/tent-studio.jpg" srcset="/lab/ui/small/house.webp 864w, /catalogue/media/tent-studio.jpg 1700w" sizes="auto, (max-width:740px) 96vw, 58vw" width="1700" height="1000" loading="lazy" fetchpriority="low" decoding="async" alt="Exterior of the Waiheke Tent House model">
-        <div><span class="lib-label">09 &nbsp; / &nbsp; Spaces</span>
-        <h3>Waiheke Tent House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Walk an illustrative model of the house in changing light.</p></div></a>
-<a id="preview-plan-drop" class="plate" href="/plan-studio/twins/drop/?example=1&amp;tier=low" hidden>
-        <img src="/plan-studio/twins/drop/hero.webp" width="1540" height="1036" loading="lazy" fetchpriority="low" decoding="async" alt="An example home in Plan to twin">
-        <div><span class="lib-label">10 &nbsp; / &nbsp; Spaces</span>
-        <h3>Plan to twin <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Inspect a detailed example house. Best on a desktop with 3D graphics.</p></div></a>
-<a id="preview-roof-solar" class="plate" href="/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low" hidden>
-        <img src="/lab/v3/img/tiles/roof-solar-16d-glass.webp" width="960" height="600" loading="lazy" fetchpriority="low" decoding="async" alt="Photovoltaic modules on a standing seam roof in the solar study">
-        <div><span class="lib-label">11 &nbsp; / &nbsp; Design</span>
-        <h3>Roof solar <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Move the sun across a timber pavilion roof.</p></div></a>
-<a id="preview-waitemata-tides" class="plate" href="/waitemata-tides/" hidden>
-        <img src="/catalogue/media/waitemata-tides-1920.webp" srcset="/catalogue/media/waitemata-tides-480.webp 480w, /catalogue/media/waitemata-tides-1280.webp 1280w, /catalogue/media/waitemata-tides-1920.webp 1920w, /catalogue/media/waitemata-tides-2880.webp 2880w" sizes="auto, (max-width:740px) 96vw, 58vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Waitematā tides, captured from the tool in a browser">
-        <div><span class="lib-label">12 &nbsp; / &nbsp; Aotearoa</span>
-        <h3>Waitematā tides <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>See predicted Auckland tides and relative gauge changes when available.</p></div></a>
-<a id="preview-interior-lighting" class="plate" href="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting" hidden>
-        <img src="/catalogue/media/lighting-studio.jpg" srcset="/lab/ui/small/interior-lighting.webp 864w, /catalogue/media/lighting-studio.jpg 1560w" sizes="auto, (max-width:740px) 96vw, 58vw" width="1560" height="936" loading="lazy" fetchpriority="low" decoding="async" alt="Waiheke Pavilion at dusk with a linen floor lamp, sofa, travertine hearth and lit oak shelves">
-        <div><span class="lib-label">13 &nbsp; / &nbsp; Spaces</span>
-        <h3>Waiheke pavilion lighting <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Balance simulated light across the joinery and hearth.</p></div></a>
-<a id="preview-waitomo" class="plate" href="/nz-planting-studio/waitomo-glowworm-caves" hidden>
-        <img src="/catalogue/media/waitomo-1920.webp" srcset="/catalogue/media/waitomo-480.webp 480w, /catalogue/media/waitomo-1280.webp 1280w, /catalogue/media/waitomo-1920.webp 1920w, /catalogue/media/waitomo-2880.webp 2880w" sizes="auto, (max-width:740px) 96vw, 58vw" width="2880" height="1800" loading="lazy" fetchpriority="low" decoding="async" alt="Glow-worm caves, captured from the tool in a browser">
-        <div><span class="lib-label">14 &nbsp; / &nbsp; Aotearoa</span>
-        <h3>Glow-worm caves <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Take an illustrated boat trip through a glow-worm cave.</p></div></a>
-        <button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>
-      </div>
-      <div class="entries"><div class="entry" data-kind="Design" data-id="bloom">
-        <button hidden aria-label="Preview Garden Bloom" aria-controls="preview-bloom" aria-pressed="true"><span>01</span>Garden Bloom</button>
-        <a href="/bloom/" aria-label="Open Garden Bloom"><span>Garden Bloom</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Design" data-id="garden-paint">
-        <button hidden aria-label="Preview Landscape Paint Studio" aria-controls="preview-garden-paint" aria-pressed="false"><span>02</span>Landscape Paint Studio</button>
-        <a href="/nz-planting-studio/paint-studio.html?studio=landscape" aria-label="Open Landscape Paint Studio"><span>Landscape Paint Studio</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Aotearoa" data-id="manu">
-        <button hidden aria-label="Preview Manu · Native birds" aria-controls="preview-manu" aria-pressed="false"><span>03</span>Manu · Native birds</button>
-        <a href="/manu/" aria-label="Open Manu · Native birds"><span>Manu · Native birds</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Aotearoa" data-id="fiordland">
-        <button hidden aria-label="Preview Fiordland after dark" aria-controls="preview-fiordland" aria-pressed="false"><span>04</span>Fiordland after dark</button>
-        <a href="/worlds/milford-bioluminescence.html" aria-label="Open Fiordland after dark"><span>Fiordland after dark</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Aotearoa" data-id="ruaumoko">
-        <button hidden aria-label="Preview Rūaumoko · Earthquakes" aria-controls="preview-ruaumoko" aria-pressed="false"><span>05</span>Rūaumoko · Earthquakes</button>
-        <a href="/worlds/ruaumoko-live.html" aria-label="Open Rūaumoko · Earthquakes"><span>Rūaumoko · Earthquakes</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Spaces" data-id="coastal-showroom">
-        <button hidden aria-label="Preview Specification Studio" aria-controls="preview-coastal-showroom" aria-pressed="false"><span>06</span>Specification Studio</button>
-        <a href="/showrooms/coastal-house/specification/" aria-label="Open Specification Studio"><span>Specification Studio</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Design" data-id="pool">
-        <button hidden aria-label="Preview Pool configurator" aria-controls="preview-pool" aria-pressed="false"><span>07</span>Pool configurator</button>
-        <a href="/nz-planting-studio/garden-pool/?view=pool" aria-label="Open Pool configurator"><span>Pool configurator</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Design" data-id="garden">
-        <button hidden aria-label="Preview Garden and pool studio" aria-controls="preview-garden" aria-pressed="false"><span>08</span>Garden and pool studio</button>
-        <a href="/nz-planting-studio/garden-pool/?paint=Flora" aria-label="Open Garden and pool studio"><span>Garden and pool studio</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Spaces" data-id="house">
-        <button hidden aria-label="Preview Waiheke Tent House" aria-controls="preview-house" aria-pressed="false"><span>09</span>Waiheke Tent House</button>
-        <a href="/architecture/house/?house=tent&amp;view=exterior" aria-label="Open Waiheke Tent House"><span>Waiheke Tent House</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Spaces" data-id="plan-drop">
-        <button hidden aria-label="Preview Plan to twin" aria-controls="preview-plan-drop" aria-pressed="false"><span>10</span>Plan to twin</button>
-        <a href="/plan-studio/twins/drop/?example=1&amp;tier=low" aria-label="Open Plan to twin"><span>Plan to twin</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Design" data-id="roof-solar">
-        <button hidden aria-label="Preview Roof solar" aria-controls="preview-roof-solar" aria-pressed="false"><span>11</span>Roof solar</button>
-        <a href="/roof-solar/?study=pavilion&amp;studyHour=14&amp;tier=low" aria-label="Open Roof solar"><span>Roof solar</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Aotearoa" data-id="waitemata-tides">
-        <button hidden aria-label="Preview Waitematā tides" aria-controls="preview-waitemata-tides" aria-pressed="false"><span>12</span>Waitematā tides</button>
-        <a href="/waitemata-tides/" aria-label="Open Waitematā tides"><span>Waitematā tides</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Spaces" data-id="interior-lighting">
-        <button hidden aria-label="Preview Waiheke pavilion lighting" aria-controls="preview-interior-lighting" aria-pressed="false"><span>13</span>Waiheke pavilion lighting</button>
-        <a href="/architecture/house/?house=pavilion&amp;view=living&amp;time=dusk&amp;study=lighting" aria-label="Open Waiheke pavilion lighting"><span>Waiheke pavilion lighting</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div>
-<div class="entry" data-kind="Aotearoa" data-id="waitomo">
-        <button hidden aria-label="Preview Glow-worm caves" aria-controls="preview-waitomo" aria-pressed="false"><span>14</span>Glow-worm caves</button>
-        <a href="/nz-planting-studio/waitomo-glowworm-caves" aria-label="Open Glow-worm caves"><span>Glow-worm caves</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div></div>
-    </div>
-    <a class="full-list" href="/catalogue/#everything">Browse all 20 tools <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
   </section>
   <dialog class="garden-live" aria-label="Garden Bloom walk">
     <div class="garden-head">

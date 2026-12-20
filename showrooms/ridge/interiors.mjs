@@ -163,6 +163,7 @@ export function interiors(ctx){
   rug(-3.013,floor,-.066,4.965,3.88,0xdabfa8,true)
   function salon(){
     const x=-3.433,z=-1.359,w=3.39,y=floor+.025
+    ctx.takeoff?.count('sofa-main','sofa','Living level',1,'Modeled salon sofa, width '+w+' m')
     contact(x,y,z,w*1.45,2.08)
     box(wood,x,y+.099,z,w-.25,.153,.798,0x6e5241,.024)
     box(fabric,x,y+.211,z,w,.184,.995,0xe1d3bf,.069)
