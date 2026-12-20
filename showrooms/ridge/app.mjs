@@ -5,6 +5,10 @@ const views=['Ridge House','Living room','Kitchen','Upper suite','The bay','Gard
 const presets={cladding:0,frame:0,sofa:0,floor:0,dusk:true,open:false,dim:88}
 const cfg={...presets}
 const estimator=mountEstimator($('estimator'),cfg)
+// The visual phone badge repeats the amount in generated content.
+// Announce one label and one amount, including after rate edits.
+const badge=$('estimate-trigger')
+new MutationObserver(()=>$('design').setAttribute('aria-label',badge.textContent)).observe(badge,{childList:true})
 const palette=[
   ['cladding','Timber cladding',['Charred','Cedar','Smoked'],['#302d2d','#aa6845','#805944']],
   ['frame','Window frames',['Graphite','Bronze','Chalk'],['#2d2827','#95734a','#efe5d4']],
@@ -157,7 +161,7 @@ $('save').onclick=()=>{
 update()
 select(stop,false)
 try{
-  const mod=await import('./view.mjs?v=breeze6')
+  const mod=await import('./view.mjs?v=grove7')
   view=await mod.createView($('screen'),cfg)
   estimator.setQuantities(view.quantities)
   select(stop,false)

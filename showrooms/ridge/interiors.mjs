@@ -131,15 +131,14 @@ export function interiors(ctx){
     g.setAttribute('position',new T.Float32BufferAttribute(p,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     g.setIndex(ix);g.computeVertexNormals()
-    const skin=g.toNonIndexed()
-    member(m,skin,x,y,z,tint)
-    const colour=skin.attributes.color
+    // Keep the two indexed cloth skins intact through batching.
+    member(m,g,x,y,z,tint)
+    const colour=g.attributes.color
     // Darken the pinched seam and gathered folds, not the broad faces.
-    for(let i=0;i<ix.length;i++){
-      const shade=tone[ix[i]]
+    for(let i=0;i<tone.length;i++){
+      const shade=tone[i]
       colour.setXYZ(i,colour.getX(i)*shade,colour.getY(i)*shade,colour.getZ(i)*shade)
     }
-    g.dispose()
     if(welt){
       const add=(i,j)=>outline.push(V().fromArray(p,(i+(X+1)*j)*3).add(V(x,y,z)))
       for(let i=0;i<X;i++)add(i,0)
@@ -192,27 +191,86 @@ export function interiors(ctx){
     pad(fibre,x-.847,y+.68,z+.187,.463,.225,.412,0xd99a63,1.217,.206,.164,true,true)
     pad(fibre,x+1.17,y+.706,z+.139,.529,.26,.498,rust,1.29,-.38,-.2,true,true)
     pad(fibre,x+.866,y+.622,z+.236,.51,.17,.288,flax,1.21,-.22,.06,true,true)
+    // A folded wool runner follows the seat crown, turns over the
+    // front piping and hangs free. The woven end has two ivory bands.
+    const cloth=new T.BufferGeometry(),pos=[],uv=[],tri=[],value=[]
+    const folds=low?20:34
+    const profile=[[.221,.496],[.286,.507],[.364,.504],[.432,.497],
+      [.49,.479],[.521,.452],[.539,.404],[.542,.325],[.543,.257],
+      [.545,.203],[.546,.191],[.546,.178],[.546,.17],[.547,.156],[.547,.146],[.547,.115]]
+    function drape(i,j){
+      const u=i/folds,[depth,height]=profile[j],hang=Math.min(1,Math.max(0,(.47-height)*5))
+      const wave=sin(18*u+depth*3.6)+.47*sin(34*u+height*7)+.24*cos(45*u)
+      const ridge=.016+.011*wave
+      return V(x-1.155+u*.624+.066*depth-.031*hang,
+        y+height+ridge*(1-hang)+hang*.016*cos(u*9.7),
+        z+depth+hang*(ridge*1.52+.015*cos(7*u))+.012*cos(4*u))
+    }
+    for(let j=0;j<profile.length;j++)for(let i=0;i<=folds;i++){
+      const u=i/folds,k=pos.length/3,b=k-folds-1
+      pos.push(...drape(i,j).toArray())
+      uv.push(u*1.5,(profile[j][0]-profile[j][1])*2.28)
+      const stripe=j===10||j===11||j===13
+      value.push(new T.Color(stripe?0xe6cd9f:0x5a695e).multiplyScalar((.87+.16*sin(u*18+2))*(i%2?.89:1)))
+      if(i&&j)tri.push(b-1,k-1,b,k-1,k,b)
+    }
+    cloth.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    cloth.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    cloth.setIndex(tri);cloth.computeVertexNormals()
+    member(fibre,cloth,0,0,0)
+    value.forEach((c,i)=>cloth.attributes.color.setXYZ(i,c.r,c.g,c.b))
+    for(let i=0;i<=(low?32:55);i++){
+      const q=drape(i*folds/(low?32:55),profile.length-1)
+      rod(fibre,q,q.clone().add(V(.009*sin(i),-.044-.011*sin(i*7),.007)),.0037,0xdac69f,.002,3)
+    }
     // Bent walnut arms frame the sling chairs on the opposite side.
     function chair(a,b,t,c){
       const loc=(u,h,v)=>V(a+u*cos(t)+v*sin(t),y+h,b+v*cos(t)-u*sin(t))
       contact(a,y,b,1.37,1.27)
-      box(wood,a,y+.297,b,.785,.079,.742,0xe3bb87,.024,t)
+      box(wood,a,y+.304,b,.759,.057,.717,0xbc926e,.024,t)
+      for(const sign of [-1,1])rod(wood,loc(-.37,.273,.277*sign),loc(.37,.273,.277*sign),.022,0xae7c50)
       pad(fibre,a,y+.416,b,.744,.186,.738,c,.084,t,0,false,true)
       pad(fibre,...loc(0,.669,-.277).toArray(),.727,.204,.59,c,1.216,t,0,false,true)
       for(const s of [-1,1]){
-        rod(wood,loc(.361*s,.001,.32),loc(.394*s,.605,.214),.023,0xc8ab8e,.033)
-        rod(wood,loc(.385*s,.001,-.354),loc(.386*s,.608,-.226),.027,0xc8ab8e,.034)
-        path(wood,[loc(.398*s,.596,.342),loc(.396*s,.609,-.133),loc(.362*s,.699,-.384),loc(.306*s,.843,-.468)],.032,0xc8ab8e)
+        rod(wood,loc(.361*s,.001,.32),loc(.394*s,.6,.214),.017,0xcdac8c,.031)
+        for(const end of [.32,-.354]){
+          const q=loc((end>0?.361:.385)*s,.002,end)
+          contact(q.x,y,q.z,.158,.158)
+        }
+        rod(bronz,loc(.414*s,.568,.22),loc(.427*s,.568,.22),.008,0xce9857)
+        rod(wood,loc(.385*s,.001,-.354),loc(.386*s,.634,-.226),.019,0xc8ab8e,.032)
+        const palm=loc(.394*s,.59,.289)
+        path(wood,[palm,loc(.395*s,.602,.224),loc(.398*s,.607,-.107),loc(.38*s,.663,-.27),loc(.333*s,.812,-.433),loc(.28*s,.84,-.477)],.027,0xc8ab8e,false,low?13:23)
+        orb(wood,palm.x,palm.y,palm.z,.027,0xc8ab8e)
+        for(let i=0;i<6;i++){
+          const u=.255-.034*i
+          rod(wood,loc(.305*s,.324,-.309),loc(u*s,.836,-.471),.0054,0xd9bd95,.004,4)
+        }
         rod(wood,loc(.28*s,.319,-.307),loc(.28*s,.845,-.483),.024)
       }
       rod(wood,loc(-.336,.843,-.474),loc(.336,.843,-.474),.034)
     }
-    chair(-4.431,1.022,2.496,0xbd7343)
-    chair(-1.128,.031,-1.93,0xb27342)
+    chair(-4.431,1.022,2.496,0xb87045)
+    chair(-1.128,.031,-1.93,0xa85e39)
     contact(-3.12,y,-.064,2.1,1.51)
-    for(const a of [-.411,.411])cylinder(wood,-3.12+a,y+.174,-.064,.201,.346,0xe3b183,.164)
-    const top=new T.CylinderGeometry(1,1,.074,low?34:62).scale(.827,1,.533)
-    member(travertine,top,-3.12,y+.381,-.064,0xffe5c5,1,1)
+    // Recessed brass feet, reeded walnut pedestals and a bullnose edge.
+    for(const a of [-.411,.411]){
+      const cx=-3.12+a
+      contact(cx,y,-.064,.82,.82)
+      cylinder(bronz,cx,y+.012,-.064,.174,.024,0xaa8466)
+      const flutes=low?24:38
+      const drum=new T.CylinderGeometry(.152,.195,.347,flutes*3,1,true)
+      const v=drum.attributes.position
+      for(let i=0;i<v.count;i++){
+        const f=(i%(flutes*3+1))%3===1?.946:1
+        v.setXYZ(i,v.getX(i)*f,v.getY(i),v.getZ(i)*f)
+      }
+      drum.computeVertexNormals()
+      member(wood,drum,cx,y+.193,-.064,0xe0b990)
+    }
+    const rim=[[0,.362],[.944,.362],[.982,.368],[.997,.38],[1,.396],[.995,.407],[.986,.415],[.966,.418],[0,.418]]
+    const top=new T.LatheGeometry(rim.map(([r,h])=>new T.Vector2(r,h)),low?32:58).scale(.827,1,.533)
+    member(travertine,top,-3.12,y,-.064,0xffedd6,1,1)
     const h=y+.418
     book(-3.37,h,.015,.375,0x445047,-.13)
     book(-3.355,h+.046,.01,.308,0xd8af7b,.097,.035)
@@ -248,9 +306,9 @@ export function interiors(ctx){
         const l=size*(.162+.129*rand()),u=l*(.13+.57*rand())
         const first=pos.length/3
         for(let j=0;j<=4;j++){
-          const t=j/4,half=l*(.007+.175*sin(t*PI))
+          const t=j/4,half=l*(.003+.155*sin(t*PI)**.72)
           for(let s=-1;s<=1;s++){
-            pos.push(start.x+dx*t*l-s*dz*half,start.y+u*t+.222*l*sin(PI*t)-.29*half*Math.abs(s),start.z+dz*t*l+s*dx*half)
+            pos.push(start.x+dx*t*l-s*dz*half,start.y+u*t+(.167+.062*sin(i+k))*l*sin(PI*t)-.48*half*Math.abs(s)+s*.31*half*sin(angle),start.z+dz*t*l+s*dx*half)
             st.push(t,s*.5+.5)
             if(j&&s!==-1){
               const n=first+j*3+s+1
@@ -267,7 +325,13 @@ export function interiors(ctx){
     g.setAttribute('uv',new T.Float32BufferAttribute(st,2));g.setIndex(index)
     const leaves=g.toNonIndexed()
     leaves.computeVertexNormals()
-    member(clay,leaves,0,0,0,0x677a48)
+    member(paint,leaves,0,0,0,0x647b4a)
+    const tint=leaves.attributes.color
+    for(let i=0;i<tint.count;i++){
+      const t=leaves.attributes.uv.getX(i),side=leaves.attributes.uv.getY(i)
+      const tone=(.69+.58*t)*(side===.5?1.12:.85)*(.96+.19*sin(Math.floor(i/96)*3.78))
+      tint.setXYZ(i,tint.getX(i)*tone,tint.getY(i)*tone,tint.getZ(i)*tone)
+    }
     g.dispose()
   }
   const treeX=-.674,treeZ=-2.134
