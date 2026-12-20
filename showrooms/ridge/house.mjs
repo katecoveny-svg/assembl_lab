@@ -1,7 +1,7 @@
 import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
-import { interiors } from './interiors.mjs?v=grove7'
+import { interiors } from './interiors.mjs?v=canopy8'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
@@ -586,9 +586,9 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       lamp.emissiveIntensity=light.value*3.1
       lamp.color.set(dim>0?0xffedd9:0xa3988f)
     },
-    open(progress){
+    open(progress,refresh=true){
       for(const [panel,dx] of movable)panel.position.x=progress*dx
-      shadow()
+      if(refresh)shadow()
     },
     dispose(){occlusion.dispose();volume.texture.dispose();horizon.dispose()}
   }

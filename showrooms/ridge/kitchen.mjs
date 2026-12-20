@@ -174,6 +174,15 @@ export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom
   spin(oak,x,.602,z,[[0,0],[.151,0],[.209,.032],[.217,.046],[.21,.052],[0,.053]],0xc4ac92)
   spin(fibre,x,.65,z,[[0,0],[.181,0],[.209,.016],[.21,.041],[.203,.054],[.162,.062],[0,.066]],0xa3a18b)
   loop(oak,x,.682,z,.211,.002,0x94795e)
+  // Fanned cane tenoned into the seat and the underside of the
+  // steam-bent oak crest. Keep both ends buried as the stool swivels.
+  for(let j=-7;j<=7;j++){
+   const a=j*.124
+   if(Math.abs(j)===5)continue
+   const lo=position(.207*cos(a),.641,.207*sin(a))
+   const hi=position(.227*cos(a),.862+1.91*(.042*cos(a)-.022)-.022,.237*sin(a))
+   rod(oak,lo,hi,.0053,j%2?0xffda99:0xe8bb82,.0041,low?4:6)
+  }
   const profile=[]
   for(let j=0;j<=12;j++){
     const a=(j-6)*.197

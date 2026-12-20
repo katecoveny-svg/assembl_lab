@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=grove7'
-import { landscape } from './land.mjs?v=grove7'
+import { house } from './house.mjs?v=canopy8'
+import { landscape } from './land.mjs?v=canopy8'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -177,6 +177,7 @@ export async function createView(canvas,config){
     }
     return {from,to,fov}
   }
+  let lastDoorShadow=-Infinity
   const centre=V()
   function draw(t){
     frame=0
@@ -190,7 +191,11 @@ export async function createView(canvas,config){
     if(door!==doorTarget){
       const advance=prev?Math.min((t-prev)/700,.38):.035
       door=reduced?doorTarget:clamp(door+Math.sign(doorTarget-door)*advance,0,1)
-      building.open(ease(door))
+      // The doors still move every frame. Limit the costly shadow
+      // pass on phones, always refreshing at the final position.
+      const refresh=!low||door===doorTarget||t-lastDoorShadow>=65
+      if(refresh)lastDoorShadow=t
+      building.open(ease(door),refresh)
     }
     prev=t
     if(motion){

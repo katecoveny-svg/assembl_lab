@@ -1,4 +1,4 @@
-import {kitchen} from './kitchen.mjs?v=r2'
+import {kitchen} from './kitchen.mjs?v=canopy8'
 
 // Coordinates in metres. Fixed furnishings share the house's material
 // batches. A clear strip through the middle joins the sliders to the hall.
@@ -210,8 +210,8 @@ export function interiors(ctx){
       const u=i/folds,k=pos.length/3,b=k-folds-1
       pos.push(...drape(i,j).toArray())
       uv.push(u*1.5,(profile[j][0]-profile[j][1])*2.28)
-      const stripe=j===10||j===11||j===13
-      value.push(new T.Color(stripe?0xe6cd9f:0x5a695e).multiplyScalar((.87+.16*sin(u*18+2))*(i%2?.89:1)))
+      const stripe=j===10||j===11||j===13||i===2||i===folds-2
+      value.push(new T.Color(stripe?0xffe8bd:0x96a28a).multiplyScalar((.87+.16*sin(u*18+2))*(i%2?.89:1)))
       if(i&&j)tri.push(b-1,k-1,b,k-1,k,b)
     }
     cloth.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -246,6 +246,9 @@ export function interiors(ctx){
           const u=.255-.034*i
           rod(wood,loc(.305*s,.324,-.309),loc(u*s,.836,-.471),.0054,0xd9bd95,.004,4)
         }
+        // A turned end grain plug and a recessed bronze fixing.
+        rod(wood,loc(.328*s,.843,-.474),loc(.345*s,.843,-.474),.034,0xb88e6a,.026,low?7:12)
+        rod(bronz,loc(.345*s,.843,-.474),loc(.348*s,.843,-.474),.011,0xffdd99,.009)
         rod(wood,loc(.28*s,.319,-.307),loc(.28*s,.845,-.483),.024)
       }
       rod(wood,loc(-.336,.843,-.474),loc(.336,.843,-.474),.034)
@@ -306,13 +309,16 @@ export function interiors(ctx){
         const l=size*(.162+.129*rand()),u=l*(.13+.57*rand())
         const first=pos.length/3
         for(let j=0;j<=4;j++){
-          const t=j/4,half=l*(.003+.155*sin(t*PI)**.72)
+          const t=j/4,half=l*(.002+(.17+.051*sin(i*5+k))*sin(t*PI)**.64)
+          const curl=.27*sin(angle*3)*t*t,fall=l*t*t*(.13+.13*cos(i+3*k))
           for(let s=-1;s<=1;s++){
-            pos.push(start.x+dx*t*l-s*dz*half,start.y+u*t+(.167+.062*sin(i+k))*l*sin(PI*t)-.48*half*Math.abs(s)+s*.31*half*sin(angle),start.z+dz*t*l+s*dx*half)
+            pos.push(start.x+dx*t*l-dz*(curl*l+s*half),
+              start.y+u*t-fall+(.167+.062*sin(i+k))*l*sin(PI*t)-.4*half*Math.abs(s)+s*.73*half*sin(angle+2*t),
+              start.z+dz*t*l+dx*(curl*l+s*half))
             st.push(t,s*.5+.5)
             if(j&&s!==-1){
               const n=first+j*3+s+1
-              for(const [a,b,c] of [[n-4,n-1,n],[n-4,n,n-3]])index.push(a,b,c,c,b,a)
+              for(const [a,b,c] of [[n-4,n-1,n],[n-4,n,n-3]])index.push(a,b,c)
             }
           }
         }
@@ -320,19 +326,18 @@ export function interiors(ctx){
     }
     // Duplicate faces for the undersides so their normals oppose the upper
     // leaves. Face culling stays active on all other ceramic objects.
-    const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-    g.setAttribute('uv',new T.Float32BufferAttribute(st,2));g.setIndex(index)
-    const leaves=g.toNonIndexed()
+    const leaves=new T.BufferGeometry(),n=pos.length/3
+    leaves.setAttribute('position',new T.Float32BufferAttribute(pos.concat(pos),3))
+    leaves.setAttribute('uv',new T.Float32BufferAttribute(st.concat(st),2))
+    leaves.setIndex(index.concat(index.map(i=>i+n).reverse()))
     leaves.computeVertexNormals()
-    member(paint,leaves,0,0,0,0x647b4a)
+    member(paint,leaves,0,0,0,0x799452)
     const tint=leaves.attributes.color
     for(let i=0;i<tint.count;i++){
       const t=leaves.attributes.uv.getX(i),side=leaves.attributes.uv.getY(i)
-      const tone=(.69+.58*t)*(side===.5?1.12:.85)*(.96+.19*sin(Math.floor(i/96)*3.78))
+      const tone=(.64+.72*t)*(side===.5?1.17:.87)*(.97+.28*sin(Math.floor((i%n)/15)*3.78))
       tint.setXYZ(i,tint.getX(i)*tone,tint.getY(i)*tone,tint.getZ(i)*tone)
     }
-    g.dispose()
   }
   const treeX=-.674,treeZ=-2.134
   contact(treeX,floor,treeZ,1.063,1.012)
@@ -381,10 +386,33 @@ export function interiors(ctx){
         pad(fibre,q,y+.475,v,.48,.073,.419,0xbe976e)
         const pt=(a,b,c)=>V(q+a,y+b,v+sign*c)
         for(const s of [-1,1])rod(wood,pt(s*.17,.438,.15),pt(s*.195,.777,.164),.019)
-        for(const rise of [0,.044])path(wood,[-1,-.66,0,.66,1].map(u=>pt(u*.235,.76+rise+.011*cos(u*PI),.24-.111*u*u)),.026,0xf4c197,false,10)
+        // Steam-bent crest, tapered tips and a rounded lip. Sweep the
+        // section along the chair back with the grain following the arc.
+        const rail=new T.BufferGeometry(),pos=[],uv=[],idx=[],steps=low?10:18
+        const profile=[[-.009,-.058],[.009,-.058],[.015,-.049],[.016,.049],[.009,.058],[-.009,.058],[-.016,.049],[-.015,-.049]]
+        const count=profile.length
+        for(let j=0;j<=steps;j++){
+          const u=2*j/steps-1,sweep=.24-.111*u*u
+          for(let k=0;k<count;k++){
+            const [d,h]=profile[k],r=pos.length/3,t=r-k+(k+1)%count
+            pos.push(...pt(u*(.245+.83*d),.782+.018*cos(u*PI)+h*(1-.67*u**6),sweep+d+h*.125).toArray())
+            uv.push(.5*u,h+off)
+            if(j)idx.push(r-count,t-count,r,t-count,t,r)
+          }
+        }
+        for(let k=1;k<count-1;k++){
+          const end=steps*count
+          idx.push(0,k+1,k,end,end+k,end+k+1)
+        }
+        rail.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+        rail.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+        rail.setIndex(sign<0?idx:idx.reverse());rail.computeVertexNormals()
+        member(wood,rail,0,0,0,0xf4c197)
+        for(const s of [-1,1])rod(bronz,pt(s*.193,.766,.165),pt(s*.202,.766,.191),.007,0xffd08f,.006)
       }
     }
-    const top=new T.CylinderGeometry(1,1,.068,low?36:64).scale(1.343,1,.58)
+    const bevel=[[0,-.034],[.933,-.034],[.989,-.016],[1,.003],[.999,.023],[.992,.033],[.976,.035],[0,.035]]
+    const top=new T.LatheGeometry(bevel.map(([r,h])=>new T.Vector2(r,h)),low?36:64).scale(1.343,1,.58)
     member(wood,top,x,y+.728,z,0xffe2be,1,1)
     const h=y+.763
     pot(x-.107,h,z,.192,.097,0x83573d)
