@@ -9,8 +9,8 @@ const $=id=>document.getElementById(id)
 const servicesByName={
   '3D showroom':'an interactive 3D showroom',
   'Architecture':'an architectural walkthrough and selections schedule',
-  'Product configurator':'a product configurator',
-  'AI workflow':'an AI workflow',
+  'Product design':'product design',
+  'AI agents':'AI agents',
   'Campaign':'a campaign',
   'Strategy':'strategy',
   'Service design':'service design',
@@ -139,7 +139,7 @@ export function contact(go){
   })
   $('examples').addEventListener('click',e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0||!box.showModal)return
-    e.preventDefault();box.showModal()
+    e.preventDefault();box.showModal();box.scrollTop=0
   })
   for(const d of [box,draft]){
     d.querySelector('.close').addEventListener('click',()=>d.close())

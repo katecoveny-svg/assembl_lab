@@ -50,6 +50,8 @@ const journey=async()=>{
    check(home.querySelector('#inside #fabric[data-fabric="0"] span')?.textContent==='Linen','showroom fabric default')
    home.querySelector('#examples').click()
    check(home.querySelector('#buyer').open,'root work dialog')
+   check(home.querySelectorAll('#buyer a.scene img').length===4,'four direct visual links')
+   check(!/\b(?:Ridge House|(?:Marine|Yacht|Product) configurators?)\b/i.test(home.body.textContent),'plain names in homepage and Work')
    home.querySelector('#buyer .close').click()
    home.querySelector('#ask-text').value='Pricing in Tāmaki Makaurau'
    home.querySelector('#ask').requestSubmit()
@@ -208,6 +210,7 @@ const journey=async()=>{
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
    labLink('#services','/catalogue/')
    labLink('#services','/brief/')
+   test(!/\b(?:Ridge House|(?:Marine|Yacht) configurator)\b/i.test(lab.querySelector('main').textContent),'plain Lab names')
    labLink('#yacht','/architecture/yacht/?hero=1')
    const cameras=lab.querySelectorAll('#yacht a[data-camera]')
    test(cameras.length===4,'yacht viewpoints')

@@ -88,7 +88,7 @@ export function voyage(s,update,view){
       email.href='mailto:?subject=Assembl%20yacht%20fit-out%20enquiry&body='+encodeURIComponent('Could you review and price this concept?\n\n'+brief)
       email.title='Add your builder’s address in your email app'
       const ask=node('a','Enquire with Assembl ↗',options)
-      ask.href='mailto:assembl@assembl.co.nz?subject=Marine%20configurator%20enquiry&body='+encodeURIComponent('Please contact me about this yacht concept.\n\n'+brief)
+      ask.href='mailto:assembl@assembl.co.nz?subject=Yacht%20design%20enquiry&body='+encodeURIComponent('Please contact me about this yacht concept.\n\n'+brief)
     }
     const nav=node('div','')
     nav.className='journey'
