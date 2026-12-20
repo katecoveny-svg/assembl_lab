@@ -58,7 +58,7 @@ async function environment(){
   return texture
 }
 
-export async function createView(canvas,config){
+export async function createView(canvas,config,budget=null){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<690
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(33.5,1,.048,1800)
@@ -142,6 +142,7 @@ export async function createView(canvas,config){
   function draw(t){
     frame=0
     if(disposed||document.hidden)return
+    if(budget&&!budget.due(t)){invalidate();return}
     if(fence){
       const ready=gl.clientWaitSync(fence,0,0)
       if(ready===gl.TIMEOUT_EXPIRED){invalidate();return}
@@ -185,6 +186,7 @@ export async function createView(canvas,config){
     if(!reduced)land.tick?.(t*.001)
     building.reflections?.()
     renderer.render(scene,camera)
+    budget?.frame(t,renderer.info.render.calls)
     if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(flight||motion||door!==doorTarget)invalidate()
     else if(!reduced&&land.tick&&(pose===0||pose>=4))timer=setTimeout(invalidate,1000/idleHz)
@@ -196,14 +198,14 @@ export async function createView(canvas,config){
   function resize(){
     width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight)
     const scale=Math.min(devicePixelRatio||1,low?2.25:1.8,Math.sqrt((low?1530000:2890000)/(width*height)))
-    renderer.setPixelRatio(scale);renderer.setSize(width,height,false)
+    renderer.setPixelRatio(budget?budget.ratio(width,height):scale);renderer.setSize(width,height,false)
     camera.aspect=width/height
     invalidate()
   }
   const events=new AbortController(),opts={signal:events.signal}
   document.addEventListener('visibilitychange',invalidate,opts)
   const observe=new ResizeObserver(resize)
-  observe.observe(canvas)
+  observe.observe(canvas);budget?.setResize(resize)
   function move(x,y){
     flight=null
     angle-=x*(pose?4.3:3.6)

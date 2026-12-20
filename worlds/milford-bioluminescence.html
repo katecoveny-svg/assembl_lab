@@ -98,6 +98,13 @@
   body::after{background:linear-gradient(#02111c8c,transparent 18% 55%,#010712db)}
   @media(max-height:550px){#caption{display:none}footer{gap:0}}
   @media(max-width:360px){#route button,.strip button{padding:0 8px}}
+  body.gallery-mode header>a,body.gallery-mode #share,body.gallery-mode #btnStill,body.gallery-mode #btnRec{display:none}
+  body.gallery-mode header{justify-content:flex-end}
+  body.gallery-mode footer h1{display:none}
+  body.gallery-mode footer{bottom:8px}
+  body.gallery-mode #caption{width:min(90vw,360px);max-width:none}
+  body.gallery-mode #route button,body.gallery-mode .strip button{min-height:44px}
+  @media(max-height:420px){body.gallery-mode #caption{display:none}}
 </style>
 <script type="importmap">
 {
@@ -175,6 +182,13 @@
 </footer>
 <div id="toast" role="status"></div>
 <script type="module">
+const galleryMode=new URLSearchParams(location.search).get('gallery')==='1' && parent!==window;
+const budgetApi=galleryMode?await import('/lab/ui/gallery-budget.mjs?v=1'):null;
+let budget=budgetApi?.galleryBudget({first:()=>budgetApi.galleryMessage('ready')});
+if(galleryMode){
+ document.body.classList.add('gallery-mode');
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')budgetApi.galleryMessage('close');});
+}
 const canvas = document.getElementById('stage');
 const reason = document.getElementById('reason');
 const retry = document.getElementById('retry');
@@ -187,6 +201,7 @@ const waiting = setTimeout(() => {
 function fallback(message) {
   if (stopped) return;
   stopped = true;
+  budgetApi?.galleryMessage('fallback');
   clearTimeout(waiting);
   document.body.classList.remove('live');
   document.getElementById('still').prepend(document.getElementById('still-image').content.cloneNode(true));
@@ -221,6 +236,14 @@ Object.assign(controls, {enableDamping:true, enablePan:false, minDistance:70,max
 controls.target.set(0,5.7,-22);
 camera.position.set(0,4,65);
 controls.update();
+if(galleryMode){
+ canvas.tabIndex=0;
+ canvas.addEventListener('keydown',e=>{
+   const shifts={ArrowLeft:[-.7,0],ArrowRight:[.7,0],ArrowUp:[0,.4],ArrowDown:[0,-.4]};
+   if(shifts[e.key]){e.preventDefault();const [x,y]=shifts[e.key];camera.position.x+=x;camera.position.y+=y;controls.update();dirty=true;}
+   if(e.key==='+'||e.key==='-'){e.preventDefault();const f=e.key==='+'?.96:1.04;camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);controls.update();dirty=true;}
+ });
+}
 
 let seed=4715;
 function random(){ return (seed=seed*16807%2147483647)/2147483647 }
@@ -821,12 +844,13 @@ function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<1 ? Math.min(69,44/camera.aspect) : 44;
   camera.updateProjectionMatrix();
-  renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
+  renderer.setDrawingBufferSize(innerWidth,innerHeight,budget?budget.ratio(innerWidth,innerHeight):Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
   renderer.getDrawingBufferSize(u.resolution.value);
   const rs=matchMedia('(pointer:coarse)').matches ? .46 : .55;
   reflection.setSize(Math.ceil(canvas.width*rs), Math.ceil(canvas.height*rs));
 }
 resize();
+budget?.setResize(resize);
 window.addEventListener('resize',resize);
 let last=performance.now(), stamp=last,frames=0,lastWake=-1;
 
@@ -835,6 +859,7 @@ for(const type of ['input','pointerdown','pointermove','resize','click','wheel']
 controls.addEventListener('change',()=>dirty=true);
 function advance(now){
   if (stopped) return;
+  if(budget&&!budget.due(now)){requestAnimationFrame(advance);return;}
   try { tick(now); } catch (error) { failed(error); return; }
   requestAnimationFrame(advance);
 }
@@ -875,6 +900,7 @@ function tick(now){
   }
   controls.update();
   render();
+  budget?.frame(now,renderer.info.render.calls);
   if(!live && !stopped && !context.isContextLost()){
     live=true;
     clearTimeout(waiting);

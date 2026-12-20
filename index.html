@@ -30,7 +30,7 @@
   <script type="importmap">
 {"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}
 </script>
-  <link rel="stylesheet" href="/lab/ui/home.css?v=studios6">
+  <link rel="stylesheet" href="/lab/ui/home.css?v=gallery3d1">
   <style>
     /* Match the Lab's paper, type scale and line drawings. The examples
        are plain links and cost no additional scenes or image requests. */
@@ -86,7 +86,7 @@
       .lab-purpose p:not(.lib-label) { margin-bottom:0; }
     }
   </style>
-  <script src="/lab/ui/home.js?v=studios6" defer></script>
+  <script src="/lab/ui/home.js?v=gallery3d1" defer></script>
 </head>
 <body class="lib lib-home">
   <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
@@ -131,14 +131,14 @@
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
+    <div class="feature-wrap"><a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
       <img src="/lab/ui/studios/ridge.webp" width="1080" height="680" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
       <div><small>Waiheke · Material study</small><strong>Ridge House <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Try finishes and compare NZD allowances</span></div>
-    </a>
-    <a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
+    </a><button class="studio-open" data-preview="ridge" type="button" hidden aria-haspopup="dialog">Preview in 3D</button></div>
+    <div class="feature-wrap"><a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
       <img src="/lab/ui/studios/fiord.webp" width="1280" height="800" alt="Timber dinghy in moonlight in the Piopiotahi simulation">
       <div><small>Piopiotahi · After dark</small><strong>Fiordland <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></strong><span>Trace light across the water</span></div>
-    </a>
+    </a><button class="studio-open" data-preview="fiord" type="button" hidden aria-haspopup="dialog">Preview in 3D</button></div>
   </div>
   </div>
   <section id="studios" aria-labelledby="studio-label">
@@ -152,7 +152,7 @@
           <span class="lib-label">Aotearoa</span>
         </div>
         <h3>Manu · Native birds <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></h3><p>Turn Miromiro in the light or compare eight native birds at the same scale.</p>
-      </a>
+      </a><button class="studio-open" data-preview="manu" type="button" hidden aria-haspopup="dialog">Preview in 3D</button>
     </article>
 <article class="studio-card" data-kind="Design" data-id="bloom">
       <a href="/bloom/">
@@ -378,6 +378,10 @@
       </a>
     </div>
   </section>
+  <dialog class="studio-preview" aria-labelledby="studio-preview-title">
+    <div class="studio-preview-head"><h2 id="studio-preview-title"></h2><a class="studio-full" href="/">Open full studio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a><button type="button" class="studio-close" autofocus>Close</button></div>
+    <div class="studio-preview-stage"><img alt="" class="studio-poster"><div class="studio-feedback"><span role="status" aria-live="polite">assembling</span><button type="button" class="studio-retry" hidden>Try 3D again</button></div></div>
+  </dialog>
   <dialog class="garden-live" aria-label="Garden Bloom walk">
     <div class="garden-head">
       <a href="/bloom/">Garden Bloom <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a>

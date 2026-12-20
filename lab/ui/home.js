@@ -2,6 +2,7 @@
 // The flight embed has no pause message, so remove it before resuming the studio.
 (() => {
   const garden = document.querySelector('.garden-live');
+  const studioDialog = document.querySelector('.studio-preview');
   const boat = document.querySelector('#boat-view');
   const air = document.querySelector('#air-view');
   const views = boat.querySelector('.perspectives');
@@ -369,7 +370,7 @@
   let refreshWalk;
   function sync() {
     const quiet = reduced.matches || !!navigator.connection?.saveData;
-    const move = !quiet && !paused && !document.hidden && !garden?.open;
+    const move = !quiet && !paused && !document.hidden && !garden?.open && !studioDialog?.open;
     const rect = boat.getBoundingClientRect();
     const other = air.getBoundingClientRect();
     const area = r => Math.max(0, Math.min(innerHeight,r.bottom) - Math.max(0,r.top));
@@ -408,6 +409,7 @@
   reduced.addEventListener('change', sync);
   navigator.connection?.addEventListener('change',sync);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('assembl:preview', sync);
   boat.addEventListener('pointermove', e => {
     if (fine.matches) { pointer = (e.clientX / innerWidth - .5) * .28; schedule(); }
   });
@@ -541,6 +543,7 @@
           active.parent = null;
           active.canvas.hidden = true;
         }
+        if (studioDialog?.open && active) { release(active); illustration(); }
         if (active && !releaseDue) releaseDue = setTimeout(() => {
           if (!target) release(active);
           releaseDue = null;
@@ -623,3 +626,74 @@
   })
   filters.hidden = false
 })()
+
+// One isolated scene at a time. No studio code, canvas or context before explicit entry.
+// Destroy the child document on close/offscreen rather than leaving its animation loop alive.
+;(() => {
+  const dialog=document.querySelector('.studio-preview');
+  if(!dialog?.showModal)return;
+  const stage=dialog.querySelector('.studio-preview-stage'), poster=stage.querySelector('img');
+  const feedback=dialog.querySelector('.studio-feedback'), status=feedback.querySelector('[role=status]');
+  const retry=dialog.querySelector('.studio-retry'), full=dialog.querySelector('.studio-full');
+  const scenes={
+    ridge:{title:'Ridge House',poster:'/lab/ui/studios/ridge.webp',full:'/showrooms/ridge/?view=1&open=1&finishes=1',src:'/lab/ui/studio-preview.html?scene=ridge'},
+    fiord:{title:'Fiordland',poster:'/lab/ui/studios/fiord.webp',full:'/worlds/milford-bioluminescence.html?stop=4',src:'/worlds/milford-bioluminescence.html?stop=4&gallery=1'},
+    manu:{title:'Manu · Native birds',poster:'/lab/ui/studios/miromiro.webp',full:'/manu/?bird=miromiro',src:'/lab/ui/studio-preview.html?scene=manu'}
+  };
+  let frame=null, timeout=0, selected, opener, started=0, generation=0;
+  const sync=()=>document.dispatchEvent(new Event('assembl:preview'));
+  const remove=()=>{
+    ++generation;clearTimeout(timeout);timeout=0;
+    if(frame){frame.remove();frame=null;}
+    stage.dataset.state='idle';
+  };
+  const still=(message,offer=true)=>{
+    remove(); feedback.hidden=false;status.textContent=message;retry.hidden=!offer;
+  };
+  function launch(){
+    if(!dialog.open||document.hidden)return;
+    remove();const serial=generation;
+    feedback.hidden=false;status.textContent='assembling';retry.hidden=true;
+    started=performance.now();
+    stage.dataset.state='loading';
+    // Pause yacht, LiDAR and release Garden before allocating another renderer.
+    sync();
+    frame=document.createElement('iframe');
+    frame.title=scenes[selected].title+' interactive 3D preview';
+    frame.src=scenes[selected].src;
+    frame.addEventListener('error',()=>{if(serial===generation)still('3D could not load. Saved view shown.');});
+    stage.append(frame);
+    timeout=setTimeout(()=>{if(serial===generation)still('3D is taking too long. Saved view shown.');},18000);
+  }
+  addEventListener('message',e=>{
+    if(!dialog.open||!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+    if(e.data?.type==='assembl-gallery-ready'){
+      clearTimeout(timeout);frame.classList.add('ready');feedback.hidden=true;
+      stage.dataset.state='ready';stage.dataset.readyMs=String(Math.round(performance.now()-started));
+    }else if(e.data?.type==='assembl-gallery-fallback')still('3D unavailable. Saved view shown.');
+    else if(e.data?.type==='assembl-gallery-close'){remove();dialog.close();}
+    else if(e.data?.type==='assembl-gallery-metrics')stage.dataset.metrics=JSON.stringify(e.data.metrics);
+  });
+  for(const button of document.querySelectorAll('.studio-open')){
+    button.hidden=false;
+    button.addEventListener('click',()=>{
+      selected=button.dataset.preview;opener=button;
+      const scene=scenes[selected];if(!scene)return;
+      poster.src=scene.poster;poster.alt=scene.title+' — saved scene view';
+      full.href=scene.full;dialog.querySelector('h2').textContent=scene.title;
+      delete stage.dataset.metrics;delete stage.dataset.readyMs;
+      dialog.showModal();sync();
+      if(navigator.connection?.saveData)still('Data saver is on. Open 3D if you wish.');
+      else launch();
+    });
+  }
+  retry.onclick=launch;
+  dialog.querySelector('.studio-close').onclick=()=>{remove();dialog.close();};
+  dialog.addEventListener('cancel',e=>{e.preventDefault();remove();dialog.close();});
+  dialog.addEventListener('close',()=>{remove();poster.removeAttribute('src');sync();opener?.focus({preventScroll:true});});
+  document.addEventListener('visibilitychange',()=>{
+    if(!dialog.open)return;
+    if(document.hidden)still('3D suspended while this tab is hidden. Resume when ready.');
+  });
+  addEventListener('pagehide',remove);
+})();

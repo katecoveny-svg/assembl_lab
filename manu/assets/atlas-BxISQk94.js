@@ -61,7 +61,7 @@ function forestLight() {
   return sheet;
 }
 
-export async function openPlate(canvas, scaleMark, showDetail, framing) {
+export async function openPlate(canvas, scaleMark, showDetail, framing, budget=null) {
   const stage = canvas.parentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
@@ -107,6 +107,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
   forest.type=preen.type='button';forest.className=preen.className='chip-btn';
   forest.textContent='Forest light';preen.textContent='Watch preening';
   grip.after(forest,preen);
+  if(budget)grip.hidden=forest.hidden=preen.hidden=true;
   stage.after(backdrop);
   let canopy=true, lastLight=-1;
   forest.setAttribute('aria-pressed','true');
@@ -150,11 +151,12 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     // Keep small feathers resolved on phones while limiting retina buffers.
     const ratio=Math.min(devicePixelRatio||1,width<700?1.85:2,
       Math.sqrt((width<700?1250000:3050000)/(width*height)));
-    renderer.setDrawingBufferSize(width,height,ratio);wake();
+    renderer.setDrawingBufferSize(width,height,budget?budget.ratio(width,height):ratio);wake();
   }
   function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);}
   function draw(now){
     frame=0;if(!visible||document.hidden||!bird)return;
+    if(budget&&!budget.due(now)){wake();return;}
     const dt=Math.min(.05,(now-last)/1000||.016);last=now;
     const blend=reduced.matches?1:1-Math.exp(-dt*8);
     magnification=MathUtils.lerp(magnification,zoom,blend);
@@ -226,6 +228,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
       shadowScale=physical;shadowEntrance=spin.position.x;shadowDirty=false;
     }
     renderer.render(scene,camera);
+    budget?.frame(now,renderer.info.render.calls);
     const coasting=!pointers.size&&(Math.abs(turn)>1e-5||Math.abs(vx)+Math.abs(vy)>.002);
     if(portrait!==+close||Math.abs(focus-(+perch))>.002||entrance<1||live||resetTurn||coasting||Math.abs(zoom-magnification)>.001||Math.abs(light-(+dusk))>.002)wake();
   }
@@ -267,7 +270,7 @@ export async function openPlate(canvas, scaleMark, showDetail, framing) {
     case 'ArrowLeft':rotate(-.18,0);break;case 'ArrowRight':rotate(.18,0);break;case 'ArrowUp':rotate(0,-.18);break;case 'ArrowDown':rotate(0,.18);break;
     case '+':case '=':adjustZoom(1.25);break;case '-':adjustZoom(.8);break;case '0':resetZoom();break;default:yes=false;
   }if(yes){e.preventDefault();wake();}};
-  new ResizeObserver(measure).observe(stage);
+  new ResizeObserver(measure).observe(stage);budget?.setResize(measure);
   new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();}).observe(stage);
   document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);measure();
   return {select,zoom:adjustZoom,turn(n){if(reduced.matches)rotate(n,0);else turn+=n;wake();},reset(){resetZoom();wake();},

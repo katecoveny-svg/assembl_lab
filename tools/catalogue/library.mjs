@@ -206,7 +206,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
-  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=studios6">
+  ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=gallery3d1">
   <style>
     /* Match the Lab's paper, type scale and line drawings. The examples
        are plain links and cost no additional scenes or image requests. */
@@ -262,7 +262,7 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
       .lab-purpose p:not(.lib-label) { margin-bottom:0; }
     }
   </style>
-  <script src="/lab/ui/home.js?v=studios6" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
+  <script src="/lab/ui/home.js?v=gallery3d1" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -310,13 +310,14 @@ export function homePage(data) {
     if (!t) throw new Error('Studio missing from tool catalogue '+slug)
     const photo=`<img src="${poster}" loading="lazy" decoding="async" width="960" height="600" alt="${esc(alt||t.alt)}">`
     const walk=slug==='bloom'
+    const interactive=slug==='manu'
     return `<article class="studio-card" data-kind="${group}" data-id="${slug}">
       <a href="${esc(href||t.url)}">
         <div class="still-frame" id="preview-${slug}">${walk?`<template id="garden-fallback">${photo}</template><noscript>${photo}</noscript>`:photo}
           <span class="lib-label">${group}${walk?' <span data-walk-label></span>':''}</span>
         </div>
         <h3>${esc(t.title.replace(/^Assembl /,''))} ${arrow}</h3><p>${esc(line)}</p>
-      </a>${walk?'<button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>':''}
+      </a>${walk?'<button class="garden-open" type="button" hidden aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg>Walk in 3D</button>':''}${interactive?'<button class="studio-open" data-preview="manu" type="button" hidden aria-haspopup="dialog">Preview in 3D</button>':''}
     </article>`
   })
   const credits = reliefCredit + '<p>Yacht studio uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
@@ -364,14 +365,14 @@ export function homePage(data) {
     </div>
   </section>
   <div class="highlights">
-    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
+    <div class="feature-wrap"><a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;finishes=1">
       <img src="/lab/ui/studios/ridge.webp" width="1080" height="680" alt="Model view of the Ridge living room with oak floor and upholstered sofa">
       <div><small>Waiheke · Material study</small><strong>Ridge House ${arrow}</strong><span>Try finishes and compare NZD allowances</span></div>
-    </a>
-    <a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
+    </a><button class="studio-open" data-preview="ridge" type="button" hidden aria-haspopup="dialog">Preview in 3D</button></div>
+    <div class="feature-wrap"><a class="feature" href="/worlds/milford-bioluminescence.html?stop=4">
       <img src="/lab/ui/studios/fiord.webp" width="1280" height="800" alt="Timber dinghy in moonlight in the Piopiotahi simulation">
       <div><small>Piopiotahi · After dark</small><strong>Fiordland ${arrow}</strong><span>Trace light across the water</span></div>
-    </a>
+    </a><button class="studio-open" data-preview="fiord" type="button" hidden aria-haspopup="dialog">Preview in 3D</button></div>
   </div>
   </div>
   <section id="studios" aria-labelledby="studio-label">
@@ -492,6 +493,10 @@ export function homePage(data) {
       </a>
     </div>
   </section>
+  <dialog class="studio-preview" aria-labelledby="studio-preview-title">
+    <div class="studio-preview-head"><h2 id="studio-preview-title"></h2><a class="studio-full" href="/">Open full studio ${arrow}</a><button type="button" class="studio-close" autofocus>Close</button></div>
+    <div class="studio-preview-stage"><img alt="" class="studio-poster"><div class="studio-feedback"><span role="status" aria-live="polite">assembling</span><button type="button" class="studio-retry" hidden>Try 3D again</button></div></div>
+  </dialog>
   <dialog class="garden-live" aria-label="Garden Bloom walk">
     <div class="garden-head">
       <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
