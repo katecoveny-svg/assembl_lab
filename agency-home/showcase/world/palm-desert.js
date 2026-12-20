@@ -109,8 +109,11 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 n=normalize(vec3(swell.x*.25+grain.y*.18,1.,swell.y*.27+grain.x*.22));
    float glint=pow(max(dot(reflect(-eye,n),sun),0.),260.);
    float shallows=1.-smoothstep(24.,76.,r+12.*swell.x);
-   vec3 sea=mix(vec3(.003,.114,.174),vec3(.029,.337,.298),shallows);
+   vec3 sea=mix(vec3(.006,.075,.119),vec3(.021,.267,.247),shallows);
    float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),5.);
+   vec2 fetchUV=p*vec2(.0021,.0061)+swell*.033;
+   vec3 wind=texture2D(noiseField,fetchUV+vec2(-.2*t,.02*t)).rgb;
+   sea*=mix(vec3(.67,.84,.89),vec3(1.18,1.26,1.06),smoothstep(.28,.72,wind.r));
    vec3 c=mix(sea*(.89+.37*swell.y+.34*grain.y)*pair(vec3(1.),vec3(.24,.27,.41)),pair(vec3(.32,.59,.83),vec3(.32,.13,.17)),.27*fresnel);
    float bearing=atan(p.x,p.y)/6.2831853+.5;
    vec2 ridge=texture2D(ridgeMap,vec2(bearing+.012*n.x,.5)).rg;
@@ -131,18 +134,23 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
  water.position.y=-5.8
  const pos=[],rgb=[],uv=[],idx=[]
  function island(cx,cz,rx,rz,height,seed,home=false){
-  const cols=home?152:low?108:148,rows=home?24:low?17:23
+  const cols=home?152:low?96:136,rows=home?24:low?19:27
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
    const a=TAU*i/cols,u=Math.sin(a),v=Math.cos(a),f=j/rows
-   const shore=1+.27*broken(seed+u*2,v*2)+.09*broken(u*8,v*8)
+   const shore=1+.37*broken(seed+u*2,v*2)+.15*broken(u*8,v*8)
    const d=home?f*34:f*shore
    const x=cx+d*rx*u,z=cz+d*rz*v
    const patch=broken(x*.16,z*.16),canopy=broken(x*.47,z*.47)
    const edge=d-14.3
    // Shift each high point off centre and leave low rocky spurs.
-   const ridgeBias=home?1:.79+.31*f*Math.cos(a-seed*2.4)+.23*broken(x*.011+seed,z*.014)
+   // Low coastal saddles with asymmetrical shoulders. Use world
+   // coordinates so a ridge continues across the seam of each radial strip.
+   const flank=f*Math.cos(a-seed*2.4),cut=f*Math.sin(a-seed*2.4)
+   const saddle=Math.exp(-24*(flank+.16+.22*cut)**2)
+   const ridgeBias=home?1:.94+.36*flank-.34*saddle+.34*broken(x*.014+seed,z*.016)
+   const apron=.59+.21*broken(x*.026,z*.019)+.055*patch
    const y=home?(!deck&&x>-7&&x<5&&z>1.6&&z<8.8?-3:-.049)+smooth(edge/4)*(.47*patch-.37)-4.9*smooth(edge/(7.7+shore*2))-.24*Math.max(edge-10,0):
-    -1.7+height*.68*ridgeBias*Math.pow(Math.max(0,1-f*f),1.22)*(.89+.39*broken(x*.022+seed,z*.031)+.12*patch)+canopy*2.4-5.8
+    -6.61+height*.98*ridgeBias*Math.pow(Math.max(0,1-f*f),1.57)*apron+.49*canopy+.63*patch
    if(!home&&y>-5.8){
     const range=Math.hypot(x,z),bin=Math.floor(1024*(.5+Math.atan2(x,z)/TAU))
     const slope=Math.min(255,Math.round(510*(y+5.8)/range))
@@ -156,7 +164,7 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
     }
    }
    // Broken canopy line, with a pale apron between foliage and tide.
-   const c=new T.Color(home?0x64543e:0x0f291f).lerp(new T.Color(home?0x978d65:0x43582e),sat(.42+patch*.81+canopy*.6))
+   const c=new T.Color(home?0x64543e:0x142c27).lerp(new T.Color(home?0x978d65:0x536039),sat(.46+patch*.69+canopy*.45))
    c.multiplyScalar(.76+.49*canopy+.22*patch)
    c.lerp(new T.Color(home?0xe5d1a9:0x92836e),smooth((-y-4.28+patch*.61)/.96))
    const k=pos.length/3
@@ -165,52 +173,39 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
   }
  }
  island(0,0,1,1,0,11,true)
- for(const [i,args] of [[-185,-10,59,31,15],[-321,-237,143,90,41],[-120,-336,94,55,34],[86,-165,59,40,24],[249,-87,104,52,45],[161,125,59,42,27],[-74,199,85,36,26],[-282,132,74,62,47],[50,498,212,90,64],[85,-573,238,86,76]].entries())island(...args,i+1)
+ for(const [i,args] of [[-185,-10,71,31,20],[-321,-237,143,90,41],[-120,-336,94,55,34],[86,-165,59,40,24],[249,-87,104,52,45],[165,129,76,39,29],[-74,199,85,36,26],[-282,132,74,62,47],[50,498,212,90,64],[85,-573,238,86,76],[413,265,194,72,51],[303,446,152,89,41],[-416,297,119,84,54]].entries())island(...args,i+1)
  const g=new T.BufferGeometry()
  for(const [key,arr,n] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(arr,n))
  g.setIndex(idx);g.computeVertexNormals()
- // Overlapping crowns break up the smooth island outline. Bake the
- // light gradient into one low-poly canopy mesh instead of one draw per tree.
- const crowns=[],tones=[],faces=[]
+ // A ragged tree line at the silhouette. One offset triangle per
+ // stand, with the surface below carrying the continuous canopy shade.
+ const crowns=[],tones=[]
  for(let i=0;i<pos.length;i+=3){
-   const x=pos[i],y=pos[i+1],z=pos[i+2]
-   if(y< -4.5||x*x+z*z<1600||hash(i,3)>(low?.38:.66))continue
-   // A sunlit shoulder above a shaded skirt softens the outline of
-   // the nearest headlands. Keep distant crowns on the cheaper single ring.
-   const radius=1.24+hash(i,9)*2.98,k=crowns.length/3
-   const near=x*x+z*z<(low?171:245)**2
-   const color=new T.Color(0x1d3728).lerp(new T.Color(0x697e46),hash(i,78)*.73)
-   const rings=near?2:1
-   for(let ring=0;ring<rings;ring++)for(let j=0;j<6;j++){
-     const a=j*TAU/6+i,scale=radius*(.67+.6*hash(i,j))*(ring?.54:1)
-     const y0=ring?.24+.16*hash(j+3,i):-.39+.22*hash(j,i)
-     crowns.push(x+scale*Math.cos(a)*1.22,y+y0*radius,z+scale*Math.sin(a))
-     const light=ring?.79+.28*Math.sin(a+.53):.37+.18*Math.sin(a+.53)
-     tones.push(color.r*light,color.g*light,color.b*light)
-     const u=k+ring*6+j,v=k+ring*6+(j+1)%6
-     if(ring+1===rings)faces.push(u,k+rings*6,v)
-     else faces.push(u,u+6,v,v,u+6,v+6)
+   const x=pos[i],y=pos[i+1],z=pos[i+2],range=Math.hypot(x,z)
+   if(y< -4.26||range<50||range>396||hash(i,3)>(low?.59:.83))continue
+   const dx=x/range,dz=z/range,r=.57+hash(i,9)*1.38
+   const w=r*(.85+hash(i,8)),h=r*(.39+.55*hash(i,2)),bias=hash(i,7)-.5
+   const color=new T.Color(0x1c392f).lerp(new T.Color(0x657147),hash(i,78)*.58)
+   for(const s of [-1,0,1]){
+    const f=s||bias,t=s?.42:1.27
+    crowns.push(x+dz*f*w,y+(s?-.69*h:h),z-dx*f*w)
+    tones.push(color.r*t,color.g*t,color.b*t)
    }
-   crowns.push(x,y+radius*(.43+.16*hash(i,27)),z)
-   tones.push(color.r*1.08,color.g*1.08,color.b*1.08)
  }
  const foliage=new T.BufferGeometry()
  foliage.setAttribute('position',new T.Float32BufferAttribute(crowns,3))
  foliage.setAttribute('color',new T.Float32BufferAttribute(tones,3))
- foliage.setIndex(faces)
  const leaves=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:`
  attribute vec3 color;varying vec3 tint;varying vec3 world;
  void main(){tint=color;world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
  fragmentShader:atmosphere+`
  varying vec3 tint;
  void main(){
-   vec3 tuft=texture2D(noiseField,world.xz*.026+world.y*.015).rgb;
-   // Break up the repeated polygon edges at the scale of branch clusters.
-   vec3 spray=texture2D(noiseField,world.xz*.092+world.y*vec2(.061,-.076)).rgb;
-   if(.62*spray.g+.38*tuft.b<.29)discard;
-   vec3 leaf=tint*pair(vec3(1.6,1.46,1.22),vec3(.37,.25,.32))*(.18+.84*tuft.b+.81*spray.b);
-   float air=1.-exp(-.00076*max(0.,length(world.xz)-38.));
-   gl_FragColor=vec4(mix(leaf,pair(vec3(.19,.307,.398),vec3(.12,.072,.13)),air),1.);
+   vec3 twig=texture2D(noiseField,world.xz*.051+world.y*vec2(.041,-.067)).rgb;
+   if(.66*twig.b+.34*twig.g<.435)discard;
+   vec3 leaf=tint*pair(vec3(.95,1.,.92),vec3(.26,.23,.26))*(.27+1.1*twig.b);
+   float air=1.-exp(-.00128*max(0.,length(world.xz)-56.));
+   gl_FragColor=vec4(mix(leaf,pair(vec3(.156,.249,.282),vec3(.091,.067,.092)),air),1.);
  `+output})
  group.add(new T.Mesh(foliage,leaves))
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide,map:tex('sandy_gravel.webp')})
@@ -226,7 +221,12 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
    vec3 clumps=texture2D(coastalField,q*.011).rgb;
    vec3 fine=texture2D(coastalField,q*.037+clumps.r*.026).rgb;
    float cover=smoothstep(.28,.76,.49*clumps.g+.31*fine.g+.20*fine.b);
-   vec3 forest=mix(vec3(.13,.22,.26),vec3(1.13,1.14,.89),cover);
+   vec3 forest=mix(vec3(.21,.24,.31),vec3(1.16,1.11,.81),cover);
+   vec2 contour=q+coastPoint.y*vec2(-.17,.31);
+   vec3 leaf=texture2D(coastalField,contour*.056+fine.rg*.017).rgb;
+   vec3 shade=texture2D(coastalField,contour*.056+fine.rg*.017+vec2(.004,.008)).rgb;
+   float relief=smoothstep(-.23,.24,leaf.g-shade.g);
+   forest*=.44+.91*relief+.26*leaf.b;
    // Fragment the crown shadows and eroded sandstone at the waterline.
    vec3 ripple=texture2D(coastalField,q*.082+fine.rg*.023).rgb;
    forest*=.56+.85*ripple.g+.23*ripple.b;
@@ -243,11 +243,11 @@ export function desert({T,group,low,tex,sun,reduced,deck=false}){
      float salt=1.-smoothstep(-5.55,-3.16,coastPoint.y+.92*clumps.g-1.3*fine.b);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.15,.107)*(.23+.94*ripple.b+.27*fine.g),salt);
    }
-   float beach=1.-smoothstep(-5.66,-4.75,coastPoint.y+clumps.b*.53);
+   float beach=1.-smoothstep(-5.57,-5.05,coastPoint.y+clumps.b*.42);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.32,.22)*(.31+fine.b*.63+.42*ripple.b),beach);
  `).replace('#include <opaque_fragment>',`
-   float air=1.-exp(-.00076*max(0.,length(coastPoint.xz)-38.));
-   outgoingLight=mix(outgoingLight,mix(vec3(.19,.307,.398),vec3(.12,.072,.13),twilight),air);
+   float air=1.-exp(-.00128*max(0.,length(coastPoint.xz)-56.));
+   outgoingLight=mix(outgoingLight,mix(vec3(.156,.249,.282),vec3(.091,.067,.092),twilight),air);
    #include <opaque_fragment>
  `)}
  const land=new T.Mesh(g,mat);land.receiveShadow=true

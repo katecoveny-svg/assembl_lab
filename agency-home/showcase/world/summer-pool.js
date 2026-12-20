@@ -4,18 +4,26 @@ import {daylight} from '/showrooms/grounds/daylight.mjs?v=sun4'
 import {environment,court} from './palm-kit.js?v=bay5'
 import {passage,clearScene} from './palm-walk.js?v=bay5'
 import {house} from './palm-house.js?v=ps7'
-import {terrace} from './palm-terrace.js?v=ps7'
+import {terrace} from './palm-terrace.js?v=bay8'
 import {dining} from './palm-dining.js?v=bay6'
-import {lounge} from './palm-lounge.js?v=bay5'
-import {desert} from './palm-desert.js?v=bay6'
+import {lounge} from './palm-lounge.js?v=bay6'
+import {desert} from './palm-desert.js?v=bay7'
 import {life} from './palm-life.js?v=ps7'
-import {oasis} from './palm-oasis.js?v=bay9'
+import {oasis} from './palm-oasis.js?v=bay10'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
  const walk=passage(ctx,'springs')
  const shade=daylight(ctx),pieces=[shade],solids=[],ground=[]
- const colors=[0xe86732,0x198c95,0xb4b24a].map(c=>new T.Color(c))
+ const colors=[0xe86732,0x307b85,0xa17c42].map(c=>new T.Color(c))
+ // Paired weaves and trims. Share the existing normal, linen and shadow maps.
+ const linen=[0xffffff,0x77b3b7,0xcbbb88].map(c=>new T.Color(c))
+ function setFabric(index){
+  dye=colors[index]?index:0
+  ctx.swatch.copy(colors[dye])
+  for(const part of pieces)part?.setLinen?.(linen[dye])
+  water.invalidate()
+ }
  let room,galley,water,dye=0,evening=0,mood=0,scale=1,w=1,h=1,slow=0,dead=false
  function dispose(){if(!dead){dead=true;clearScene(ctx,pieces)}}
  try{
@@ -48,7 +56,7 @@ export async function createSummer(options){
  function restore(v={}){
   walk.restore(v)
   evening=mood=Number(!!+v.dusk);ctx.light(mood)
-  dye=colors[+v.fabric]?+v.fabric:0;ctx.swatch.copy(colors[dye])
+  setFabric(+v.fabric)
  }
  // Product views use the same geometry, reflection and shadows as the walk.
  // Orbit a real target, maintaining the distance to it and the lens angle.
@@ -124,7 +132,7 @@ export async function createSummer(options){
   reset(){inspect(null);walk.reset()},
   setOven(on){galley?.setOven(on);water.invalidate()},
   pendant(on){room?.pendant(on);water.invalidate()},
-  fabric(){dye=(dye+1)%3;ctx.swatch.copy(colors[dye]);water.invalidate()},
+  fabric(index=(dye+1)%3){setFabric(index)},
   dusk(){evening=1-evening;if(reduced){mood=evening;ctx.light(mood)}},
   travel(){if(walk.touring)walk.stop();else walk.travel()}
  }

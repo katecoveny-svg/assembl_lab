@@ -413,5 +413,5 @@ export function terrace(ctx){
     group.add(mesh)
     for(const part of parts)part.dispose()
   }
-  return {}
+  return {setLinen(tint){textile.color.copy(tint)}}
 }

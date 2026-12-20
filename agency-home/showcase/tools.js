@@ -39,13 +39,24 @@ button('stripe',()=>{
  reverse=!reverse
  $('stripe').textContent=reverse?'View from pool':'View from inside'
 })
+let fabric=0
+const fabrics=['Linen','Teal','Ochre']
+button('fabric',()=>{
+ fabric=(fabric+1)%fabrics.length
+ const button=$('fabric')
+ button.querySelector('span').textContent=fabrics[fabric]
+ button.dataset.fabric=fabric
+ button.setAttribute('aria-label','Change fabric colour. Selected '+fabrics[fabric])
+ models.get('pool')?.view.fabric(fabric)
+})
 let diningView=false
 button('table',()=>{
  diningView=!diningView;turn=tilt=0
  $('table').textContent=diningView?'Lounge view':'Dining view'
  models.get('pool')?.view.inspect(diningView?'dining':null)
 })
-button('light',()=>{dusk=!dusk;$('light').textContent=dusk?'View by day':'View at dusk'})
+let manualLight=false
+button('light',()=>{manualLight=true;dusk=!dusk;$('light').textContent=dusk?'View by day':'View at dusk'})
 let overhead=false
 button('up',()=>{
  overhead=!overhead
@@ -54,7 +65,7 @@ button('up',()=>{
 })
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
- const [T,{makeRoof},{lookout},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=2'),import('./world/palm-oasis.js?v=bay9')])
+ const [T,{makeRoof},{lookout},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=2'),import('./world/palm-oasis.js?v=bay10')])
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -153,7 +164,7 @@ async function primeReef(){
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
-const controls={yacht:['trim'],pool:['stripe','light','table'],roof:['tilt','up']}
+const controls={yacht:['trim'],pool:['stripe','light','table','fabric'],roof:['tilt','up']}
 async function load(name){
  if(models.has(name)||failed.has(name))return
  if(name==='yacht'&&!land){
@@ -171,7 +182,7 @@ async function load(name){
    land.moor(moor)
    view=land
   }else{
-   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay10')).createSummer({canvas,low,reduced:settings.matches})
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay11')).createSummer({canvas,low,reduced:settings.matches})
    stage.append(canvas)
   }
   models.set(name,{view,canvas})
@@ -438,6 +449,7 @@ function frame(t){
    $('table').textContent='Dining view'
   }
   turn=tilt=0;walkTo=null
+  if(index!==2)manualLight=false
   if(index!==3){overhead=false;$('up').textContent='Look up'}
   if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
@@ -502,13 +514,22 @@ function frame(t){
  }
  else if(name==='roof')view.draw(progress,turn,tilt)
  else{
-  let step=reverse?1:paused?(index===1?.21:.73):.08+.32*clamp(.5-positions[1])+.39*clamp(.5-positions[2])
+  // Cross the threshold between captions. Hold the lounge in view
+  // while the swatches are available, with the same path in reverse.
+  const crossing=ease((.76-positions[2])/.6)
+  let step=reverse?1:paused?(index===1?.21:.661):.08+.32*clamp(.5-positions[1])+.144*crossing+.188*clamp(.5-positions[2])
   if(walkTo&&!paused){
    const a=ease((clock-walkTo.stamp)/2.8)
    step=walkTo.start+(step-walkTo.start)*a
    if(a===1)walkTo=null
   }
-  const state={step,x:Math.atan2(Math.sin(turn),Math.cos(turn))/Math.PI,y:tilt,dusk:+dusk,fabric:0}
+  // Keep upholstery above the caption on portrait phones. Ease out
+  // the downward pitch as the visitor turns back towards the sea.
+  const across=ease((step-.43)/.16)*(1-ease((step-.65)/.108))
+  const framing=turn-(w>h?.37:.403)*across
+  const glance=(w<h?.211:.048)*ease((step-.42)/.14)*(1-ease((step-.76)/.18))
+  const elevation=tilt-glance*(.5+.5*Math.cos(turn))
+  const state={step,x:Math.atan2(Math.sin(framing),Math.cos(framing))/Math.PI,y:elevation,dusk:+dusk,fabric}
   // Restoring a camera also invalidates baked shadows. Keep them between frames.
   const pose=JSON.stringify(state)
   if(model.dusk!==dusk){
@@ -518,7 +539,7 @@ function frame(t){
   }
   else if(pose!==model.pose)view.walk.restore(state)
   model.pose=pose
-  view.render(clock,Math.min(.12,(t-previous)*.001),paused||index!==1?0:ease((positions[1]-.13)/.37),paused?0:ease((-positions[2]-.09)/.35))
+  view.render(clock,Math.min(.12,(t-previous)*.001),paused||index!==1?0:ease((positions[1]-.13)/.37),paused||manualLight?0:ease((-positions[2]-.09)/.35))
  }
  if(dive&&land&&index<2&&!(below&&reef))land.surface(view.renderer,clock,dive,(u-.5)*1.25,w/h)
  previous=t
