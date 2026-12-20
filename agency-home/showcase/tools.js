@@ -241,11 +241,6 @@ function reefRoute(enabled){
  inlet.hidden=!enabled
  const next=$('next-sea')
  next.href=enabled?'#inlet':'#architecture'
- next.textContent=enabled?'↓　Next · Ocean Studio':'↓　Next · Architecture'
- sections.forEach((el,i)=>{
-  const title=el.querySelector('.over').firstChild
-  title.data=title.data.replace(/^0. \/ 0./,'0'+(i+1+(enabled&&i?1:0))+' / 0'+(enabled?5:4))
- })
 }
 async function init(){
  if(starting||land||noLand)return
