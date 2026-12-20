@@ -32,6 +32,7 @@ function select(id,enter=true){
   nav.forEach(el=>pressed(el,Number(el.dataset.stop)===id))
   $('name').textContent=views[id]
   $('caption').textContent=id?'Ridge House  /  Waiheke Island':'Waiheke Island  /  Concept'
+  $('walk').querySelector('span').textContent=id===5?'Walk up steps':'Walk inside'
   $('walk').hidden=!!id&&id!==5
   $('fit').hidden=!!id
   $('tip').textContent=id?'Drag to look · Tap the floor to walk':'Drag to orbit · Pinch or scroll to zoom'
@@ -161,7 +162,7 @@ $('save').onclick=()=>{
 update()
 select(stop,false)
 try{
-  const mod=await import('./view.mjs?v=canopy8')
+  const mod=await import('./view.mjs?v=grove10')
   view=await mod.createView($('screen'),cfg)
   estimator.setQuantities(view.quantities)
   select(stop,false)

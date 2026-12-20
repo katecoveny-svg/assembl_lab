@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=canopy8'
-import { landscape } from './land.mjs?v=canopy8'
+import { house } from './house.mjs?v=inlet9'
+import { landscape, entryGrade, entryX } from './land.mjs?v=grove10'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -10,7 +10,7 @@ const stops=[
   [[-4.94,4.65,2.22],[-7.48,4.33,-.16],61],
   [[-9.79,7.42,2.66],[-8.20,6.87,-.57],64],
   [[.94,4.6,-1.66],[2.89,4.21,15.2],58],
-  [[7.55,2.38,12.74],[-.59,3.65,1.13],61]
+  [[entryX,entryGrade(11.26)+1.58,11.26],[entryX,4.18,2.69],66]
 ]
 // Clear passage either side of the dining table, the island and the seating group.
 // Conservative footprints include space for the viewer at eye level.
@@ -207,7 +207,15 @@ export async function createView(canvas,config){
     if(flight){
       const u=clamp((t-flight.start)/flight.duration,0,1)
       const k=ease(u)
-      if(flight.entry){
+      if(flight.entry===2){
+        // Rise with the treads, flatten on both landings, then turn
+        // through the open sliders towards the lounge.
+        const z=T.MathUtils.lerp(flight.origin.z,from.z,u*u*(3-2*u))
+        const settle=ease(clamp((5-z)/2.65,0,1))
+        camera.position.set(entryX,entryGrade(z)+1.58-.15*settle,z)
+        centre.set(entryX,entryGrade(z-3.25)+1.11,z-3.25)
+        centre.lerp(flight.aim,1-ease(clamp(u/.27,0,1))).lerp(to,settle)
+      }else if(flight.entry){
         // Cross the threshold straight on. Turn towards the chairs only at the end.
         const w=flight.entry===1?u:1-u
         const a=flight.entry===1?flight.origin:from,b=flight.entry===1?from:flight.origin
@@ -334,7 +342,7 @@ export async function createView(canvas,config){
     const travel=(front||exit||cross)&&config.open&&Math.abs(angle)<.43&&Math.abs(pitch)<.3
     flight=animate&&!flight&&travel&&!reduced?
       {origin:camera.position.clone(),aim:centre.clone(),fov:camera.fov,start:performance.now(),
-       duration:cross?1350:2780,entry:cross?0:front?1:-1}:null
+       duration:cross?1350:pose===5?4550:2780,entry:cross?0:pose===5?2:front?1:-1}:null
     motion=null;pose=id;angle=0
     // Frame the water beyond the roof. Explicit saved camera values still
     // override this initial angle in restore().
@@ -353,7 +361,7 @@ export async function createView(canvas,config){
       if(!s||s.length>65)return
       const a=s.split(',').map(Number)
       if(!a.every(Number.isFinite)||a.length!==(pose?5:3))return
-      if(pose===5?(a[3]!==7.55||a[4]!==12.74):pose&&!walkable(pose,a[3],a[4]))return
+      if(pose===5?(a[3]!==entryX||a[4]!==11.26):pose&&!walkable(pose,a[3],a[4]))return
       if(Math.abs(a[0])>(pose?Math.PI*2:1.45)||a[1]<-1.22||a[1]>.88)return
       angle=a[0];pitch=a[1];zoom=clamp(a[2],pose?.59:.47,pose?1.36:2.12)
       if(pose)feet.set(a[3],feet.y,a[4])

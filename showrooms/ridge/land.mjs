@@ -4,7 +4,18 @@
 const {PI,sin,cos,abs,min,max,pow,hypot,floor}=Math
 const tau=PI*2,sea=-15
 function ease(x){x=max(0,min(1,x));return x*x*(3-2*x)}
-const track=z=>.45+.137*sin(.94*(z-2.35))
+// The clear opening of the stacked living sliders is x = -1.94 to +.55.
+// Three runs of twelve rises, with a level stone landing at each turn
+// in grade. Both the garden terrain and camera use this centreline.
+export const entryX=-.52
+const track=()=>entryX
+const pitch=.28,rise=.183,run=11*pitch,rest=1.24,period=run+rest
+export function entryGrade(z){
+ const d=max(0,z-3.5)
+ const flight=min(2,max(0,floor((d-.5*pitch)/period)))
+ return 3.2-rise*12*(flight+easeRun(d-flight*period))
+}
+function easeRun(d){return min(1,max(0,(d-rest+.5*pitch)/(12*pitch)))}
 export function height(x,z){
  const r=hypot(x,z)
  const d=max(abs(x)-10.1,abs(z)-3.7)
@@ -15,8 +26,13 @@ export function height(x,z){
  const well=max(2.68-x,x-8.39,abs(z)-3.64,0)
  const platform=min(bluff,.21+well*1.7)
  const raw=platform-(23+max(0,platform))*ease((r+3.4*sin(x*.32)+sin(z*.44)*5-19)/29)
- const apron=ease((z+2.14)/.42)*ease((17.13-z)/1.1)*(1-ease((abs(x-track(z))-.95)/1.26))
- return raw+(1.768-.32*z-raw)*apron
+ const dx=abs(x-track(z))
+ const apron=ease((z-2.43)/1.05)*ease((20.4-z)/2.1)*(1-ease((dx-.96)/2.54))
+ // The coarser phone terrain spans the final change in slope. Allow
+ // room for that chord under the bottom landing, then meet the path.
+ const cut=.257+.141*ease((z-14.91)/1.11)-.38*ease((z-16.85)/1.04)
+ const grade=entryGrade(z)-cut-.17*ease((dx-.74)/1.14)
+ return raw+(min(grade,2.87+max(0,z-3.5)*.44)-raw)*apron
 }
 
 export function landscape({T,scene,low,tex}){
@@ -40,19 +56,26 @@ export function landscape({T,scene,low,tex}){
   node.name=name;node.castShadow=cast;node.receiveShadow=receive;group.add(node)
   return node
  }
- function batch(){
+ function batch(verge=false){
   const p=[],uv=[],c=[],index=[]
   function put(q,hex,k=1,u=0,v=0){
    const n=p.length/3,l=color(hex)
-   p.push(q.x,q.y,q.z);c.push(l.r*k,l.g*k,l.b*k);uv.push(u,v);return n
+   // Gently turn the outer leaves away from the handrail, including
+   // the extra six centimetres of tip motion at full gust.
+   let x=q.x
+   if(verge&&q.z>3.31&&q.z<17.94){
+    const dx=x-entryX
+    if(abs(dx)<1.14)x=entryX+(dx<0?-1:1)*(.876+.264*(abs(dx)/1.14)**4)
+   }
+   p.push(x,q.y,q.z);c.push(l.r*k,l.g*k,l.b*k);uv.push(u,v);return n
   }
   function quad(a,b,d,e){index.push(a,d,b,b,d,e)}
-  function geo(){
+  function geo(normals=true){
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(p,3))
    g.setAttribute('color',new T.Float32BufferAttribute(c,3))
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-   g.setIndex(index);g.computeVertexNormals()
+   g.setIndex(index);if(normals)g.computeVertexNormals()
    return g
   }
   return {put,quad,geo,index}
@@ -346,7 +369,7 @@ export function landscape({T,scene,low,tex}){
  mooring(-66,119,.44,.88,0x385769)
  mooring(-48,139,.17,.76,0xf7eee0)
  const yachts=draw('At anchor',flotilla.geo(),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5}))
- const wood=batch(),canopy=batch(),grass=batch(),ferns=batch(),rocks=batch()
+ const wood=batch(),canopy=batch(true),grass=batch(true),ferns=batch(true),rocks=batch()
  const coverSize=256,cover=new Uint8Array(coverSize**2).fill(255)
  function contact(x,z,r,k=.78){
   const size=coverSize/48,u=x*size+128,v=z*size+128,w=r*size
@@ -361,7 +384,7 @@ export function landscape({T,scene,low,tex}){
   const axis=b.clone().sub(a),len=axis.length()
   const u=V().crossVectors(axis,abs(axis.y)>.92*len?V(0,0,1):up).normalize()
   const v=V().crossVectors(axis,u).normalize(),phase=R(0,tau)
-  const sides=detail===1?(low&&r<.05?3:4):detail===2?(low?5:6):low?8:11
+  const sides=low&&detail===2&&r<.11?4:r<.04&&detail===2?4:detail===1?(low&&r<.05?3:4):detail===2?(low?5:6):low?8:11
   const mid=V(R(-bend,bend),R(-bend*.34,bend*.34),R(-bend,bend))
   const point=f=>a.clone().lerp(b,f).addScaledVector(mid,sin(f*PI))
   for(let j=0;j<=detail;j++){
@@ -390,7 +413,8 @@ export function landscape({T,scene,low,tex}){
   const lean=V().crossVectors(base,side)
   // Cull the innermost, overlapping sprays on distant trees. Consume
   // the same random samples so the rest of the garden stays in place.
-  if(low&&w>.4&&(abs(p.x)>14||p.z>16||p.z<-9)&&value<.805)return
+  if(p.z>3.32&&p.z<17.89&&abs(p.x-entryX)<.91+1.12*w)return
+  if(low&&w>.4&&(abs(p.x)>14||p.z>16||p.z<-9)&&value<.813)return
   const steps=low||w>.82?1:2
   for(let j=0;j<=steps;j++){
    const f=j/steps,m=p.clone().addScaledVector(base,w*f).addScaledVector(lean,.13*w*sin(PI*f))
@@ -400,6 +424,7 @@ export function landscape({T,scene,low,tex}){
    if(j)canopy.quad(i-2,i-1,i,i+1)
   }
  }
+ const leafJoints=[]
  const palette=[0xfde9ab,0xe5e2af,0xcfcaaf,0x9ea996,0xdedebb]
  function crown(p,w,n,level,tint=choose(palette)){
   for(let i=0;i<n;i++){
@@ -413,25 +438,28 @@ export function landscape({T,scene,low,tex}){
   seed=abs((x*47387+z*86314)|0)
   const base=at(x,z)
   contact(x,z,2.3*w,.82)
-  const root=base.clone().addScaledVector(up,-.61*w)
-  const fork=base.clone().add(V(lean*.32,h*.335,-.13))
-  const stem=limb(root,fork,.52*w,.248*w,.37*w,5,0xbca99a)
+  const root=base.clone().addScaledVector(up,-.87*w)
+  const fork=base.clone().add(V(lean*.59,h*.275,-.13))
+  const stem=limb(root,fork,.45*w,.201*w,.48*w,6,0xbca99a)
   const arms=4
   for(let j=0;j<arms;j++){
    const heading=tau*j/arms+R(-.27,.27)
    const start=stem(R(.52,.98))
    const q=offset(fork,heading,w*R(.7,1.91),h*R(.151,.37));q.x+=lean*.55
-   const support=limb(start,q,.198*w,.092*w,.41*w,3,0xb8a692)
-   const forks=3
+   const support=limb(start,q,.198*w,.092*w,.33*w,low?4:6,0xb8a692)
+   leafJoints.push([q,heading,1.48*w],[support(.61),heading-.33,1.31*w])
+   const forks=low&&(abs(x)>16||z>14||z< -10)?2:3
    for(let k=0;k<forks;k++){
     const a=heading+R(-1.36,1.36),tip=offset(q,a,R(.71,2.37)*w,h*R(.103,.252))
+    leafJoints.push([tip,a,1.38*w])
     const elbow=support(R(.77,1))
-    limb(elbow,tip,.115*w,.031*w,.32*w,2)
-    const twigs=4
+    limb(elbow,tip,.104*w,.029*w,.29*w,low?2:4)
+    const twigs=forks===2?3:4
     for(let m=0;m<twigs;m++){
-     const az=a+m*2.4,b=offset(tip,az,R(.34,1.36)*w,R(.18,1.39)*w)
-     limb(tip,b,.038*w,.008,.11,1)
-     crown(b,R(.72,1.28)*w,low?8:10, .54+.41*(b.y-base.y)/h)
+     const az=a+m*2.4,b=offset(tip,az,R(.26,1.02)*w,R(.18,1.09)*w)
+     limb(tip,b,.032*w,.005,.136,low?1:2)
+     if(m===1)spray(tip,az,-.3,w,.83)
+     crown(b,R(.72,1.28)*w,low?(forks===2?7:8):10, .54+.41*(b.y-base.y)/h)
     }
    }
   }
@@ -446,11 +474,26 @@ export function landscape({T,scene,low,tex}){
   contact(x,z,3.41,.91)
   const trunk=right?[[0,-.72,0,.66],[.14,.42,.04,.53],[.56,2.27,.18,.349],[.4,3.27,.43,.286],[-.04,4.56,.36,.241],[-.29,6.08,.28,.172],[-.19,7.52,.46,.097]]
     :[[0,-.68,0,.69],[.08,.66,.14,.58],[-.14,1.71,.4,.46],[-.37,3.42,.27,.313],[-.23,4.64,-.03,.236],[.04,6.3,-.27,.161],[.43,7.31,-.27,.097]]
+  // Sweep the entire scaffold along one spline. Transport the section
+  // frame instead of restarting bark and normals at every crook.
   function branch(path,tint){
-   for(let j=1;j<path.length;j++){
-    const a=path[j-1],b=path[j],start=here(a),end=here(b)
-    start.lerp(end,-.075);end.lerp(start,-.04)
-    limb(start,end,a[3],b[3],.091,3,tint)
+   const pts=path.map(here),n=(pts.length-1)*(low?4:7),segments=low?8:12
+   const curve=new T.CatmullRomCurve3(pts),rings=curve.computeFrenetFrames(n,false)
+   let arc=0,last=pts[0]
+   const phase=R(0,tau)
+   for(let j=0;j<=n;j++){
+    const u=j/n,q=curve.getPointAt(u),t=curve.getUtoTmapping(u)*(pts.length-1)
+    const k=min(pts.length-2,floor(t)),v=t-k
+    const radius=path[k][3]*(1-v)+path[k+1][3]*v
+    const collar=1+.15*pow(1-u,9)+.063*cos(2*PI*t)
+    arc+=q.distanceTo(last);last=q
+    for(let i=0;i<=segments;i++){
+     const a=tau*i/segments,groove=1+.083*sin(4*a+phase+.63*t)+.052*cos(7*a+.39*t)
+     const r=radius*groove*collar
+     const surf=q.clone().addScaledVector(rings.normals[j],cos(a)*r).addScaledVector(rings.binormals[j],sin(a)*r)
+     const id=wood.put(surf,tint,groove*(.66+.2*u),i/segments*(path.length>5?3:1),arc*.76)
+     if(i&&j)wood.quad(id-segments-2,id-segments-1,id-1,id)
+    }
    }
   }
   branch(trunk,0xcebcaf)
@@ -481,16 +524,17 @@ export function landscape({T,scene,low,tex}){
    [6,[.93,8.06,.09,.082],[.72,8.93,-.17,.063]]
   ]
   for(const [start,...path] of arms){
+   for(const point of path.slice(1))leafJoints.push([here(point),start,1.43])
    branch([[...trunk[start].slice(0,3),path[0][3]*1.26],...path],0xe8ddd3)
    for(let j=0;j<6;j++){
     const base=here(path[path.length-(j===0?2:1)])
     const az=j*2.4+start
     const elbow=offset(base,az,R(.27,1.15),R(.25,.74))
     const tip=offset(elbow,az+R(-.78,.78),R(.3,1.21),R(.22,.96))
-    limb(base,elbow,.074,.048,.173,2)
-    limb(elbow,tip,.054,.024,.151,2)
+    limb(base,elbow,.074,.048,.154,low?2:3)
+    limb(elbow,tip,.054,.024,.145,low?2:3)
     for(let k=0;k<5;k++){
-     const q=offset(tip,az+k*2.4,R(.2,1.02),R(-.29,.775))
+     const q=offset(tip,az+k*2.4,R(.17,.82),R(-.23,.63))
      limb(tip,q,.025,.006,.08)
      crown(q,R(.64,1.21),low?9:11,R(.81,1.42))
     }
@@ -520,8 +564,8 @@ export function landscape({T,scene,low,tex}){
  }
  veteran(-13.12,.51,false)
  veteran(12.78,.12,true)
- for(const [x,z,h,w] of [[-15,-7,9,1.13],[-17,5,7,1.12],[-18,12,9,1.07],[15,-6,7,1.07],[19,5,9,1.26],[18,13,12,1.26],
-  [-11.75,-15,5.38,.91],[-20,-16,7,.85],[19,-17,6,1],[11,17,5.5,.88],[-13,21,6,.86],[-5,23,5,.78],[3,23,6,.85]])
+ for(const [x,z,h,w] of [[-15,-7,9,1.13],[-17,5,7,1.12],[-19,10.8,9.26,1.11],[15,-6,7,1.07],[18.4,4.6,8.34,1.23],[20.9,11.4,9.37,1.04],
+  [-11.75,-15,5.38,.91],[-20,-16,7,.85],[19,-17,6,1],[12.8,18,6.3,.9],[-13,21,6,.86],[-5,23,5,.78],[3,23,6,.85]])
    tree(x,z,h,w,R(-1.2,1.2))
  // Arching, keeled harakeke, toetoe and tī kōuka leaves. The lower
  // leaves droop furthest. Each plant turns independently on its slope.
@@ -530,7 +574,7 @@ export function landscape({T,scene,low,tex}){
   const phase=R(0,tau),fan=R(0,tau)
   const palette=cabbage?[0x849749,0x607e35,0x8b9e4d]:rush?[0xc2ab67,0x80783d,0x938641]:[0x567235,0x788c3c,0x51743d,0x3c562e]
   const distant=abs(p.x)>11||p.z>13||p.z< -5
-  const m=rush?2:low?(distant?3:4):5
+  const m=rush?2:low?(distant&&h<.95?2:distant?3:4):5
   for(let i=0;i<leafCount;i++){
    const f=(i+.35)/leafCount
    const a=rush||cabbage?i*2.4+phase:fan+i*PI+R(-.49,.49)
@@ -570,7 +614,7 @@ export function landscape({T,scene,low,tex}){
   }
  }
  function flax(x,z,h,rush=false){
-  if(z>2.5&&z<16&&abs(x-track(z))<.856+.22*h)return
+  if(z>2.5&&z<18&&abs(x-track(z))<1.02+.45*h)return
   const p=at(x,z);p.y-=.047
   contact(x,z,h*.92,.75)
   straps(p,h,rush?0:1)
@@ -623,7 +667,7 @@ export function landscape({T,scene,low,tex}){
   const tip=offset(p,phase,.12+.11*h,h+.145)
   contact(x,z,s*1.24,.83)
   limb(p,tip,h>.5?.129:.067,.079,.109,5,0x786353)
-  const n=low?11:16,m=low?(h<1||abs(x)>13?4:6):8
+  const n=s<.74?(low?6:9):low?11:16,m=s<.74?4:low?(h<1||abs(x)>13?4:6):8
   for(let i=0;i<n;i++){
    const f=i/n,a=i*2.39996+phase,r=R(.83,1.18)*s,tone=choose([0x729047,0x849f54,0x578045,0x597949])
    const q=tip.clone()
@@ -707,11 +751,11 @@ export function landscape({T,scene,low,tex}){
  }
  // Create fine native grass swards in overlapping drifts, with the outer
  // leaves rolling over and catching much more sky than the sheathed bases.
- const meadow=batch(),flowers=batch()
+ const meadow=batch(true),flowers=batch(true)
  function sedge(x,z,s,tint,plumes=false){
   const root=at(x,z)
   root.y-=.04
-  const n=low?9:15
+  const n=low&&(abs(x)>4.2||z>12)?6:low?9:15
   const base=R(0,tau),lean=R(-.24,.18)
   contact(x,z,s*.62,.59)
   for(let k=0;k<n;k++){
@@ -794,17 +838,17 @@ export function landscape({T,scene,low,tex}){
   const tint=choose(grasses),h=R(.37,.97)
   for(let i=0;i<(low?8:10);i++){
    const ox=x+R(-1.23,1.23),oz=z+R(-.594,.594)
-   if(oz<4.08||abs(ox-track(oz))<.93)continue
+   if(oz<4.08||abs(ox-track(oz))<1.21)continue
    const size=h*R(.68,1.13)*(.58+.62*ease((oz-3.5)/4))
    sedge(ox,oz,size,tint,i===0&&size>.52&&j%2===0)
   }
  }
- for(const [x,z,s] of [[-8.04,6.36,1.35],[-5.85,5.31,1.13],[-3.16,7.37,1.31],[-1.42,4.53,.88],
+ for(const [x,z,s] of [[-8.04,6.36,1.35],[-5.85,5.31,1.13],[-3.16,7.37,1.31],[-2.14,4.53,.88],
    [2.56,6.42,1.08],[5.14,7.15,1.42],[7.84,6.88,1.43],[9.25,4.55,1.15],[10.13,6.74,1.58],[-5.92,9.41,1.45]]){
   for(let j=0;j<4;j++)flax(x+R(-.34,.34),z+R(-.25,.25),s*R(.81,1.24))
   blooms(x,z,s)
  }
- for(const [x,z,s] of [[-6.83,5.57,1.15],[-4.75,7.66,1.19],[-3.72,4.92,.67],[-1.5,7.25,.89],[1.8,5.62,.9],[4.02,7.52,1.12],[7.34,5.23,.68],[10.2,7.42,1.54]]){
+ for(const [x,z,s] of [[-6.83,5.57,1.15],[-4.75,7.66,1.19],[-3.72,4.92,.67],[-2.04,7.25,.89],[1.8,5.62,.9],[4.02,7.52,1.12],[7.34,5.23,.68],[10.2,7.42,1.54]]){
   fern(x,z,.1*s,s)
   for(let i=0;i<4;i++){
    const p=at(x+R(-.66,.66),z+R(-.49,.49))
@@ -817,7 +861,7 @@ export function landscape({T,scene,low,tex}){
   const s=R(.44,.79)
   const p=at(x,z)
   crown(p,s,22,1.38,0xc7f7ad)
-  for(let j=0;j<14;j++){
+  for(let j=0;j<(low?7:14);j++){
    const q=offset(p,j*2.4,s*R(.1,.7),R(.41,.89)*s)
    const a=R(0,tau)
    const l=offset(q,a,.063,.14)
@@ -921,8 +965,8 @@ export function landscape({T,scene,low,tex}){
  seed=32517
  for(const [x,z,r] of [
   [-6.42,4.39,.94],[-5.48,4.35,.79],[-4.81,4.21,1.08],[-4.03,4.05,.91],
-  [-3.23,3.9,.74],[-2.62,4.21,.79],[-1.94,3.52,.83],[-1.37,3.94,.61],
-  [-.94,3.03,.53],[-2.21,5.25,.59],[1.93,3.37,.57],[2.21,4.21,.78],
+  [-3.23,3.9,.74],[-2.62,4.21,.79],[-1.94,3.52,.83],[.98,3.94,.61],
+  [1.37,3.67,.53],[-2.21,5.25,.59],[1.93,3.37,.57],[2.21,4.21,.78],
   [2.58,4.72,.52],[3.18,5.33,.79],[4.21,5.65,.76],[5.37,5.55,.68],
   [-2.77,7.39,.56],[-3.49,7.02,.83],[2.88,7.14,.74],[3.84,7.92,.69],
   [5.98,8.45,.74],[6.63,8.53,.69],[7.14,8.57,.92],[-8.1,6.16,1.04]
@@ -933,7 +977,7 @@ export function landscape({T,scene,low,tex}){
    if(abs(u-track(v))>1.13)cushion(u,v,r*R(.38,.69),choose(tones))
   }
  }
- for(const [x,z,r] of [[-3.52,4.83,1.25],[-2.43,4.17,.88],[2.83,5.28,.83],[4.83,6.39,.95],[-1.47,5.18,.65]])
+ for(const [x,z,r] of [[-3.52,4.83,1.25],[-2.43,4.17,.88],[2.83,5.28,.83],[4.83,6.39,.95],[-2.17,5.18,.65]])
   fern(x,z,r*.24,r)
  seed=325159
  for(const args of lowerBoughs)branchFans(...args)
@@ -947,19 +991,90 @@ export function landscape({T,scene,low,tex}){
   crown(offset(root,i,.08,r*.43),r,low?7:11,1.14,choose(palette))
   contact(x,z,r)
  }
+ // Wind-shaped limbs with hanging tufts, rather than more radial
+ // sprays on the outside of the old tree crowns.
+ seed=20912
+ function coastalArm(start,bearing,len){
+  const elbow=offset(start,bearing,len*.54,-len*.136)
+  const tip=offset(elbow,bearing+.43,len*.53,len*.228)
+  const branch=limb(start,elbow,.202,.13,.32,4,0xac9278)
+  const outer=limb(elbow,tip,.14,.043,.18,4,0xb8a89b)
+  for(let i=0;i<7;i++){
+   const p=i<2?branch(.65+.29*i):outer((i-1)*.2)
+   const a=bearing+(i%2?1:-1)*R(.42,1.29)
+   const fork=offset(p,a,len*R(.13,.3),R(.24,.89))
+   limb(p,fork,.069,.024,.11,2)
+   for(let k=0;k<3;k++){
+    const q=offset(fork,a+k*2.4,R(.29,.78),R(-.31,.73))
+    limb(fork,q,.027,.004,.05)
+    crown(q,R(.79,1.32),low?7:11,R(.81,1.24),choose(palette))
+    spray(q,a,-1.29,R(.46,.98),.95,0xb2bf91)
+   }
+  }
+ }
+ for(const [index,bearing,len] of [[0,1.33,4.26],[1,.85,3.48],[2,2.07,3.92],[3,1.41,4.55]])
+  coastalArm(lowerBoughs[index][0],bearing,len)
+ // Layer the shady bank with young trees, ferns and pockets of leaf litter.
+ for(const [x,z,h,w] of [[-9.2,6.04,3.02,1.8],[-6.47,6.18,1.63,1.51],[7.69,7.13,2.34,1.82],
+   [-3.71,8.87,1.72,1.57],[2.67,9.41,1.13,1.43],[-4.17,11.43,1.43,1.38],[1.58,5.84,.62,.98]])
+  fern(x,z,h,w)
+ seed=77311
+ for(let i=0;i<(low?24:44);i++){
+  const x=R(-16,-10.8),z=R(-6,5.73),size=R(.56,1.93),p=at(x,z)
+  p.y+=size*.38
+  contact(x,z,size,.84)
+  crown(p,size,low?7:12,1.05,choose(palette))
+ }
+ // Glossy broadleaf shoots. A shared central fold splits the midrib
+ // from the outer edge. Roll and tip droop increase with leaf age.
+ function broadleaf(x,z,h){
+  const root=at(x,z),phase=R(0,tau)
+  root.y-=.05
+  contact(x,z,h,.81)
+  for(let j=0;j<(low?3:5);j++){
+   const a=phase+j*2.4,end=offset(root,a,h*R(.15,.48),h*R(.54,1.18))
+   limb(root,end,h*.018,.003,0,1,0x8a7546)
+   for(let i=0;i<7;i++){
+    const f=i/7,base=root.clone().lerp(end,.37+.63*f)
+    const angle=a+i*2.4,dx=cos(angle),dz=sin(angle)
+    const l=h*R(.37,.61)*(1-.26*f),w=l*R(.15,.23)
+    const shade=choose(f>.7?[0x829341,0x95a848,0x778d48]:[0x385935,0x456c31,0x587340,0x41663b])
+    const arch=R(.14,.34),twist=R(-.68,.68),drop=.48*f-.21+R(-.15,.13)
+    for(let k=0;k<=4;k++){
+     const t=k/4,r=w*pow(sin(PI*t),.78),bend=.17*l*t*t*sin(i*2.4)
+     const q=V(base.x+dx*t*l-bend*dz,base.y+l*(drop*t+arch*sin(PI*t)),base.z+dz*t*l+bend*dx)
+     const light=.46+.77*t
+     const n=meadow.put(offset(q,angle+PI/2,-r,-r*(.38+t*twist)),shade,.83*light,0,t)
+     meadow.put(q,shade,1.15*light,.5,t)
+     meadow.put(offset(q,angle+PI/2,r,r*(t*twist-.38)),shade,.73*light,1,t)
+     if(k){
+      meadow.quad(n-3,n-2,n,n+1);meadow.quad(n-2,n-1,n+1,n+2)
+     }
+    }
+   }
+  }
+ }
+ for(const [x,z,h] of [[-2.17,4.69,.89],[1.06,4.74,.66],[-2.06,6.39,.68],[1.53,6.18,1.04],
+  [-2.42,8.46,.91],[.99,8.05,.63],[-2.36,9.13,.64],[1.21,10.11,.85],[-3.41,6.1,1.04],[3.63,8.12,.78]])
+  broadleaf(x,z,h)
+ // Short fern colonies emerge from the bank at different heights.
+ for(let i=0;i<(low?15:27);i++){
+  const z=R(4.1,12.6),x=entryX+(i%2?1:-1)*R(1.51,2.75),r=R(.28,.67)
+  fern(x,z,.087,r)
+ }
  seed=pathSeed
  const vegetation={side:T.DoubleSide,vertexColors:true,roughness:.91}
  function standard(name,batch,options,cast=true){
   return draw(name,batch.geo(),new T.MeshStandardMaterial({...vegetation,...options}),cast,true)
  }
- // A natural stone stair cut into the bank continues the house entry.
+ // A natural stone stair on the bank reaches the living sliders.
  // Homogeneous risers and eased arrises catch a sliver of evening light.
  const path=batch(),insets=batch()
  function stepSlab(x,y,z,w,d){
   const stone=choose([0xe4ddd0,0xebdfce,0xdacdbd,0xf0e4d2])
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
   for(let j=0;j<4;j++){
-   const h=[-.38,-.021,-.008,0][j],s=[-.013,0,.005,.016][j]
+   const h=[-.59,-.021,-.008,0][j],s=[-.013,0,.005,.016][j]
    for(let k=0;k<4;k++){
     const [a,b]=corners[k]
     const q=V(x+a*(w*.5-s),y+h,z+b*(d*.5-s))
@@ -987,10 +1102,16 @@ export function landscape({T,scene,low,tex}){
   }
   contact(x,z,.22)
  }
- for(let i=0;i<24;i++){
-  const z=2.949+.543*i,x=track(z)
-  stepSlab(x,1.854-.32*z+.038,z,1.379,.531)
-  if(i%4===2)bollard(x-.852,z)
+ // Each intermediate landing also serves as the last tread of the
+ // flight below. No doubled riser or slot at either junction.
+ const edge=entryX-.884
+ for(let f=0;f<=3;f++){
+  const z=3.5+period*f,y=3.2-f*12*rise
+  stepSlab(entryX,y,z+rest/2,1.62,rest)
+  if(f===3)break
+  for(let j=1;j<=11;j++)stepSlab(entryX,y-j*rise,z+rest+(j-.5)*pitch,1.62,pitch)
+  bollard(edge,z+.535)
+  bollard(edge,z+.535+period/2)
  }
  const stepMesh=standard('Split limestone garden steps',path,{map:tex(asset('studio-limestone')),roughness:.76})
  const stepLights=draw('Shielded path lights',insets.geo(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
@@ -999,8 +1120,8 @@ export function landscape({T,scene,low,tex}){
   s.vertexShader='varying vec2 stair;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstair=position.xz;')
   s.fragmentShader='varying vec2 stair;uniform float twilight;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`
    #include <lights_fragment_end>
-   float zLamp=mod(stair.y-4.035+1.086,2.172)-1.086;
-   float xLamp=stair.x+.402-.137*sin(.94*(stair.y-2.35));
+   float zLamp=mod(stair.y-4.035+1.08,2.16)-1.08;
+   float xLamp=stair.x+1.404;
    vec2 beam=vec2(xLamp,zLamp);
    float light=exp(-3.8*dot(beam,beam))*smoothstep(2.94,3.8,stair.y)*smoothstep(-16.,-15.,-stair.y);
    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.29,.612,.236)*light*twilight;
@@ -1052,8 +1173,10 @@ export function landscape({T,scene,low,tex}){
      float dp=min(1.,fwidth(u));
      float spine=1.-smoothstep(.008,.055+dp,line);
      float edge=smoothstep(.45-dp,.497,line);
+     float vein=abs(fract(leafUV.y*13.-line*3.)-.5);
+     float ribs=(1.-smoothstep(.018,.094,vein))*(1.-smoothstep(.025,.41,fwidth(leafUV.y)*13.));
      float strands=(.1*sin(u*76.)+.058*sin(u*178.))*(1.-smoothstep(.01,.1,dp));
-     diffuseColor.rgb*=1.+strands+spine*.26+edge*vec3(.4,.13,.021);
+     diffuseColor.rgb*=1.+strands+ribs*.081+spine*.26+edge*vec3(.4,.13,.021);
    `)
    if(isBlade||isFern||m===blossom)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
@@ -1073,9 +1196,9 @@ export function landscape({T,scene,low,tex}){
     float lift=.24+.046*sin(root.z*1.19+root.x*.78)+.095*cos(root.z*1.71);
     vec3 skylight=vec3(.36,.52,.69)*(.62+.48*sky);
     // Use the same lamp centres as the stone shader. Occlude above the cap.
-    float dz=mod(root.z-4.035+1.086,2.172)-1.086;
-    float dx=root.x+.402-.137*sin(.94*(root.z-2.35));
-    float dh=max(0.,root.y+.32*root.z-2.04);
+    float dz=mod(root.z-4.035+1.08,2.16)-1.08;
+    float dx=root.x+1.404;
+    float dh=max(0.,root.y+.51*root.z-5.32);
     float pathLight=exp(-3.3*(dx*dx+dz*dz)-7.*dh*dh)*smoothstep(3.2,3.96,root.z)
                     *(1.-smoothstep(14.94,15.84,root.z));
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.31,.68,.22)*pathLight*twilight;
@@ -1090,46 +1213,218 @@ export function landscape({T,scene,low,tex}){
    `)
   }
  }
- const ao=field(cover,coverSize),scrubMap=tex(asset('aerial_grass_rock'))
- ao.wrapS=ao.wrapT=T.ClampToEdgeWrapping
- const terrain=batch()
  const n=low?66:88
  function coord(i){
   const a=(i-n*.5)/(n*.5)
   return 19*a+35*pow(a,11)
  }
+ // Lay the understory on the same triangles that the renderer draws.
+ const knots=Array.from({length:n+1},(_,i)=>coord(i))
+ const bed=knots.map(x=>knots.map(z=>height(x,z)))
+ function left(v){
+  let i=0,j=n
+  while(j>i+1){
+   const mid=(i+j)>>1
+   if(knots[mid]<=v)i=mid
+   else j=mid
+  }
+  return i
+ }
+ function groundAt(x,z){
+  const i=left(x),j=left(z)
+  const u=(x-knots[i])/(knots[i+1]-knots[i]),v=(z-knots[j])/(knots[j+1]-knots[j])
+  const b=bed[i+1][j],c=bed[i][j+1]
+  if(u+v<1)return bed[i][j]*(1-u-v)+b*u+c*v
+  return bed[i+1][j+1]*(u+v-1)+b*(1-v)+c*(1-u)
+ }
+ // The entire bank is visible at orbit distance. Build a second canopy at
+ // the scale of shrubs, with dense branchlets on the exposed edges. Their
+ // roots are in metres in the terrain mesh, independent of the camera.
+ const scrubSeed=seed
+ seed=0x70261
+ const folio=document.createElement('canvas')
+ folio.width=folio.height=768
+ const ink=folio.getContext('2d')
+ // Each cell is a single spray. The lower cells hold grass and manuka.
+ // Greyscale stores diffuse response across a folded leaf, tinted per stem.
+ for(let cell=0;cell<4;cell++){
+  ink.save()
+  ink.translate((cell%2)*384+192,384*floor(cell/2)+374)
+  ink.beginPath();ink.rect(-188,-370,376,376);ink.clip()
+  if(cell===2){
+   for(let i=0;i<92;i++){
+    const d=R(-1,1),u=d*R(96,189),v=-R(229,360)*(1-.4*d*d)
+    const edge=R(1.9,6),k=R(90,241)|0
+    ink.fillStyle='rgb('+k+','+k+','+k+')'
+    ink.beginPath();ink.moveTo(d*33,6)
+    ink.bezierCurveTo(d*53,v*.66,u*.72,v,u,v*(1-.49*d*d))
+    ink.bezierCurveTo(u*.7+edge,v+6,d*53+edge,v*.62,d*33+edge,6)
+    ink.fill()
+   }
+  }else{
+   function leaf(x,y,a,w,l,k){
+    const u=cos(a),v=sin(a)
+    for(const hand of [-1,1]){
+     const shade=floor(k*(hand<0?.69:1))
+     ink.fillStyle='rgb('+shade+','+shade+','+shade+')'
+     ink.beginPath();ink.moveTo(x,y)
+     ink.quadraticCurveTo(x+u*l*.63-v*w*hand,y+v*l*.63+u*w*hand,x+u*l,y+v*l)
+     ink.lineTo(x+u*l*.44+v*w*.08,y+v*l*.44-u*w*.08);ink.fill()
+    }
+   }
+   for(let j=0;j<(cell===3?29:cell===1?12:18);j++){
+    const s=(j%2?1:-1)*R(.04,1),tip=s*R(101,153),h=R(181,318)*(1-.34*s*s)
+    let x=R(-56,56),y=0
+    for(let i=1;i<=9;i++){
+     const v=i/9,dx=tip*v**1.14+R(-8,8),dy=-h*v
+     ink.beginPath();ink.moveTo(x,y);ink.lineTo(dx,dy)
+     ink.lineWidth=4.2-3*v;ink.strokeStyle='#66635b';ink.stroke()
+     x=dx;y=dy
+     if(i<2)continue
+     const angle=-1.57+s*.95+.32*sin(i+j)
+     for(let l=-1;l<=1;l++){
+      const length=R(19,cell===3?39:cell===1?47:56)
+      leaf(x,y,angle+l*R(.54,1.38),length*(cell===3?.31:.53),length,R(117,249)*(.66+.34*v))
+     }
+    }
+   }
+  }
+  ink.restore()
+ }
+ const sprays=new T.CanvasTexture(folio)
+ const bank=batch(),paletteBank=[0x7b9149,0x5a8451,0x728a58,0x557046,0x859544,0x68794b]
+ // Share one lightweight cutout pass for the distant foliage. Light is
+ // evaluated at the root, shoulder and tip, with shade down in the crown.
+ function tuft(root,a,w,h,spread,cell,tint,k,sideTilt){
+  const side=V(-sin(a),sideTilt,cos(a)).normalize()
+  const u=(cell%2)*.5+.25,v=cell>1?0:.5
+  const end=offset(root,a,spread,h)
+  const w0=.69*w,w1=1.04*w
+  const start=bank.put(root.clone().addScaledVector(side,-w0),tint,k*.115,u-.246,v+.004)
+  bank.put(root.clone().addScaledVector(side,w0),tint,k*.18,u+.246,v+.004)
+  bank.put(end.clone().addScaledVector(side,-w1),tint,k*.97,u-.246,v+.496)
+  bank.put(end.addScaledVector(side,w1),tint,k*1.19,u+.246,v+.496)
+  bank.quad(start,start+1,start+2,start+3)
+ }
+ function shrub(x,z,r,h,blade,k){
+  const root=V(x,groundAt(x,z),z),a=R(0,tau)
+  root.y-=min(h*.24,.21)
+  const tint=blade?choose([0xa6ac62,0xb99e64,0x9da456,0x98a567]):choose(paletteBank)
+  const cell=blade?2:choose([0,1,3])
+  const count=blade?3:low?5:7
+  for(let j=0;j<count;j++){
+   const f=(j+.5)/count,az=a+j*2.39996
+   const light=k*(.79+.24*cos(az-.9))*R(.78,1.12)
+   tuft(root,az,r*R(.69,1.08),h*(1.45-.65*f)*R(.79,1.2),r*(.23+1.24*f),cell,tint,light,R(-.52,.52))
+  }
+  contact(x,z,r*1.61,.84)
+ }
+ // Open glades allow the long view over the bay. Plant up to the flank
+ // of the approach without letting foliage grow into the stair or windows.
+ for(let j=0;j<42;j++)for(let i=0;i<63;i++){
+  const x=(i-31)*.92+R(-.46,.46),z=(j-12)*.91+R(-.45,.45)
+  const d=abs(x-track(z)),edge=max(abs(x)-10.35,abs(z)-3.82)
+  if(edge<.61||d<1.8||height(x,z)<-13.9)continue
+  if(z<-4.3&&abs(x)<10.6)continue
+  if(z<-4&&abs(x)>19&&R()>.35)continue
+  if(abs(x)<9.26&&z<8.7&&R()>.18)continue
+  const exposed=sin(x*.72-z*.41+.38*sin(x*1.91))+cos(.41*x+z*.79)+.75*sin(z*1.8+x*.99)
+  const leafy=ease((exposed+1.43)/2.88)
+  const scale=R(.69,1.33)*(.71+.39*leafy)
+  const radius=min(d*.32,edge*.65,scale*1.08)
+  const y=max(.42,1.13+.48*sin(z*.49-x*.24))*scale
+  const short=leafy<.21||R()<.23||edge<1.9
+  shrub(x,z,radius,short?.74*radius:min(y,1.91*radius),short,R(.81,1.3))
+ }
+ // On the steep faces, trail out over the lip instead of planting
+ // vertical tufts along parallel contours. Anchor each one to its triangle.
+ for(let j=0;j<32;j++)for(let i=0;i<54;i++){
+  const x=i-26.5+R(-.47,.47),z=j-9+R(-.42,.42)
+  if(abs(x)<13&&z<17)continue
+  const y=groundAt(x,z)
+  if(y<-12.6)continue
+  const dx=groundAt(x-.5,z)-groundAt(x+.5,z),dz=groundAt(x,z-.5)-groundAt(x,z+.5)
+  if(dx*dx+dz*dz<.69)continue
+  const a=Math.atan2(dz,dx),rs=R(.56,1.28),p=V(x,y-.08,z)
+  const hue=choose(paletteBank)
+  for(let k=0;k<3;k++){
+   tuft(p,a+R(-1,1),rs*R(.61,1.09),rs*R(-1.56,-.64),rs*.77,k%2,hue,R(.55,.96),R(-.28,.28))
+  }
+ }
+ // Asymmetric infill on the leeward side of a fork. Stems originate
+ // directly on the parent branch so the tree holds up from the reverse.
+ for(const [p,a,w] of leafJoints){
+  const count=low?5:7
+  for(let j=0;j<count;j++){
+   const b=a+j*2.4,outer=w*R(.64,1.1)
+   tuft(p,b,outer*.59,R(-.21,1.33)*outer,outer*R(.47,1.11),j%3?1:0,
+    choose([0x668149,0x4e724a,0x60845a,0x718a4b]),R(.65,1.24),R(-.9,.9))
+  }
+ }
+ const bankGeo=bank.geo(false)
+ const mass=new T.MeshBasicMaterial({map:sprays,alphaTest:.33,alphaToCoverage:true,vertexColors:true,side:T.DoubleSide})
+ mass.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,{elapsed,dusk})
+  s.vertexShader='uniform float elapsed,dusk;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    float wave=dot(position.xz,vec2(.48,.61))-elapsed*1.61;
+    float tip=step(.24,mod(uv.y,.5));
+    transformed.xz+=tip*vec2(.037,.014)*(sin(wave)+.39*sin(2.63*wave+position.y));
+    float sunward=.72+.22*sin(dot(position,vec3(.89,1.65,.73)))+.12*cos(position.x*.51-position.z*.78);
+    vec3 last=mix(vec3(.21,.29,.41),vec3(.69,.55,.38),smoothstep(.34,1.,sunward));
+    vColor.rgb*=mix(vec3(1.13,1.13,1.07),last,dusk)*sunward;
+  `)
+ }
+ draw('Coastal canopy • shaded crowns, scrub and grass',bankGeo,mass)
+ seed=scrubSeed
+ const ao=field(cover,coverSize),scrubMap=tex(asset('aerial_grass_rock'))
+ ao.wrapS=ao.wrapT=T.ClampToEdgeWrapping
+ const terrain=batch()
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
   const x=coord(i),z=coord(j)
-  const q=at(x,z)
+  const q=V(x,bed[i][j],z)
   const k=terrain.put(q,0xffffff,1,x*.35,z*.35)
   if(i&&j)terrain.quad(k-n-2,k-n-1,k-1,k)
  }
+ const stoneFace=tex(asset('rock_face_03'))
  const soil=standard('Mulch, weathered clay and native ground cover',terrain,{map:tex(asset('chips-color'))},false)
  soil.material.onBeforeCompile=s=>{
   footlights(s)
-  Object.assign(s.uniforms,{cover:{value:ao},scrub:{value:scrubMap},air:{value:air},dusk,elapsed})
+  Object.assign(s.uniforms,{cover:{value:ao},stoneFace:{value:stoneFace},scrub:{value:scrubMap},air:{value:air},dusk,elapsed})
   s.vertexShader='varying vec3 site;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsite=position;')
-  s.fragmentShader='varying vec3 site; uniform sampler2D cover,scrub,air; uniform float dusk;\n'+s.fragmentShader
+  s.fragmentShader='varying vec3 site; uniform sampler2D cover,stoneFace,scrub,air; uniform float dusk;\n'+s.fragmentShader
    .replace('#include <map_fragment>',`
     vec2 p=site.xz;
     vec3 chips=texture2D(map,vMapUv).rgb;
-    vec3 heath=texture2D(scrub,p*.088).rgb;
+    // Compressing the old overhead map down a bluff stretched it into streaks.
+    vec3 axis=abs(normalize(cross(dFdx(site),dFdy(site))));
+    vec2 slopeUV=vec2(p.x+.65*p.y,site.y-.26*p.y+.19*p.x);
+    vec3 rockFace=texture2D(stoneFace,slopeUV*vec2(.146,.215)).rgb;
+    float bluff=1.-smoothstep(.54,.91,axis.y);
+    vec3 heath=texture2D(scrub,p*.123+site.y*.023).rgb;
     float bank=texture2D(air,p*.0048).r;
     float rock=texture2D(air,p*.038).r;
-    float turf=smoothstep(.22,.76,.63*bank+.37*rock+.31*smoothstep(3.7,7.,abs(p.y)))*smoothstep(.49,1.12,abs(p.x-.52-.18*sin(p.y)));
+    float turf=smoothstep(.22,.76,.63*bank+.37*rock+.31*smoothstep(3.7,7.,abs(p.y)))*smoothstep(.49,1.12,abs(p.x+.52));
     float shade=texture2D(cover,p/48.+.5).r;
     float shelter=1.-smoothstep(-.45,1.4,max(abs(p.x)-9.5,abs(p.y)-3.53));
     float shadowFoot=(1.-smoothstep(-.1,.92,abs(p.x-5.5)-2.94))*(1.-smoothstep(3.4,4.45,abs(p.y)));
     vec3 soil=chips*vec3(1.11,.76,.61)*(.62+rock*.77);
     float grit=texture2D(air,p*.27).r;
-    soil*=.53+.65*grit;
+    float moss=smoothstep(.39,.66,.31*bank+.21*rock+.34*grit+.14*(1.-shade));
+    soil=mix(soil,heath*vec3(.37,.64,.29),.78*moss);
+    soil*=.56+.59*grit;
     soil*=1.-.44*exp(-1.33*abs(p.y-3.64))*step(abs(p.x),9.3);
-    diffuseColor.rgb*=mix(soil,heath*vec3(.55,.79,.52),turf)*(.42+.58*shade)*(1.-.71*shelter)*(1.-.77*shadowFoot);
+    float outer=smoothstep(.7,2.8,max(abs(p.x)-9.68,p.y-3.26));
+    float lichen=smoothstep(.31,.69,rock*.43+bank*.22+grit*.35);
+    vec3 face=rockFace*mix(vec3(.42,.41,.35),vec3(.22,.34,.14),lichen);
+    vec3 ground=mix(soil,heath*vec3(.41,.67,.43),max(turf,outer*.94));
+    ground*=mix(1.,.51+.41*grit,outer);
+    diffuseColor.rgb*=mix(ground,face,bluff*outer*.83)*(.42+.58*shade)*(1.-.71*shelter)*(1.-.77*shadowFoot);
    `).replace('#include <lights_fragment_end>',`
     #include <lights_fragment_end>
     float pool=exp(-.43*dot(p-vec2(.11,1.03),p-vec2(.11,1.03)))+.59*exp(-.29*dot(p-vec2(4.03,3.78),p-vec2(4.03,3.78)));
     reflectedLight.indirectDiffuse+=dusk*diffuseColor.rgb*vec3(1.61,.62,.28)*pool+vec3(.0056,.0026,.0084)*dusk;
    `)
  }
- return {update(evening=0){dusk.value=evening;stepLights.material.color.setScalar(.36+3.54*evening)},tick(seconds){elapsed.value=seconds},dispose(){fernMap.dispose();ao.dispose();air.dispose();shore.dispose()}}
+ return {update(evening=0){dusk.value=evening;stepLights.material.color.setScalar(.36+3.54*evening)},tick(seconds){elapsed.value=seconds},dispose(){sprays.dispose();fernMap.dispose();ao.dispose();air.dispose();shore.dispose()}}
 }
