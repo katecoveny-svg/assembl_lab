@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=allow3'
-import { landscape } from './land.mjs?v=gulf4'
+import { house } from './house.mjs?v=inlet5'
+import { landscape } from './land.mjs?v=inlet5'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -285,7 +285,10 @@ export async function createView(canvas,config){
     flight=animate&&!flight&&travel&&!reduced?
       {origin:camera.position.clone(),aim:centre.clone(),fov:camera.fov,start:performance.now(),
        duration:cross?1350:2780,entry:cross?0:front?1:-1}:null
-    motion=null;pose=id;angle=0;pitch=0;zoom=1
+    motion=null;pose=id;angle=0
+    // Frame the water beyond the roof. Explicit saved camera values still
+    // override this initial angle in restore().
+    pitch=id===0?-.122:0;zoom=1
     feet.set(...stops[id][0])
     invalidate()
   }
