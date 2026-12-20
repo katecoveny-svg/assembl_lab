@@ -1,5 +1,5 @@
 import {exterior} from './framing.mjs'
-import {readChoices,voyage} from './voyage.mjs?v=inlet11'
+import {readChoices,voyage} from './voyage.mjs?v=work12'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
@@ -90,7 +90,7 @@ function panel(tab,s,{field,action,note,update,view}){
     market.rel='noopener noreferrer'
     market.textContent='2016 Elite Marine 20 m · Alexander Marine ↗'
     document.getElementById('tools').append(market)
-    note('Separate brokerage listing · NZ$2,750,000 asking · 13 Dec 2026. Confirm GST and availability. This configurator concept requires a builder quote.')
+    note('Separate brokerage listing · NZ$2,750,000 asking · 13 Dec 2026. Confirm GST and availability. This design requires a builder quote.')
     field('fenders','Wilco Mega fenders',[0,12,1],fenders=>update({fenders,rates:{...s.rates,fender:s.rates.fender??277.39}},false))
     note('Optional supply · 35 × 110 cm · NZ$319 each incl GST at standard retail. Confirm fit with dealer.')
     const source=document.createElement('a')
@@ -157,7 +157,7 @@ function opening(){
 }
 import {proof} from '../../../shared/design/proof.mjs?v=inlet11'
 function deckGuide({canvas,read,change,showView}){
-  const action=proof({canvas,studio:'Marine configurator',compactActions:true,describe:()=>{
+  const action=proof({canvas,studio:'Yacht design',compactActions:true,describe:()=>{
     const s=read()
     return [currentView,s.light,s.hull,s.fabric,s.trim,s.top,s.style==='Flybridge'?(s.skyOpen?'Open sky':'Hardtop'):s.style].join(' · ')
   }})

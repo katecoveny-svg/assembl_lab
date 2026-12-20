@@ -9,7 +9,7 @@ export const journeys={
     options:['Open roof','Close roof','Start shower','Stop shower','See dusk','See sun','Open grill','Close grill']},
   pool:{title:'Pool Studio',topic:'Comparing pool shapes and finishes',path:'/nz-planting-studio/garden-pool/?view=pool',
     options:['Cobalt','Porcelain','Basalt','Lagoon','Limestone','Midnight','Pale sand','Graphite']},
-  yacht:{title:'Marine configurator',topic:'Fitting out a helm',path:'/architecture/yacht/?view=helm&time=sunset',
+  yacht:{title:'Yacht design',topic:'Fitting out a helm',path:'/architecture/yacht/?view=helm&time=sunset',
     options:['Panoramic','Classic','Twin','Standard','Helm','Saloon','Upper table','Exterior']},
   tent:{title:'Waiheke Tent House',topic:'Showing guests the space at different times of day',path:'/architecture/house/?house=tent&view=exterior',
     options:['See golden hour','See dusk','See day','See midday','Living','Fire deck','Kitchen','Outlook']},

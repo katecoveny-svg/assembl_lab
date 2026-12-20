@@ -122,7 +122,7 @@
     "roof",
     "architecture",
     "LINZ",
-    "house configurator",
+    "house design tool",
     "Kiwi Summer",
     "terrace kitchen finishes rain pool louvres",
     "pavilion"
@@ -197,7 +197,7 @@
   },
   {
    "slug": "pool",
-   "title": "Pool configurator",
+   "title": "Pool design",
    "promise": "Compare shapes, linings and coping. See the change in volume and estimated supply cost.",
    "group": "landscape",
    "url": "/nz-planting-studio/garden-pool/?view=pool",
@@ -219,7 +219,7 @@
    "compact": "/lab/ui/small/pool.webp",
    "poster_w": 1560,
    "poster_h": 800,
-   "alt": "Pool configurator in the browser"
+   "alt": "Pool design in the browser"
   },
   {
    "slug": "interior-lighting",
@@ -246,7 +246,7 @@
   },
   {
    "slug": "yacht",
-   "title": "Marine configurator",
+   "title": "Yacht design",
    "promise": "Choose a cruiser, compare hull finishes and step aboard in the Bay of Islands.",
    "group": "water",
    "url": "/architecture/yacht/?hero=1",
@@ -750,17 +750,17 @@
   {
    "title": "Architecture paint studio",
    "url": "/nz-planting-studio/paint-studio.html?studio=architecture",
-   "note": "Folded into the garden studio and house configurator"
+   "note": "Folded into the garden studio and house design tool"
   },
   {
    "title": "Waiheke tent house",
    "url": "/architecture/house/?hero=1",
-   "note": "Now in the house configurator"
+   "note": "Now in the house design tool"
   },
   {
    "title": "Coastal superyacht studio",
    "url": "/architecture/marine-luxury-studio.html",
-   "note": "An earlier version of the yacht configurator"
+   "note": "An earlier version of the yacht design tool"
   },
   {
    "title": "Interior textiles studio",
@@ -803,12 +803,12 @@
    "note": "The practice workspace behind plan to twin"
   },
   {
-   "title": "House configurator",
+   "title": "House design",
    "url": "/architecture/nz-architecture-configurator",
    "note": ""
   },
   {
-   "title": "Motor yacht configurator",
+   "title": "Motor yacht design tool",
    "url": "/architecture/yacht-configurator",
    "note": ""
   },
@@ -853,7 +853,7 @@
    "note": ""
   },
   {
-   "title": "Pool configurator",
+   "title": "Pool design",
    "url": "/nz-planting-studio/assembl-pool-configurator",
    "note": ""
   },

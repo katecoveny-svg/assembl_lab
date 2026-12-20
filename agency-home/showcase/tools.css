@@ -430,3 +430,33 @@ section .actions>*{min-height:44px}
  section{padding-block:70px 16px}
  section .actions{gap:6px}
 }
+
+.work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,.8vw,12px);isolation:isolate}
+.work-grid .scene{position:relative;isolation:isolate;display:flex;align-items:flex-end;overflow:hidden;border:0;border-radius:3px;padding:clamp(15px,1.8vw,27px);aspect-ratio:2.02;color:white;background:#172425;text-decoration:none;letter-spacing:-.035em;font:500 clamp(21px,2.2vw,36px)/1.08 Instrument,Arial,sans-serif}
+.work-grid .scene img,.work-grid .scene:before{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.work-grid .scene:before{content:"";background:linear-gradient(0deg,#090d11bf,transparent 54%);z-index:-1}
+.work-grid .scene b{font-weight:400;font-size:.85em;margin-left:auto;align-self:flex-end}
+body .work-grid .scene:is(:hover,:focus-visible){scale:1;text-shadow:none}
+.work-grid .scene:focus-visible{outline:3px solid #e0c98b;outline-offset:-4px}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .scene img{transition:transform 850ms cubic-bezier(.25,.65,.25,1)}
+ .scene:hover img,.scene:focus-visible img{transform:scale(1.045)}
+}
+@media(max-width:730px){
+ .work-grid{grid-template-columns:1fr}
+ .work-grid .scene{aspect-ratio:2.22}
+}
+
+body:has(dialog[open]){overflow:hidden}
+#buyer,#offer{background:#fbfaf7;color:#20201c;border-radius:10px;padding:0 clamp(14px,2vw,30px);max-height:94dvh;overscroll-behavior:contain}
+#buyer{width:min(1100px,95vw)}
+:is(#buyer,#offer) .dialog-head{position:sticky;top:0;z-index:2;padding:12px 0;background:inherit}
+:is(#buyer,#offer) h2{font-size:clamp(24px,2.4vw,36px);font-weight:500;letter-spacing:-.045em}
+:is(#buyer,#offer) .close{border:0;background:transparent;color:inherit;font:300 32px/1 Arial,sans-serif;width:46px;padding:0;justify-content:center}
+#buyer .work-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 10px;font-size:clamp(14px,1.5vw,17px)}
+#buyer .work-nav a{padding:16px 0;border:none}
+#offer a{font-size:23px;letter-spacing:-.025em}
+#offer a small{color:#50524e;letter-spacing:0;line-height:1.5}
+#offer a:last-child{padding-bottom:26px}
+#buyer a:hover,#offer a:hover{scale:1;text-shadow:none}
+@media(min-width:731px) and (max-height:740px){#buyer{width:min(95vw,calc(180dvh - 170px))}}
