@@ -180,7 +180,7 @@ const intro=$('intro'),opening=intro.querySelector('.opening'),lens=$('threshold
 const motion=$('motion'),audio=$('audio'),sound=createSound()
 let paused=settings.matches,on=false,clock=0,lastTick=0
 let land=null,starting=false,noLand=false,size='',glow=0,target=0
-let px=0,py=0,dx=0,dy=0,ripple=0
+let px=0,py=0,dx=0,dy=0,ripple=0,entryTime=0,lastCaption=-1
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 function preference(value){
  paused=value
@@ -251,7 +251,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=10')
+  const {threshold}=await import('./threshold.js?v=11')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -274,11 +274,11 @@ function fitBay(w,h,quality=scale){
  if(size!==key){land.resize(w,h,quality);size=key}
 }
 function fly(q,w,h,still,dt){
- const p=still?(q<.62?0:q):q
+ const p=still?(q<.675?0:q):q
  if(!land)init()
  if(land){
   try{
-   fitBay(w,h,p<.36?Math.max(.85,scale):scale)
+   fitBay(w,h,p<.675?Math.max(.91,scale):scale)
    if(!lens.classList.contains('live')){
     stage.querySelectorAll('canvas.live').forEach(c=>c.classList.remove('live'))
     lens.classList.add('live')
@@ -286,19 +286,39 @@ function fly(q,w,h,still,dt){
    const k=still?1:1-Math.exp(-dt*6.8)
    px+=((still?0:dx)-px)*k;py+=((still?0:dy)-py)*k
    glow+=((still?0:target)-glow)*k
-   const arrival=still?0:1-ease(clock/2.2)
-   const drift=still?0:(.054*Math.sin(clock*.37)+arrival*.36)
-   land.draw(clock,p,px+drift,py-arrival*.74,glow)
+   // Start the dolly only when the WebGL scene is available.
+   entryTime=still?5:Math.min(5,entryTime+dt)
+   const arrival=(1-ease(entryTime/4.3))*(1-ease(p/.32))
+   const drift=still?0:(.18*Math.sin(clock*.48)+arrival*.54)
+   land.draw(clock,p,px+drift,py-arrival*.52+(still?0:.135*Math.sin(clock*.57)),glow,-1,0,0,0,arrival)
   }catch(err){console.warn('Landscape unavailable',err);fallback()}
  }
- const fade=still?1-ease((q-.62)/.38):1-ease((q-.055)/.33)
- opening.style.setProperty('--opacity',fade)
- opening.style.setProperty('--slide',(-px*14-p*w*.11)+'px')
- opening.style.setProperty('--rise',(-py*16-p*h*.16)+'px')
-
- const hidden=fade<.08
- if(opening.inert!==hidden)opening.inert=hidden
- opening.style.opacity=1-ease((q-.37)/.31)
+ // Scrub the two title lines and the reflected caption in either direction.
+ const pos=still?-2-q:q
+ if(lastCaption!==pos){
+  lastCaption=pos
+  const fade=still?1-ease((q-.57)/.105):1-ease((q-.105)/.225)
+  const lift=still?0:ease(q/.32)
+  const enter=still?0:ease((q-.261)/.119),leave=ease((q-.535)/.137)
+  const put=(key,value)=>opening.style.setProperty('--'+key,value)
+  put('opacity',fade)
+  put('slide',(-w*.025*lift)+'px')
+  put('rise',(-h*.057*lift)+'px')
+  put('row',(-lift*.52)+'em')
+  put('second',(-lift*.16)+'em')
+  put('pitch',(-lift*24)+'deg')
+  put('wake',enter*(1-leave))
+  put('distance',.84+.16*ease((q-.28)/.29)+.21*leave)
+  for(let i=0;i<3;i++){
+   const lag=.023*i
+   put('word'+(1+i),(.86*(1-ease((q-.265-lag)/.138))-.74*ease((q-.51-lag)/.169))+'em')
+  }
+  for(const block of opening.querySelectorAll('.intro-copy,.intro-foot')){
+   if(block.inert!==(fade<.08))block.inert=fade<.08
+  }
+  if(opening.inert!==(q>.664))opening.inert=q>.664
+  opening.style.opacity=still?fade:1-ease((q-.6)/.075)
+ }
 }
 // Horizontal motion belongs to the camera. Native vertical touch scroll and
 // pinch zoom stay with the browser, including when a gesture starts on a model.
