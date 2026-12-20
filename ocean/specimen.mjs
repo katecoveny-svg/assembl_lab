@@ -3,9 +3,9 @@
 // at the cheek, jaw and peduncle is independent of the lateral silhouette.
 const forms=[
   {
-    axis:260,nose:12,length:1233,eye:[158,231,28],chin:[335,100,354,13,32],
-    stations:[[22,300,355,31],[45,272,374,44],[85,224,391,60],[135,177,403,74],[196,128,414,85],[260,99,425,91],[340,78,432,101],[449,74,435,109],[552,85,434,105],[675,112,409,94],[777,154,372,73],[858,189,336,46],[925,214,318,30],[959,220,312,22],[997,225,306,8]],
-    dorsal:[351,896,23,2],ventral:[646,871,11,3],fork:[1123,89,439,944],pectoral:[347,297,35,201,71],pelvic:[353,418,119,37]
+    axis:260,nose:12,length:1233,eye:[161,224,24.6],chin:[335,100,354,13,32],
+    stations:[[22,300,355,31],[45,272,374,44],[85,224,391,60],[135,177,403,74],[196,128,414,85],[260,99,425,91],[340,78,432,101],[449,74,435,109],[552,85,434,105],[675,112,409,94],[777,154,372,73],[858,189,336,46],[918,212,316,32],[955,219,310,23],[985,216,311,15],[1027,208,318,1.5]],
+    dorsal:[351,896,23,2],ventral:[646,871,11,3],fork:[1138,109,403,934],pectoral:[347,297,35,201,71],pelvic:[353,418,119,37]
   },{
     axis:684,nose:16,length:1225,eye:[122,677,29],chin:[708,73,733,8,26],
     stations:[[24,691,724,25],[44,660,746,35],[78,621,772,44],[122,584,793,53],[180,555,815,63],[245,532,835,72],[348,512,856,82],[441,502,864,89],[548,503,861,87],[661,517,836,77],[765,544,798,61],[849,586,766,45],[925,624,739,30],[965,641,731,20],[1010,648,723,8]],
@@ -53,7 +53,7 @@ export function anatomy(T,index,detailed,compact=false,wide=false){
     const jaw=bell((y-lip)/47)*bell((x-corner)/74)
     const cheek=bell((y-ey-39)/67)*bell((x-ex-68)/67)
     const operculum=bell((x-(index===0?322:269)+.0048*(y-ey-12)**2)/11)*bell((y-ey)/112)
-    const relief=5*bell((d-1.10)/.24)-9*bell(d/.83)+5*cheek+4*jaw+4*operculum
+    const relief=3.5*bell((d-1.10)/.36)-5*bell(d/.83)+5*cheek+4*jaw+4*operculum
     return (z*(1+a*.067-.16*a*a)+relief*sqrt(fit((x-f.nose)/(start-f.nose))))*curve
   }
   // Resolve the face and fin silhouette at inspection distance. The
@@ -89,7 +89,10 @@ export function anatomy(T,index,detailed,compact=false,wide=false){
     // Both sides share their coordinates at the two keel seams.
     const arc=Math.asin(2*fit((b-y)/(b-h))-1)/PI+.5
     const tx=(x-nose)/f.length
-    return [x,y,side*w,tx*1254,arc*1254,seal>0?-1-weight:orbit(x,y)]
+    // Fleshy scales run out in a soft crescent over the caudal rays.
+    const fold=fit((x-end+72)/72)
+    const edge=x-(index===0?37:23)*fold*fold*(2*arc-1)**2
+    return [edge,y,side*w,tx*1254,arc*1254,seal>0?-1-weight:orbit(x,y)]
   }
   const m=Math.max(4,Math.round(ny/4))
   // Draw the near flank first for side-on views from +Z.
@@ -111,16 +114,17 @@ export function anatomy(T,index,detailed,compact=false,wide=false){
     const [h,b]=at(x)
     sheet(0,detailed?4:1,detailed?24:8,(u,v)=>{
       const y=mix(h,b,v)
-      return [x,y,width(x,y)*(2*u-1),1254*(x-nose)/f.length,1254*(.5+Math.asin(1-2*v)/PI),3]
+      const arc=.5+Math.asin(1-2*v)/PI
+      return [x-(index===0?37:23)*(2*arc-1)**2,y,width(x,y)*(2*u-1),1254*(x-nose)/f.length,1254*arc,3]
     })
   }
   for(const side of [-1,1]){
     // A continuous convex cornea and a fleshy rim, seated in the orbit.
     sheet(1,detailed?(wide?16:compact?32:50):13,detailed?(wide?5:compact?11:18):4,(u,v)=>{
       const a=2*PI*u,rr=v*1.11
-      const x=ex+r*rr*cos(a),y=ey+r*.953*rr*sin(a)
-      const bulge=r*(.36*(1-min(1,rr*rr))+.061*bell((rr-.99)/.09))
-      const w=width(x,y)+bulge+3.2*bell(rr/.73)+.72
+      const x=ex+r*rr*cos(a),y=ey+r*.923*rr*sin(a)
+      const bulge=r*(.35*(1-min(1,rr*rr))+.028*bell((rr-.99)/.19))
+      const w=width(x,y)+bulge+4.3*bell(rr/.74)+.62
       return [x,y,side*w,x,y,rr]
     })
   }
@@ -129,21 +133,26 @@ export function anatomy(T,index,detailed,compact=false,wide=false){
     const [a,b,rays]=sign<0?f.dorsal:f.ventral
     sheet(sign<0?5:9,rays*(detailed?(compact?2:4):1),detailed?(wide?4:compact?8:10):2,(u,v)=>{
       const x=mix(a,b,u),y=at(x)[sign<0?0:1],envelope=sin(PI*u)**.54
-      const crest=index===0?35+48*bell((u-.19)/.23):index===1?24+25*bell((u-.78)/.22):63*bell((u-.15)/.17)+37*bell((u-.73)/.16)
+      const crest=index===0?27+39*bell((u-.19)/.22)+7*bell((u-.76)/.18):index===1?24+25*bell((u-.78)/.22):63*bell((u-.15)/.17)+37*bell((u-.73)/.16)
       const height=sign<0?crest:((index===0?38:index===1?49:40)*(.61+.56*sin(PI*u)))
-      const cuts=(sign<0&&u<.43&&index!==1?.32:.095)*abs(sin(PI*u*rays))**.8
+      const cuts=(sign<0&&u<.43&&index!==1?.18:.065)*abs(sin(PI*u*rays))**.8
       const px=x+v*envelope*(29+u*80)
       const py=y+sign*(height*v*envelope*(1-cuts)-4*(1-v))
       return [px,py,2.4*cos(u*PI*rays)*v,x,y+sign*((sign<0?12:9)*v-6),envelope]
     })
   }
   const [notch,top,bottom,base]=f.fork
-  sheet(6,detailed?(wide?28:compact?46:87):20,wide?6:detailed?13:3,(u,v)=>{
+  sheet(6,detailed?(wide?38:compact?76:114):20,wide?6:detailed?13:3,(u,v)=>{
+    // Each ray begins inside the peduncle. Upper and lower lobes have
+    // different lengths, a rolled tip and a web between successive rays.
     const s=2*u-1,e=abs(s),h=s<0?f.axis-top:bottom-f.axis
-    const root=base-11+(1215-base)*e**1.57
-    const edge=notch+(1240-notch)*e**1.69-2.6*abs(sin(PI*23*u))
-    const x=mix(root,edge,v),y=f.axis+s*h*(.94+.06*v)
-    return [x,y,3.2*sin(PI*s)*v,x-5*v,y,1-e]
+    const root=base+42*(1-e*e),t=fit((e-.86)/.14)
+    const rim=notch+(1240-notch)*e**1.82-28*t*t-(s>0?14:0)*e
+    const edge=rim-2.45*abs(sin(PI*19*u))**.7
+    const x=mix(root,edge,v)+12*sin(PI*v)*e
+    const sweep=1-(1-v)**1.23
+    const y=f.axis+mix(s*(index===0?38:31),s*h*(1-.068*t*t),sweep)+s*4*sin(PI*v)+4*(1-e)
+    return [x,y,2.2*sin(PI*s)*v,x,y,1-e]
   })
   for(const side of [-1,1]){
     const [x,y,baseHeight,length,drop]=f.pectoral

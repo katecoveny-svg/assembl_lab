@@ -2,8 +2,8 @@
 // Keep this module off the cave's startup path.
 import * as T from 'three'
 import {jelly} from './reef/moon.mjs?v=4'
-import {fishVertex,fishFragment} from './reef/skin.mjs?v=3'
-import {anatomy} from './reef/specimen.mjs?v=4'
+import {fishVertex,fishFragment} from './reef/skin.mjs?v=5'
+import {anatomy} from './reef/specimen.mjs?v=5'
 
 export function shoal(low,redraw){
  const world=new T.Scene(),cam=new T.PerspectiveCamera(49,1,.018,30)
@@ -65,7 +65,7 @@ export function shoal(low,redraw){
     vec3 r=position;
     float t=elapsed,s=r.z*79.,life=fract(r.y+t*.45);
     float f=sin(t*2.5+s);
-    vec3 p=vec3(2.8*(fract(r.x+t*.016)-.5),2.*r.y-.87,r.z*1.58-1.09);
+    vec3 p=vec3(2.8*(fract(r.x+t*.054)-.5),2.*r.y-.87,r.z*1.58-1.09);
     p.xy+=.048*vec2(sin(6.*p.y+t*.72),cos(5.*p.x+t*.57));
     float power=.08+.32*pow(.5+.5*f,6.);
     if(r.z<.34){
@@ -169,7 +169,7 @@ export function shoal(low,redraw){
   const scale=Math.min(1,Math.sqrt((low?740000:1620000)/(size.x*size.y)))*quality
   size.multiplyScalar(scale).floor()
   if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y)
-  const aspect=size.x/size.y,t=time+u*.72
+  const aspect=size.x/size.y,t=time
   shared.elapsed.value=t
   const span=Math.min(1,Math.max(.39,aspect))
   extent.set(aspect/span,1/span)
@@ -180,19 +180,19 @@ export function shoal(low,redraw){
    // Drop the most distant pair first when the renderer is fill-bound.
    fish.visible=!(quality<.78&&z< -1.3)
    if(!fish.visible)continue
-   const cadence=t*(species===1?2.22:1.79)+phase
+   const cadence=t*(species===1?1.85:species?1.61:1.26)+phase+.28*sin(.57*t+phase)
    const kick=.5+.5*cos(cadence)
-   const beat=phase+t*(species===1?10.5:8.45)+1.72*sin(cadence)+.33*sin(2*cadence)
+   const beat=phase+t*(species===1?9.4:species?8.13:5.93)+.86*sin(cadence)+.13*sin(2*cadence)
    let yaw,pitch,bank
    if(!species){
-    const d=t*.83+.42+.14*sin(.41*t)
-    // Glide through the water on a slant. Load the tail before each surge,
-    // then coast as the body unrolls.
-    yaw=.14+.416*sin(d)+.12*sin(t*1.51)+.14*flinch+.15*drift.x
-    pitch=.143*cos(.92*t)+.044*sin(d)-.17*flinch
-    bank=.237*cos(d)+.085*sin(beat-.86)+.2*flinch
-    fish.position.set(x+.091*cos(d)-.016*sin(cadence)-.036*flinch,
-     y-.03*sin(.86*t)+.004*sin(beat*.5)-.031*(.5+.5*cos(d))+.026*flinch,z-.096*cos(d)+.02*sin(cadence))
+    // Track alongside a fish swimming into the current. Depth and height
+    // derivatives lead each turn, with a small counterstroke at the head.
+    const d=.59*t+.71, rise=.69*t+.08
+    yaw=.075+.243*cos(d+.18)+.036*sin(beat-.4)+.115*flinch+.087*drift.x
+    pitch=-.072*cos(rise+.22)-.105*flinch
+    bank=.062*sin(d)+.022*sin(beat-.86)+.084*flinch
+    fish.position.set(x+.033-.087*(u-.5)-.010*sin(cadence-.62)-.027*flinch,
+     y-.047+.022*sin(rise)+.014*flinch,z+.074*sin(d)+.005*sin(beat-.7))
    }else{
     const limit=radius*(.64*Math.max(1,aspect)+.42)
     const travel=x+speed*(t+.09*sin(cadence))
@@ -201,14 +201,14 @@ export function shoal(low,redraw){
     fish.position.set(px,y+.052*sin(w)+.023*cos(t*.69+phase)+.067*flinch*Math.sign(y),
      z+.132*sin(w*.7)-.089*flinch)
     yaw=(speed>0?PI:0)-Math.sign(speed)*(.48*cos(w*.7)-.23*flinch)
-    pitch=-.235*cos(w)+.05*sin(phase+t)-.26*flinch*Math.sign(y)
-    bank=.154*sin(w)+.08*sin(beat)
+    pitch=-.173*cos(w)+.05*sin(phase+t)-.26*flinch*Math.sign(y)
+    bank=.09*sin(w)+.037*sin(beat)
    }
    fish.rotation.set(bank,yaw,pitch,'YZX')
    // A turn takes the tail out of the plane of the viewer. Narrow the
    // fluke swing in the turn, then lengthen the stroke on the straight.
    const reach=species?1:1-.49*Math.abs(sin(yaw))
-   stroke.set(beat+.82*flinch,(.47+.63*kick+.12*flinch)*reach,bank*1.09,phase+.79)
+   stroke.set(beat+.82*flinch,(species?.46+.51*kick:.36+.59*kick+.18*flinch)*reach,bank*1.09,phase+.79)
   }
   const lead=swimmers[0].fish
   const wide=low&&quality<.8&&!subject&&!still&&focus.z<.06
@@ -220,10 +220,10 @@ export function shoal(low,redraw){
   }
   lead.geometry=wide?wideFish:shapes.get(1)
   bell.root.children.forEach((o,i)=>o.geometry=(wide?wideBell:fullBell)[i])
-  tail.set(.405,0,.065*sin(swimmers[0].stroke.x-4.5))
+  tail.set(.44,0,.09*swimmers[0].stroke.y*sin(swimmers[0].stroke.x-4.16))
   wake.lerp(lead.localToWorld(tail),still||previous<0?1:1-Math.exp(-Math.max(0,time-previous)*6))
   orb.phase=2.55*t+.31*sin(t*2.55);orb.pos[0]=.145+.035*sin(t*.54)
-  orb.pos[1]=.148+.023*cos(.67*t)-.016*cos(orb.phase-.5)
+  orb.pos[1]=.148+.023*cos(.67*t)-.012*cos(orb.phase-.5)
   orb.pos[2]=.31+.047*cos(.55*t)
   bell.pose(orb,t,false)
   shared.lantern.value.copy(bell.root.position)

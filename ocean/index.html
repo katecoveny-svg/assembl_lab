@@ -226,11 +226,11 @@
   const p=new URLSearchParams(location.search),mode=p.get('mode')
   const shore=mode!=='reef'&&(mode==='shore'||mode==='film'||p.has('at'))
   const modules=shore?['./shore.mjs?v=depth1','../waitemata-tides/tide.js','../waitemata-tides/watch.js?v=water3','../waitemata-tides/gauge.js?v=windows2']:
-    ['./explore.mjs?v=shoal6','./reef-scene.mjs?v=shoal6','./reef-world.mjs?v=tidelight3','./moon.mjs?v=shoal6']
+    ['./explore.mjs?v=shoal7','./reef-scene.mjs?v=shoal7','./reef-world.mjs?v=tidelight3','./moon.mjs?v=shoal6']
   if(!shore&&p.get('still')!=='1')modules.push('/lab/v3/r187/three.mjs')
   // Static preload links can become HTTP Link headers, which Chrome can
   // process before the import map. Schedule them here after the map.
-  modules.unshift('./enter.mjs?v=shoal6','./modes.mjs?v=4')
+  modules.unshift('./enter.mjs?v=shoal7','./modes.mjs?v=4')
   for(const href of modules){
     const link=document.createElement('link')
     link.rel='modulepreload';link.href=href
@@ -350,7 +350,7 @@
     <a href="../waitemata-tides/tables/">Auckland tide tables ↗</a>
   </section>
 </noscript>
-<script type="module" src="enter.mjs?v=shoal6"></script>
+<script type="module" src="enter.mjs?v=shoal7"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </body>

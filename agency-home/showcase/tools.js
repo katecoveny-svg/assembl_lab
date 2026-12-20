@@ -148,7 +148,7 @@ inlet.addEventListener('pointerdown',e=>{
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=4');reef=shoal(low,schedule)}
+ try{const {shoal}=await import('./shoal.js?v=5');reef=shoal(low,schedule)}
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
