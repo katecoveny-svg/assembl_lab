@@ -64,14 +64,17 @@ const sky=`
   float t=clock*.003;
   vec2 q=st*vec2(1.,1.12);
   float horizon=exp(-h*6.4);
-  vec3 twilight=mix(vec3(.115,.055,.161),vec3(.347,.171,.322),exp(-h*3.4));
-  vec3 high=mix(twilight,vec3(.139,.335,.51),day);
+
+  vec3 high=mix(vec3(.039,.042,.112),vec3(.163,.096,.20),exp(-h*4.1));
   vec3 c=mix(high,haze(day),horizon);
   vec2 wind=(ray.xz+vec2(.03,.04))/(.13+h)*vec2(1.,1.7);
   float plume=fb(wind*.9+vec2(t,0.));
   float cirrus=fb(wind*vec2(2.,3.)+plume*2.-vec2(t,0.));
   float clouds=smoothstep(.31,.79,.41*plume+.59*cirrus);
-  c+=clouds*mix(vec3(.31,.13,.161),vec3(.31,.24,.167),day)*(.46+.54*exp(-h*4.));
+  c+=clouds*mix(vec3(.31,.13,.161),vec3(.287,.28,.298),day)*(.38+.54*exp(-h*4.));
+  float veil=fb(wind*vec2(4.6,7.)+.8*cirrus-vec2(.0,t*3.));
+  c+=vec3(.09,.10,.172)*smoothstep(.19,.7,veil)*smoothstep(.025,.38,h);
+  c+=vec3(.11,.079,.115)*pow(clouds,2.)*smoothstep(.14,.39,h);
   vec2 delta=st-vec2(.059,.108);
   float sd=length(delta);
   vec3 sun=vec3(1.,.69,.37)*(.45*exp(-sd*14.)+.23*exp(-sd*4.5));
@@ -91,10 +94,10 @@ function landscape(noise,low){
  // Overlapping headlands, low offshore islands and a navigable channel.
  const banks=[
   [-260,[[-.56,.42,32],[.57,.38,27],[-.22,.169,14]]],
-  [-151,[[-.39,.23,18],[.29,.136,12],[.57,.39,25]]],
-  [-93,[[-.57,.32,21],[-.103,.073,6.4],[.077,.039,2.42],[.060,.033,1.95],[.099,.018,1.36],[.56,.17,13]]],
-  [-62,[[-.51,.22,11],[.86,.23,14]]],
-  [-33,[[-.52,.26,9],[.67,.28,8]]]
+  [-151,[[-.396,.223,15],[-.274,.126,8.7],[.132,.061,4.65],[.178,.07,5.5],[.345,.177,10.6],[.52,.26,16.2],[.63,.253,19]]],
+  [-93,[[-.57,.32,21],[-.152,.078,4.6],[-.084,.066,3.2],[.568,.154,10.6],[.498,.089,6.1]]],
+  [-62,[[-.51,.22,9.3],[-.39,.106,4.1],[.86,.23,10]]],
+  [-33,[[-.52,.26,7.5],[-.36,.139,3.27],[.67,.28,6.9],[.54,.146,5.58]]]
  ]
  for(const [i,[z,lobes]] of banks.entries()){
   const nx=low?407:685,ny=low?22:34
@@ -106,10 +109,10 @@ function landscape(noise,low){
    let height=-1
    for(const [centre,width,peak] of lobes){
     const d=Math.abs(u-centre)/width
-    height=Math.max(height,peak*Math.pow(Math.max(0,1-d*d),1.32)-.55)
+    height=Math.max(height,peak*Math.pow(Math.max(0,1-d*d),1.72)-.55)
    }
    const scar=noise(u*14,i+3)+.47*noise(u*33,i+19)+.22*noise(u*113,i+9)
-   const top=height*(.85+.32*(scar-.7))+.46*(noise(x*2,i)-.5)+.78*(noise(x*1.13,i+2)-.5)
+   const top=height*(.85+.32*(scar-.7))+.28*(noise(x*2,i)-.5)+.39*(noise(x*.675,i+2)-.5)
    const shore=noise(x*.071,i*40.21)
    for(let b=0;b<=ny;b++){
     const v=b/ny,y=-1.2+(Math.max(-1,top)+1.2)*v
@@ -154,11 +157,22 @@ const rock=`
   bush*=.63+light*.71+.27*crag;
   bush+=vec3(.12,.117,.054)*scatter;
   bush*=.74+.42*smoothstep(.0,1.2,P.y);
-  float shore=smoothstep(.1,.88,P.y+.78*(leaf-.54));
+
   vec3 sand=mix(vec3(.68,.56,.39),vec3(.16,.144,.12),smoothstep(.12,.51,crag));
-  vec3 surface=mix(sand,bush,shore);
+  // Broken sandstone seams below the canopy and a narrow tidal shelf.
+  float face=smoothstep(.53,.84,strata+.26*(crag-.43));
+  float tide=smoothstep(.03,.38,P.y+.24*(leaf-.5));
+  vec3 seam=mix(vec3(.154,.142,.157),vec3(.42,.381,.315),crag)*(.61+.63*light);
+  float split=sin(P.y*23.+2.*q.x+strata*12.);
+  seam*=.94+.085*split+.23*(leaf-.5);
+  float bank=smoothstep(.19,1.34,P.y+.45*(leaf-.56)-face*.85);
+  float lichen=fb(q*vec2(9.3,12.)+crown*3.);
+  bush*=.78+.49*lichen;
+  bush+=vec3(.129,.14,.071)*smoothstep(.51,.8,lichen)*smoothstep(.49,.73,crown);
+  vec3 surface=mix(mix(sand,seam,tide),bush,bank);
+  surface+=vec3(.149,.174,.19)*(1.-smoothstep(.02,.15,P.y))*(.33+.66*leaf);
   float air=.54*exp(-band*.64)+.12*exp(-P.y*.43);
-  vec3 c=mix(surface,vec3(.62,.763,.827),air);
+  vec3 c=mix(surface,vec3(.534,.571,.69),air);
   c+=vec3(1.,.733,.58)*.31*exp(-length(dir.xy-vec2(.059,.108))*6.);
   gl_FragColor=vec4(c,1.);
  }`
@@ -188,13 +202,20 @@ const water=`
   float run=smoothstep(-7.,8.,-p.y);
   vec2 swellLine=vec2(sin(dot(p,vec2(.84,2.1))-clock*1.78),sin(dot(p,vec2(-1.7,3.35))+clock*1.54));
   vec2 tilt=(swell*.029+chop*.029+fine*.012+swellLine*.004)*(1.+run*.48)*fade+vec2(.023,.086)*ripple;
+  vec2 catspaw=rnd(p*vec2(.093,.16)-vec2(time*.34,.0)).rg;
+  float breeze=smoothstep(.24,.77,catspaw.x+.21*swell.y);
+  tilt*=.76+.56*breeze;
+  tilt+=fine*.012*breeze*fade;
   vec2 uv=vec2(pix.x,1.-pix.y)+tilt*vec2(.47,1.);
   vec3 color=texture2D(reflected,clamp(uv,.002,.998)).rgb;
   vec3 deep=mix(vec3(.007,.043,.084),vec3(.019,.35,.39),run);
   float caustic=abs(swell.r+.56*chop.y+.11*sin(p.y*6.+clock));
   deep+=vec3(.042,.129,.139)*bell(caustic*14.)*fade*(.15+run*.7);
   float fresnel=.43+.57*pow(1.-clamp(eye.y+tilt.y,0.,1.),3.);
+  deep+=vec3(.026,.061,.054)*catspaw.y*run;
   color=mix(deep,color,fresnel);
+  color+=vec3(.036,.057,.072)*breeze*run*fade;
+  color+=vec3(.108,.132,.157)*smoothstep(.35,.68,chop.y+fine.y*.51)*breeze*fade;
   // The distant water lies beyond the opening and catches its light.
   vec3 farLight=haze(1.);
   color=mix(color,farLight,smoothstep(52.,235.,distanceToEye)*.63);
@@ -209,6 +230,8 @@ const water=`
   color*=.45+.55*smoothstep(.84,1.62,wake);
   color+=vec3(.47,.76,.79)*bell((wake-1.01)*26.)*(.26+.48*fine.r);
   color+=vec3(.82,.74,.53)*pow(max(.0,1.-abs(eye.x+.059+tilt.y*1.24)*6.),3.)*smoothstep(.34,.63,chop.y+fine.x*.48)*fade;
+  float rings=sin(wake*48.-clock*2.1+fine.x*2.);
+  color+=vec3(.083,.16,.17)*rings*exp(-abs(wake-1.12)*4.)*smoothstep(.91,1.08,wake);
   float plankton=0.;
   if(abs(ripple)>.015){
    plankton=flecks((p+swell*.01)*9.,.43)*4.+flecks((p+chop*.02)*20.,.71)*6.;
@@ -290,7 +313,14 @@ export function threshold(canvas,low){
    float coarse=texture2D(stone,path).r;
    float detail=texture2D(stone,path*4.13+coarse*.073,-.4).g;
    float ridge=texture2D(stone,path.yx*8.18+detail*.029,-.35).r;
-   float grit=.095+coarse*1.22+detail*.64+ridge*.35;
+   float grit=.124+coarse*1.18+detail*.64+ridge*.39;
+   // Damp limestone ledges. Derivatives stay in the same local surface
+   // frame as the texture so recesses stay put during the glide.
+   vec3 tx=dFdx(P),ty=dFdy(P);
+   vec3 a=cross(ty,N),b=cross(N,tx);
+   float area=dot(tx,a);
+   float relief=.023*coarse+.008*detail+.003*ridge;
+   N=normalize(N-sign(area)*(a*dFdx(relief)+b*dFdy(relief))/max(abs(area),.0000001));
    float rim=pow(1.-abs(dot(N,V)),2.);
    float key=max(0.,dot(N,normalize(vec3(.1,-.25,-1.))));
    float edge=exp(-max(P.z,0.)*.57);
@@ -301,6 +331,9 @@ export function threshold(canvas,low){
    float wet=exp(-P.y*.67);
    col+=vec3(.089,.181,.246)*wet*pow(rim,2.)*(.5+fb(P.xz*2.+clock*.14));
    col+=vec3(.17,.19,.23)*pow(rim,3.)*smoothstep(.38,.7,detail);
+   float salt=pow(max(.0,dot(N,normalize(V+vec3(.26,.37,-.89)))),19.);
+   col+=vec3(.135,.176,.229)*salt*(.17+wet+edge);
+   col+=vec3(.023,.049,.088)*smoothstep(.47,.71,pool)*rim;
    gl_FragColor=vec4(col*grit*grit,1.);
   }`,'varying vec2 path;varying vec3 norm;'+vertex.replace('P=(model','path=uv;norm=normal;P=(model'),{side:T.DoubleSide})
  // Fine hanging silk with small catches of light below the colonies.
@@ -435,6 +468,8 @@ export function threshold(canvas,low){
     vec4 seed=noiseAt(floor(p)+.5);
     vec2 d=fract(p)-.22-.56*seed.rg;
     c+=vec3(.5,.87,1.)*smoothstep(.8,.99,seed.b)*exp(-dot(d,d)*190.);
+    c*=vec3(.76,.82,.915)*(1.-.38*smoothstep(.19,.74,y));
+    c+=vec3(.012,.028,.041);
     gl_FragColor=vec4(c,amount);
    }`
  }))

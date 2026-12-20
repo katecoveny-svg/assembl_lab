@@ -12,8 +12,8 @@
   <meta name="business-profile-verification" content="4CynZ_1dqT4zTYTN9_g5QhXMHF0FXK3tlTTsGsrKm9k">
 
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="/showcase/tools.css?v=8">
-<link rel="modulepreload" href="/showcase/threshold.js?v=4">
+<link rel="stylesheet" href="/showcase/tools.css?v=9">
+<link rel="modulepreload" href="/showcase/threshold.js?v=5">
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
 </head>
 <body data-tools-journey>
@@ -48,29 +48,36 @@
  <button id="motion" type="button" aria-label="Pause motion" title="Pause motion"><span aria-hidden="true"></span></button>
 </div>
 <section id="daylight" data-view="yacht">
- <div><p class="over">01 / 04　 Bay of Islands</p>
+ <div><p class="over">01 / 05　 Bay of Islands</p>
  <h2>Luxury boat<br>configurator</h2>
  <p>Buyers can change the hull colour, compare layouts and tour the yacht in 3D, right in their browser.</p>
  <div class="actions"><button hidden id="trim">Hull · Deep jade</button><a class="pill" id="aboard" href="https://lab.assembl.co.nz/architecture/yacht/?tour=1">Configure yacht ↗</a></div>
- <a class="down" href="#architecture">↓　Next · Architecture</a></div>
+ <a class="down" id="next-sea" href="#inlet">↓　Next · Ocean Studio</a></div>
 </section>
+<aside id="inlet" aria-label="Ocean Studio" inert>
+ <div><p class="over">02 / 05　 Beneath the bay</p>
+ <h2>Ocean Studio</h2>
+ <div class="actions"><button hidden id="follow">Follow jellyfish</button><a class="pill" id="ocean" href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=maomao">Explore reef ↗</a></div>
+ </div>
+</aside>
 <section id="garden" data-view="pool"><span id="architecture"></span>
- <div><p class="over">02 / 04　 Architecture</p>
+ <div><p class="over">03 / 05　 Architecture</p>
  <h2>Architectural<br>walkthrough</h2>
  <p>Share a link to your plans. Clients can walk from the pool to the living room in 3D on their phone.</p>
- <div class="actions"><button hidden id="stripe">View from inside</button><a class="pill" href="https://lab.assembl.co.nz/showrooms/summer/?scene=pool">Open walkthrough ↗</a></div></div>
+ <div class="actions"><button hidden id="stripe">View from inside</button><a class="pill" href="https://lab.assembl.co.nz/showrooms/summer/?scene=pool">Open walkthrough ↗</a></div>
+ <a class="down" href="https://lab.assembl.co.nz/nz-planting-studio/garden-pool/?paint=Flora">Garden &amp; Pool Studio ↗</a></div>
 </section>
 <section id="inside" data-view="pool">
- <div><p class="over">03 / 04　 Interiors</p>
+ <div><p class="over">04 / 05　 Interiors</p>
  <h2>Interior finishes</h2>
  <p>Check materials at dusk. Open the studio to compare fabrics, review costs and save a finishes schedule.</p>
  <div class="actions"><button hidden id="table">Dining view</button><button hidden id="light">View at dusk</button><a class="pill" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Finishes ↗</a></div></div>
 </section>
 <section id="detail" data-view="roof">
- <div><p class="over">04 / 04　 Product design</p>
+ <div><p class="over">05 / 05　 Product design</p>
  <h2>Louvre roof<br>configurator</h2>
- <p>Tilt the blades to see where the shade falls. Enter deck dimensions in Louvre Studio for an indicative NZD supply price.</p>
- <div class="actions"><button hidden id="tilt">Close blades</button><a class="pill" href="https://lab.assembl.co.nz/louvre-studio/?example=deck">Price a roof ↗</a></div></div>
+ <p>Look up through the blades at Matariki. Size your deck in Louvre Studio for an indicative supply price in NZD.</p>
+ <div class="actions"><button hidden id="up">Look up</button><button hidden id="tilt">Close blades</button><a class="pill" href="https://lab.assembl.co.nz/louvre-studio/?example=deck">Price a roof ↗</a></div></div>
 </section>
 </main>
 <div class="end">    <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
@@ -95,7 +102,8 @@
       <p id="direct-contact"><a class="btn" href="mailto:assembl@assembl.co.nz">Email assembl ↗</a></p>
     </form>
 
-<p class="credit"><a href="https://github.com/katecoveny-svg/assembl_lab/blob/main/architecture/yacht/BAY.md">Bay of Islands terrain</a> adapted from © Northland Regional Council LiDAR via LINZ · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><footer><a href="/work/">Build a brief ↗</a><a href="https://lab.assembl.co.nz/catalogue/#everything">All tools ↗</a><a href="/privacy/">Privacy</a></footer></div>
+<p class="credit"><a href="https://github.com/katecoveny-svg/assembl_lab/blob/main/architecture/yacht/BAY.md">Bay of Islands terrain</a> adapted from © Northland Regional Council LiDAR via LINZ · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+<p class="credit">Artistic sky from Assembl’s Matariki showcase · <a href="/matariki-sky/data/stars.json">Gaia DR3 (ESA/Gaia/DPAC) &amp; HYG v4.4 (David Nash)</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p><footer><a href="/work/">Build a brief ↗</a><a href="https://lab.assembl.co.nz/catalogue/#everything">All tools ↗</a><a href="/privacy/">Privacy</a></footer></div>
   <dialog class="buyer" id="offer" aria-labelledby="offer-title">
     <div class="dialog-head"><h2 id="offer-title">What we do</h2><button class="close" aria-label="Close services">×</button></div>
     <p>Choose a service to start a brief.</p>
@@ -156,4 +164,4 @@
   </dialog>
 
 
-<script type="module" src="/showcase/tools.js?v=8"></script></body></html>
+<script type="module" src="/showcase/tools.js?v=9"></script></body></html>

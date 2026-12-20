@@ -46,9 +46,15 @@ button('table',()=>{
  models.get('pool')?.view.inspect(diningView?'dining':null)
 })
 button('light',()=>{dusk=!dusk;$('light').textContent=dusk?'View by day':'View at dusk'})
+let overhead=false
+button('up',()=>{
+ overhead=!overhead
+ if(overhead){angle=81;$('tilt').textContent='Close blades'}
+ $('up').textContent=overhead?'Deck view':'Look up'
+})
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
- const [T,{makeRoof},{Reflector}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('three/addons/objects/Reflector.js')])
+ const [T,{makeRoof},{lookout}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=1')])
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -68,57 +74,41 @@ async function roof(canvas){
  const env=new T.DataTexture(data,128,64,T.RGBAFormat,T.HalfFloatType)
  env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true
  scene.environment=env
- const sun=new T.DirectionalLight(0xffecd6,6)
+ const sun=new T.DirectionalLight(0xffd2a3,2.7)
  sun.position.set(-3.3,8,-2.3);sun.castShadow=true
  Object.assign(sun.shadow.camera,{top:4,bottom:-4,left:-4,right:4,far:18})
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.008;sun.shadow.bias=-.0001
- const edge=new T.DirectionalLight(0xa3cfff,3.5)
+ const edge=new T.DirectionalLight(0x8bb8ff,2.1)
  edge.position.set(3,1,-3)
- const fill=new T.DirectionalLight(0xffecd7,1.8)
+ const fill=new T.DirectionalLight(0xced8ff,1.1)
  fill.position.set(-.4,.8,3)
  scene.add(model,sun,edge,fill)
- // Luminous edge, soft pool of light on velvet and contact darkening at each foot.
- const surface=new T.MeshStandardMaterial({color:0x575f65,roughness:.48,metalness:.28})
- surface.onBeforeCompile=s=>{
-  s.vertexShader='varying vec2 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n ground=position.xy;')
-  s.fragmentShader='varying vec2 ground;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   float r=length(ground),d=abs(r-2.84);
-   float post=length(max(abs(abs(ground)-vec2(1.935,1.435))-.07,0.));
-   vec3 velvet=vec3(.003,.015,.021)+vec3(.01,.065,.086)*exp(-.06*dot(ground-vec2(-1.,3.),ground-vec2(-1.,3.)));
-   float mask=smoothstep(2.84,2.85,r);
-   outgoingLight=mix(outgoingLight*(1.-.83*exp(-post*8.)),velvet,mask);
-   vec3 lamp=mix(vec3(.64,.81,1.),vec3(1.,.94,.79),.5+.16*ground.x);
-   outgoingLight+=lamp*(.19*exp(-d*5.)+.52*exp(-d*31.)+3.*(1.-smoothstep(.006,.012+fwidth(r),d)));
-   #include <opaque_fragment>
-  `)
- }
- const floor=new T.Mesh(new T.PlaneGeometry(240,240),surface)
- floor.rotation.x=-Math.PI/2;floor.receiveShadow=true
- const mirror=new Reflector(new T.CircleGeometry(2.81,128),{textureWidth:384,textureHeight:384,multisample:0,color:0x909090,clipBias:.002})
- mirror.rotation.x=-Math.PI/2;mirror.position.y=.002
- mirror.material.transparent=true;mirror.material.depthWrite=false
- mirror.material.fragmentShader=mirror.material.fragmentShader.replace('color ), 1.0','color ), .19').replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
-  vec2 p=vUv.xy/vUv.w;
-  vec2 spread=vec2(.0018,.0038);
-  vec4 base=(texture2D(tDiffuse,p)*2.+texture2D(tDiffuse,p+spread)+texture2D(tDiffuse,p-spread)
-             +texture2D(tDiffuse,p+vec2(spread.x,-spread.y))+texture2D(tDiffuse,p+vec2(-spread.x,spread.y)))/6.;
- `)
- scene.add(floor,mirror)
- let blade=null, mobile=false
+ const night=lookout(T,scene,schedule)
+ let blade=null,mobile=false,up=0,width=1,height=1
  return {resize(w,h){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((low?950000:2000000)/(w*h))));renderer.setSize(w,h,false)
   mobile=w<701||w/h<1
-  camera.setViewOffset(w,h,mobile?0:-w*.16,mobile?h*.153:h*.026,w,h)
+  width=w;height=h
  },draw(p,orbit,elevation){
-  const a=1.03-p*1.09+orbit,r=Math.max(8.5,(mobile?9.8:16.0)/camera.aspect),e=.32+p*.42+elevation
-  camera.position.set(r*Math.cos(e)*Math.sin(a),1.12+r*Math.sin(e),r*Math.cos(e)*Math.cos(a))
-  camera.lookAt(0,1.12,0)
+  if(paused||Math.abs(+overhead-up)<.002)up=+overhead
+  else{up+=(+overhead-up)*.102;schedule()}
+  const k=ease(up)
+  const a=.96-p*.86+orbit
+  const distance=Math.max(7.1,(mobile?8.8:14.1)/camera.aspect)
+  const r=distance*(1-k)+.47*k
+  const h=Math.max(.33,.65+distance*(.27-p*.51+elevation*.62))
+  camera.fov=36+46*k
+  camera.setViewOffset(width,height,(mobile?0:-width*.16)*(1-k),height*(mobile?.132:.012)*(1-k),width,height)
+  camera.position.set(r*Math.sin(a),h*(1-k)+.87*k,r*Math.cos(a))
+  camera.lookAt(0,1.33+.99*k,0)
+  night.update(camera,renderer.getPixelRatio(),orbit,k)
   const goal=angle??(30+p*52)
   if(angle===null||paused||blade===null||Math.abs(goal-blade)<.08)blade=goal
   else{blade+=(goal-blade)*.17;schedule()}
   model.userData.adjust({...config,angle:blade})
   renderer.render(scene,camera)
  },dispose(){
+  night.dispose()
   const resources=new Set([env])
   scene.traverse(o=>{
    if(o.geometry)resources.add(o.geometry)
@@ -132,7 +122,23 @@ async function roof(canvas){
  }}
 }
 
-const controls={yacht:['trim'],pool:['stripe','light','table'],roof:['tilt']}
+const inlet=$('inlet')
+let reef=null,fetching=false,subject=0,reefFailed=false
+function focusReef(value){
+ subject=value
+ $('follow').textContent=['Follow jellyfish','Find snapper','See shoal'][subject]
+ $('ocean').href='https://lab.assembl.co.nz/ocean/?mode=reef&fish='+['maomao','aurelia','snapper'][subject]
+ schedule()
+}
+button('follow',()=>focusReef((subject+1)%3))
+async function primeReef(){
+ if(fetching||reef||reefFailed||noLand)return
+ fetching=true
+ try{const {shoal}=await import('./shoal.js?v=1');reef=shoal(low,schedule)}
+ catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
+ finally{fetching=false;schedule()}
+}
+const controls={yacht:['trim'],pool:['stripe','light','table'],roof:['tilt','up']}
 async function load(name){
  if(models.has(name)||failed.has(name))return
  if(name==='yacht'&&!land){
@@ -150,7 +156,7 @@ async function load(name){
    land.moor(moor)
    view=land
   }else{
-   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay7')).createSummer({canvas,low,reduced:settings.matches})
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay8')).createSummer({canvas,low,reduced:settings.matches})
    stage.append(canvas)
   }
   models.set(name,{view,canvas})
@@ -211,26 +217,37 @@ opening.onpointerup=e=>{if(e.pointerType==='touch')dx=dy=target=0}
 opening.onpointercancel=()=>{dx=dy=target=0}
 // Use native scrolling for wheel, touch, keyboard and deep links.
 for(const link of document.querySelectorAll('.intro-foot a,.down')){
+ if(!link.getAttribute('href').startsWith('#'))continue
  link.onclick=e=>{
   if(paused||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   e.preventDefault()
   document.querySelector(link.hash).scrollIntoView({behavior:'smooth'})
  }
 }
+function reefRoute(enabled){
+ inlet.hidden=!enabled
+ const next=$('next-sea')
+ next.href=enabled?'#inlet':'#architecture'
+ next.textContent=enabled?'↓　Next · Ocean Studio':'↓　Next · Architecture'
+ sections.forEach((el,i)=>{
+  const title=el.querySelector('.over').firstChild
+  title.data=title.data.replace(/^0. \/ 0./,'0'+(i+1+(enabled&&i?1:0))+' / 0'+(enabled?5:4))
+ })
+}
 async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=4')
+  const {threshold}=await import('./threshold.js?v=5')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
-  opening.classList.add('ready')
+  opening.classList.add('ready');reefRoute(true)
   if(active==='yacht')load('yacht')
  }catch{fallback()}
  starting=false;schedule()
 }
 function fallback(){
- noLand=true;lens.hidden=true
+ noLand=true;lens.hidden=true;reefRoute(false);reef?.dispose();reef=null
  opening.classList.remove('ready')
  models.delete('yacht');failed.add('yacht')
  land?.dispose();land=null
@@ -332,6 +349,11 @@ function frame(t){
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
  if(end)return
  const leg=1-sections[1].getBoundingClientRect().top/h
+ const fromBoat=-sections[0].getBoundingClientRect().top/h
+ const length=Math.max(.01,fromBoat+1-leg)
+ const offset=inlet.getBoundingClientRect().top
+ const u=clamp((fromBoat-.5)/Math.max(.01,length-1))
+ const below=!inlet.hidden&&fromBoat>=.5&&leg<=.5
  const bay=leg<.5
  if(bay&&!still){
   const target=low?34:20
@@ -344,9 +366,17 @@ function frame(t){
    if(next!==scale){scale=next;slow=settle=0;resizeAt=t+2200}
   }
  }else if(paused)scale=1
- const dive=paused?0:1-ease((Math.abs(leg-.5)-.012)/.102)
+ const dive=paused?+below:ease((Math.min(fromBoat,1-leg)-.37)/.127)
+ const show=below?(paused?1:ease(Math.min(u,1-u)/.22)):0
+ inlet.style.setProperty('--depth',show)
+ inlet.style.setProperty('--pin',paused?'0px':(-offset*.88)+'px')
+ inlet.inert=show<.15
+ $('follow').hidden=!reef
+ if(!below&&subject)focusReef(0)
+ if(!inlet.hidden&&((fromBoat>-.17&&leg<.93&&!navigator.connection?.saveData)||below))primeReef()
+ if(reef&&(leg>1.24||q<.44)){reef.dispose();reef=null}
 
- stage.style.setProperty('--shade',paused?1:ease((q-.73)/.27)*(1-dive))
+ stage.style.setProperty('--shade',below?.17:(paused?1:ease((q-.73)/.27)*(1-dive)))
  if(edge>0){
   if(q<.675)fly(q,w,h,paused,dt)
   else{opening.style.opacity=0;opening.inert=true}
@@ -373,6 +403,7 @@ function frame(t){
    $('table').textContent='Dining view'
   }
   turn=tilt=0;walkTo=null
+  if(index!==3){overhead=false;$('up').textContent='Look up'}
   if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
   stage.style.backgroundImage=index===0?'':index===3&&!noLand?'radial-gradient(#25424a,#031518)':'url(/showcase/stills/'+['','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
@@ -393,12 +424,20 @@ function frame(t){
   load(name)
  }
  if(!paused&&!navigator.connection?.saveData){
-  if(index===0&&q>.94)load('pool')
+  if(index===0&&u>.24)load('pool')
   if(index===2&&positions[index]<.08)load('roof')
   if(index===1&&positions[index]>.05)load('yacht')
  }
  const model=models.get(name)
  if(!model){
+  if(name==='yacht'&&below&&land){
+   fitBay(w,h)
+   stage.querySelectorAll('canvas.live:not(#threshold)').forEach(el=>el.classList.remove('live'))
+   lens.classList.add('live')
+   land.surface(land.renderer,clock,1,(u-.5)*1.25,w/h)
+   if(!still)schedule()
+   return
+  }
   if(name==='pool'&&models.get('yacht')&&lens.classList.contains('live')&&!failed.has(name)&&!paused){
    fitBay(w,h)
    land.draw(clock,1,0,0,0,.5,turn,tilt,trim)
@@ -419,7 +458,10 @@ function frame(t){
  }
  if(name==='yacht'){
   fitBay(w,h)
-  view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(leg,-positions[0]),turn,tilt,trim)
+  if(below&&reef){
+   try{reef.render(land,clock,paused?.5:u,subject,still)}
+   catch(e){console.warn('Reef unavailable',e);reefFailed=true;reef.dispose();reef=null;schedule()}
+  }else view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(.5,fromBoat),turn,tilt,trim)
  }
  else if(name==='roof')view.draw(progress,turn,tilt)
  else{
@@ -432,12 +474,16 @@ function frame(t){
   const state={step,x:Math.atan2(Math.sin(turn),Math.cos(turn))/Math.PI,y:tilt,dusk:+dusk,fabric:0}
   // Restoring a camera also invalidates baked shadows. Keep them between frames.
   const pose=JSON.stringify(state)
-  if(model.dusk!==dusk){view.restore(state);model.dusk=dusk}
+  if(model.dusk!==dusk){
+   if(model.dusk==null||paused)view.restore(state)
+   else{view.walk.restore(state);view.dusk()}
+   model.dusk=dusk
+  }
   else if(pose!==model.pose)view.walk.restore(state)
   model.pose=pose
-  view.render(clock,Math.min(.12,(t-previous)*.001),paused||index!==1?0:ease((positions[1]-.13)/.37))
+  view.render(clock,Math.min(.12,(t-previous)*.001),paused||index!==1?0:ease((positions[1]-.13)/.37),paused?0:ease((-positions[2]-.09)/.35))
  }
- if(dive&&land&&index<2)land.surface(view.renderer,clock,dive,(leg-.5)*7,w/h)
+ if(dive&&land&&index<2&&!(below&&reef))land.surface(view.renderer,clock,dive,(u-.5)*1.25,w/h)
  previous=t
  if(!canvas.classList.contains('live')){
   for(const m of models.values())if(m&&m!==model)m.canvas.classList.remove('live')

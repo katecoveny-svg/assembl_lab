@@ -143,17 +143,20 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     for(let j=0;j<leaves;j++){
       const a=j*spiral+phase+r(-.16,.16),age=(j+.4)/leaves
       const origin=at(c,a,.09,.94-.37*age)
+      // Folded leaf bases clad the swollen crownshaft.
+      const sheath=at(c,a,.171,.23+.16*(1-age))
+      tube(wax,[[sheath,.029,.49],[at(c,a,.15,.57),.042,.78],[origin,.027,.93]],5,0x80904a)
       const length=size*r(.81,1.17)
       const side=V(-sin(a),r(-.18,.18),cos(a)).normalize()
       const tint=choose([0x55783a,0x39623a,0x657d37,0x3b703f,0x648444])
-      const brightness=r(.78,1.05)*(1.03-.43*age)
+      const brightness=r(.84,1.17)*(1.05-.49*age)
       {
         const n=low?9:13
         for(let k=0;k<=n;k++){
           const f=k/n
-          const m=at(origin,a,length*f*(.19+2.29*age+.18*sin(PI*f)),length*f*(2.75-3.39*age+(1-f)*(.63+1.62*age)))
+          const m=at(origin,a,length*f*(.14+2.06*age+.24*sin(PI*f)),length*f*(2.81-3.53*age+(1-f)*(.67+1.95*age)))
           m.addScaledVector(side,.135*sin(f*3.7+a)*f)
-          const w=length*(.071+.38*sin(PI*f)**.8)*(1-.74*f**6)
+          const w=length*(.067+.421*sin(PI*f)**.83)*(1-.74*f**6)
           // A raised midrib remains visible between the split pinnae.
           const mid=vert(wax,at(m,a+PI/2,-.014*(1-.91*f),.004),0x839446,.72,0,0,.12*f*f)
           vert(wax,at(m,a+PI/2,.014*(1-.91*f),.004),0x9ca559,.8,0,0,.12*f*f)
@@ -475,6 +478,30 @@ export function oasis({T,group,low,tex,sun,deck=false}){
         for(const s of [-1,1])vert(wax,at(mid,across+s*.24,l*.53,.014+s*.008),tint,.53+.55*t+s*.11,0,0,wind)
         vert(wax,at(mid,across,l,.052*(.4-t)),tint,.7+.38*t,0,0,wind+.004)
         wax.i.push(k,k+1,k+2,k+2,k+1,k+3)
+      }
+    }
+  }
+  // Karamū at the edge of the terrace. Tapered stems, opposite pairs
+  // and small translucent clusters under the outermost leaf nodes.
+  if(!deck)for(const [x,z,h] of [[-10.72,6.22,1.12],[-10.49,5.63,.88],[-10.7,2.14,1.29],
+    [-10.58,1.57,.66],[10.76,4.51,1.22],[-5.21,11.64,.91],[3.9,11.6,.73]]){
+    const origin=V(x,-.06,z)
+    contact(origin,h*.55,.81,-.024)
+    for(let j=0;j<(low?8:13);j++){
+      const az=spiral*j,reach=r(.19,.49)*h,end=at(origin,az,reach,h*r(.62,1.09))
+      const node=at(origin,az,reach*.29,h*.35)
+      tube(wax,[[origin,.016,.52],[node,.01,.58],[end,.003,.84]],4,0x795036)
+      for(let k=0;k<7;k++){
+        const f=(k+.74)/7
+        const base=node.clone().lerp(end,f),angle=az+k*1.51
+        for(const side of [-1,1]){
+          const a=angle+side*1.43,width=r(.019,.034)
+          lamina(base,a,width*3.74,r(.008,.089),width,r(-.67,.53),k>5?0x91a24e:0x3b652f,.5+.68*f,.022*f)
+          if(k===4&&j%3===1)for(let m=0;m<3;m++){
+            const p=at(base,a+m*.53,.029,.015-.013*m)
+            tube(wax,[[p,.003],[at(p,a,0,.009),.01],[at(p,a,0,.017),.003]],4,0xb75824)
+          }
+        }
       }
     }
   }

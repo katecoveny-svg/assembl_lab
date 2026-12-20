@@ -9,7 +9,7 @@ import {dining} from './palm-dining.js?v=bay6'
 import {lounge} from './palm-lounge.js?v=bay5'
 import {desert} from './palm-desert.js?v=bay5'
 import {life} from './palm-life.js?v=ps7'
-import {oasis} from './palm-oasis.js?v=bay7'
+import {oasis} from './palm-oasis.js?v=bay8'
 
 export async function createSummer(options){
  const ctx=environment(options),{T,scene,camera,renderer,low,reduced}=ctx
@@ -73,7 +73,7 @@ export async function createSummer(options){
   detail.pitch=T.MathUtils.clamp(detail.pitch+y*1.2,-.32,.32)
  }
  const orbitAxis=new T.Vector3(0,1,0)
- function render(t,dt,skim=0){
+ function render(t,dt,skim=0,twilight=0){
   if(dead)return
   if(!detail)walk.update(dt)
   else{
@@ -95,9 +95,10 @@ export async function createSummer(options){
    camera.quaternion.slerp(destination,1-skim)
    camera.updateMatrixWorld()
   }
-  if(mood!==evening){
-   mood+=(evening-mood)*(reduced?1:Math.min(1,dt*4))
-   if(Math.abs(mood-evening)<.002)mood=evening
+  const hour=Math.max(evening,twilight)
+  if(mood!==hour){
+   mood+=(hour-mood)*(reduced?1:Math.min(1,dt*4))
+   if(Math.abs(mood-hour)<.002)mood=hour
    ctx.light(mood)
   }
   for(const part of pieces)part?.update?.(t,mood)
