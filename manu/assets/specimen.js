@@ -201,7 +201,17 @@ export function dressSpecimen(bird           ,branch         ,contact           
     float shaftWidth=max(.012,fwidth(rachis));
     float filament=1.-smoothstep(.0,shaftWidth,rachis);
     float narrow=1.-smoothstep(.016,.085,shaftWidth);
-    float vane=1.+.148*fBarb*fSoft+.12*narrow*filament;
+    // A feather has two vanes. A shallow crease flanks the raised
+    // rachis. The barbs comb towards the tip on either side of the shaft.
+    float along=vFUv.y;
+    float arc=along*(vFData.y>2.5?49.:14.)-rachis*(vFData.y>2.5?5.1:2.6)+vFData.x*4.;
+    float resolved=1.-smoothstep(.16,.56,fwidth(arc));
+    float barb=cos(6.283185*arc)*resolved;
+    float groove=exp(-pow(abs(rachis-.064)*25.,2.))*narrow;
+    float tipLight=smoothstep(.58,.95,along)*(1.-fFuzz)*narrow;
+    float vane=1.+.128*fBarb*fSoft+.143*narrow*filament-.14*groove;
+    vane+=.058*barb*(1.-fFuzz)+.036*tipLight;
+    vane*=1.-.115*(1.-smoothstep(.13,.65,along))*(1.-fFuzz);
     vane*=1.-.09*fEdge*narrow;
     vane*=.98+.04*fBarbRand;
     
@@ -210,7 +220,12 @@ export function dressSpecimen(bird           ,branch         ,contact           
     float sky = .5+.5*clamp(dot(normal,viewMatrix[1].xyz),-1.,1.);
     reflectedLight.indirectDiffuse += darkCoat*sky*fiber*(diffuseColor.rgb*.86+vec3(.006,.008,.011));
     vec3 skyFill = min(ambient,vec3(1.2));
-    totalEmissiveRadiance += fl*fIriMask;
+    // The directional flash stays coloured in deep plumage. Filter the
+    // individual strand mask on distant birds to avoid pinprick flicker.
+    float veil=mix(.76,1.,narrow);
+    totalEmissiveRadiance += fl*mix(.56,fIriMask,veil);
+    reflectedLight.indirectDiffuse+=vec3(.009,.019,.024)*darkCoat*(.4+.6*sky)*tipLight;
+    reflectedLight.directDiffuse*=1.-.11*smoothstep(.57,.94,max(diffuseColor.r,diffuseColor.g));
     reflectedLight.indirectDiffuse += darkCoat*colV*strength*sky*fiber*.225*uFlash*skyFill;
   `));
   const perch=branch.getObjectByName('perch');
