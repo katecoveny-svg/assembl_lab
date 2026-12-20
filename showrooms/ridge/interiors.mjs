@@ -1,4 +1,4 @@
-import {kitchen} from './kitchen.mjs?v=section15'
+import {kitchen} from './kitchen.mjs?v=canopy16'
 
 // Coordinates in metres. Fixed furnishings share the house's material
 // batches. A clear strip through the middle joins the sliders to the hall.

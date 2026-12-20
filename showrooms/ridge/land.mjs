@@ -586,7 +586,8 @@ export function landscape({T,scene,low,tex}){
   const phase=R(0,tau),fan=R(0,tau)
   const palette=cabbage?[0x849749,0x607e35,0x8b9e4d]:rush?[0xc2ab67,0x80783d,0x938641]:[0x567235,0x788c3c,0x51743d,0x3c562e]
   const distant=abs(p.x)>11||p.z>13||p.z< -5
-  const m=rush?2:low?(distant&&h<.95?2:distant?3:4):5
+  const nearFan=!rush&&p.z>5&&p.z<12&&abs(p.x)<8.4
+  const m=nearFan?(low?7:9):rush?2:low?(distant&&h<.95?2:distant?3:4):5
   for(let i=0;i<leafCount;i++){
    const f=(i+.35)/leafCount
    const a=rush||cabbage?i*2.4+phase:fan+i*PI+R(-.49,.49)
@@ -606,19 +607,23 @@ export function landscape({T,scene,low,tex}){
     const ca=cos(angle),sa=sin(angle),sweep=l*curl*.068*t*t
     const middle=V(q.x-dz*sweep,q.y,q.z+dx*sweep)
     const across=V(-dz*breadth+dx*ca*rise,-sa*rise,dx*breadth+dz*ca*rise)
-    const light=(.32+.76*t)*(.9+.12*curl)
+    // Weathering follows leaf age. A dry tip turns back on the oldest outer blades.
+    const taper=nearFan&&f>.54?max(0,t-.69+.088*twist):0
+    middle.y-=taper*taper*l*1.64
+    const light=(.325+.87*t)*(.94+.18*curl)
+    const tone=nearFan&&f>.63&&t>.91-.13*curl?0xa17a43:pigment
     // Collapse the sub-millimetre tip to a point on phones.
     if(low&&j===m&&!keeled){
-     const n=grass.put(middle,pigment,light,.5,1)
+     const n=grass.put(middle,tone,light,.5,1)
      grass.index.push(n-2,n-1,n)
      continue
     }
-    const n=grass.put(middle.clone().addScaledVector(across,-r),pigment,light*.85,0,t)
+    const n=grass.put(middle.clone().addScaledVector(across,-r),tone,light*.85,0,t)
     if(keeled){
      const keel=V(dx*ca*breadth+dz*rise,-sa*breadth,dz*ca*breadth-dx*rise)
-     grass.put(middle.clone().addScaledVector(keel,r*(.59-.46*t)),pigment,light*.73,.5,t)
+     grass.put(middle.clone().addScaledVector(keel,r*(.59-.46*t)),tone,light*.73,.5,t)
     }
-    grass.put(middle.addScaledVector(across,r),pigment,light,1,t)
+    grass.put(middle.addScaledVector(across,r),tone,light,1,t)
     if(j&&keeled){
      grass.quad(n-3,n-2,n,n+1);grass.quad(n-2,n-1,n+1,n+2)
     }else if(j)grass.quad(n-2,n-1,n,n+1)
@@ -653,14 +658,14 @@ export function landscape({T,scene,low,tex}){
    const t=i/36,x=102+t*865+(sign>0?8:0)
    const reach=110*pow(sin(PI*(.113+.885*t)),.67)*(1+.071*cos(7.35*i+sign))
    const w=(11.3-6.1*t*t)*(1+.15*sin(i*4.3))
-   const sweep=(29+45*t)*(1-.26*t*t)
+   const sweep=(29+45*t)*(1-.26*t*t)+8*sin(i*3.76+sign)
    g.fillStyle=i%3===0?'#dee4c6':i%3===1?'#f0f2db':'#fffef0'
    g.beginPath()
-   for(const side of [-1,1])for(let j=0;j<=20;j++){
-    const u=side<0?j/20:1-j/20
-    const width=w*(1-.94*u*u)*(j%2?.54:1.07)
+   for(const side of [-1,1])for(let j=0;j<=32;j++){
+    const u=side<0?j/32:1-j/32
+    const width=w*(1-.94*u*u)*(j%2?.37+.14*sin(i*1.82+j):1.07)
     const X=x+u*sweep-.094*reach*sin(PI*u)+side*width
-    const Y=128+sign*(reach*u-1.5)
+    const Y=128+sign*(reach*u-1.5+(j%2?0:2.6))
     if(!j&&side<0)g.moveTo(X,Y);else g.lineTo(X,Y)
    }
    g.fill()
@@ -679,18 +684,19 @@ export function landscape({T,scene,low,tex}){
   const tip=offset(p,phase,.12+.11*h,h+.145)
   contact(x,z,s*1.24,.83)
   limb(p,tip,h>.5?.129:.067,.079,.109,5,0x786353)
-  const n=s<.74?(low?6:9):low?12:17,m=s<.74?4:low?(h<1||abs(x)>13?4:6):8
+  const close=z>4&&z<12&&abs(x)<11&&s>1
+  const n=s<.74?(low?6:9):low?12:17,m=close?(low?9:11):s<.74?4:low?(h<1||abs(x)>13?4:6):8
   for(let i=0;i<n;i++){
    const f=i/n,a=i*2.39996+phase,r=R(.83,1.18)*s,tone=choose([0x729047,0x849f54,0x578045,0x597949])
    const q=tip.clone()
    const roll=.48*sin(a*2.7),old=f>.85
    for(let j=0;j<=m;j++){
-    const t=j/m,angle=.32+f*1.03+t*(.84+f*1.13)+.11*cos(phase+i)
+    const t=j/m,angle=.41+f*1.03+t*(.94+f*1.12)+.11*cos(phase+i)
     const heading=a+roll*t*t
     if(j){q.x+=cos(heading)*r/m*sin(angle);q.z+=sin(heading)*r/m*sin(angle);q.y+=r/m*cos(angle)}
-    const width=r*(.139+.021*cos(3*a)),tilt=roll*t
-    const tint=old?0x988453:tone
-    const k=(.55+.62*t)*(1.18-.45*f)
+    const width=r*(.154+.024*cos(3*a)),tilt=roll*t+.19*sin(t*6.+a)
+    const tint=old?0x796a44:f<.18?0x90a74b:tone
+    const k=(.56+.65*t)*(1.23-.54*f)*(.96+.14*sin(a+5*t))
     const idx=ferns.put(V(q.x-width*sin(heading),q.y-(.3+tilt)*width,q.z+width*cos(heading)),tint,k,t,.005)
     ferns.put(q,tint,k*1.13,t,.5)
     ferns.put(V(q.x+width*sin(heading),q.y-(.3-tilt)*width,q.z-width*cos(heading)),tint,k*.92,t,.995)
@@ -1118,14 +1124,14 @@ export function landscape({T,scene,low,tex}){
        old=end
      }
      for(const sign of [-1,1])for(let k=0;k<pinnae;k++){
-       const t=.172+.818*(k+.19*sign)/pinnae,l=length*(.061+.185*sin(t*PI))*R(.84,1.08)
+       const t=.164+.817*(k+.19*sign+.144*sin(.62*k+j))/pinnae,l=length*(.061+.185*sin(t*PI))*R(.84,1.08)
        const p=joint(t),d=side.clone().multiplyScalar(sign*R(.59,.86)).addScaledVector(dir,.19+.56*t)
        d.y=(.23+.65*(1-f)+.22*sin(22*t+j))*.81
        const tip=p.clone().addScaledVector(d,l)
-       tip.y-=l*(.22+.27*f)
+       tip.y-=l*(.18+.32*f+.091*cos(k*.68+j))
        const q=p.clone().lerp(tip,.48);q.y+=l*.12
-       const w=(low?.015:.010)*length
-       const k0=.74+.57*(1-f)+.19*cos(k*21.3)
+       const w=(low?.016:.010)*length*(1.14-.35*t+.13*sin(5*k))
+       const k0=.74+.62*(1-f)+.14*cos(k*21.3)+.11*sin(k*.57+j)
        const id=grass.put(p,tint,.63*k0,.5,0)
        grass.put(q.clone().addScaledVector(dir,-w),tint,k0,0,.55)
        grass.put(q.clone().addScaledVector(dir,w),tint,k0*.84,1,.55)
@@ -1158,23 +1164,55 @@ export function landscape({T,scene,low,tex}){
      }
    }
  }
+ // Spent kōrari. Alternate loose paired seed stems above the green fans,
+ // with a few papery leaves lying back into the older foliage at the base.
+ const seedBefore=seed
+ seed=1903
+ for(const [x,z,h] of [[-4.63,8.94,1.88],[-4.19,8.71,1.51],[-3.92,8.43,1.17],[6.04,8.36,1.42]]){
+   const p=at(x,z),a=R(.4,2.8)
+   for(let i=0;i<4;i++)flax(x+R(-.27,.28),z+R(-.21,.26),h*R(.87,1.15))
+   let start=p
+   for(let i=0;i<10;i++){
+     const t=(i+1)*.1,q=offset(p,a,h*(.049*t+.11*t*t),h*2.03*t)
+     limb(start,q,.022-.0019*i,.020-.0019*i,.003,1,0x412b1d)
+     if(i>=4){
+       const az=a+.26*i+PI*i
+       const b=offset(q,az,h*(.123-.012*(i-4)),.086+.04*sin(i))
+       limb(q,b,.009,.004,0,1,0x44291e)
+       for(let j=0;j<5;j++){
+         const u=q.clone().lerp(b,.25+.186*j)
+         const v=offset(u,az+.57*sin(j*13.4),.013+.012*j,.068+R(-.024,.055))
+         spear(u,v,choose([0x261b15,0x58402a,0x2e2119]),.012)
+       }
+     }
+     start=q
+   }
+ }
+ for(const [x,z,h] of [[-5.38,8.08,1.58],[-4.49,7.69,1.38],[-5.13,8.3,1.64],[-5.52,7.94,1.07],[-5.87,8.16,1.33]]){
+   const fan=at(x,z);fan.y-=.07
+   straps(fan,h,1)
+   contact(x,z,.6*h,.59)
+ }
+ fern(-5.48,7.51,1.13,1.48)
+ fern(-4.14,7.14,.59,1.17)
+ seed=seedBefore
  // Fine scarlet brushes at outer nodes, concentrated in irregular
  // pockets on the sunny face. The fork carries the weight, not the wind.
  for(const p of tips){
-   if(p.z<.06||p.x>17||p.x< -17||R()>.52)continue
+   if(p.z<.06||p.x>17||p.x< -17||R()>.54+.33*cos(.73*p.x+1.8*p.y-.57*p.z))continue
    const a=R(.41,2.61),q=offset(p,a,R(.31,.62),R(.12,.43))
    limb(p,q,.019,.006,.022,1)
    for(let i=0;i<4;i++)spray(q,i*1.56,.14,.31,1.14,0xc2c28a)
    for(let i=0;i<4;i++){
      const centre=offset(q,i*2.4,R(.026,.127),R(.018,.094))
-     const red=choose([0xe5131c,0xb70811,0xec2623,0xc70d14])
+     const red=choose([0xf2121b,0xb40718,0xfa1a21,0xce0016])
      for(let k=0;k<(low?7:13);k++){
        const ang=k*2.4,h=R(.23,1.44),radius=R(.067,.131)
-       const pt=offset(centre,ang,radius*cos(h),radius*sin(h))
+       const pt=offset(centre,ang,1.14*radius*cos(h),radius*sin(h))
        const id=flowers.put(centre,0x8c1710,.58)
-       flowers.put(offset(pt,ang+1.57,.016,-.025),red,1.43)
-       flowers.put(offset(pt,ang-1.57,.014,-.019),red,1.87)
-       flowers.put(pt,0xff6940,1.42)
+       flowers.put(offset(pt,ang+1.57,.016,-.025),red,2.37)
+       flowers.put(offset(pt,ang-1.57,.014,-.019),red,2.96)
+       flowers.put(pt,0xff782a,2.15)
        flowers.index.push(id,id+1,id+2,id+1,id+3,id+2)
      }
    }
@@ -1299,6 +1337,7 @@ export function landscape({T,scene,low,tex}){
      // colour of the canopy without another texture fetch.
      float crownLight=.5+.5*sin(root.x*1.37+root.z*.67+root.y*2.53);
      float tipLight=fract(leafUV.y*2.);
+     crownLight*=.86+.14*sin(4.21*root.y+6.1*root.x);
      diffuseColor.rgb*=mix(vec3(.64,.91,.83),vec3(1.26,1.14,.83),crownLight);
      diffuseColor.rgb+=vec3(.016,.023,.012)*tipLight*(.29+.71*crownLight);
    `)
@@ -1312,7 +1351,9 @@ export function landscape({T,scene,low,tex}){
      float vein=abs(fract(leafUV.y*13.-line*3.)-.5);
      float ribs=(1.-smoothstep(.018,.094,vein))*(1.-smoothstep(.025,.41,fwidth(leafUV.y)*13.));
      float strands=(.1*sin(u*76.)+.058*sin(u*178.))*(1.-smoothstep(.01,.1,dp));
-     diffuseColor.rgb*=1.+strands+ribs*.081+spine*.26+edge*vec3(.4,.13,.021);
+     float bladeAge=smoothstep(.72,1.,leafUV.y);
+     diffuseColor.rgb*=1.+strands+ribs*.081+spine*.37+edge*vec3(.59,.28,.06);
+     diffuseColor.rgb*=mix(vec3(.91,.98,.91),vec3(1.23,1.14,.84),bladeAge);
    `)
    if(isBlade||isFern||m===blossom)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
@@ -1320,9 +1361,12 @@ export function landscape({T,scene,low,tex}){
    `)
    s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>' ,`
     #include <lights_fragment_end>
-    vec3 keyLight=normalize(mat3(viewMatrix)*vec3(18.,22.-17.*twilight,27.));
+    vec3 keyLight=normalize(mat3(viewMatrix)*vec3(18.,19.-17.*twilight,27.));
     float sky=.58+.42*dot(normal,viewMatrix[1].xyz);
     float through=max(0.,-dot(keyLight,normal));
+    float rim=pow(max(0.,dot(normalize(vViewPosition),-keyLight)),4.);
+    float tissue=smoothstep(.45,.999,leafUV.y);
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-twilight)*rim*through*(.44+tissue)*vec3(1.16,1.01,.43);
     float chamber=exp(-.166*(root.z-4.8)*(root.z-4.8)-.004*root.x*root.x);
     float lamp=chamber*pow(.52+.48*cos(root.x*1.7+.64*root.z),2.);
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.83,.81,.42)*through*(1.-.83*twilight);
@@ -1445,7 +1489,7 @@ export function landscape({T,scene,low,tex}){
  function shrub(x,z,r,h,blade,k){
   const root=V(x,groundAt(x,z),z),a=R(0,tau)
   root.y-=min(h*.24,.21)
-  const tint=blade?choose([0xa6ac62,0xb99e64,0x9da456,0x98a567]):choose(paletteBank)
+  const tint=blade?choose([0x81944c,0x978657,0x82974b,0x63783b]):choose(paletteBank)
   const cell=blade?2:choose([0,1,3])
   const count=blade?3:low?5:7
   for(let j=0;j<count;j++){

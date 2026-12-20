@@ -7,17 +7,48 @@
 <title>Architectural walkthrough | assembl.</title>
 <meta name="description" content="Explore a three-level timber house in 3D. An interpretation of Tuarangi by TOA Architects set in an imagined coastal garden.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=section15">
+<link rel="stylesheet" href="ridge.css?v=canopy16">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="./view.mjs?v=section15">
-<link rel="modulepreload" href="./land.mjs?v=section15">
-<link rel="modulepreload" href="./house.mjs?v=section15">
-<link rel="modulepreload" href="./interiors.mjs?v=section15">
-<link rel="modulepreload" href="./kitchen.mjs?v=section15">
+<link rel="modulepreload" href="./view.mjs?v=canopy16">
+<link rel="modulepreload" href="./land.mjs?v=canopy16">
+<link rel="modulepreload" href="./house.mjs?v=canopy16">
+<link rel="modulepreload" href="./interiors.mjs?v=canopy16">
+<link rel="modulepreload" href="./kitchen.mjs?v=canopy16">
 <link rel="modulepreload" href="/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
-<link rel="preload" as="fetch" crossorigin href="/agency-home/pavilion/assets/pavilion-daylight-512.hdr">
+
+<link rel="modulepreload" href="./app.mjs?v=canopy16">
+<link rel="modulepreload" href="./takeoff-snapshot.mjs?v=canopy16">
+<link rel="modulepreload" href="./finish-panel.mjs?v=canopy16">
+<link rel="modulepreload" href="./finish-catalogue.mjs">
+<link rel="modulepreload" href="../shared/measure.mjs">
+<link rel="modulepreload" href="../shared/costing.mjs">
+<script>
+  // Issue the same requests used by the first render while modules parse.
+  // Avoid the second variant on desktops, data saver and custom views.
+  {
+    const query=new URLSearchParams(location.search)
+    const warm=(href,as,priority='auto')=>{
+      const link=document.createElement('link')
+      link.rel='preload';link.href=href;link.as=as;link.fetchPriority=priority
+      if(as==='fetch'||priority!=='high')link.crossOrigin='anonymous'
+      document.head.append(link)
+    }
+    const entry=query.size===0||query.size===1&&query.has('stats')
+    const lounge=query.get('view')==='1'&&query.get('open')==='1'&&query.get('dusk')==='0'&&query.size===3
+    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=canopy16','image','high')
+    if(globalThis.DecompressionStream){
+      warm('./daylight16.bin','fetch')
+      if((matchMedia('(pointer:coarse)').matches||innerWidth<690)&&!navigator.connection?.saveData)
+        warm(query.get('dusk')==='0'?'./bay-day16.bin':'./bay-dusk16.bin','fetch')
+    }
+    for(const name of ['cedar','charred','rough_linen','concrete_wall_006','studio-limestone',
+      'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n','pohutukawa-sprays',
+      'aerial_grass_rock','rock_face_03','chips-color'])warm('/agency-home/pavilion/assets/'+name+'.webp','image')
+    for(const name of ['oak_veneer_01','walnut_veneer'])warm('/architecture/house/materials/'+name+'-diff.webp','image')
+  }
+</script>
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -93,6 +124,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=section15"></script>
+<script type="module" src="app.mjs?v=canopy16"></script>
 </body>
 </html>
