@@ -122,7 +122,10 @@ function landscape(noise,low){
     pos.push(x+.21*noise(y,x),y,z+shore*9+rock*.51-6*v+3*noise(t*11,i+v*.6))
     shade.push(i,valley,top)
     const k=base+a*(ny+1)+b
-    if(b<ny&&a<nx)faces.push(k,k+ny+1,k+1,k+1,k+ny+1,k+ny+2)
+    if(a&&b&&Math.max(y,pos[(k-ny-1)*3+1])>0){
+     const q=k-ny-2
+     faces.push(q,q+ny+1,q+1,q+1,q+ny+1,k)
+    }
    }
   }
  }
@@ -155,6 +158,30 @@ function landscape(noise,low){
  islet(10.2,-139,1.98,1.7,.97,.6,9)
  islet(48.3,-116,11.7,5.6,4.84,.53,51)
  islet(38.8,-121,7,5.2,2.75,-.6,16)
+ // Wind-pruned crowns in groups along the slopes. Join them to the
+ // land buffer so they occlude one another and appear in the mirror too.
+ const landEnd=pos.length/3
+ for(let j=0;j<landEnd;j++){
+  const i=3*j,x=pos[i],y=pos[i+1],z=pos[i+2],band=shade[i]
+  if(y<.45||band<1.8||Math.abs(x)>150||y<shade[i+2]*.43)continue
+  const density=noise(x*.16,z*.26)
+  const r=noise(j*.761,band+10.41)
+  if(r>(low?.18:.095)*(.42+density))continue
+  const spread=(.13+.32*noise(z*4,x*3))*(.78+density*.46)
+  const height=spread*(.62+.61*noise(j,58.13))
+  const start=pos.length/3
+  for(let a=0;a<7;a++){
+   const angle=tau*a/7
+   const radius=spread*(.75+.43*noise(x+a,j))
+   const h=height*(.53+.29*noise(j+a,4))
+   pos.push(x+radius*Math.cos(angle),y+h,z+radius*Math.sin(angle))
+   shade.push(band,.24+density*.3,-1)
+   const k=start+a,l=start+(a+1)%7
+   faces.push(k,start+7,l,l,start+8,k)
+  }
+  pos.push(x+spread*.23,y+height,z,x,y-height*.84,z)
+  shade.push(band,.57,-1,band,.09,-1)
+ }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  geo.setAttribute('ridge',new T.Float32BufferAttribute(shade,3))
@@ -170,16 +197,17 @@ const rock=`
   float day=1.,band=hill.x;
   vec3 normal=normalize(N);
   vec2 q=vec2(P.x+.18*P.z+P.y*.17,P.y);
-  float crag=fb(q*vec2(.27,.11));
+  // Large sunlit slopes and cooler folds separated by narrow headlands.
+  float crag=fb(q*vec2(.151,.092)+P.z*.043);
   float strata=fb(q*vec2(.87,.49)+crag*3.);
   float ravine=smoothstep(.06,.62,hill.y+.28*(strata-.5));
   float light=max(0.,dot(normal,normalize(vec3(-sign(P.x),.38,-.6))));
   float faceted=(.23*crag+.76*strata)*(.33+light)*(.35+ravine);
   vec3 stone=mix(vec3(.089,.039,.123),vec3(.055,.143,.135),day);
   stone*=.5+faceted*1.18;
-  float leaf=fb(q*vec2(2.8,3.7)+crag*2.);
+  float leaf=n(q*vec2(2.8,3.7)+crag*2.);
   vec2 brush=q*vec2(1.4,1.7)+crag*.7;
-  float crown=fb(brush*.83+leaf*.65);
+  float crown=.64*n(brush*.83+leaf*.65)+.36*n(brush*2.7);
   float canopy=smoothstep(.30,.73,.26*leaf+.33*strata+.41*crown);
   float scatter=smoothstep(.44,.82,crown)*(.6+leaf);
   vec3 bush=mix(vec3(.023,.074,.068),vec3(.153,.243,.154),canopy);
@@ -197,13 +225,18 @@ const rock=`
   float beach=smoothstep(.36,.62,crag+.15*strata);
   float bank=smoothstep(.12,.61,P.y+.26*(leaf-.56)-face*.84-.12*beach);
   seam=mix(seam,vec3(.68,.562,.4)*(.65+.4*crag),beach*(1.-smoothstep(.17,.51,P.y)));
-  float lichen=fb(q*vec2(9.3,12.)+crown*3.);
+  float lichen=n(q*vec2(9.3,12.)+crown*3.);
   bush*=.78+.49*lichen;
   bush+=vec3(.067,.078,.034)*smoothstep(.51,.8,lichen)*smoothstep(.49,.73,crown);
+  float catchLight=smoothstep(.34,.76,crag+.19*hill.y);
+  float grass=smoothstep(.48,.83,crag+.15*P.y/max(1.,hill.z)-.21*leaf);
+  bush=mix(bush,vec3(.31,.331,.175)*(.56+.34*light+.18*strata),grass*.79);
+  bush*=.74+.4*catchLight;
+  if(hill.z<0.)bush=mix(bush,vec3(.113,.174,.093),.32)*(.67+.41*max(0.,normal.y)+.27*light);
   vec3 surface=mix(mix(sand,seam,tide),bush,bank);
   surface+=vec3(.149,.174,.19)*(1.-smoothstep(.02,.15,P.y))*(.33+.66*leaf);
-  float air=clamp(.62*exp(-band*.60)+.054*exp(-P.y*.38)+.027*strata,0.,.83);
-  vec3 c=mix(surface,vec3(.577,.625,.69),air);
+  float air=clamp(.71*exp(-band*.65)+.054*exp(-P.y*.38)+.027*strata,0.,.83);
+  vec3 c=mix(surface,vec3(.61,.649,.711),air);
   c+=vec3(1.,.733,.58)*.31*exp(-length(dir.xy-vec2(.059,.108))*6.);
   gl_FragColor=vec4(c,1.);
  }`
@@ -236,23 +269,30 @@ const water=`
   vec2 catspaw=rnd(p*vec2(.093,.16)-vec2(time*.34,.0)).rg;
   float breeze=smoothstep(.24,.77,catspaw.x+.21*swell.y);
   tilt*=.76+.56*breeze;
+  // Long oblique fetch with short wind ripples riding its shoulders.
+  float roll=sin(dot(p,vec2(.6,1.38))+clock*1.13+catspaw.y);
+  tilt+=vec2(.003,.006)*roll*fade;
   tilt+=fine*.012*breeze*fade;
   vec2 uv=vec2(pix.x,1.-pix.y)+tilt*vec2(.47,1.);
   vec3 color=texture2D(reflected,clamp(uv,.002,.998)).rgb;
-  vec3 deep=mix(vec3(.007,.043,.084),vec3(.019,.35,.39),run);
+  vec3 deep=mix(vec3(.007,.043,.084),vec3(.012,.27,.324),run);
   float caustic=abs(swell.r+.56*chop.y+.11*sin(p.y*6.+clock));
   deep+=vec3(.042,.129,.139)*bell(caustic*14.)*fade*(.15+run*.7);
-  float fresnel=.43+.57*pow(1.-clamp(eye.y+tilt.y,0.,1.),3.);
+  float fresnel=.35+.65*pow(1.-clamp(eye.y+tilt.y,0.,1.),3.);
   deep+=vec3(.026,.061,.054)*catspaw.y*run;
   color=mix(deep,color,fresnel);
-  color+=vec3(.036,.057,.072)*breeze*run*fade;
+  float reach=smoothstep(5.,46.,distanceToEye);
+  float sandbar=smoothstep(.18,.82,catspaw.y+.17*swell.x)*reach;
+  color+=vec3(.012,.088,.072)*sandbar*(1.-fresnel)*run;
+  color+=vec3(.027,.046,.061)*breeze*run*fade;
   color+=vec3(.108,.132,.157)*smoothstep(.35,.68,chop.y+fine.y*.51)*breeze*fade;
   // The distant water lies beyond the opening and catches its light.
   vec3 farLight=haze(1.);
   color=mix(color,farLight,smoothstep(52.,235.,distanceToEye)*.63);
   float path=bell((eye.x+.059+tilt.y*1.32)*13.);
   float glimmers=pow(max(0.,.47+chop.x*.76+fine.y*.56),9.);
-  color+=vec3(1.,.67,.58)*path*glimmers*3.2*fade;
+  float glitter=bell((eye.y-.106+tilt.y*3.2)*18.)*bell((eye.x+.059+tilt.x*3.)*21.);
+  color+=vec3(1.,.801,.605)*(path*glimmers*2.6*fade+glitter*(.13+.66*breeze));
   // Hull contact, bow wavelets and warm sparkle over the moving surface.
   vec2 d=p-mooring.xz;
   vec2 hull=vec2(dot(d,vec2(cos(yaw),sin(yaw))),dot(d,vec2(-sin(yaw),cos(yaw))));
@@ -340,7 +380,7 @@ export function threshold(canvas,low){
  stone.wrapS=stone.wrapT=T.RepeatWrapping
  stone.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
  uniforms.stone={value:stone}
- add(shell,`
+ const cave=add(shell,`
   uniform sampler2D stone;
   varying vec2 path;
   varying vec3 norm;
@@ -384,7 +424,8 @@ export function threshold(canvas,low){
  }
  const silk=new T.BufferGeometry()
  silk.setAttribute('position',new T.Float32BufferAttribute(threads,3))
- scene.add(new T.LineSegments(silk,new T.LineBasicMaterial({color:0x86d5f1,transparent:true,opacity:.115,depthWrite:false})))
+ const strands=new T.LineSegments(silk,new T.LineBasicMaterial({color:0x86d5f1,transparent:true,opacity:.115,depthWrite:false}))
+ scene.add(strands)
  const swarm=new T.BufferGeometry()
  swarm.setAttribute('position',new T.Float32BufferAttribute(lights,3))
  swarm.setAttribute('seed',new T.Float32BufferAttribute(seeds,3))
@@ -413,7 +454,7 @@ export function threshold(canvas,low){
  function resize(width,height,quality=1){
   w=width;h=height
   const dpr=Math.min(devicePixelRatio,low?2.35:2,Math.sqrt((low?1530000:3450000)/(w*h)))*quality
-  renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
+  renderer.setDrawingBufferSize(w,h,dpr)
   renderer.getDrawingBufferSize(viewport)
   mirror.setSize(Math.round(viewport.x*.49),Math.round(viewport.y*.46))
   mirrorStamp=-1
@@ -448,6 +489,7 @@ export function threshold(canvas,low){
   const height=lerp(lerp(2.83+dy*.82,1.38,smooth(p*1.8)),4.6+pass*3.3+elevation*12,approach)
   const slide=lerp(side+dx*1.92,.12,smooth(p*1.93))+.45*Math.sin(travel*Math.PI*2)
   cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.389)),lerp(height,1.05,skim)+bob,z)
+  cave.visible=strands.visible=glowworms.visible=z> -4.1
   cam.aspect=aspect
   const horizon=lerp(y+3.27/(start*ratio),portrait?.378:.48,smooth(p*1.6))
   const line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
@@ -507,10 +549,17 @@ export function threshold(canvas,low){
     float beam=shafts*shafts*1.94;
     float falloff=exp(-abs(angle)*1.22-y*1.08);
     float rim=abs(st.x-.5)*1.82;
-    vec3 c=mix(vec3(.011,.014,.071),vec3(.008,.396,.52),exp(-y*3.));
-    c+=vec3(.09,.52,.61)*beam*falloff;
-    c+=vec3(.69,.84,.77)*(sun*1.17+glint*(.12+.65*sun)*exp(-y*y*9.));
+    vec3 c=mix(vec3(.009,.014,.073),vec3(.002,.362,.51),exp(-y*3.9));
+    c+=vec3(.038,.59,.67)*beam*falloff;
+    c+=vec3(.55,.85,.78)*(sun*1.18+glint*(.12+.65*sun)*exp(-y*y*9.));
     c=mix(c,vec3(.041,.021,.107),.58*rim*rim+.16*smoothstep(.55,.95,y));
+    // Bands of light roll below the surface and thin to glowing threads.
+    vec2 field=vec2(uv.x+.18*drift,y-.59);
+    vec2 tide=noiseAt(vec2(field.x*3.-time*.27,field.y*4.+time*.17)).rg-.5;
+    float ribbon=field.y+.14*sin(4.*field.x-time*.36)+.071*tide.x;
+    float trail=field.y-.14*cos(field.x*3.+time*.48)+.04*tide.y-.13;
+    vec2 bloom=exp(-abs(vec2(ribbon,trail))*vec2(14.,18.));
+    c+=(vec3(.0,.43,.406)*bloom.x+vec3(.071,.204,.44)*bloom.y)*(.62+.81*tide.x);
     vec2 p=uv*83.+vec2(time*.12,drift*6.+time*.85);
     vec4 seed=noiseAt(floor(p)+.5);
     vec2 d=fract(p)-.22-.56*seed.rg;

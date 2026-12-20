@@ -29,7 +29,11 @@ export async function createSummer(options){
    if(builder===house)galley=part
    if(builder===lounge)room=part
    pieces.push(part)
-   if(builder===house||builder===dining)await new Promise(resolve=>setTimeout(resolve,0))
+   // Allow scroll, touch and reef animation between expensive builders.
+   if(low||builder===house||builder===dining){
+    if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+    else await new Promise(resolve=>setTimeout(resolve,0))
+   }
   }
   shade.bake(solids,ground,{x:0,z:-3.24,x0:-9.4,x1:9.4,z0:-7.55,z1:1.07},true)
   await ctx.ready()
