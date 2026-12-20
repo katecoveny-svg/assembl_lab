@@ -114,7 +114,7 @@ export function oasis({T,group,low,tex,sun,deck=false}){
     seed=Math.floor(98521+4847*x+82800*z)>>>0
     const start=V(x,-.13,z),size=r(1.02,1.21),root=.137*size
     contact(start,.71,.77,-.015)
-    const trunk=t=>V(x+lean*t*(1.63-.63*t),h*t-.13,z+bend*t)
+    const trunk=t=>V(x+lean*t*(1.72-.72*t),h*t-.13,z+bend*t*(2.1-1.1*t))
     const rows=[[start,root*1.8,.38]]
     for(let i=1;i<=32;i++){
       const t=(i+.18*sin(i*3.71+x)*(i<32?1:0))/32,d=root*(1+.48*(1-t)**8+.09*sin(6*t))
@@ -174,10 +174,10 @@ export function oasis({T,group,low,tex,sun,deck=false}){
   }
   if(deck){
     for(const item of [[-6.8,-4.2,4.6,.44,-.41],[-7.4,-3.6,2.95,-.25,-.15],[5.4,-6.9,4.1,.61,.13],[-5.7,6.1,3.7,.13,.18]])nikau(...item)
-  }else for(const item of [[-11.3,4.9,5.9,.52,-.42],[-11.9,5.8,3.7,-.79,.32],
+  }else for(const item of [[-11.3,2.62,5.86,.72,-.42],[-9.17,11.63,3.86,.27,-.65],
    [-11.2,-6.2,6.9,-.61,.68],[-10.8,-7,4.1,.42,-.19],
    [-5.2,-10.2,5.7,-.54,-.22],[4.8,-10.3,4.9,.54,-.3],[6.3,-10.8,6.6,-.44,.17],
-   [11.6,3,5.7,-.33,.52],[11.1,5,3.5,.28,.3],[-5.4,12.1,5.3,.33,.52],[8,12,5.9,.28,.2]])nikau(...item)
+   [11.88,3.13,6.57,-.47,.17],[9.61,11.78,4.69,-.68,.59],[-5.4,12.1,5.3,.33,.52],[8,12,5.9,.28,.2]])nikau(...item)
   // Bougainvillea. Every ovate leaf folds around a raised midrib and
   // every flower has three separate papery bracts around its own stem.
   // Leaves and bracts share the same wind field as their supporting shoots.
@@ -332,8 +332,15 @@ export function oasis({T,group,low,tex,sun,deck=false}){
       const profile=[[0,.35,.29],[.04,.37,.58],[.19,.44,.87],[.45,.48,1],[.68,.465,1],[.98,.39,1],[1,.38,1],[.994,.337,.85],[.89,.327,.41],[.887,0,.11]]
       tube(clay,profile.map(([y,d,k])=>[V(p.x,y*h,p.z),h*d,k]),low?16:28,tint)
       p.y=h*.92
-      if(h>.5){p.y=h*1.006;flax(p,.735)}
-      else flax(p,h*.94,true)
+      if(h>.5){
+        p.y=h*.942
+        flax(p,.74)
+        tussock(p,.67,false)
+        for(let i=0;i<4;i++)flax(at(p,i*spiral,.136,0),r(.31,.52),true)
+      }else{
+        tussock(p,h*1.02,h<.4)
+        for(let i=0;i<3;i++)flax(at(p,i*spiral,h*.19,0),h*r(.54,1.13),true)
+      }
     }
   }
   // Interleaved drifts of straw and green deer grass follow
@@ -835,14 +842,26 @@ export function coastGarden(T,group,low,night=false){
   bed(-6,-5.23,0,12,1.36);bed(-6.24,3.2,-PI/2,8,1.13);bed(6.05,-5,PI/2,7.7,1.14)
  }else{
   // Leave a clear arrival path and a low sightline over the bay.
-  tree(-11.42,-8.61,5.99,1.42);tree(-12.18,4.14,4.51,1.8)
-  tree(9.32,-10.39,5.65,2.91);tree(11.91,6.18,4.81,-1.52)
+  tree(-11.42,-8.61,5.99,1.42);tree(-12.27,.41,4.86,2.81)
+  tree(9.32,-10.39,5.65,2.91);tree(12.37,-.62,5.33,-.85)
   tree(-6.85,12.56,4.12,.38)
+  // Tuck low, wind-pruned stems around the outer corners of the paving.
+  for(const side of [-1,1])for(let i=0;i<28;i++){
+   const x=side*r(9.26,11.25),z=r(10.28,12.07)
+   bush(x,z,.34+.69*r()+r(-.23,.23),i%3===0)
+  }
   bed(-11.48,10.78,-PI/2,20.8,1.71);bed(11.42,-9.55,PI/2,20,1.38)
   bed(-10.4,-9.56,0,9.85,1.06);bed(1.26,-9.4,0,9.53,1.13)
   bed(-2.7,-10.82,0,6,.56)
   bed(-9.36,-11.25,0,7.96,1.83);bed(2.87,-11.43,0,7.5,1.67)
   bed(-10,12.58,0,20,.92)
+  // Ground the sunbeds in a low, continuous border with gaps at eye level.
+  for(const side of [-1,1])for(let i=0;i<56;i++){
+   const z=.4+i*.17+r(-.14,.14),x=side*r(10.31,10.74)
+   const height=.54+.28*cos(z*1.94+side)+.22*sin(z*3.7)
+   bush(x,z,r(.21,.52)+height*.43,i%4!==0)
+   if(i%3===2)bush(x+side*.88,z+.21,height*r(.89,1.6),false)
+  }
   // A lower fringe behind the entry, with room for the path.
   for(let i=0;i<42;i++){
    const x=r(-4.5,3.26)

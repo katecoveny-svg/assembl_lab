@@ -42,6 +42,9 @@ const journey=async()=>{
    for(const link of home.querySelectorAll('section .actions a')){
     check(link.offsetHeight>=44&&link.hostname==='lab.assembl.co.nz','tool link '+link.href)
    }
+   const finishes=home.querySelector('#inside a[href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"]')
+   check(finishes?.offsetHeight>=44 && finishes.offsetWidth>=44,'showroom finishes link '+width)
+   check(home.querySelector('#inside #fabric[data-fabric="0"] span')?.textContent==='Linen','showroom fabric default')
    home.querySelector('#examples').click()
    check(home.querySelector('#buyer').open,'root work dialog')
    home.querySelector('#buyer .close').click()
@@ -192,58 +195,51 @@ const journey=async()=>{
    frame.src='/folio-fixture'
    await galleryLoaded
    const lab=frame.contentDocument
-   for(const url of ['/showrooms/summer/?scene=pool','/showrooms/summer/?scene=launch','/showrooms/coastal-pavilion/','/auckland/fireworks/?chapter=1']){
-    test(lab.querySelector('.scene-index a[href="'+url+'"]'),'Lab scene '+url)
+   // The curated Lab uses a short selection and links to the full catalogue.
+   // Exercise the real destinations, including the precise Ridge camera.
+   const labLink=(parent,url)=>{
+    const link=lab.querySelector(parent+' a[href="'+url+'"]')
+    test(link && link.offsetHeight>=44 && link.offsetWidth>=44,'Lab target '+url)
+    return link
    }
-   const gallery=lab.querySelector('#studios .studio-grid')
-   test(gallery && gallery.children.length>=15,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   const destinations={bloom:'/bloom/','garden-paint':gardens.gardenpaint,manu:'/manu/?bird=miromiro',
-    ruaumoko:'/worlds/ruaumoko-live.html','plan-drop':'/plan-studio/twins/drop/',ocean:'/ocean/?mode=reef&fish=aurelia'}
-   for(const [id,url] of Object.entries(destinations)){
-    const link=gallery.querySelector('[data-id="'+id+'"] a')
-    test(link?.getAttribute('href')===url && link.querySelector('#preview-'+id),'preview mismatch '+id)
-    test(link.offsetHeight>=44 && link.offsetWidth>=44,'preview target '+id)
+   labLink('#services','/catalogue/')
+   labLink('#services','/brief/')
+   labLink('#yacht','/architecture/yacht/?hero=1')
+   const cameras=lab.querySelectorAll('#yacht a[data-camera]')
+   test(cameras.length===4,'yacht viewpoints')
+   for(const [i,name] of ['Exterior','Helm','Saloon','Upper table'].entries()){
+    const camera=cameras[i],url=new URL(camera.href)
+    test(camera.dataset.camera===name && url.pathname==='/architecture/yacht/' && url.searchParams.get('view')===name.toLowerCase(),'yacht view '+name)
+    test(url.searchParams.get('time')==='sunset' && (!i||url.searchParams.get('palette')==='bay-linen'),'yacht finish '+name)
    }
-   test(gallery.querySelector('[data-id="plan-drop"] a[href="/plan-studio/twins/drop/?drop=1"]'),'missing direct import action')
-   const filters=lab.querySelectorAll('.choose:not([hidden]) button')
-   test(filters.length===4,'studio filters missing')
-   for(const filter of filters){
-    filter.click()
-    test(filter.getAttribute('aria-pressed')==='true' && filter.offsetHeight>=44,'filter target '+filter.textContent)
-    const first=gallery.querySelector('.studio-card:not([hidden])')
-    test(first?.querySelector('a')?.offsetHeight>=44,'empty studio filter')
-    for(const card of gallery.children) test(card.hidden===(filter.textContent!=='All'&&card.dataset.kind!==filter.textContent),'studio filter')
-    test(lab.querySelector('#preview-bloom').hidden===gallery.querySelector('[data-id=bloom]').hidden,'filter out of sync')
-    test(lab.documentElement.scrollWidth<=width+1,'selection overflow '+filter.textContent)
+   for(const [url,image] of [['/showrooms/ridge/?view=1&open=1&dusk=0','/lab/ui/studios/ridge-living.webp'],['/nz-planting-studio/waitomo-glowworm-caves','/catalogue/media/waitomo-1280.webp']]){
+    const feature=labLink('#studios',url)
+    test(feature.querySelector('strong')?.offsetHeight>0 && feature.querySelector('img')?.getAttribute('src')===image,'featured studio '+url)
    }
-   lab.querySelector('.choose button').click()
-   test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
-   const preview=lab.querySelector('#preview-bloom').getBoundingClientRect()
-   const open=lab.querySelector('.garden-open')
-   const target=open.getBoundingClientRect()
-   test(target.height>=44 && target.top>=preview.top && target.bottom<=preview.bottom,'garden walk outside preview')
+   test(lab.querySelectorAll('#preview-bloom').length===1 && !lab.querySelector('.highlights [data-preview=bloom]'),'one garden')
+   test(lab.querySelector('#preview-bloom img')?.getAttribute('src')==='/bloom/walk-meadow.webp','garden alternate view')
+   labLink('#meadow','/bloom/')
+   const open=lab.querySelector('#meadow .garden-open')
+   test(open.offsetHeight>=44 && open.offsetWidth>=44,'garden walk target')
    open.click()
    const dialog=lab.querySelector('.garden-live')
-   test(dialog.open && !dialog.querySelector('canvas') && dialog.querySelector('.garden-stops').offsetHeight>=44,'no-GL garden controls')
-   dialog.querySelector('[data-stop=water]').click()
-   test(dialog.querySelector('img')?.getAttribute('src')==='/bloom/walk-water.webp','waterline source')
-   dialog.close()
-   test(lab.querySelector('#preview-bloom')?.closest('a')?.getAttribute('href')==='/bloom/','garden link')
-   test(lab.querySelector('#garden-fallback')?.content.querySelector('img')?.getAttribute('src')==='/bloom/walk-meadow.webp','garden alternate view')
-   test(!lab.querySelector('.highlights [data-preview=bloom]'),'duplicate garden')
-   for(const [url,image] of [['/worlds/milford-bioluminescence.html?stop=4','fiord'],['/showrooms/ridge/?view=1&open=1&finishes=1','ridge']]){
-    const feature=lab.querySelector('a.feature[href="'+url+'"]')
-    test(feature?.offsetHeight>=44 && feature.querySelector('strong')?.offsetHeight>0 && feature.querySelector('img')?.getAttribute('src')==='/lab/ui/studios/'+image+'.webp','featured studio '+url)
+   const stops=dialog.querySelector('.garden-stops')
+   for(let n=0;n<80&&stops.hidden;n++)await wait(25)
+   test(dialog.open && !dialog.querySelector('canvas') && stops.offsetHeight>=44,'no-GL garden controls')
+   for(const stop of ['falls','water','meadow']){
+    const control=stops.querySelector('[data-stop="'+stop+'"]')
+    control.click()
+    test(control.getAttribute('aria-pressed')==='true' && dialog.querySelector('img')?.getAttribute('src')==='/bloom/walk-'+stop+'.webp','garden camera '+stop)
    }
-   const featured=gallery.querySelector('[data-id=coastal-showroom] a')
-   test(featured?.getAttribute('href')==='/showrooms/coastal-house/specification/' && featured.querySelector('h3')?.offsetHeight>0,'finishes feature')
-   test(featured.querySelector('img')?.getAttribute('src')==='/lab/ui/small/coastal-showroom.webp','finish detail')
-   for(const url of Object.values(gardens)){
-    test(lab.querySelector('.scene-index a[href="'+url+'"]'),'garden scene '+url)
-    test(lab.querySelector('.studios a[href="'+url+'"], .studio-card a[href="'+url+'"]')?.offsetHeight>=44,'garden entry '+url)
+   dialog.querySelector('.garden-close').click()
+   test(!dialog.open,'close garden')
+   for(const stop of ['100','0']){
+    const control=lab.querySelector('#auckland [data-stop="'+stop+'"]')
+    control.click()
+    test(control.getAttribute('aria-pressed')==='true' && lab.querySelector('#auckland input[type=range]').value===stop,'survey stop '+stop)
    }
-   test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
+   test(lab.documentElement.scrollWidth<=width+1,'Lab interaction overflow')
    if([320,390,844,1440].includes(width)){
     const bloomReady=new Promise(resolve=>frame.onload=resolve)
     frame.src='/bloom/index.html#b1.bp.0.1.'

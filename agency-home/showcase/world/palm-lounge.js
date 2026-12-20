@@ -487,6 +487,7 @@ export function lounge({T,group,low,tex,swatch}){
  }
  return {
   dispose(){stamp.dispose();print.dispose();gobo?.dispose()},
+  setLinen(tint){materials.cloth.color.copy(tint)},
   get pendantOn(){return lit},
   pendant(on=!lit){lit=!!on;illuminate();return lit},
   update(t,evening){
