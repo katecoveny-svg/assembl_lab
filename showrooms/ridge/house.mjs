@@ -1,7 +1,7 @@
 import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
-import { interiors } from './interiors.mjs?v=section15'
+import { interiors } from './interiors.mjs?v=canopy16'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
@@ -459,12 +459,14 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   // The custom light pass runs after physical daylight and before tone
   // mapping. Horizontal offsets keep the lamp grid aligned with each slab.
   function shadeRoom(m,windowPane=false){
-    m.customProgramCacheKey=()=>windowPane?'ridge-glass-2':m===fibre||m===fabric?'ridge-weave-1':m===cast?'ridge-slate-2':m===deck?'ridge-oak-2':m===fins?'ridge-char-2':'ridge-body-2'
+    const weave=m===fibre||m===fabric
+    const kind=m===cast?1:m===fins?2:m===deck?3:0
+    m.customProgramCacheKey=()=>windowPane?'ridge-glass-2':weave?'ridge-weave-1':'ridge-body-3'
     m.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,{lampLevel:light,twilight:clock,coastline:{value:horizon.texture},
+      Object.assign(s.uniforms,{finishKind:{value:kind},lampLevel:light,twilight:clock,coastline:panorama,
         field:{value:volume.texture},ridgeOrigin:{value:volume.origin},ridgeUV:{value:volume.uv},ridgeScale:{value:volume.step}})
       const common=`
-        uniform float lampLevel,twilight;
+        uniform float lampLevel,twilight,finishKind;
         uniform sampler2D coastline;
         uniform highp sampler3D field;
         uniform vec3 ridgeOrigin,ridgeUV;
@@ -561,19 +563,9 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         outgoingLight+=steps*lampLevel*warmth*(.16+.71*beacon)*diffuseColor.rgb;
         outgoingLight*=ao;
       `
-      const material=m===cast?`
-        float ledge=exp(-9.*abs(p.y-2.918))*step(p.z,3.48);
-        float tone=dot(outgoingLight,vec3(.23,.67,.1));
-        outgoingLight=mix(outgoingLight,vec3(tone),.49);
-        float boards=abs(fract((p.y+.034)*4.51)-.5);
-        float shadowEdge=1.-.113*(1.-smoothstep(.005,.026,boards));
-        vec3 daylight=vec3(.267,.244,.361)*twilight*(grain*.66+.064);
-        outgoingLight=(outgoingLight+daylight*ao*(.72+.28*smoothstep(.4,6.3,p.y)))*(1.-.26*ledge)*shadowEdge;
-      `:m===fins?`
-        float sheen=pow(max(0.,1.-abs(dot(viewDir,n))),3.);
-        outgoingLight+=ao*(.0127+.033*sheen)*vec3(.72,.88,1.14);
-        outgoingLight*=.88+.12*smoothstep(.03,.382,min(h,2.51-h));
-      `:m===fibre||m===fabric?`
+      // Timber, concrete and cladding share one physical shader. Only
+      // the selected surface response varies between draws.
+      const material=weave?`
         // Linen slubs and twill fade independently as their projected
         // wavelength drops below two pixels. Use the existing linen map.
         vec2 yarn=vMapUv*vec2(79.,113.);
@@ -584,7 +576,22 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         float rim=pow(clamp(1.-abs(dot(n,viewDir)),0.,1.),3.);
         outgoingLight*=.898+.27*slub+.078*thread.x+.066*thread.y+.053*twill;
         outgoingLight+=ao*rim*(diffuseColor.rgb*.112+vec3(.012,.009,.006))*(.85-.49*twilight);
-      `:m===deck?`
+      `:`
+        if(finishKind==1.){
+        float ledge=exp(-9.*abs(p.y-2.918))*step(p.z,3.48);
+        float tone=dot(outgoingLight,vec3(.23,.67,.1));
+        outgoingLight=mix(outgoingLight,vec3(tone),.49);
+        float boards=abs(fract((p.y+.034)*4.51)-.5);
+        float shadowEdge=1.-.113*(1.-smoothstep(.005,.026,boards));
+        vec3 daylight=vec3(.267,.244,.361)*twilight*(grain*.66+.064);
+        outgoingLight=(outgoingLight+daylight*ao*(.72+.28*smoothstep(.4,6.3,p.y)))*(1.-.26*ledge)*shadowEdge;
+      }
+        else if(finishKind==2.){
+        float sheen=pow(max(0.,1.-abs(dot(viewDir,n))),3.);
+        outgoingLight+=ao*(.0127+.033*sheen)*vec3(.72,.88,1.14);
+        outgoingLight*=.88+.12*smoothstep(.03,.382,min(h,2.51-h));
+      }
+        else if(finishKind==3.){
         vec3 reflected=reflect(-viewDir,n);
         if(reflected.y>.052){
           vec3 atLamp=p+reflected*((level+clearHeight-.032-p.y)/reflected.y);
@@ -593,7 +600,8 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
           float streak=exp(-4.6*distanceAcross*distanceAcross-1.36*distanceAlong*distanceAlong);
           outgoingLight+=streak*warmth*lampLevel*.059*ao;
         }
-      `:''
+      }
+      `
       s.fragmentShader=common+s.fragmentShader.replace('#include <opaque_fragment>',(windowPane?reflection:lightWash+material)+'\n#include <opaque_fragment>')
     }
   }
@@ -666,9 +674,20 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   const reflector=new T.PerspectiveCamera(104,2,.066,1800)
   reflector.position.set(.3,4.52,4.02)
   reflector.lookAt(.3,4.52,10)
+  const panorama={value:horizon.texture}
+  let staticBay=null
+  function setBay(source){staticBay=source}
   let reflectionDirty=true
   function reflections(){
     if(!reflectionDirty||!renderer)return
+    // The fixed probe sees only landscape. The view-dependent glazing,
+    // Fresnel and parallax still run per pixel as the visitor moves.
+    if(staticBay&&staticBay.dusk===clock.value){
+      panorama.value=staticBay.texture
+      reflectionDirty=false
+      return
+    }
+    panorama.value=horizon.texture
     const target=renderer.getRenderTarget(),map=renderer.shadowMap
     const needs=map.needsUpdate
     try{
@@ -683,7 +702,7 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       map.needsUpdate=needs
     }
   }
-  return {reflections, quantities:takeoff.snapshot(),
+  return {reflections,setBay, quantities:takeoff.snapshot(),
 
     update({cladding,frame,sofa,floor:finish=0,dim,dusk}){
       deck.color.set([0xffedd2,0xe2ad71,0x865c49][finish])
@@ -701,6 +720,6 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
       for(const [panel,dx] of movable)panel.position.x=progress*dx
       if(refresh)shadow()
     },
-    dispose(){occlusion.dispose();volume.texture.dispose();horizon.dispose()}
+    dispose(){occlusion.dispose();volume.texture.dispose();horizon.dispose();staticBay?.texture.dispose()}
   }
 }

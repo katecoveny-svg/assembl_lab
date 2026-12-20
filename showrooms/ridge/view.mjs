@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=section15'
-import { landscape, entryGrade, entryX } from './land.mjs?v=section15'
+import { house } from './house.mjs?v=canopy16'
+import { landscape, entryGrade, entryX } from './land.mjs?v=canopy16'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -13,7 +13,7 @@ const stops=[
   [[entryX,entryGrade(11.26)+1.58,11.26],[entryX,4.18,2.69],66],
   [[0,4.6,24],[0,4.6,0],32],
   [[7.66,2.18,1.43],[4.58,1.74,-2.24],64],
-  [[-2.26,2.48,12.31],[-7.18,3.05,6.72],55]
+  [[-2.95,.75,11.73],[-6.85,2.31,6.38],55]
 ]
 const furnishings=[
   [-8.72,-4.96,-2.04,-.56],[-8.55,-7.13,.31,1.75],
@@ -61,8 +61,62 @@ async function environment(){
   return texture
 }
 
+// The fixed sky is prefiltered once, with this site's Three r170 PMREM
+// generator. The atlas stores the exact RGB half floats of that result.
+// Undo row and colour differences in integer space, preserving every bit.
+async function daylight(){
+  if(!globalThis.DecompressionStream)return environment().catch(()=>null)
+  try{
+    const res=await fetch('./daylight16.bin')
+    if(!res.ok)throw Error('Missing light atlas')
+    const stream=res.body.pipeThrough(new DecompressionStream('gzip'))
+    const planes=new Uint8Array(await new Response(stream).arrayBuffer())
+    const w=384,h=512,n=w*h
+    if(planes.length!==6*n)throw Error('Incomplete light atlas')
+    const rgbe=new Uint16Array(4*n)
+    for(let c=0;c<3;c++){
+      for(let y=0;y<h;y++){
+        let word=0,j=c*n+w*y,k=w*y*4
+        for(let x=0;x<w;x++,j++,k+=4){
+          word+=planes[j]|(planes[j+3*n]<<8)
+          rgbe[k+c]=word+(c?rgbe[k]:0)
+          if(!c)rgbe[k+3]=15360
+        }
+      }
+    }
+    const t=new T.DataTexture(rgbe,w,h,T.RGBAFormat,T.HalfFloatType)
+    t.mapping=T.CubeUVReflectionMapping
+    t.minFilter=t.magFilter=T.LinearFilter
+    t.needsUpdate=true
+    return t
+  }catch{return environment().catch(()=>null)}
+}
+
+// Exact mobile reflection target for each sun position. Fall back to the
+// normal in-scene capture if the atlas isn't supported or can't be read.
+async function bayLight(dusk){
+  if(!globalThis.DecompressionStream||navigator.connection?.saveData)return null
+  try{
+    const file=await fetch(dusk?'./bay-dusk16.bin':'./bay-day16.bin')
+    if(!file.ok)return null
+    const rgb=new Uint8Array(await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+    if(rgb.length!==640*320*3)return null
+    const rgba=new Uint8Array(640*320*4)
+    for(let j=0,i=0;i<rgb.length;j+=4,i+=3){
+      rgba[j]=rgb[i];rgba[j+1]=rgb[i+1];rgba[j+2]=rgb[i+2];rgba[j+3]=255
+    }
+    const texture=new T.DataTexture(rgba,640,320)
+    texture.magFilter=T.LinearFilter
+    texture.minFilter=T.LinearMipmapLinearFilter
+    texture.generateMipmaps=texture.needsUpdate=true
+    return {dusk,texture}
+  }catch{return null}
+}
+
 export async function createView(canvas,config){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<690
+  const skyReady=daylight()
+  const reflection=low?bayLight(+config.dusk):Promise.resolve(null)
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(33.5,1,.048,1800)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
@@ -96,17 +150,46 @@ export async function createView(canvas,config){
     cache.set(id,t)
     return t
   }
-  requests.push(environment().then(t=>{scene.environment=t;scene.environmentRotation.y=.7}).catch(()=>{}))
+  // Begin fetching the shared material maps before building the meshes.
+  // The regular texture cache supplies the same Texture for every use.
+  for(const name of ['cedar','charred','rough_linen','concrete_wall_006','studio-limestone',
+    'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n','pohutukawa-sprays',
+    'aerial_grass_rock','rock_face_03','chips-color']){
+    tex('/agency-home/pavilion/assets/'+name+'.webp',1,1,name.endsWith('-n'))
+  }
+  for(const name of ['oak_veneer_01','walnut_veneer'])tex('/architecture/house/materials/'+name+'-diff.webp')
   const context={T,scene,renderer,camera,low,tex,shadow,sun}
-  const land=landscape(context),building=house(context)
-  await Promise.all(requests)
-  // Compile with the final maps and environment before the first shadow and
-  // reflection passes. Allow the loader to paint even on synchronous drivers.
-  if(renderer.extensions.has('KHR_parallel_shader_compile')){
-    await renderer.compileAsync(scene,camera)
-  }else{
-    renderer.compile(scene,camera)
-    await new Promise(resolve=>setTimeout(resolve,0))
+  const land=landscape(context)
+  // Let input, the poster and image decoding proceed between the two builds.
+  await new Promise(resolve=>setTimeout(resolve,0))
+  const building=house(context)
+  performance.mark('assembl-house-geometry')
+  scene.environment=await skyReady
+  scene.environmentRotation.y=.7
+  const readyMaps=Promise.all(requests)
+  const prewarm=renderer.extensions.has('KHR_parallel_shader_compile')?
+    renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera))
+  const [bay]=await Promise.all([reflection,readyMaps,prewarm])
+  building.setBay(bay)
+  performance.mark('assembl-house-materials')
+  let notify
+  const presented=new Promise(resolve=>{notify=resolve})
+  function present(){
+    // The browser can queue several seconds of GPU work. A submission
+    // timestamp alone does not establish that the image can be seen.
+    const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    const done=notify;notify=null
+    gl.flush()
+    function check(){
+      if(sync&&!disposed&&!gl.isContextLost()&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED){
+        requestAnimationFrame(check)
+        return
+      }
+      if(sync)gl.deleteSync(sync)
+      performance.mark('assembl-house-gpu')
+      done()
+    }
+    requestAnimationFrame(check)
   }
   let frame=0,disposed=false,pose=0,angle=0,pitch=0,zoom=1
   let width=0,height=0,flight=null,door=+config.open,doorTarget=door,prev=0
@@ -132,7 +215,7 @@ export async function createView(canvas,config){
   let lastMove=0,lastActive=0,slow=0,fullScale=1,workingScale=1
   const metrics=new URLSearchParams(location.search).get('stats')==='1'?document.createElement('output'):null
   if(metrics){
-    metrics.style.cssText='position:absolute;left:12px;top:34%;padding:7px;background:#171915dc;color:white;font:11px monospace;pointer-events:none;z-index:3'
+    metrics.style.cssText='position:absolute;left:12px;max-width:calc(100% - 38px);top:34%;padding:7px;background:#171915dc;color:white;font:11px monospace;pointer-events:none;z-index:3'
     canvas.parentElement.append(metrics)
   }
   const samples=[]
@@ -156,7 +239,8 @@ export async function createView(canvas,config){
     }
     if(metrics&&(!active||samples.length%6===0)){
       const sorted=samples.slice().sort((a,b)=>a-b),n=sorted.length
-      metrics.textContent=(low?'Mobile':'Desktop')+' · '+canvas.width+'×'+canvas.height+
+      const first=performance.getEntriesByName('assembl-house-visible')[0]
+      metrics.textContent=(first?('3D '+(first.startTime/1000).toFixed(2)+'s · '):'')+(low?'Mobile':'Desktop')+' · '+canvas.width+'×'+canvas.height+
         (n?' · '+Math.round(1000/sorted[n>>1])+' fps · p95 '+Math.round(sorted[Math.floor(.95*n)])+' ms · '+n:'')
     }
   }
@@ -305,6 +389,7 @@ export async function createView(canvas,config){
       if(pose===7)land.group.visible=false
       try{renderer.render(scene,camera)}finally{land.group.visible=true}
     }
+    if(notify)present()
     if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(flight||motion||door!==doorTarget)invalidate()
     else if(dragging)timer=setTimeout(invalidate,Math.max(16,lastMove+154-t))
@@ -314,8 +399,11 @@ export async function createView(canvas,config){
     clearTimeout(timer)
     if(!frame&&!disposed&&!document.hidden)frame=requestAnimationFrame(draw)
   }
+  let lastRatio=0
   function resize(){
-    width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight)
+    const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
+    if(w===width&&h===height&&lastRatio===devicePixelRatio)return
+    width=w;height=h;lastRatio=devicePixelRatio
     const scale=Math.min(devicePixelRatio||1,low?2.25:1.8,Math.sqrt((low?1530000:2890000)/(width*height)))
     fullScale=workingScale=scale;slow=lastActive=0
     renderer.setDrawingBufferSize(width,height,scale)
@@ -425,7 +513,10 @@ export async function createView(canvas,config){
   }
   resize();light();building.update(config);building.open(door)
   return {
-    goto,scale,step, quantities:building.quantities,
+    presented,goto,scale,step, quantities:building.quantities,
+    showReady(ms){
+      if(metrics&&!metrics.textContent.startsWith('3D '))metrics.textContent='3D '+(ms/1000).toFixed(2)+'s · '+metrics.textContent
+    },
     snapshot(){
       if(pose===6)return [sectionOffset,sectionRise,zoom].map(n=>+n.toFixed(4)).join(',')
       const a=angle%(2*Math.PI)
@@ -441,7 +532,7 @@ export async function createView(canvas,config){
         return
       }
       if(!a.every(Number.isFinite)||a.length!==(pose?5:3))return
-      if(pose===8?(a[3]!==-2.26||a[4]!==12.31):pose===5?(a[3]!==entryX||a[4]!==11.26):pose&&!walkable(pose,a[3],a[4]))return
+      if(pose===8?(a[3]!==-2.95||a[4]!==11.73):pose===5?(a[3]!==entryX||a[4]!==11.26):pose&&!walkable(pose,a[3],a[4]))return
       if(Math.abs(a[0])>(pose?Math.PI*2:1.45)||a[1]<-1.22||a[1]>.88)return
       angle=pose?a[0]:clamp(a[0],-.67,.51);pitch=pose?a[1]:clamp(a[1],-.97,.138);zoom=clamp(a[2],pose?.59:.47,pose?1.36:2.12)
       if(pose)feet.set(a[3],feet.y,a[4])
