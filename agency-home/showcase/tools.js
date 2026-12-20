@@ -1,5 +1,5 @@
 import {createSound} from './sound.js?v=1'
-import {contact} from './world/brief.js?v=agency7'
+import {contact} from './world/brief.js?v=work8'
 const $=id=>document.getElementById(id)
 contact(()=>$('ask').scrollIntoView({block:'start'}))
 const offer=$('offer')
