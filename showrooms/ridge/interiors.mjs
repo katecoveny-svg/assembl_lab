@@ -1,4 +1,4 @@
-import {kitchen} from './kitchen.mjs?v=canopy8'
+import {kitchen} from './kitchen.mjs?v=inlet9'
 
 // Coordinates in metres. Fixed furnishings share the house's material
 // batches. A clear strip through the middle joins the sliders to the hall.
@@ -46,49 +46,94 @@ export function interiors(ctx){
     cylinder(bronz,x,y+.458,z,.027,.009)
   }
 
-  // Three original acrylic studies in a small shared atlas. Scumbled
-  // foreground pigment, narrow knife marks and washes build the coastline.
+  // Three separate works on one atlas. Keep paint randomness local so
+  // changing the artwork never shifts the furniture grain or cushions.
   function artwork(){
+    let seed=72094
+    const noise=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
     const canvas=document.createElement('canvas')
-    canvas.width=1024;canvas.height=1024
+    canvas.width=canvas.height=1024
     const ctx=canvas.getContext('2d')
-    const map=new T.CanvasTexture(canvas)
-    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    const art=surface(0xffffff,.84,0,map,.0012)
-    art.addEventListener('dispose',()=>map.dispose())
-    shadeRoom?.(art)
-    function panel(x,y,w,h,n,colours){
-      const width=n?512:1024,left=n===2?512:0,top=n?512:0
-      ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,width,512);ctx.clip()
-      ctx.fillStyle=colours[0];ctx.fillRect(0,0,width,512)
-      for(let layer=0;layer<6;layer++){
-        const height=t=>{
-          const p=2*layer+n*7
-          const slope=n===1?(t-.5)*.44:n===2?-.07:.17-t*.28
-          return 512*(.18+.116*layer+slope+.069*sin(5*t+p)+.022*cos(13*t-1.78*p)+.018*sin(6*t+p*.52))
-        }
-        ctx.fillStyle=colours[layer+1];ctx.globalAlpha=.89
-        ctx.beginPath();ctx.moveTo(0,520)
-        for(let i=0;i<=97;i++)ctx.lineTo(i*width/97,height(i/97)+rand()*8)
-        ctx.lineTo(width,520);ctx.fill()
-        for(let i=0;i< (n?123:238);i++){
-          const t=rand(),a=height(t)+rand()*112-26
-          ctx.globalAlpha=.06+.44*rand()
-          ctx.fillStyle=rand()>.7?colours[0]:colours[rand()>.29?layer+1:layer]
-          ctx.fillRect(t*width,a,(rand()-.5)*116,rand()**4*14+.66)
-        }
+    function paper(x,y,w,base,draw){
+      ctx.save();ctx.translate(x,y)
+      ctx.beginPath();ctx.rect(0,0,w,512);ctx.clip()
+      ctx.fillStyle=base;ctx.fillRect(0,0,w,512)
+      draw()
+      for(let i=0;i<w*8;i++){
+        ctx.fillStyle=noise()>.5?'#fff6d8':'#241807'
+        ctx.globalAlpha=.025+.155*noise()
+        ctx.fillRect(noise()*w,noise()*512,.6+noise()**4*9,noise()*2)
       }
       ctx.restore()
-      const z=-3.156
-      box(wood,x,y,z,w+.083,h+.083,.066,0x604e38,.004)
-      box(paint,x,y,z+.035,w+.035,h+.036,.012,ink)
-      const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv
-      for(let j=0;j<4;j++)uv.setXY(j,(left+5+uv.getX(j)*(width-10))/1024,1-(top+507-uv.getY(j)*502)/1024)
-      member(art,g,x,y,z+.046)
     }
-    panel(-3.48,floor+1.567,2.93,1.402,0,['#ecddc1','#d0976f','#b27251','#d2ae82','#9f5635','#544c3b','#252e28'])
-    panel(-8.29,upper+1.756,1.453,.965,1,['#e2ddca','#bebab0','#909784','#525b50','#ac956f','#393e33','#737353'])
-    panel(8.147,floor+1.746,1.45,.905,2,['#e9e1d4','#ccb587','#ae936d','#9a6f5b','#7c5341','#383d35','#464940'])
+    // A dry brush splits into individual hairs as it leaves the paper.
+    function stroke(col,points,width){
+      ctx.strokeStyle=col
+      for(let i=0;i<width*2;i++){
+        const d=noise()-.5
+        ctx.globalAlpha=.23+.61*noise()
+        ctx.lineWidth=.43+noise()*1.72
+        ctx.beginPath()
+        for(let j=0;j<points.length;j++){
+          const [x,y,v,h]=points[j],a=x+d*v*width+noise()*3,b=y+d*h*width+noise()*3
+          if(!j)ctx.moveTo(a,b)
+          else ctx.lineTo(a,b)
+        }
+        ctx.stroke()
+      }
+      ctx.globalAlpha=1
+    }
+    paper(0,0,1024,'#e7dac1',()=>{
+      ctx.fillStyle='#b25332'
+      ctx.beginPath();ctx.arc(695,184,136,0,2*PI);ctx.fill()
+      ctx.fillStyle='#c29861';ctx.fillRect(85,284,148,228)
+      stroke('#38372f',[[137,526,1,0],[181,374,1.25,.13],[286,219,1,.53],[439,145,.68,.94],[603,119,.24,.81],[760,142,-.1,.28],[865,175,-.23,.21]],107)
+      stroke('#1e2b29',[[306,528,.93,.28],[383,376,.8,.68],[516,286,.56,1],[610,275,0,.8],[801,329,-.52,.74],[934,402,-.35,.4]],67)
+      stroke('#655b41',[[605,534,1,.35],[662,416,.91,.5],[811,261,.79,.5],[939,92,.32,.22]],30)
+      stroke('#f5ecd5',[[30,442,0,1],[320,241,.2,.9],[582,161,0,1],[966,243,0,.17]],8)
+      stroke('#2c2c21',[[19,178,0,1],[332,107,.1,1],[695,99,0,.4]],4)
+    })
+    paper(0,512,512,'#ded2b5',()=>{
+      // Irregular vertical flax threads, gathered into interlocking blocks.
+      for(let i=0;i<132;i++){
+        const x=19+i*3.61,h=236+101*sin(i*.039)+27*sin(i*.106)
+        ctx.fillStyle=['#465849','#876a46','#222e2b','#a28a63'][i%4]
+        ctx.fillRect(x,26+noise()*19,1+noise()*2,h)
+        ctx.fillStyle=i%7===2?'#c1904a':'#435454'
+        ctx.fillRect(x,67+h,1.4+noise()*1.41,414-h-noise()*11)
+      }
+    })
+    paper(512,512,512,'#e6e0ce',()=>{
+      // Indigo tide lines. A narrow strip of untouched paper splits the wash.
+      for(let i=0;i<164;i++){
+        ctx.globalAlpha=.26+.7*noise()
+        ctx.strokeStyle=i%4?'#193949':'#588388';ctx.lineWidth=1+noise()*3
+        ctx.beginPath()
+        for(let j=0;j<=56;j++){
+          const y=90+i*2.52+(.41+i*.003)*76*sin(j*.097+i*.032)+noise()*6
+          if(j===0)ctx.moveTo(0,y);else ctx.lineTo(j*10,y)
+        }
+        ctx.stroke()
+      }
+    })
+    const map=new T.CanvasTexture(canvas)
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+    const art=surface(0xffffff,.89,0,map,.0007)
+    art.addEventListener('dispose',()=>map.dispose())
+    shadeRoom?.(art)
+    function panel(x,y,w,h,u,v,width){
+      const z=-3.158
+      box(wood,x,y,z,w+.056,h+.056,.063,0x896a48,.003)
+      box(paint,x,y,z+.032,w+.024,h+.024,.003,ink)
+      box(paint,x,y,z+.045,w,h,.022,0xc2af94)
+      const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv
+      for(let j=0;j<4;j++)uv.setXY(j,(u+4+uv.getX(j)*(width-8))/1024,1-(v+4+uv.getY(j)*504)/1024)
+      member(art,g,x,y,z+.057)
+    }
+    panel(-4.12,floor+1.62,1.51,1.18,0,0,608)
+    panel(-2.78,floor+1.62,1.036,1.18,608,0,416)
+    panel(-8.29,upper+1.756,1.23,.954,0,512,512)
+    panel(8.147,floor+1.746,1.345,.929,512,512,512)
   }
   artwork()
 
@@ -296,7 +341,7 @@ export function interiors(ctx){
   // Curled, pointed leaves attached to alternating nodes along each shoot.
   // Combine the crown before submitting it to the shared lacquer batch.
   function foliage(x,y,z,size,count){
-    const pos=[],st=[],index=[]
+    const pos=[],st=[],index=[],segments=size>1?(low?6:9):4
     for(let i=0;i<count;i++){
       const a=i*2.399+.31,h=(.72+.56*rand())*size,r=(.21+rand()*.38)*size
       const p=V(x,y,z),mid=V(x+r*.46*cos(a),y+h*.51,z+r*.41*sin(a))
@@ -308,8 +353,8 @@ export function interiors(ctx){
         const angle=a+k*2.399,dx=cos(angle),dz=sin(angle)
         const l=size*(.162+.129*rand()),u=l*(.13+.57*rand())
         const first=pos.length/3
-        for(let j=0;j<=4;j++){
-          const t=j/4,half=l*(.002+(.17+.051*sin(i*5+k))*sin(t*PI)**.64)
+        for(let j=0;j<=segments;j++){
+          const t=j/segments,half=l*(.002+(.17+.051*sin(i*5+k))*sin(t*PI)**.76*(.89+.15*sin(4*t)+.044*cos(t*21+i)))
           const curl=.27*sin(angle*3)*t*t,fall=l*t*t*(.13+.13*cos(i+3*k))
           for(let s=-1;s<=1;s++){
             pos.push(start.x+dx*t*l-dz*(curl*l+s*half),
@@ -335,7 +380,7 @@ export function interiors(ctx){
     const tint=leaves.attributes.color
     for(let i=0;i<tint.count;i++){
       const t=leaves.attributes.uv.getX(i),side=leaves.attributes.uv.getY(i)
-      const tone=(.64+.72*t)*(side===.5?1.17:.87)*(.97+.28*sin(Math.floor((i%n)/15)*3.78))
+      const tone=(.64+.72*t)*(side===.5?1.17:.87)*(.97+.28*sin(Math.floor((i%n)/(3*(segments+1)))*3.78))
       tint.setXYZ(i,tint.getX(i)*tone,tint.getY(i)*tone,tint.getZ(i)*tone)
     }
   }

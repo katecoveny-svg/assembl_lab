@@ -1,7 +1,7 @@
 import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
-import { interiors } from './interiors.mjs?v=canopy8'
+import { interiors } from './interiors.mjs?v=inlet9'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
@@ -342,25 +342,43 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
     cylinder(bronz,x,2.916,1.05,.082,.024)
     cylinder(lamp,x,2.898,1.05,.059,.017)
   }
-  // Continue the garden stone module up between both piers. The lower
-  // faces sit behind the soil line, with a 12 mm joint between treads.
-  for(let i=0;i<7;i++){
-    const z=2.406-.543*i,x=.45+.137*sin(.94*(z-2.35)),h=1.892-.32*z
-    box(cast,x,h-.242,z,1.367,.416,.514,0xccc0ae,.018)
-    box(travertine,x,h-.017,z,1.379,.034,.531,0xf0e5cf,.008)
-    if(i%4===1){
-      cylinder(trim,x-.874,h+.228,z,.041,.577)
-      cylinder(lamp,x-.874,h+.479,z,.044,.031)
-      cylinder(trim,x-.874,h+.516,z,.044,.043)
+  // Screen the old undercroft behind the entry. The new stone landing
+  // meets the front of the living slab, clear of the stacked leaves.
+  box(cast,.3,1.45,2.78,4.76,2.96,.23,0xb4aba1)
+  // Slender bronze rail and two dark horizontal returns, tied to posts
+  // at each change in pitch. Reuse existing material batches.
+  function guard(x){
+    const top=(f,j)=>3.20-.183*(12*f+j)
+    function link(z,h,z2,h2){
+      for(const [y,r,m] of [[.94,.023,bronz],[.58,.009,trim],[.29,.009,trim]]){
+        const rail=new T.BoxGeometry(.042*(r/.023),r*1.65,Math.hypot(h2-h,z2-z)+.014)
+        rail.rotateX(-Math.atan2(h2-h,z2-z))
+        member(m,rail,x,y+(h+h2)/2,(z2+z)/2,0xb89770,1,3)
+      }
     }
+    for(let f=0;f<3;f++){
+      const z=3.5+4.32*f
+      const neck=z+1.10
+      link(z+(f?.14:0),top(f,0),neck,top(f,0))
+      link(neck,top(f,0),neck+3.36,top(f,12))
+      for(const j of [0,4,8,12]){
+        const q=neck+.28*j,y=top(f,j)
+        box(trim,x,y+.435,q,.029,1.0,.033)
+        box(bronz,x,y+.017,q,.066,.034,.083)
+      }
+    }
+    box(trim,x,3.65,3.51,.029,.985,.033)
+    link(16.6,top(3,0),17.36,top(3,0))
+    box(trim,x,top(3,0)+.45,17.36,.029,.98,.033)
   }
+  guard(-1.267);guard(.227)
   interiors({takeoff,T,scene,tex,low,shadow,PI,sin,cos,V,rand,asset,cedar,coal,linen,walnut,concrete,stone,oak,
     light,clock,surface,cast,fibre,trim,bronz,clay,wood,deck,fins,plaster,travertine,glass,lamp,
     fabric,paint,shade,floor,upper,pod,member,box,cylinder,turn,contact,span,stop,shadeRoom})
   // The custom light pass runs after physical daylight and before tone
   // mapping. Horizontal offsets keep the lamp grid aligned with each slab.
   function shadeRoom(m,windowPane=false){
-    m.customProgramCacheKey=()=>windowPane?'ridge-glass-2':m===cast?'ridge-slate-2':m===deck?'ridge-oak-2':m===fins?'ridge-char-2':'ridge-body-2'
+    m.customProgramCacheKey=()=>windowPane?'ridge-glass-2':m===fibre||m===fabric?'ridge-weave-1':m===cast?'ridge-slate-2':m===deck?'ridge-oak-2':m===fins?'ridge-char-2':'ridge-body-2'
     m.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{lampLevel:light,twilight:clock,coastline:{value:horizon.texture},
         field:{value:volume.texture},ridgeOrigin:{value:volume.origin},ridgeUV:{value:volume.uv},ridgeScale:{value:volume.step}})
@@ -473,6 +491,17 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
         float sheen=pow(max(0.,1.-abs(dot(viewDir,n))),3.);
         outgoingLight+=ao*(.0127+.033*sheen)*vec3(.72,.88,1.14);
         outgoingLight*=.88+.12*smoothstep(.03,.382,min(h,2.51-h));
+      `:m===fibre||m===fabric?`
+        // Linen slubs and twill fade independently as their projected
+        // wavelength drops below two pixels. Use the existing linen map.
+        vec2 yarn=vMapUv*vec2(79.,113.);
+        vec2 footprint=fwidth(yarn);
+        vec2 thread=sin(6.28318*yarn)*(1.-smoothstep(vec2(.18),vec2(.49),footprint));
+        float twill=sin(6.28318*(yarn.x+yarn.y)*.37)*(1.-smoothstep(.3,.99,footprint.x+footprint.y));
+        float slub=texture2D(map,vMapUv*.41+vec2(.29,.17)).r;
+        float rim=pow(clamp(1.-abs(dot(n,viewDir)),0.,1.),3.);
+        outgoingLight*=.898+.27*slub+.078*thread.x+.066*thread.y+.053*twill;
+        outgoingLight+=ao*rim*(diffuseColor.rgb*.112+vec3(.012,.009,.006))*(.85-.49*twilight);
       `:m===deck?`
         vec3 reflected=reflect(-viewDir,n);
         if(reflected.y>.052){
