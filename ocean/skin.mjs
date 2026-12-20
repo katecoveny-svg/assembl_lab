@@ -76,23 +76,22 @@ uniform float elapsed;
 varying vec3 rest,world,axis,dye,spine;
 varying vec2 st;
 varying float part;
-// Local tangent measured along the centreline. The skull leads a turn
-// while the propulsive wave travels into the peduncle and flexible tail.
-vec2 tangentAt(float s){
-  float t=max(0.,(s-.16)*1.19);
-  float drive=min(1.15,stroke.y)*(.079+1.15*t*t+.21*sin(3.14159*t)*t);
-  float wave=drive*sin(stroke.x-s*6.36-1.33*smoothstep(.72,1.,s));
-  float turn=stroke.z*clamp((s-.29)*1.66,-.41,1.05);
-  float angle=wave*(1.-.32*smoothstep(.76,.975,s))+turn+.14*sin(stroke.x*.47+stroke.w-3.7*s)*t;
-  return vec2(cos(angle),sin(angle));
-}
-vec2 backbone(float x){
-  // Integrate the tangent over arc length so the tail shortens in
-  // projection on a power stroke without stretching the texture.
-  float len=x-.29,mid=.29+.5*len;
-  vec2 a=tangentAt(mid-.430568*len)+tangentAt(mid+.430568*len);
-  vec2 b=tangentAt(mid-.169991*len)+tangentAt(mid+.169991*len);
-  return vec2(-.21,0.)+len*(.1739274*a+.3260726*b);
+// Centreline and its derivative use the same travelling wave. The head
+// stays nearly rigid, then the narrow caudal joint leads a trailing blade.
+vec2 bend(float x,out vec2 t){
+ float q=max(0.,x-.23),a=stroke.x-5.85*q;
+ float drive=min(stroke.y,1.17);
+ float h=.185*drive*q*q;
+ float kick=sin(a),rate=cos(a);
+ float lag=max(0.,x-.79);
+ float turn=stroke.z*.47;
+ float offset=h*kick+q*q*turn-.53*drive*lag*lag*rate;
+ float slope=.37*drive*q*kick-5.85*h*rate+2.*q*turn
+    -.53*drive*lag*(2.*rate+5.85*lag*kick);
+ // Shorten the projected backbone as the tail sweeps out of plane.
+ float strain=q*(.033*drive*drive*q*q*(1.+1.3*rate*rate)+.53*q*q*turn*turn);
+ t=normalize(vec2(1.-strain,slope));
+ return vec2(x-.5-strain,offset);
 }
 void main(){
   vec3 p=position,n=normal;
@@ -104,8 +103,8 @@ void main(){
   if(sectionId==7.){
     float side=sign(p.z);
     float sweep=.5+.5*sin(phase*.53+side*.49-uv.y*1.66+stroke.z*side-uv.x*.82);
-    p.z+=side*uv.y*(.009+.076*sweep+.026*abs(stroke.z));
-    p.y+=.048*uv.y*cos(phase*.53-uv.y*1.44+side*.45);
+    p.z+=side*uv.y*(.012+.055*sweep+.02*abs(stroke.z));
+    p.y+=.028*uv.y*cos(phase*.53-uv.y*1.44+side*.45);
     p.z+=side*.027*sin(uv.y*3.14159)*cos(phase*.53-uv.x);
     p.x-=.052*uv.y*sweep;
     n.x+=side*.39*sweep*n.z;
@@ -116,9 +115,10 @@ void main(){
   }
   if(sectionId==6.){
     float lobe=2.*uv.x-1.;
-    p.z+=.021*uv.y*sin(phase-6.8-1.17*abs(lobe));
-    p.y+=.012*uv.y*lobe*cos(phase-5.85);
-    n.x+=.33*n.z*uv.y*cos(phase-6.7);
+    float flex=uv.y*uv.y*sin(phase-3.91-.72*uv.y-.32*abs(lobe));
+    p.z+=.016*flex*stroke.y;
+    p.y+=.005*uv.y*lobe*cos(phase-4.12);
+    n.x+=.18*n.z*flex;
   }
   if(sectionId==3.||(sectionId==0.&&nature.z<0.)){
     float drop=.00165*breath*(sectionId==3.?nature.z:-nature.z-1.);
@@ -130,13 +130,14 @@ void main(){
   // even when the camera is perpendicular to the propulsive wave.
   float aft=smoothstep(.21,1.,x);
   float load=min(1.2,stroke.y);
-  float twist=(.037+.33*aft)*sin(phase-5.62*x+.78)*load+stroke.z*.34*aft;
+  float twist=(.009+.077*aft)*sin(phase-5.62*x+.78)*load+stroke.z*.11*aft;
   mat2 bank=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
   p.yz=bank*p.yz;n.yz=bank*n.yz;
-  p.y+=aft*(.019*load*sin(phase-5.88*x)+.017*sin(phase*.45-3.45*x+stroke.w));
-  vec2 t=tangentAt(x);
+  p.y+=aft*.005*load*sin(phase-5.88*x);
+  vec2 t;
+  vec2 centre=bend(x,t);
   mat2 rot=mat2(t.x,t.y,-t.y,t.x);
-  p.xz=backbone(x)+rot*vec2(0.,p.z);
+  p.xz=centre+rot*vec2(0.,p.z);
   n.xz=rot*n.xz;
   axis=mat3(modelMatrix)*n;
   spine=normalize(mat3(modelMatrix)*vec3(t.x,0.,t.y));
@@ -235,7 +236,7 @@ void main(){
    float flank=smoothstep(.04,.44,lat)*(1.-smoothstep(.63,.96,lat));
    float glint=sat(.25+.56*nacre+.22*light+.11*cloud);
    base=mix(base,vec3(.78,.837,.852),flank*cover*(.18+.34*glint));
-   base*=1.+tile*(.142*(id-.5)-.15*depth+.102*lip+.025*ridges*(1.-smoothstep(.04,.19,footprint)));
+   base*=1.+tile*(.117*(id-.5)-.096*depth+.074*lip+.025*ridges*(1.-smoothstep(.04,.19,footprint)));
    float line=lat-(.54+.12*sin(5.8*x));
    base+=cover*vec3(.041,.064,.063)*(bell(line*154.)-.98*bell((line+.011)*127.));
    if(pink){
@@ -252,8 +253,8 @@ void main(){
      base*=1.-.76*mark*smoothstep(.54,.65,lat)*cover;
    }
    // Gill plate, socket, jaw and nares wrap around the head in 3D.
-   float ex=pink?.118:blue?.086:.08,ey=pink?.023:blue?.006:.009;
-   vec2 eye=(vec2(x,y)-vec2(ex,ey))/(pink?.0227:blue?.0237:.0194);
+   float ex=pink?.1208:blue?.086:.08,ey=pink?.0292:blue?.006:.009;
+   vec2 eye=(vec2(x,y)-vec2(ex,ey))/(pink?.01995:blue?.0237:.0194);
    float orbit=length(eye);
    float cheek=1.-smoothstep(.14,.29,x);
    vec2 pores=vec2(x+abs(rest.z)*.47,y);
@@ -271,9 +272,9 @@ void main(){
    base-=.168*cheek*bell((y+.026+.19*(x-ex))*350.)*bell((x-.089)*29.);
    base-=mask*.095*bell((arch+.038+.47*y)*209.);
    base=mix(base,pink?vec3(.71,.386,.323):side,.6*(1.-smoothstep(.005,.065,x)));
-   base*=1.-.73*nostril-.29*plate-.47*bell((orbit-1.13)*4.4);
+   base*=1.-.73*nostril-.29*plate-(.11+.19*smoothstep(-.5,.5,eye.y))*bell((orbit-1.09)*3.2);
    base+=vec3(.15,.138,.086)*mask*bell((arch+.006)*238.);
-   base+=vec3(.13,.13,.103)*bell((orbit-1.42)*7.3);
+   base+=vec3(.108,.108,.087)*bell((orbit-1.39)*4.1)*(1.-smoothstep(-.6,.31,eye.y));
    float film=pow(1.-facing,2.68);
    vec3 pearl=mix(vec3(.155,.303,.39),vec3(.45,.36,.24),id);
    c=base*(.44+.62*wrap)*exposure;
@@ -283,36 +284,52 @@ void main(){
    c+=vec3(.069,.113,.128)*(1.-smoothstep(.26,.52,lat))*smoothstep(.015,.105,x);
    c+=vec3(.25,.48,.59)*pow(sat(dot(normal,normalize(view+vec3(.38,.39,.03)))),58.)*tile*(.1+fleck*.53)*glint;
  }else if(tag<1.5){
-   float rr=dye.z;
-   float a=st.x*6.283185;
-   vec2 iris=rr*vec2(cos(a),sin(a));
-   float pupil=length(iris+vec2(.054*sin(elapsed*.84+stroke.w),.04));
-   float fleck=noise(iris*31.);
-   float fibre=.5+.5*cos(a*89.+sin(a*18.)*4.+rr*4.);
-   vec3 ring=mix(vec3(.195,.135,.07),vec3(.681,.443,.217),.12+.36*fleck+.19*fibre+.17*wrap);
-   if(blue)ring*=vec3(.53,.83,1.06);
-   ring+=.131*bell((pupil-.613)*53.);
-   ring*=1.-.68*smoothstep(.81,1.,rr);
-   c=mix(vec3(.006,.013,.018),ring,smoothstep(.53,.595,pupil));
+   // Use local position rather than radial UVs: the centre vertex
+   // has no unique longitude. Shade the upper iris under the brow.
+   vec2 eyePos=pink?vec2(.12084,.02920):blue?vec2(.08653,.00571):vec2(.08010,.00890);
+   vec2 iris=(vec2(x,y)-eyePos)*vec2(1.,1.084)/(pink?.01995:blue?.02367:.01942);
+   float rr=length(iris);
+   vec2 pupil=iris+vec2(.087+.022*sin(elapsed*.66+stroke.w),-.023);
+   float radius=length(pupil*vec2(.946,1.));
+   float fibre=noise(iris*32.)*.17+noise(iris*8.)*.34;
+   float shade=smoothstep(-.44,.48,-iris.y);
+   vec3 ring=mix(vec3(.105,.086,.073),vec3(.728,.55,.302),(.09+.58*shade)*(.66+fibre));
+   if(blue)ring*=vec3(.61,.87,1.04);
+   ring+=vec3(.096,.088,.057)*bell((radius-.71)*25.);
+   ring*=1.-.46*smoothstep(.85,1.08,rr);
+   float aa=clamp(fwidth(radius),.018,.19);
+   c=mix(vec3(.003,.009,.014),ring,smoothstep(.65-aa,.65+aa,radius));
    vec3 r=reflect(-view,n);
-   c+=vec3(.29,.46,.57)*smoothstep(.12,.92,r.y)*(.44+.38*noise(r.xy*7.));
-   c+=vec3(.94,.99,1.)*pow(sat(dot(r,key)),143.)*.91;
-   c+=vec3(.51,.74,.89)*speck((iris-vec2(-.16,.23))*7.)*(.65+.35*lift);
+   c+=vec3(.119,.205,.25)*smoothstep(.26,.9,r.y)*(.51+.29*noise(r.xy*7.));
+   vec2 glint=iris-vec2(-.31+.17*view.x,.37+.1*view.y);
+   c+=vec3(.52,.715,.813)*speck(glint*vec2(5.4,8.3))*(.56+.44*lift);
  }else if(tag<4.5){
    c=mix(vec3(.176,.072,.067),vec3(.54,.286,.219),pow(abs(st.y-.5)*2.,2.));
  }else{
-   float rays=tag==5.?(pink?23.:blue?35.:22.):tag==6.?26.:tag==9.?(pink?11.:blue?26.:12.):15.;
-   float ray=(tag==6.?mix(.5,st.x,.86+.14*st.y):(tag==7.?st.x+.088*st.y:st.x))*rays;
+   float rays=tag==5.?(pink?23.:blue?35.:22.):tag==6.?19.:tag==9.?(pink?11.:blue?26.:12.):15.;
+   float ray=(tag==6.?st.x+.012*sin(5.*st.x)*st.y+.012*st.y*st.y*sin(st.x*26.):(tag==7.?st.x+.088*st.y:st.x))*rays;
    float rib=pow(abs(cos(ray*3.141592)),9.);
    float comb=pow(abs(sin(ray*9.42477)),8.);
    float thin=1.-smoothstep(.12,.7,fwidth(ray));
    rib=mix(.24,rib,thin);comb=mix(.24,comb,thin*thin);
    vec3 fin=pink?vec3(.677,.319,.21):blue?vec3(.086,.245,.356):vec3(.17,.263,.208);
+   if(tag==6.){
+     float fork=smoothstep(.24,.92,st.y);
+     rib*=.65-.32*fork;
+     comb*=.12+.26*fork;
+   }
    float root=1.-st.y;
    if(tag==7.||tag==8.)fin=mix(fin,vec3(.69,.53,.42),.43);
    if(tag==6.)fin=mix(fin,vec3(.264,.183,.17),.5*st.y);
    opacity=.223+.23*root+.184*rib+.068*comb;
-   if(tag==6.)opacity+=.157+.11*root;
+   if(tag==6.){
+     float lobe=abs(2.*st.x-1.);
+     float web=smoothstep(.05,.77,st.y);
+     fin=mix(pink?vec3(.627,.449,.379):fin,fin,web);
+     fin*=.94+.21*noise(st*vec2(52.,11.))+.12*lobe;
+     opacity=mix(.90,.63+.135*rib+.093*lobe,web);
+     opacity*=1.-.23*smoothstep(.83,1.,st.y);
+   }
    if(tag==7.)opacity+=.12*(1.-facing);
    c=fin*(.63+.49*abs(dot(n,key))+.33*rib)*exposure;
    c+=vec3(.169,.239,.282)*(.52*rib+.22*comb+.26*(1.-facing));

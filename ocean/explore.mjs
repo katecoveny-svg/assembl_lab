@@ -1,5 +1,5 @@
 import {frameStudy} from '../shared/design/frame-study.mjs'
-import {createReef} from './reef-scene.mjs?v=shoal6'
+import {createReef} from './reef-scene.mjs?v=shoal7'
 import {moon} from './moon.mjs?v=shoal6'
 import {reefTime} from './passage.mjs'
 import {year} from './year.mjs'
