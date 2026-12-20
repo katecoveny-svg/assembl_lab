@@ -25,8 +25,8 @@ let retirement,job=0,active='',previous=0,trim=0,reverse=false,dusk=false,angle=
 function schedule(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
 function button(id,fn){$(id).onclick=()=>{fn();sound.touch(.55);schedule()}}
 button('trim',()=>{
- trim=(trim+1)%3
- const paint=['Deep jade','Pacific pearl','Kauri bronze'][trim]
+ trim=(trim+1)%5
+ const paint=['Titanium','Pacific pearl','Deep jade','Midnight','Kauri bronze'][trim]
  $('trim').textContent='Hull · '+paint
  const url=new URL($('aboard').href)
  url.searchParams.set('hull',paint)
@@ -166,7 +166,7 @@ async function load(name){
  try{
   let view
   if(name==='yacht'){
-   const {moor}=await import('./marine.js?v=4')
+   const {moor}=await import('./marine.js?v=5')
    land.moor(moor)
    view=land
   }else{
@@ -252,7 +252,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=6')
+  const {threshold}=await import('./threshold.js?v=7')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)

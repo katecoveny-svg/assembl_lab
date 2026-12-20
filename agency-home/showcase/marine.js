@@ -29,11 +29,11 @@ export function moor(world,renderer,low,at){
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize())
   return mesh
  }
- const state={...initial(),style:'Flybridge',light:'Afternoon',hull:'Deep jade'}
+ const state={...initial(),style:'Sport cruiser',light:'Afternoon',hull:'Titanium',glass:'Smoke'}
  const yacht=createYacht()(state,{scene,root,add,rod,sun,ambient,sky,camera,finish:material})
  const paint=new Set()
  root.traverse(o=>{
-  for(const m of [o.material].flat())if(m?.isMeshPhysicalMaterial&&m.color.getHex()===0x095351)paint.add(m)
+  for(const m of [o.material].flat())if(m?.isMeshPhysicalMaterial&&m.color.getHex()===0x78868d)paint.add(m)
  })
 
  // The studio normally adds a full-scale harbour and planar reflector.
@@ -49,7 +49,7 @@ export function moor(world,renderer,low,at){
  }
  sky.material.dispose();sky.geometry.dispose()
  world.environment=scene.environment
- world.environmentIntensity=.52
+ world.environmentIntensity=.66
  world.fog=scene.fog
  world.fog.color.set(0xb3cbdb);world.fog.density=.0038
  renderer.shadowMap.enabled=true
@@ -70,7 +70,7 @@ export function moor(world,renderer,low,at){
    sun.position.copy(anchor).add(sunlight)
    sun.target.position.copy(anchor)
    if(previous!==finish){
-    for(const m of paint)m.color.setHex([0x095351,0xd7e3e5,0x967255][finish])
+    for(const m of paint)m.color.setHex([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][finish])
     previous=finish
    }
    root.rotation.y=-angle
