@@ -384,7 +384,7 @@ export function landscape({T,scene,low,tex}){
   const axis=b.clone().sub(a),len=axis.length()
   const u=V().crossVectors(axis,abs(axis.y)>.92*len?V(0,0,1):up).normalize()
   const v=V().crossVectors(axis,u).normalize(),phase=R(0,tau)
-  const sides=detail===1?(low&&r<.05?3:4):detail===2?(low?5:6):low?8:11
+  const sides=r<.04&&detail===2?4:detail===1?(low&&r<.05?3:4):detail===2?(low?5:6):low?8:11
   const mid=V(R(-bend,bend),R(-bend*.34,bend*.34),R(-bend,bend))
   const point=f=>a.clone().lerp(b,f).addScaledVector(mid,sin(f*PI))
   for(let j=0;j<=detail;j++){
@@ -445,16 +445,17 @@ export function landscape({T,scene,low,tex}){
    const heading=tau*j/arms+R(-.27,.27)
    const start=stem(R(.52,.98))
    const q=offset(fork,heading,w*R(.7,1.91),h*R(.151,.37));q.x+=lean*.55
-   const support=limb(start,q,.198*w,.092*w,.41*w,3,0xb8a692)
+   const support=limb(start,q,.198*w,.092*w,.33*w,low?4:6,0xb8a692)
    const forks=low&&(abs(x)>16||z>14||z< -10)?2:3
    for(let k=0;k<forks;k++){
     const a=heading+R(-1.36,1.36),tip=offset(q,a,R(.71,2.37)*w,h*R(.103,.252))
     const elbow=support(R(.77,1))
-    limb(elbow,tip,.115*w,.031*w,.32*w,2)
+    limb(elbow,tip,.104*w,.029*w,.29*w,low?2:4)
     const twigs=forks===2?3:4
     for(let m=0;m<twigs;m++){
-     const az=a+m*2.4,b=offset(tip,az,R(.34,1.36)*w,R(.18,1.39)*w)
-     limb(tip,b,.038*w,.008,.11,1)
+     const az=a+m*2.4,b=offset(tip,az,R(.26,1.02)*w,R(.18,1.09)*w)
+     limb(tip,b,.032*w,.005,.136,low?1:2)
+     if(m===1)spray(tip,az,-.3,w,.83)
      crown(b,R(.72,1.28)*w,low?(forks===2?7:8):10, .54+.41*(b.y-base.y)/h)
     }
    }
@@ -470,11 +471,26 @@ export function landscape({T,scene,low,tex}){
   contact(x,z,3.41,.91)
   const trunk=right?[[0,-.72,0,.66],[.14,.42,.04,.53],[.56,2.27,.18,.349],[.4,3.27,.43,.286],[-.04,4.56,.36,.241],[-.29,6.08,.28,.172],[-.19,7.52,.46,.097]]
     :[[0,-.68,0,.69],[.08,.66,.14,.58],[-.14,1.71,.4,.46],[-.37,3.42,.27,.313],[-.23,4.64,-.03,.236],[.04,6.3,-.27,.161],[.43,7.31,-.27,.097]]
+  // Sweep the entire scaffold along one spline. Transport the section
+  // frame instead of restarting bark and normals at every crook.
   function branch(path,tint){
-   for(let j=1;j<path.length;j++){
-    const a=path[j-1],b=path[j],start=here(a),end=here(b)
-    start.lerp(end,-.075);end.lerp(start,-.04)
-    limb(start,end,a[3],b[3],.091,3,tint)
+   const pts=path.map(here),n=(pts.length-1)*(low?4:7),segments=low?8:12
+   const curve=new T.CatmullRomCurve3(pts),rings=curve.computeFrenetFrames(n,false)
+   let arc=0,last=pts[0]
+   const phase=R(0,tau)
+   for(let j=0;j<=n;j++){
+    const u=j/n,q=curve.getPointAt(u),t=curve.getUtoTmapping(u)*(pts.length-1)
+    const k=min(pts.length-2,floor(t)),v=t-k
+    const radius=path[k][3]*(1-v)+path[k+1][3]*v
+    const collar=1+.15*pow(1-u,9)+.063*cos(2*PI*t)
+    arc+=q.distanceTo(last);last=q
+    for(let i=0;i<=segments;i++){
+     const a=tau*i/segments,groove=1+.083*sin(4*a+phase+.63*t)+.052*cos(7*a+.39*t)
+     const r=radius*groove*collar
+     const surf=q.clone().addScaledVector(rings.normals[j],cos(a)*r).addScaledVector(rings.binormals[j],sin(a)*r)
+     const id=wood.put(surf,tint,groove*(.66+.2*u),i/segments*(path.length>5?3:1),arc*.76)
+     if(i&&j)wood.quad(id-segments-2,id-segments-1,id-1,id)
+    }
    }
   }
   branch(trunk,0xcebcaf)
@@ -511,10 +527,10 @@ export function landscape({T,scene,low,tex}){
     const az=j*2.4+start
     const elbow=offset(base,az,R(.27,1.15),R(.25,.74))
     const tip=offset(elbow,az+R(-.78,.78),R(.3,1.21),R(.22,.96))
-    limb(base,elbow,.074,.048,.173,2)
-    limb(elbow,tip,.054,.024,.151,2)
+    limb(base,elbow,.074,.048,.154,low?2:3)
+    limb(elbow,tip,.054,.024,.145,low?2:3)
     for(let k=0;k<5;k++){
-     const q=offset(tip,az+k*2.4,R(.2,1.02),R(-.29,.775))
+     const q=offset(tip,az+k*2.4,R(.17,.82),R(-.23,.63))
      limb(tip,q,.025,.006,.08)
      crown(q,R(.64,1.21),low?9:11,R(.81,1.42))
     }
