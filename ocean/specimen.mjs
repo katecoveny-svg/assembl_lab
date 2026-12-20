@@ -29,7 +29,7 @@ function station(rows,x){
 }
 export function anatomy(T,index,detailed,compact=false){
   const f=forms[index],rows=f.stations,p=[],tex=[],coords=[],parts=[],faces=[]
-  const [ex,ey,r]=f.eye,[lip,corner,hinge,thick,span]=f.chin
+  const [ex,ey,r]=f.eye,[lip,corner,hinge,thick]=f.chin
   const at=x=>station(rows,x)
   const start=rows[0][0],end=rows.at(-1)[0]
   function sheet(part,n,m,point){
@@ -54,44 +54,53 @@ export function anatomy(T,index,detailed,compact=false){
     const cheek=bell((y-ey-39)/67)*bell((x-ex-68)/67)
     const operculum=bell((x-(index===0?322:269)+.0048*(y-ey-12)**2)/11)*bell((y-ey)/112)
     const relief=5*bell((d-1.10)/.24)-9*bell(d/.83)+5*cheek+4*jaw+4*operculum
-    return (z*(1+a*.067-.16*a*a)+relief)*curve
+    return (z*(1+a*.067-.16*a*a)+relief*sqrt(fit((x-f.nose)/(start-f.nose))))*curve
   }
   // Resolve the face and fin silhouette at inspection distance. The
   // smaller mesh shares the same atlas and stations for the background.
-  const nx=detailed?(compact?108:184):(compact?29:44)
-  const ny=detailed?(compact?52:80):(compact?14:20)
-  const muzzle=(s,c)=>{
-    const d=span*.91
-    return [f.nose+(.34*d)*s*s,lip+(hinge-lip)*.19*s*s-.32*thick*c,d*s]
-  }
-  // More rings over the face and fewer over the trunk.
+  const nx=detailed?(compact?78:164):(compact?23:37)
+  const ny=detailed?(compact?40:76):(compact?14:20)
+  // Build the upper and lower jaw from the profile of each species.
+  // The commissure runs back along the cheek. Only the lower arc opens.
+  const nose=f.nose
   const rings=Array.from({length:nx+1},(_,i)=>{
-    const t=i/nx,x=mix(start,end,t*(.23+.77*t))
-    return [x,at(x)]
+    const u=i/nx,x=mix(nose,end,u*(.095+.905*u))
+    const [top,bottom,half]=at(x)
+    const roll=sqrt(fit((x-nose)/(start-nose)))
+    const h=mix(lip-2,top,roll),b=mix(lip+2,bottom,roll)
+    const v=fit((x-nose)/(corner-nose)),seal=1-v*v*(3-2*v)
+    const ridge=mix(lip,hinge,v**1.38)
+    const centre=mix((h+b)/2,ridge,fit((corner+36-x)/36))
+    return {x,h,b,z:half*roll,centre,seal,gap:thick*.159*seal}
   })
-  sheet(0,nx,ny,(u,v)=>{
-    const [x,row]=rings[Math.round(u*nx)],[h,b]=row
-    const a=v*PI*2,y=mix(h,b,(1-cos(a))*.5)
-    const z=Math.sign(sin(a))*width(x,y,row)
-    const edge=fit((x-start)/74)
-    const py=mix(h+3,b-3,(1-cos(a))*.5)
-    const safeX=x+(.5+.5*abs(cos(a)))*(1-edge)*9
-    // Use the lip pigment under the articulated mouth, never a painted gap.
-    const u0=fit((x-start)/44),k=u0*u0*(3-2*u0)
-    if(u0<1){
-      const c=cos(a),s=sin(a)
-      const [mx,my,mz]=muzzle(s,c)
-      const gap=fit(-c*2.5)*(1-u0)**2
-      // At the opening, the two lips are opposite halves of the very
-      // same ring. Their surfaces fair straight into the snout and chin.
-      const lobe=bell((u0-.163)/.097)
-      const q=mix(mx,x,k)-lobe*thick*.24
-      const height=mix(my,y,u0**.76)-c*lobe*thick*.22
-      return [q,height,mix(mz,z,k)+lobe*2.7*s,
-        mix(f.nose+16+21*abs(s),safeX,u0),mix(lip-c*thick*.96,py,u0),-1-gap]
+  function face(i,side,lower,v){
+    const {x,h,b,z,centre,seal,gap}=rings[i]
+    const rim=centre+(lower?gap:-gap)
+    const c=cos(v*PI*.5),a=sin(v*PI*.5)
+    const y=mix(rim,lower?b:h,a)
+    const cushion=seal*bell((y-centre)/(thick*1.05))
+    const flank=width(x,y,[h,b,z])*(1+.09*cushion)
+    // Rounded lip with a shadowed fold, continuous into the cheeks.
+    const w=max(0,flank-(1-v)**10*seal*min(flank*.11,2.6))
+    const weight=lower?seal*c*c:0
+    const tx=max(x,nose+4)
+    return [x,y,side*w,tx,mix(y,(h+b)*.5,.018),seal>0?-1-weight:orbit(x,y)]
+  }
+  const m=Math.max(4,Math.round(ny/4))
+  for(const side of [-1,1]){
+    for(const lower of [false,true]){
+      sheet(0,nx,m,(u,v)=>face(Math.round(nx*u),side,lower,
+        (lower===(side>0))?v:1-v))
     }
-    return [x,y,z,safeX,py,orbit(x,y)]
-  })
+    const count=rings.findIndex(o=>o.x>=corner)
+    sheet(3,count,detailed?5:2,(u,v)=>{
+      const i=Math.round(u*count),{x,centre,gap,seal}=rings[i]
+      const upper=face(i,side,false,0)[2],lower=face(i,side,true,0)[2]
+      const recess=sin(PI*v)*seal
+      const z=mix(upper,lower,v)*(1-.20*recess)
+      return [x+1.6*recess,centre+gap*(2*v-1),z,x,centre,v*seal]
+    })
+  }
   for(const x of [end]){
     const [h,b]=at(x)
     sheet(0,detailed?4:1,detailed?24:8,(u,v)=>{
@@ -101,23 +110,18 @@ export function anatomy(T,index,detailed,compact=false){
   }
   for(const side of [-1,1]){
     // A continuous convex cornea and a fleshy rim, seated in the orbit.
-    sheet(1,detailed?(compact?38:56):13,detailed?(compact?12:19):4,(u,v)=>{
+    sheet(1,detailed?(compact?26:48):13,detailed?(compact?9:18):4,(u,v)=>{
       const a=2*PI*u,rr=v*1.11
       const x=ex+r*rr*cos(a),y=ey+r*.953*rr*sin(a)
-      const bulge=r*(.52*(1-min(1,rr*rr))+.061*bell((rr-.99)/.09))
-      const w=width(x,y)+bulge+7.5*bell(rr/.73)+.72
+      const bulge=r*(.36*(1-min(1,rr*rr))+.061*bell((rr-.99)/.09))
+      const w=width(x,y)+bulge+3.2*bell(rr/.73)+.72
       return [x,y,side*w,x,y,rr]
     })
   }
-  sheet(3,ny/2,detailed?7:2,(u,v)=>{
-    const theta=(u-.5)*PI,s=sin(theta),c=cos(theta)
-    const [x,y,z]=muzzle(s,c*(1-2*v))
-    return [x-1+sin(PI*v)*c*4,y,z,corner,hinge,v*fit(2.5*c)]
-  })
   const solid=faces.length
   for(const sign of [-1,1]){
     const [a,b,rays]=sign<0?f.dorsal:f.ventral
-    sheet(sign<0?5:9,rays*(detailed?(compact?3:5):1),detailed?(compact?8:10):2,(u,v)=>{
+    sheet(sign<0?5:9,rays*(detailed?(compact?2:4):1),detailed?(compact?8:10):2,(u,v)=>{
       const x=mix(a,b,u),y=at(x)[sign<0?0:1],envelope=sin(PI*u)**.54
       const crest=index===0?35+48*bell((u-.19)/.23):index===1?24+25*bell((u-.78)/.22):63*bell((u-.15)/.17)+37*bell((u-.73)/.16)
       const height=sign<0?crest:((index===0?38:index===1?49:40)*(.61+.56*sin(PI*u)))
@@ -128,7 +132,7 @@ export function anatomy(T,index,detailed,compact=false){
     })
   }
   const [notch,top,bottom,base]=f.fork
-  sheet(6,detailed?(compact?68:93):20,detailed?13:3,(u,v)=>{
+  sheet(6,detailed?(compact?46:87):20,detailed?13:3,(u,v)=>{
     const s=2*u-1,e=abs(s),h=s<0?f.axis-top:bottom-f.axis
     const root=base+(1219-base)*e**1.22
     const edge=notch+(1240-notch)*e**1.69-2.6*abs(sin(PI*23*u))
@@ -137,7 +141,7 @@ export function anatomy(T,index,detailed,compact=false){
   })
   for(const side of [-1,1]){
     const [x,y,baseHeight,length,drop]=f.pectoral
-    sheet(7,detailed?(compact?32:40):7,detailed?12:3,(u,v)=>{
+    sheet(7,detailed?(compact?20:36):7,detailed?12:3,(u,v)=>{
       const span=length*(.99-.62*u**1.72+.048*sin(PI*u)),yy=y+u*baseHeight
       const px=x+.049*span*u+span*v
       const py=yy+v*(drop*(.4+.73*u)+26*u*(1-u))+v*(1-v)*12
@@ -158,12 +162,22 @@ export function anatomy(T,index,detailed,compact=false){
   g.setIndex(faces)
   g.addGroup(0,solid,0);g.addGroup(solid,faces.length-solid,1)
   g.computeVertexNormals()
-  // Join the two normal samples across the dorsal UV seam.
+  // Smooth the four sheet seams where they really meet, keeping the
+  // two edges of the open mouth independent.
   const n=g.attributes.normal
-  for(let i=0;i<=nx;i++){
-    const j=i+ny*(nx+1)
-    const normal=new T.Vector3().fromBufferAttribute(n,i).add(new T.Vector3().fromBufferAttribute(n,j)).normalize()
-    for(const k of [i,j])n.setXYZ(k,normal.x,normal.y,normal.z)
+  const joins=new Map(),normal=new T.Vector3()
+  for(let i=0;i<parts.length;i++){
+    if(parts[i]!==0)continue
+    if(coords[i*2+1]!==0&&coords[i*2+1]!==1&&coords[i*2]!==0)continue
+    const key=[0,1,2].map(j=>Math.round(p[i*3+j]*1e5)).join(',')
+    if(!joins.has(key))joins.set(key,[])
+    joins.get(key).push(i)
+  }
+  for(const ids of joins.values())if(ids.length>1){
+    normal.set(0,0,0)
+    for(const k of ids){normal.x+=n.getX(k);normal.y+=n.getY(k);normal.z+=n.getZ(k)}
+    normal.normalize()
+    for(const k of ids)n.setXYZ(k,normal.x,normal.y,normal.z)
   }
   g.computeBoundingSphere();g.boundingSphere.radius+=.115
   return g

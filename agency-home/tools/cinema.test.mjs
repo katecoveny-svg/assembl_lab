@@ -195,23 +195,26 @@ const journey=async()=>{
    for(const url of ['/showrooms/summer/?scene=pool','/showrooms/summer/?scene=launch','/showrooms/coastal-pavilion/','/auckland/fireworks/?chapter=1']){
     test(lab.querySelector('.scene-index a[href="'+url+'"]'),'Lab scene '+url)
    }
-   const gallery=lab.querySelector('#studios.interactive .entries')
-   test(gallery && gallery.children.length>=13,'studio index missing')
+   const gallery=lab.querySelector('#studios .studio-grid')
+   test(gallery && gallery.children.length>=15,'studio index missing')
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   for(const id of ['bloom','garden-paint','manu','ruaumoko','fiordland','plan-drop']){
-    const row=gallery.querySelector('[data-id="'+id+'"]')
-    const button=row.querySelector('button')
-    button.click()
-    const selected=lab.querySelector('.plate:not([hidden])')
-    test(selected.id==='preview-'+id && selected.href===row.querySelector('a').href,'preview mismatch '+id)
-    test(button.getAttribute('aria-pressed')==='true' && button.offsetHeight>=44,'preview target '+id)
-    test(lab.documentElement.scrollWidth<=width+1,'selection overflow '+id)
+   const destinations={bloom:'/bloom/','garden-paint':gardens.gardenpaint,manu:'/manu/?bird=miromiro',
+    ruaumoko:'/worlds/ruaumoko-live.html','plan-drop':'/plan-studio/twins/drop/check/',ocean:'/ocean/?mode=reef&fish=aurelia'}
+   for(const [id,url] of Object.entries(destinations)){
+    const link=gallery.querySelector('[data-id="'+id+'"] a')
+    test(link?.getAttribute('href')===url && link.querySelector('#preview-'+id),'preview mismatch '+id)
+    test(link.offsetHeight>=44 && link.offsetWidth>=44,'preview target '+id)
    }
-   for(const filter of lab.querySelectorAll('.choose button')){
+   const filters=lab.querySelectorAll('.choose:not([hidden]) button')
+   test(filters.length===4,'studio filters missing')
+   for(const filter of filters){
     filter.click()
-    const first=gallery.querySelector('.entry:not([hidden])')
+    test(filter.getAttribute('aria-pressed')==='true' && filter.offsetHeight>=44,'filter target '+filter.textContent)
+    const first=gallery.querySelector('.studio-card:not([hidden])')
+    test(first?.querySelector('a')?.offsetHeight>=44,'empty studio filter')
     for(const card of gallery.children) test(card.hidden===(filter.textContent!=='All'&&card.dataset.kind!==filter.textContent),'studio filter')
-    test(lab.querySelector('.plate:not([hidden])').id==='preview-'+first.dataset.id,'filter out of sync')
+    test(lab.querySelector('#preview-bloom').hidden===gallery.querySelector('[data-id=bloom]').hidden,'filter out of sync')
+    test(lab.documentElement.scrollWidth<=width+1,'selection overflow '+filter.textContent)
    }
    lab.querySelector('.choose button').click()
    test(lab.querySelector('#preview-bloom:not([hidden])'),'reset collection')
@@ -225,15 +228,19 @@ const journey=async()=>{
    dialog.querySelector('[data-stop=water]').click()
    test(dialog.querySelector('img')?.getAttribute('src')==='/bloom/walk-water.webp','waterline source')
    dialog.close()
-   test(lab.querySelector('#preview-bloom')?.getAttribute('href')==='/bloom/','garden link')
+   test(lab.querySelector('#preview-bloom')?.closest('a')?.getAttribute('href')==='/bloom/','garden link')
    test(lab.querySelector('#garden-fallback')?.content.querySelector('img')?.getAttribute('src')==='/bloom/walk-meadow.webp','garden alternate view')
    test(!lab.querySelector('.highlights [data-preview=bloom]'),'duplicate garden')
-   const featured=lab.querySelector('[data-preview=materials]')
-   test(featured?.getAttribute('href')==='/showrooms/coastal-house/specification/' && featured.querySelector('strong')?.offsetHeight>0,'finishes feature')
-   test(featured.querySelector('img')?.getAttribute('src')==='/showrooms/coastal-house/specification/b-2-1.webp','finish detail')
+   for(const [url,image] of [['/worlds/milford-bioluminescence.html?stop=4','fiord'],['/showrooms/ridge/?view=1&open=1&finishes=1','ridge']]){
+    const feature=lab.querySelector('a.feature[href="'+url+'"]')
+    test(feature?.offsetHeight>=44 && feature.querySelector('strong')?.offsetHeight>0 && feature.querySelector('img')?.getAttribute('src')==='/lab/ui/studios/'+image+'.webp','featured studio '+url)
+   }
+   const featured=gallery.querySelector('[data-id=coastal-showroom] a')
+   test(featured?.getAttribute('href')==='/showrooms/coastal-house/specification/' && featured.querySelector('h3')?.offsetHeight>0,'finishes feature')
+   test(featured.querySelector('img')?.getAttribute('src')==='/lab/ui/small/coastal-showroom.webp','finish detail')
    for(const url of Object.values(gardens)){
     test(lab.querySelector('.scene-index a[href="'+url+'"]'),'garden scene '+url)
-    test(lab.querySelector('.studios a[href="'+url+'"], .entry a[href="'+url+'"]')?.offsetHeight>=44,'garden entry '+url)
+    test(lab.querySelector('.studios a[href="'+url+'"], .studio-card a[href="'+url+'"]')?.offsetHeight>=44,'garden entry '+url)
    }
    test(lab.querySelector('.scene-index a[href*="study=summer"]'),'terrace route missing')
    if([320,390,844,1440].includes(width)){

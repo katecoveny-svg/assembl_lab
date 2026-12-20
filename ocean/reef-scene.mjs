@@ -1,10 +1,10 @@
 import {colony} from './cycle.mjs'
 import {clearance} from './relief.mjs'
 import {newJelly,drift,pilot} from './passage.mjs'
-import {moon,jelly} from './moon.mjs'
+import {moon,jelly} from './moon.mjs?v=current4'
 import {species} from './fish.mjs?v=1'
-import {anatomy} from './specimen.mjs?v=gulf'
-import {fishVertex,fishFragment} from './skin.mjs?v=tidelight3'
+import {anatomy} from './specimen.mjs?v=current4'
+import {fishVertex,fishFragment} from './skin.mjs?v=current4'
 import {reef} from './reef-world.mjs?v=tidelight3'
 import {school,step,scatter} from './shoal.mjs?v=gulf'
 

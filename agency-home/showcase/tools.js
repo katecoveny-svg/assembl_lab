@@ -131,10 +131,13 @@ function focusReef(value){
  schedule()
 }
 button('follow',()=>focusReef((subject+1)%3))
+inlet.addEventListener('pointerdown',e=>{
+ if(!paused&&e.isPrimary&&!e.target.closest('button,a'))reef?.stir(e.clientX/innerWidth,e.clientY/innerHeight)
+})
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=1');reef=shoal(low,schedule)}
+ try{const {shoal}=await import('./shoal.js?v=2');reef=shoal(low,schedule)}
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
@@ -238,7 +241,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=5')
+  const {threshold}=await import('./threshold.js?v=6')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
