@@ -361,7 +361,7 @@ export function landscape({T,scene,low,tex}){
   const axis=b.clone().sub(a),len=axis.length()
   const u=V().crossVectors(axis,abs(axis.y)>.92*len?V(0,0,1):up).normalize()
   const v=V().crossVectors(axis,u).normalize(),phase=R(0,tau)
-  const sides=detail===1?4:detail===2?6:low?8:11
+  const sides=detail===1?(low&&r<.05?3:4):detail===2?(low?5:6):low?8:11
   const mid=V(R(-bend,bend),R(-bend*.34,bend*.34),R(-bend,bend))
   for(let j=0;j<=detail;j++){
    const f=j/detail
@@ -380,6 +380,9 @@ export function landscape({T,scene,low,tex}){
   const base=V(cos(a),h,sin(a)).normalize(),side=V(-sin(a),0,cos(a)).applyAxisAngle(base,R(-1.35,1.35))
   const u=R()>.5?.502:.002,v=R()>.5?.502:.002
   const lean=V().crossVectors(base,side)
+  // Cull the innermost, overlapping sprays on distant trees. Consume
+  // the same random samples so the rest of the garden stays in place.
+  if(low&&w>.69&&(abs(p.x)>15||p.z>17||p.z<-10)&&value<.62)return
   const steps=low||w>.75?1:2
   for(let j=0;j<=steps;j++){
    const f=j/steps,m=p.clone().addScaledVector(base,w*f).addScaledVector(lean,.13*w*sin(PI*f))
@@ -389,7 +392,7 @@ export function landscape({T,scene,low,tex}){
    if(j)canopy.quad(i-2,i-1,i,i+1)
   }
  }
- const palette=[0xfdedc2,0xe5dcb8,0xcfcaaf,0x9ea996,0xdedebb]
+ const palette=[0xfde9ab,0xe5e2af,0xcfcaaf,0x9ea996,0xdedebb]
  function crown(p,w,n,level,tint=choose(palette)){
   for(let i=0;i<n;i++){
    const a=i*2.39996,d=R(0,.42),z=R(-.15,.36)
@@ -551,7 +554,7 @@ export function landscape({T,scene,low,tex}){
   limb(p,tip,.148,.092,.13,5,0x68523c)
   const n=low?11:16,m=low?6:9
   for(let i=0;i<n;i++){
-   const f=i/n,a=i*2.4,r=R(.85,1.13)*s,tone=choose([0x72a648,0x87ad67,0x5d9c47,0x65984c])
+   const f=i/n,a=i*2.4,r=R(.85,1.13)*s,tone=choose([0x678549,0x829c5e,0x51743d,0x618249])
    const q=tip.clone()
    for(let j=0;j<=m;j++){
     const t=j/m,angle=.23+f*.95+t*(.67+f*1.82)
@@ -633,7 +636,7 @@ export function landscape({T,scene,low,tex}){
  function sedge(x,z,s,tint,plumes=false){
   const root=at(x,z)
   root.y-=.04
-  const n=low?10:15
+  const n=low?9:15
   const base=R(0,tau),lean=R(-.24,.18)
   contact(x,z,s*.62,.59)
   for(let k=0;k<n;k++){
@@ -643,10 +646,10 @@ export function landscape({T,scene,low,tex}){
    const j=meadow.put(V(ox-w*d,y,oz+w*c),tint,.23,0,0)
    meadow.put(V(ox+w*d,y,oz-w*c),tint,.31,1,0)
    const X=ox+c*reach*.31+h*lean*.24,Z=oz+d*reach*.31
-   const mid=y+.61*h*(1-.31*t)
+   const mid=y+.62*h*(1-.26*t)
    meadow.put(V(X-w*d,mid,Z+w*c),tint,.83,0,.51)
    meadow.put(V(X+w*d,mid+.009,Z-w*c),tint,1,1,.51)
-   meadow.put(V(ox+c*reach+h*lean,y+h*(1.02-.76*t*t),oz+d*reach),tint,1.39,.5,1)
+   meadow.put(V(ox+c*reach+h*lean,y+h*(1.01-.87*t*t+.09*sin(a)),oz+d*reach),tint,1.39,.5,1)
    meadow.index.push(j,j+1,j+2,j+1,j+3,j+2,j+2,j+3,j+4)
   }
   if(plumes)for(let j=0;j<3;j++){
@@ -654,10 +657,26 @@ export function landscape({T,scene,low,tex}){
    const top=offset(tip,a,.157*s,.264*s)
    limb(root,tip,.007,.004,.01,1,0xc99e56)
    const ivory=choose([0xf7e9bd,0xe7c58d,0xe8cea3])
+   const stem=flowers.put(offset(tip,a+1.57,.004,0),ivory,.72)
+   flowers.put(offset(tip,a-1.57,.004,0),ivory,.72)
+   flowers.put(top,ivory,1)
+   flowers.index.push(stem,stem+1,stem+2)
+   // Feathery panicles droop to leeward, with fine secondary awns.
+   // Share root and crown along one stem instead of faceted spearheads.
    for(let i=0;i<4;i++){
-    const p=tip.clone().lerp(top,i*.21)
-    const bloom=offset(top,a+1.72*i,s*R(.041,.10),.063*s)
-    spear(p,bloom,ivory,.024*s)
+    const p=tip.clone().lerp(top,i*.24),r=s*R(.041,.10)
+    for(let k=0;k<(low?2:4);k++){
+     const ang=a+2.4*(i+k*.45),extent=r*(1-.14*i)
+     const b=offset(p,ang,extent*.54,s*.096)
+     const e=offset(b,ang,extent*.69,s*(.045+.052*sin(ang)))
+     e.x+=s*.068
+     const w=s*(.011+.004*cos(ang))
+     const n=flowers.put(p,ivory,.62,0,0)
+     flowers.put(offset(b,ang+1.57,w,0),ivory,1,.5,.6)
+     flowers.put(offset(b,ang-1.57,w,0),ivory,1.19,1,.6)
+     flowers.put(e,ivory,1.48,.5,1)
+     flowers.index.push(n,n+1,n+2,n+1,n+3,n+2)
+    }
    }
   }
  }
@@ -694,7 +713,7 @@ export function landscape({T,scene,low,tex}){
  // Leave a narrow, winding gap to the steps and gather plants by species
  // and exposure, with small drifts of coastal daisies at the bed edges.
  seed=4067
- const grasses=[0x648336,0xb7a948,0x9fbc59,0x799948,0x739152,0xbb7337,0x9da758]
+ const grasses=[0x52683b,0xb8a46a,0x81994e,0x6c8442,0x687a44,0xa67941,0x879360]
  for(let j=0;j<(low?70:91);j++){
   const x=R(-12.6,12.6),z=R(4.45,9.72)
   const tint=choose(grasses),h=R(.37,.97)
@@ -790,6 +809,57 @@ export function landscape({T,scene,low,tex}){
   cushion(x,z,width,choose(tones))
   if(i%3===0)sedge(x+.23*hand,z,width*1.67,choose(grasses))
  }
+ // Broadleaf pockets under the eave, kept behind the tread clearance.
+ // Dark cores use the existing branch atlas. Folded leaf pairs along
+ // the outer shoots break the outline and catch the low sun.
+ function thicket(x,z,r,colour){
+  const base=at(x,z)
+  base.y-=.045
+  contact(x,z,r*1.2,.85)
+  const count=low?5:9
+  for(let i=0;i<count;i++){
+   const a=i*2.4+x,t=(i+.5)/count
+   const end=offset(base,a,t*.82*r,r*(.85-.48*t*t)*R(.81,1.08))
+   const inner=base.clone().lerp(end,.63)
+   crown(inner,r*R(.33,.52),low?5:7,.96,colour)
+   const lateral=V(-sin(a),0,cos(a))
+   const n=flowers.put(inner.clone().addScaledVector(lateral,-.006),0x625435,.8)
+   flowers.put(inner.clone().addScaledVector(lateral,.006),0x625435,.8)
+   flowers.put(end,0x706040,1)
+   flowers.index.push(n,n+1,n+2)
+   for(let j=0;j<4;j++){
+    const root=inner.clone().lerp(end,.34+.22*j)
+    const az=a+1.56*j
+    for(const side of [-1,1]){
+     const l=R(.081,.16)*(.62+.46*r),w=l*.24
+     const tip=offset(root,az,l*side,R(.13,.69)*l)
+     const hub=root.clone().lerp(tip,.56)
+     const b=flowers.put(root,colour,.34,0,0)
+     flowers.put(offset(hub,az+PI/2,w,.008),colour,.73,0,.6)
+     flowers.put(offset(hub,az+PI/2,-w,-.006),colour,.66,1,.6)
+     flowers.put(tip,colour,1.04,.5,1)
+     flowers.index.push(b,b+1,b+2,b+2,b+1,b+3)
+    }
+   }
+  }
+ }
+ seed=32517
+ for(const [x,z,r] of [
+  [-6.42,4.39,.94],[-5.48,4.35,.79],[-4.81,4.21,1.08],[-4.03,4.05,.91],
+  [-3.23,3.9,.74],[-2.62,4.21,.79],[-1.94,3.52,.83],[-1.37,3.94,.61],
+  [-.94,3.03,.53],[-2.21,5.25,.59],[1.93,3.37,.57],[2.21,4.21,.78],
+  [2.58,4.72,.52],[3.18,5.33,.79],[4.21,5.65,.76],[5.37,5.55,.68],
+  [-2.77,7.39,.56],[-3.49,7.02,.83],[2.88,7.14,.74],[3.84,7.92,.69],
+  [5.98,8.45,.74],[6.63,8.53,.69],[7.14,8.57,.92],[-8.1,6.16,1.04]
+ ]){
+  thicket(x,z,r,choose([0x75944f,0x56783e,0x68854b,0x89a45a]))
+  for(let i=0;i<3;i++){
+   const u=x+R(-.36,.36),v=z+R(.09,.51)
+   if(abs(u-track(v))>1.13)cushion(u,v,r*R(.38,.69),choose(tones))
+  }
+ }
+ for(const [x,z,r] of [[-3.52,4.83,1.25],[-2.43,4.17,.88],[2.83,5.28,.83],[4.83,6.39,.95],[-1.47,5.18,.65]])
+  fern(x,z,r*.24,r)
  seed=pathSeed
  const vegetation={side:T.DoubleSide,vertexColors:true,roughness:.91}
  function standard(name,batch,options,cast=true){
