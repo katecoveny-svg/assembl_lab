@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { house } from './house.mjs?v=room12'
-import { landscape, entryGrade, entryX } from './land.mjs?v=grove10'
+import { landscape, entryGrade, entryX } from './land.mjs?v=grove13'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -97,6 +97,14 @@ export async function createView(canvas,config){
   const context={T,scene,renderer,camera,low,tex,shadow,sun}
   const land=landscape(context),building=house(context)
   await Promise.all(requests)
+  // Compile with the final maps and environment before the first shadow and
+  // reflection passes. Allow the loader to paint even on synchronous drivers.
+  if(renderer.extensions.has('KHR_parallel_shader_compile')){
+    await renderer.compileAsync(scene,camera)
+  }else{
+    renderer.compile(scene,camera)
+    await new Promise(resolve=>setTimeout(resolve,0))
+  }
   let frame=0,disposed=false,pose=0,angle=0,pitch=0,zoom=1
   let width=0,height=0,flight=null,door=+config.open,doorTarget=door,prev=0
   const duskSky=new T.Color(0x97b7d4),duskGround=new T.Color(0x9e6e55),dust=new T.Color(0xdec7ad),orange=new T.Color(0xffb682)
