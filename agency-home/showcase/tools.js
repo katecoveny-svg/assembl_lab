@@ -126,11 +126,10 @@ const inlet=$('inlet')
 let reef=null,fetching=false,subject=0,reefFailed=false
 function focusReef(value){
  subject=value
- $('follow').textContent=['Follow jellyfish','Find snapper','See shoal'][subject]
- $('ocean').href='https://lab.assembl.co.nz/ocean/?mode=reef&fish='+['maomao','aurelia','snapper'][subject]
+ $('follow').textContent=subject?'Wider view':'Follow jellyfish'
  schedule()
 }
-button('follow',()=>focusReef((subject+1)%3))
+button('follow',()=>focusReef(1-subject))
 let diveDrag=null
 inlet.addEventListener('pointermove',e=>{
  if(!diveDrag||e.pointerId!==diveDrag.id||paused)return
@@ -148,7 +147,7 @@ inlet.addEventListener('pointerdown',e=>{
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=5');reef=shoal(low,schedule)}
+ try{const {shoal}=await import('./shoal.js?v=6');reef=shoal(low)}
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
@@ -170,7 +169,7 @@ async function load(name){
    land.moor(moor)
    view=land
   }else{
-   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay8')).createSummer({canvas,low,reduced:settings.matches})
+   view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay9')).createSummer({canvas,low,reduced:settings.matches})
    stage.append(canvas)
   }
   models.set(name,{view,canvas})
@@ -252,7 +251,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=7')
+  const {threshold}=await import('./threshold.js?v=8')
   land=threshold(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -336,7 +335,10 @@ for(const section of sections){
  section.onlostpointercapture=()=>{held=null}
 }
 
+// Do not evict a scene actively being warmed for the next scroll stop.
+let warming=''
 function retire(name){
+ if(name===warming)return
  const m=models.get(name)
  if(!m||active===name)return
  models.delete(name)
@@ -362,8 +364,9 @@ function frame(t){
  document.body.classList.toggle('contacting',end)
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
  if(end)return
- const leg=1-sections[1].getBoundingClientRect().top/h
- const fromBoat=-sections[0].getBoundingClientRect().top/h
+ const stops=sections.map(el=>el.getBoundingClientRect().top/h)
+ const leg=1-stops[1]
+ const fromBoat=-stops[0]
  const length=Math.max(.01,fromBoat+1-leg)
  const offset=inlet.getBoundingClientRect().top
  const u=clamp((fromBoat-.5)/Math.max(.01,length-1))
@@ -384,21 +387,22 @@ function frame(t){
  const show=below?(paused?1:ease(Math.min(u,1-u)/.22)):0
  inlet.style.setProperty('--depth',show)
  inlet.style.setProperty('--pin',paused?'0px':(-offset*.88)+'px')
- inlet.inert=show<.15
- $('follow').hidden=!reef
+ if(inlet.inert!==(show<.15))inlet.inert=show<.15
+ if($('follow').hidden!==!reef)$('follow').hidden=!reef
  if(!below&&subject)focusReef(0)
  if(!inlet.hidden&&((fromBoat>-.17&&leg<.93&&!navigator.connection?.saveData)||below))primeReef()
  if(reef&&(leg>1.24||q<.44)){reef.dispose();reef=null}
 
  stage.style.setProperty('--shade',below?.17:(paused?1:ease((q-.73)/.27)*(1-dive)))
  if(edge>0){
+  warming=''
   if(q<.675)fly(q,w,h,paused,dt)
   else{opening.style.opacity=0;opening.inert=true}
   if(q<.675&&!still&&!noLand)schedule()
   if(q>.09&&(!navigator.connection?.saveData||q>.48))load('yacht')
   if(q<.675){sound.shift(q*.26);return}
  }
- const positions=sections.map(el=>el.getBoundingClientRect().top/h)
+ const positions=stops
  let index=0
  positions.forEach((y,i)=>{if(y<.5)index=i})
  sound.shift(.11+.89*clamp((.42-positions[0])/3.6))
@@ -437,10 +441,12 @@ function frame(t){
   },420)
   load(name)
  }
+ warming=''
  if(!paused&&!navigator.connection?.saveData){
-  if(index===0&&u>.24)load('pool')
-  if(index===2&&positions[index]<.08)load('roof')
-  if(index===1&&positions[index]>.05)load('yacht')
+  if(index===0&&u>.16)warming='pool'
+  if(index===2&&positions[index]<.15)warming='roof'
+  if(index===1&&positions[index]>.05)warming='yacht'
+  if(warming)load(warming)
  }
  const model=models.get(name)
  if(!model){
@@ -503,7 +509,7 @@ function frame(t){
   for(const m of models.values())if(m&&m!==model)m.canvas.classList.remove('live')
   canvas.classList.add('live')
  }
- for(const id of controls[name])$(id).hidden=false
+ for(const id of controls[name])if($(id).hidden)$(id).hidden=false
  if(!still&&name!=='roof')schedule()
 }
 document.addEventListener('close',schedule,true)
