@@ -38,44 +38,49 @@ function shell(){
   return g
 }
 
-// Broken flecks sit across the warm centre of the hide, thinning into the
-// ivory edges. The silhouette is cut into the mesh, not an alpha rectangle.
+// A low-pile hide in front of the sofa. The irregular outline is geometry.
+// Short, tapered changes in the direction of the nap follow the spine.
 let fleck
 function hide(add,room,x,z,r){
   if(!fleck){
     let state=375
     const rnd=()=>((state=Math.imul(1664525,state)+1013904223)>>>0)/4294967296
-    const n=256,data=new Uint8Array(4*n*n)
-    for(let i=0;i<data.length;i+=4){
-      const k=161+85*rnd()
-      data.set([k,k,k,255],i)
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=768
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#45352c'
+    ctx.fillRect(0,0,768,768)
+    for(let i=0;i<23500;i++){
+      const u=rnd()*768,v=rnd()*768,m=(u-384)/384,n=(v-384)/384
+      const spine=.072*sin(4*n)-.036*cos(n*9)
+      const spread=abs(m-spine)+.083*sin(v/42+u/37)+.061*cos(u/24-v/18)+.026*sin(v/7)+.12*rnd()
+      const light=13+11*rnd()+14*spread+4*cos(9*m+3*n)
+      ctx.strokeStyle=spread>.84+.13*cos(4*n)?'hsl(36 25% '+(61+20*rnd())+'%)':'hsl(23 22% '+light+'%)'
+      ctx.lineWidth=.57+3.2*rnd()
+      ctx.beginPath();ctx.moveTo(u,v)
+      ctx.lineTo(u+11*(m-spine)+2*rnd(),v-13*rnd()-4);ctx.stroke()
     }
-    fleck=new T.DataTexture(data,n,n)
-    fleck.wrapS=fleck.wrapT=T.RepeatWrapping
-    fleck.magFilter=T.LinearFilter
-    fleck.minFilter=T.LinearMipmapLinearFilter
-    fleck.generateMipmaps=fleck.needsUpdate=true
+    fleck=new T.CanvasTexture(canvas)
+    fleck.colorSpace=T.SRGBColorSpace
+    fleck.anisotropy=4
   }
-  const g=new T.RingGeometry(.0001,1,208,74),p=g.attributes.position,c=[],uv=g.attributes.uv
-  const brown=new T.Color(0x584035),tan=new T.Color(0xa58769),ivory=new T.Color(0xf2ebda)
+  const outline=[[-.23,.93],[-.31,.74],[-.52,.63],[-.85,.81],[-.92,.72],[-.74,.42],[-.66,.19],[-.68,-.19],[-.75,-.43],[-.99,-.8],[-.88,-.94],[-.55,-.77],[-.26,-.79],[.07,-.85],[.37,-.76],[.58,-.79],[.91,-.96],[1,-.82],[.81,-.53],[.71,-.14],[.69,.15],[.74,.39],[.93,.69],[.84,.81],[.56,.66],[.31,.76],[.21,.94],[.04,.98]]
+  const spline=new T.CatmullRomCurve3(outline.map(([a,b])=>new T.Vector3(a,b,0)),true)
+  const shape=new T.Shape(spline.getPoints(175).slice(0,-1).map((p,i)=>
+    new T.Vector2(p.x+.008*sin(i*1.712),p.y+.009*sin(i*2.31))))
+  const g=new T.ShapeGeometry(shape),{position:p,uv}=g.attributes
   for(let i=0;i<p.count;i++){
-    const u=p.getX(i),v=p.getY(i),a=Math.atan2(v,u),t=Math.hypot(u,v)
-    const rho=.904+.112*cos(a*4-.5)+.092*sin(a*6+.41)+.043*cos(a*11)+.008*sin(a*43)
-    const gain=abs(v*.48)+abs(u*.75)+.091*sin(6*u+5*v)+.053*cos(17*u-12*v)+.037*sin(35*u+56*v)+.035*cos(113*u-v*95)+.028*sin(u*171-v*64)
-    const shade=brown.clone().lerp(tan,T.MathUtils.smoothstep(gain,.21,.56))
-      .lerp(ivory,T.MathUtils.smoothstep(gain+.28*t**6,.51,.67))
-    c.push(shade.r,shade.g,shade.b)
-    p.setXYZ(i,r*u*rho,.007+.002*cos(u*17+v*9)+.003*t**7,-v*rho*1.09)
-    uv.setXY(i,2*u,2*v)
+    const u=p.getX(i),v=p.getY(i)
+    uv.setXY(i,.5+.49*u,.5+.49*v)
+    p.setXYZ(i,r*u,.009+.002*cos(u*17+v*9),-v*1.07)
   }
-  g.setAttribute('color',new T.Float32BufferAttribute(c,3))
   g.computeVertexNormals()
-  add(g,new T.MeshStandardMaterial({vertexColors:true,map:fleck,bumpMap:fleck,bumpScale:.0006,roughness:.97}),x,0,z).castShadow=false
-  room.shade(x,0,z,2.7*r,2.57,.42)
+  add(g,new T.MeshStandardMaterial({map:fleck,bumpMap:fleck,bumpScale:.00019,roughness:.98}),x,0,z).castShadow=false
+  room.shade(x,0,z,2.44*r,2.52,.49)
 }
 
 export function loungeSuite({add,rod,room,s,cream,black,finish,radius,heightAt,loftDepth}){
-  const length=min(2.03,loftDepth-.39),rear=-.58-length,centre=rear+length/2
+  const length=min(1.91,loftDepth-.39),rear=-.58-length,centre=rear+length/2
   const living=min(s.width*.302,radius(rear)*(1-1.06/heightAt(rear))-.42+.1*(-rear))
   const linen=room.fabric.clone()
   linen.color.set(s.fabric==='Sage linen'?0x92a187:0xf5f2e8)
@@ -90,23 +95,39 @@ export function loungeSuite({add,rod,room,s,cream,black,finish,radius,heightAt,l
       rod([x,0,z+.016*side],[x,.197,z],.018,trim)
       room.shade(x,0,z,.174,.15,.8)
     }
-    eased(add,living,.437,centre+side*(length/2-.091),.884,.525,.184,linen,.038)
+    eased(add,living,.423,centre+side*(length/2-.086),.897,.493,.173,linen,.056)
   }
-  eased(add,living,.241,centre,.878,.151,length-.056,linen,.031)
-  eased(add,living+.35,.512,centre,.184,.594,length-.043,linen,.036)
+  eased(add,living,.228,centre,.899,.143,length-.046,linen,.037)
+  eased(add,living+.35,.492,centre,.185,.584,length-.043,linen,.046)
   for(const side of [-1,1]){
-    const width=(length-.381)*.5,z=centre+side*(width+.005)/2
-    room.pad(living-.085,.367,z,width,.155,.697,linen).rotation.y=-PI/2
-    const back=room.pad(living+.121,.621,z,width,.433,.212,linen)
+    const width=(length-.346)*.5,z=centre+side*(width+.005)/2
+    room.pad(living-.072,.356,z,width,.168,.729,linen).rotation.y=-PI/2
+    const back=room.pad(living+.121,.607+.007*side,z,width,.431,.235,linen)
     back.rotation.order='YXZ'
-    back.rotation.set(-.138,-PI/2,0)
+    back.rotation.set(-.196+.026*side,-PI/2,.013*side)
+    // Compress the upholstery at the two hand-tied points on each back.
+    const {position:p,color:c}=back.geometry.attributes
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i),v=p.getY(i),d=p.getZ(i)
+      if(d<0)continue
+      const pull=Math.exp(-(((abs(u)-width*.238)/.037)**2+((v-.013)/.042)**2))
+      const tuck=1-.41*pull-.14*Math.exp(-(((v+.166)/.036)**2))
+      p.setZ(i,d-.031*pull)
+      c.setXYZ(i,c.getX(i)*tuck,c.getY(i)*tuck,c.getZ(i)*tuck)
+    }
+    back.geometry.computeVertexNormals()
   }
-  room.pillow(living-.041,.593,centre+.5,.406,.361,.155,linen,.38,-.08).rotateOnWorldAxis(new T.Vector3(0,1,0),-1.17)
-  hide(add,room,.21,-1.53,min(1.16,living-.56))
+  room.pillow(living-.066,.564,centre+.54,.352,.337,.149,linen,.39,-.12).rotateOnWorldAxis(new T.Vector3(0,1,0),-1.17)
+  hide(add,room,.18,-1.51,min(1.1,living-.62))
   const lx=living+.435,lz=-.34
   const opal=new T.MeshStandardMaterial({color:0xfffaf4,roughness:.38,emissive:0xffcc88,emissiveIntensity:1.24*s.lights[2]})
-  room.turn(lx,0,lz,[[0,.001],[.13,.003],[.128,.014],[.016,.018],[.012,.03],[.01,.234]],cream)
-  add(new T.SphereGeometry(.119,28,18),opal,lx,.337,lz)
+  // A cluster of square opal lights beside the front window.
+  const stem=finish('#c9c5b5')
+  for(const [dx,dz,h] of [[0,0,.295],[-.102,.054,.417],[.081,-.096,.54]]){
+    rod([lx+dx,0,lz+dz],[lx+dx,h,lz+dz],.006,stem)
+    eased(add,lx+dx,h,lz+dz,.114,.117,.112,opal,.004)
+  }
+  eased(add,lx,.009,lz,.283,.018,.261,stem,.004)
   room.shade(lx,0,lz,.46,.44)
   return {living,lx,lz}
 }

@@ -180,6 +180,22 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
       const honed=new T.MeshStandardMaterial({color:0xe3dfd6,roughness:.45,map:chip,bumpMap:chip,bumpScale:.00016})
       // Indirect sky fill on the Tent House floor is tinted warm, like the lining.
       warmFill(honed,0)
+      const compile=honed.onBeforeCompile
+      honed.onBeforeCompile=(shader,renderer)=>{
+        compile(shader,renderer)
+        shader.vertexShader='varying vec2 slabPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n slabPoint=(modelMatrix*vec4(position,1.)).xz;')
+        shader.uniforms.slabHalf={value:w/2}
+        shader.fragmentShader='varying vec2 slabPoint; uniform float slabHalf;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`
+          #include <lights_fragment_end>
+          float opening=smoothstep(-4.6,.34,slabPoint.y);
+          float wall=max(0.,slabHalf-abs(slabPoint.x));
+          float nearWall=1.-smoothstep(0.,.64,wall);
+          reflectedLight.indirectDiffuse*=mix(vec3(.55,.54,.51),vec3(1.,1.02,1.),opening)*(1.-.4*nearWall);
+          reflectedLight.indirectSpecular*=.32+.68*opening;
+        `)
+      }
+      honed.customProgramCacheKey=()=>'tent-honed-fill1'
       const slab=box(0,-.048,-d/2,w,.096,d,honed)
       const p=slab.geometry.attributes.position
       for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*taper(p.getZ(i)-d/2,d)+rearOffset*(.5-p.getZ(i)/d))
