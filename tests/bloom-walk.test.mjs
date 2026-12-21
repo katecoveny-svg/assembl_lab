@@ -8,6 +8,8 @@ import {plantBeds} from '../bloom/walk-bed.mjs'
 import {makeBank} from '../bloom/walk-bank.mjs'
 import {canopy} from '../bloom/walk-light.mjs'
 import {createWater} from '../bloom/walk-water.mjs'
+import {ranges} from '../bloom/ranges.mjs'
+import {trees} from '../bloom/canopy.mjs'
 const state={seed:2718281,bed:true,empty:false,hour:0,marks:[]}
 
 for(const compact of [true,false]){
@@ -91,3 +93,68 @@ test('An erased garden stays dry and empty',()=>{
  assert.equal(pond.tap({x:-1.42,z:.08}),false)
  plants.dispose();pond.dispose()
 })
+
+for(const compact of [true,false]){
+ test('Near plants keep their roots. Only the mirror draws reflected instances. Compact '+compact,()=>{
+   const scene=new T.Scene(),model=habitat(state),camera=new T.PerspectiveCamera(compact?55:47,compact?.462:1.58,.082,275)
+   makeBank(T,scene,model,new T.Texture(),compact)
+   assert.ok(model.ledges.length>0)
+   const plants=plantBeds(T,scene,model,compact)
+   const anchors=new Set()
+   const root=(m,i)=>m.instanceMatrix.array.subarray(i*16+12,i*16+15).join()
+   for(const m of scene.children)if(m.isInstancedMesh){
+     for(let i=0;i<m.count;i++)anchors.add(root(m,i))
+   }
+   function look(x,y,z,pitch,yaw){
+     camera.position.set(x,y,z)
+     camera.rotation.set(pitch,yaw,0,'YXZ')
+     camera.updateMatrixWorld()
+     plants.frame(camera)
+   }
+   look(.46,.765,2.34,-.298,.265)
+   const near=scene.children.filter(m=>m.name.endsWith(' · near')&&m.visible)
+   for(const kind of ['fern','daisy','chatham','hebe']){
+     const m=near.find(o=>o.name.startsWith(kind+' '))
+     assert.ok(m&&m.count>0,kind)
+     const base=scene.children.find(o=>o.name===m.name.split(' · near')[0])
+     assert.ok(m.geometry.index.count>base.geometry.index.count)
+     assert.ok(m.geometry.index.array.every(i=>i<m.geometry.attributes.position.count))
+     assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))
+   }
+   const mirror=scene.children.find(o=>o.userData.reflectionOnly)
+   assert.ok(!mirror.visible&&mirror.children.some(o=>o.count>0))
+   const used=new Set()
+   for(const mesh of scene.children)if(mesh.isInstancedMesh){
+     assert.ok(mesh.userData.noReflect)
+     for(let i=0;i<mesh.count;i++){
+       const pos=root(mesh,i)
+       assert.ok(anchors.has(pos)&&!used.has(pos))
+       used.add(pos)
+     }
+   }
+   look(-.64,1.65,4.44,-.138,-.091)
+   assert.ok(near.every(o=>o.count===0&&!o.visible))
+   plants.dispose()
+   assert.ok(!mirror.parent&&!scene.children.some(m=>m.isInstancedMesh))
+ })
+ test('Shore, slopes and canopy have separate depths. Compact '+compact,()=>{
+   const scene=new T.Scene(),clock={value:0}
+   const day=ranges(T,scene,new T.Texture(),clock,compact)
+   trees(T,scene,clock,compact)
+   const mountains=scene.getObjectByName('Southern Alps')
+   assert.equal(mountains.material.uniforms.hour,day)
+   assert.equal(scene.children.length,3)
+   for(const mesh of scene.children){
+     const g=mesh.geometry
+     assert.ok(g.attributes.position.array.every(Number.isFinite))
+     assert.ok(g.index.array.every(i=>i<g.attributes.position.count))
+     assert.ok(g.index.count/3<30000)
+   }
+   const positions=mountains.geometry.attributes.position,radii=[]
+   for(let i=0;i<positions.count;i++){
+     radii.push(Math.hypot(positions.getX(i),positions.getZ(i)-3.5))
+   }
+   assert.ok(Math.min(...radii)<5&&Math.max(...radii)>145)
+   assert.ok(radii.some(d=>d>33&&d<52)&&radii.some(d=>d>55&&d<110))
+ })
+}

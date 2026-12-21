@@ -1,42 +1,54 @@
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs?v=brook3'
 import {wildlife} from './animals.mjs?v=brook3'
-import {walkCamera} from './walk-camera.mjs?v=fern1'
-import {createWater} from './walk-water.mjs?v=fern1'
-import {plantBeds} from './walk-bed.mjs?v=fern1'
-import {makeBank,clearing} from './walk-bank.mjs?v=fern1'
-import {stillBank} from './walk-cache.mjs?v=fern1'
-import {canopy} from './walk-light.mjs?v=fern1'
-import {soundscape} from './walk-sound.mjs'
-import {makeSpring} from './walk-spring.mjs?v=spring3'
+import {walkCamera} from './walk-camera.mjs?v=alpine2'
+import {createWater} from './walk-water.mjs?v=alpine2'
+import {plantBeds} from './walk-bed.mjs?v=alpine2'
+import {makeBank} from './walk-bank.mjs?v=alpine2'
+import {stillBank} from './walk-cache.mjs?v=alpine2'
+import {canopy} from './walk-light.mjs?v=alpine2'
+import {ranges} from './ranges.mjs?v=alpine2'
+import {trees} from './canopy.mjs?v=alpine2'
 
-export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
+export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,opening=null}={}){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
  if(!context)throw Error('WebGL 2 unavailable')
  let sound,listening=false,wet=false
  const compact=matchMedia('(pointer:coarse), (max-width:720px)').matches
  const renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false})
  const loader=new T.TextureLoader()
- const assets=await Promise.all([
-   new URL('./clearing.webp',import.meta.url).href,
-   ...(bed?[]:[new URL('./falls.webp',import.meta.url).href])
- ].map(async url=>{
-   const tex=await loader.loadAsync(url)
-   tex.colorSpace=T.SRGBColorSpace
-   tex.anisotropy=Math.min(compact?2:4,renderer.capabilities.getMaxAnisotropy())
-   return tex
- }))
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.045,95)
+ const ready=[]
+ function load(path,tile=false){
+   let texture
+   ready.push(new Promise((resolve,reject)=>{
+     texture=loader.load(new URL(path,import.meta.url).href,resolve,undefined,reject)
+   }))
+   texture.colorSpace=T.SRGBColorSpace
+   if(tile)texture.wrapS=texture.wrapT=T.RepeatWrapping
+   texture.anisotropy=Math.min(compact?2:4,renderer.capabilities.getMaxAnisotropy())
+   return texture
+ }
+ const alpine=load('./alpine.jpg')
+ const ground=load('../agency-home/pavilion/assets/aerial_grass_rock.webp',true)
+ const stone=load('../agency-home/pavilion/assets/rock_face_03.webp',true)
+ const falls=bed?null:load('./falls.webp')
+ const springModule=bed?null:import('./walk-spring.mjs?v=alpine2')
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.082,275)
  const light=new T.DirectionalLight(0xffeed1,2.08)
  light.position.set(4.6,5.2,-3.9)
  const skyLight=new T.HemisphereLight(0xe8f1fc,0x787661,1.72)
  for(const o of [light,skyLight,camera])o.layers.enableAll()
  scene.add(light,skyLight)
  const cache=stillBank(T,renderer,scene,camera)
- clearing(T,scene,assets[0])
+
  const space=new T.Group()
  scene.add(space)
  const wind={value:0},plane=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster()
+ const day=ranges(T,scene,alpine,wind,compact)
+ const woods=new T.Group()
+ scene.add(woods)
+ trees(T,woods,wind,compact)
+ let makeSpring
  let water,plants,visitors,spring,signature,shadow,latest
  let running=false,playing=false,frame=null,dirty=true,previous=0,impulse=0,clock=0,surfaceTime=0
  let slow=0,limited=false,travelling=false
@@ -51,10 +63,14 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
  function size(){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return
-   camera.fov=lens(w/h);camera.aspect=w/h;camera.updateProjectionMatrix()
+   const changed=camera.aspect!==w/h||camera.fov!==lens(w/h)
+   if(changed){
+     camera.fov=lens(w/h);camera.aspect=w/h;camera.updateProjectionMatrix()
+   }
    const d=Math.min(Math.max(window.devicePixelRatio||1,software||compact?1:1.35),Math.sqrt((travelling&&software?Math.min(budget,490000):budget)/(w*h)))
    const width=Math.round(w*d),height=Math.round(h*d)
    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
+   else if(!changed)return
    dirty=true
    queue()
  }
@@ -76,9 +92,15 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
    rig.layout(!!state.bed)
    wet=model.spring&&model.height(-.85,-.72)<-.045&&model.height(-.43,-.72)<-.045
    canvas.dataset.hour=state.hour
-   makeBank(T,space,model,assets[0],compact)
+   day.value=model.hour
+   for(const o of woods.children){
+     const u=o.material.uniforms
+     u.day.value.set(...[[1,1,1],[1,.68,.42],[.14,.21,.36]][model.hour])
+     u.sun.value.set(model.hour===1?-9:7,model.hour===1?4.8:8,-5).normalize()
+   }
+   makeBank(T,space,model,ground,compact,stone)
    plants=plantBeds(T,space,model,compact)
-   spring=makeSpring(T,space,model,assets[1])
+   spring=makeSpring?.(T,space,model,falls)
    shadow=canopy(T,renderer,scene,compact,model.hour)
    const fauna=new T.Group()
    space.add(fauna)
@@ -100,14 +122,14 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
    if(sound&&listening&&(moved||dirty))sound.locate(camera,wet)
    // A paused flight still owes the final full-resolution frame.
    if(!dirty&&!moved&&!playing&&!travelling&&impulse<=0)return
-   if(playing){clock+=dt;wind.value=clock;plants.update(clock);visitors(clock);spring(clock)}
+   if(playing){clock+=dt;wind.value=clock;plants.update(clock);visitors(clock);spring?.(clock)}
    impulse=Math.max(0,impulse-dt)
    surfaceTime+=dt
    if(elapsed>.060&&elapsed<1)slow++
    else if(elapsed>0)slow=Math.max(0,slow-1)
    if(slow>=5)limited=true
    if(limited&&moved!==travelling){
-     travelling=moved;size()
+     travelling=moved;dirty=true;size()
    }
    if(dirty||moved)plants.frame(camera)
    water.update(surfaceTime,moved,travelling)
@@ -157,6 +179,23 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
      frame=requestAnimationFrame(()=>{frame=null;queue()})
    }else queue()
  }
+ // Seed the actual bed and submit its sun pass while the mountain and
+ // ground textures finish loading. The first visible frame uses all maps.
+ let cancelled=false
+ try{
+   const prepare=Promise.resolve(springModule).then(module=>{
+     makeSpring=module?.makeSpring
+     if(opening&&!cancelled)rebuild(opening)
+   })
+   await Promise.all([prepare,...ready])
+ }catch(error){
+   cancelled=true
+   input.abort();rig.dispose();empty();cache.dispose()
+   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+   for(const texture of [alpine,ground,stone,falls])texture?.dispose()
+   renderer.dispose()
+   throw error
+ }
  const observer=new ResizeObserver(size)
  observer.observe(canvas)
  document.addEventListener('visibilitychange',schedule)
@@ -172,14 +211,17 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
    // The homepage and the Lab share this unedited planting plan.
    show(state={seed:742,marks:[],empty:false,hour:0},animate,entry){
      latest=state;running=true;playing=animate;previous=0
-     size();rebuild(state)
+     dirty=true;size();rebuild(state)
      if(!rig.arrive(entry)&&animate)rig.enter()
      draw(performance.now());schedule(true)
    },
    hide(){running=false;rig.reset();schedule()},
    snapshot:rig.snapshot,
    async listen(value){
-     sound??=soundscape()
+     if(!sound){
+       const {soundscape}=await import('./walk-sound.mjs')
+       sound??=soundscape()
+     }
      if(value){sound.locate(camera,wet);await sound.start()}
      else await sound.stop()
      listening=value
@@ -194,7 +236,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
      canvas.removeEventListener('webglcontextrestored',restored)
      input.abort();observer.disconnect();rig.dispose();empty();cache.dispose()
      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-     for(const texture of assets)texture.dispose()
+     for(const texture of [alpine,ground,stone,falls])texture?.dispose()
      sound?.dispose();renderer.dispose()
      if(embedded)renderer.forceContextLoss()
    }

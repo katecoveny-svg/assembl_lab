@@ -8,8 +8,8 @@ const spring = {
 
 export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {}, embedded = false) {
   const brook={
-    overview:[-.64,1.55,4.44,-.232,-.091],
-    water:[-1.58,.76,1.88,-.27,-.145],
+    overview:[-.64,1.65,4.44,-.138,-.091],
+    water:[-1.53,.91,2.03,-.115,-.112],
     falls:[-3.11,1.14,1.8,-.285,-.60],
     meadow:[.46,.765,2.34,-.298,.265]
   }
@@ -47,8 +47,8 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     if(!first || reduce.matches)return
     pose.splice(0,5,...poses.overview)
     go('overview')
-    if(poses===brook)target.splice(0,5,-.94,1.29,3.68,-.237,-.097)
-    else target.splice(0,5,-.44,1.32,3.97,-.165,-.071)
+    if(poses===brook)target.splice(0,5,-.94,1.39,3.68,-.128,-.097)
+    else target.splice(0,5,-.44,1.32,3.97,-.118,-.071)
     flight.duration=3.6
     flight.arc=.06
     flight.arriving=true

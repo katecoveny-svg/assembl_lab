@@ -131,7 +131,7 @@ function poster(){
 // A fresh walk needs only the garden seed. Import the editor once a
 // shared garden needs decoding or the user asks to plan or paint.
 async function edit(){
- editor??=await import('./paint.mjs?v=fern1')
+ editor??=await import('./paint.mjs?v=alpine2')
  return editor
 }
 async function stream(version){
@@ -151,13 +151,16 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=import('./walk-world.mjs?v=fern1').then(({visit})=>visit(canvas,selection,availability,{bed:editor?.project.state.bed??(bedLink&&!location.hash)}))
+   const opening=editor?.project.state??(location.hash?null:bedLink?
+     {bed:true,seed:2718281,marks:[],empty:false,hour:0}:{seed:742,marks:[],empty:false,hour:0})
+   landscape??=import('./walk-world.mjs?v=alpine2').then(({visit})=>
+     visit(canvas,selection,availability,{bed:!!opening?.bed,opening}))
    const [scene]=await Promise.all([landscape,/^#b[12]\./.test(location.hash)?edit():null])
    world=scene
    if(version!==serial)return
    if(lost){availability(true);return}
    canvas.hidden=false
-   const state=editor?.project.state??(bedLink?{bed:true,seed:2718281,marks:[],empty:false,hour:0}:undefined)
+   const state=editor?.project.state??opening??undefined
    $('paths').querySelector('[data-view=falls]').textContent=state?.bed?'Ferns':'Falls'
    world.show(state,!still,entry)
    entry=null

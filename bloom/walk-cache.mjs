@@ -7,30 +7,40 @@ export function stillBank(T,renderer,scene,camera){
  const screen=new T.Scene()
  const material=new T.ShaderMaterial({
    uniforms:{garden:{value:target.texture},surface:{value:target.depthTexture},
-     focus:{value:2},aperture:{value:0},clip:{value:new T.Vector2(camera.near,camera.far)}},
+     slope:{value:0},offset:{value:0}},
    depthFunc:T.AlwaysDepth,
    vertexShader:`void main(){gl_Position=vec4(position.xy,0.,1.);}`,
    fragmentShader:`uniform sampler2D garden;
      uniform highp sampler2D surface;
-     uniform float focus,aperture;
-     uniform vec2 clip;
+     uniform float slope,offset;
      void main(){
        ivec2 pixel=ivec2(gl_FragCoord.xy);
        gl_FragDepth=texelFetch(surface,pixel,0).r;
        vec3 c=texelFetch(garden,pixel,0).rgb;
        // A circle of confusion in drawing-buffer pixels. Leave the focal
        // plane intact and limit the softening to the near and far field.
-       float iz=mix(1./clip.x,1./clip.y,gl_FragDepth);
-       float coc=clamp(aperture*abs(iz-1./focus)-.41,0.,4.8);
+       float coc=min(abs((1.-gl_FragDepth)*slope-offset)-.41,4.8);
        vec2 texel=1./vec2(textureSize(garden,0));
        vec2 uv=gl_FragCoord.xy*texel;
        if(coc>.14){
          vec2 radius=texel*coc;
-         vec3 sum=c;
-         vec2 offset=vec2(.34,0.);
-         for(int i=0;i<9;i++){
-           sum+=texture2D(garden,uv+radius*offset).rgb;
-           offset=mat2(-.7374,.6755,-.6755,-.7374)*offset*1.14;
+         vec3 sum;
+         if(coc<1.097){
+           // Within one texel the nine spiral taps sample the same 3x3.
+           // Group by quadrant. Match moments x, y, xy with one bilinear
+           // lookup at (sum(xy)/sum(y),sum(xy)/sum(x)) per group.
+           sum=.5850389*c;
+           sum+=2.3220519*textureLod(garden,uv+radius*vec2(-.4124213,-.3683278),0.).rgb;
+           sum+=2.1967763*textureLod(garden,uv+radius*vec2(-.2183430, .4473097),0.).rgb;
+           sum+=2.2161512*textureLod(garden,uv+radius*vec2( .2667270,-.3571844),0.).rgb;
+           sum+=2.6799817*textureLod(garden,uv+radius*vec2( .5812364, .2733938),0.).rgb;
+         }else{
+           sum=c;
+           vec2 tap=vec2(.34,0.);
+           for(int i=0;i<9;i++){
+             sum+=textureLod(garden,uv+radius*tap,0.).rgb;
+             tap=mat2(-.7374,.6755,-.6755,-.7374)*tap*1.14;
+           }
          }
          c=mix(c,sum*.1,smoothstep(.14,.70,coc));
        }
@@ -38,7 +48,11 @@ export function stillBank(T,renderer,scene,camera){
        #include <colorspace_fragment>
      }`
  })
- const copy=new T.Mesh(new T.PlaneGeometry(2,2),material)
+ // One oversized triangle avoids shading two sets of derivative quads
+ // along the full diagonal of the image.
+ const triangle=new T.BufferGeometry()
+ triangle.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
+ const copy=new T.Mesh(triangle,material)
  copy.frustumCulled=false
  screen.add(copy)
  let valid=false
@@ -50,9 +64,12 @@ export function stillBank(T,renderer,scene,camera){
        const z=camera.position.z,x=camera.position.x
        const close=T.MathUtils.smoothstep(3.65-z,0,1.4)
        const meadow=1-T.MathUtils.smoothstep(Math.abs(x-.46),.14,.69)
-       material.uniforms.focus.value=T.MathUtils.lerp(3.2,1.85-.98*meadow,close)
+       const focus=T.MathUtils.lerp(3.2,1.85-.98*meadow,close)
        pond.substrate?.(target,close)
-       material.uniforms.aperture.value=close*Math.min(4.6,renderer.domElement.height*.0048)
+       const aperture=close*Math.min(4.6,renderer.domElement.height*.0048)
+       // Linear in depth-buffer units. Fold the lens constants once per frame.
+       material.uniforms.slope.value=aperture*(1/camera.near-1/camera.far)
+       material.uniforms.offset.value=aperture*(1/focus-1/camera.far)
        if(!hold&&close<=0){
          valid=false
          renderer.render(scene,camera)

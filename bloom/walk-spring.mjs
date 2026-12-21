@@ -1,4 +1,4 @@
-import {rng,tau} from './meadow.mjs'
+import {rng,tau} from './meadow.mjs?v=bed1'
 
 // Two steps cut into a schist bank. All distances, including the jets'
 // landing positions, are in the shared pond coordinate system.

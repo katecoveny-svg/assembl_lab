@@ -2,7 +2,7 @@
 // Only rebuild the changed species. The terrain changes only when the bank moves.
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,bedUV,brushRadius} from './habitat.mjs?v=brook3'
-import {greenery,botanics} from './bed-plants.mjs?v=native1'
+import {greenery,botanics} from './bed-plants.mjs?v=alpine2'
 import {wildlife} from './animals.mjs?v=brook3'
 import {pondSheet,pondFloor} from './bed-water.mjs?v=brook3'
 import {createLighting} from '../shared/rendering/lighting.mjs?v=brook3'

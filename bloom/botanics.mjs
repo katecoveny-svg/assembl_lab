@@ -88,20 +88,58 @@ function specimen(kind,variant,compact,distant,bed) {
     const tissue=colour===green?-1:ruffle?2:ligule?3:kind==='chatham'?4:5
     // Preserve the whorl and random sequence. Simplify each tiny
     // face separately so a distant plant still has a complete silhouette.
-    if(distant){m=ruffle?4:bed&&ligule?3:2;cols=ruffle?7:1}
-    grid(m,cols,(u,t)=>{
-      const s=2*u-1,ss=s*s
+    if(distant){m=ruffle?4:2;cols=ruffle?7:1}
+    const sample=(s,t)=>{
+      const ss=s*s
       const profile=.075+.925*Math.pow(Math.max(.001,sin(t*(ruffle?2.04:ligule?2.47:2.39))),.62)
       // Pleats start at the claw and fan out to an asymmetric, torn rim.
       const ridge=ruffle?sin(s*11.3+phase+t*1.31)+.46*sin(17.4*s-t*1.8):0
       const roll=ruffle*(.038*ridge+.078*sin(3.6*s+phase))*t*t
-      const end=ruffle?.28*ss+.048*ss*ss:ligule?.046*ss+.041*ss*ss+.014*cos(6.28*s):.23*ss
+      const end=ruffle?.28*ss+.048*ss*ss:ligule?.031*ss+.064*ss*ss+.009*cos(6.28*s):.23*ss
       const x=t*R*(1.-end*t*t+.52*roll+.024*ridge*t**4)
-      const y=R*t*(angle+droop*t+roll)+w*profile*((ruffle?.16:.29)*ss+twist*s)
-      const z=w*(s*profile*(bed&&ligule?1.-.39*t**8:1.)+bend*t*t)
+      const curl=ligule?.19*sin(phase+4.3*t)*ss*t*t:0
+      const y=R*t*(angle+droop*t+roll)+w*profile*((ruffle?.16:.29)*ss+twist*s+curl)
+      const z=w*(s*profile*(bed&&ligule?1.-.31*t**8:1.)+bend*t*t)
       const p=point(point(point(o,d,x),side,z),n,y)
-      vert(p,colour,tone*(.38+.60*Math.sqrt(t)+.12*ss),s,t,tissue)
-    })
+      return vert(p,colour,tone*(.38+.60*Math.sqrt(t)+.12*ss),s,t,tissue)
+    }
+    if(distant&&bed&&ligule){
+      // Collapse the hidden claw to a point. Spend the freed vertices
+      // rounding the shoulder and end of each ray even at field scale.
+      const p=sample(0,.065)
+      for(const t of [.37,.72,.945]){sample(-1,t);sample(1,t)}
+      sample(0,1)
+      ix.push(p,p+2,p+1,p+1,p+2,p+3,p+2,p+4,p+3,p+3,p+4,p+5,p+4,p+6,p+5,p+5,p+6,p+7)
+    }else grid(m,cols,(u,t)=>sample(u*2-1,t))
+  }
+  // Fused lobes share a throat and a continuous, scalloped outer edge.
+  // A ring near the centre of larger cups turns the petal faces outward.
+  function floret(o,n,R,tint,lobes,phase){
+    const blue=lobes===5,frame=axes(n),rim=blue?(distant?4:compact?5:7):(compact?3:4)
+    const count=lobes*rim,skin=blue?4:5,deep=blue&&!distant
+    const p=vert(o,tint,.53,0,0,skin)
+    for(let i=0;i<count;i++){
+      const f=(i%rim)/rim,a=TAU*i/count+phase
+      const span=sin(PI*f)**.57
+      const radius=(blue?.62:.45)+(blue?.38:.55)*span+.057*sin(3*a+phase)
+      const axis=ray(frame,a)
+      const lift=(blue?.36:.47)+.106*cos(2*a-phase)-.14*span
+      const edge=point(point(o,axis,R*radius),n,R*lift)
+      vert(edge,tint,1.02+.18*span+.09*sin(a),sin(TAU*f),1,skin)
+    }
+    const inner=p+count+1
+    for(let k=0;k<lobes;k++){
+      let hub=p
+      const start=p+1+k*rim
+      if(deep){
+        // One node per lobe, with a short bridge to the next inner node.
+        const axis=ray(frame,TAU*(k+.5)/lobes+phase)
+        hub=vert(point(point(o,axis,R*.35),n,R*.19),tint,.76,0,.37,skin)
+        const last=inner+(k+lobes-1)%lobes
+        ix.push(p,last,hub,hub,last,start)
+      }
+      for(let j=0;j<rim;j++)ix.push(hub,start+j,start+j+1===inner?p+1:start+j+1)
+    }
   }
   function cup(o,n,R,sepals){
     bead(point(o,n,-.052*R),n,.14*R,.34*R,green,2,8)
@@ -110,12 +148,12 @@ function specimen(kind,variant,compact,distant,bed) {
   }
   function daisy(o,n,R,side=false) {
     const frame=axes(n),N=side?lod(15,11):lod(16,14)
-    cup(o,n,R,side?4:9)
+    cup(o,n,R,side?4:bed&&distant?5:9)
     for(let row=0;row<(side?1:2);row++){
       const tint=variant===1?C(row?0xfff6ee:0xfedfd8):row?white:ivory
       for(let j=0;j<N;j++){
         const a=(j+row*.48)*TAU/N+r(-.056,.056),open=row?.8:1
-        rayPetal(o,n,frame,a,R*r(.79,1.09)*open,R*(side?.153:.136),r(.13,.39)+row*.13,r(-.58,-.15),tint,side?lod(3,2):4,side?2:lod(4,2))
+        rayPetal(o,n,frame,a,R*r(.88,1.07)*open,R*(side?.175:.146),r(.17,.36)+row*.13,r(-.49,-.17),tint,side?lod(3,2):4,side?2:lod(4,2))
       }
     }
     const centre=point(o,n,.068*R),count=side?lod(23,12):lod(75,39)
@@ -196,7 +234,7 @@ function specimen(kind,variant,compact,distant,bed) {
       stemLine(V(),foot,.018,.011,jade,2,4)
       leaf(foot,a,r(.19,.31),r(.128,.16),1.63,r(.81,1.47),jade,lod(8,6),lod(6,4),'heart')
     }
-    const p=[C(0x77a9dc),C(0x526eb9),C(0xaac6de),C(0x8290d4)]
+    const p=[C(0x74aeeb),C(0x647cd1),C(0xa2c7ed),C(0x979fdf)]
     const N=lod(19,13)
     for(let j=0;j<2;j++){
       const top=radial(j*PI+r(-.33,.33),r(.69,.86)-j*.2,r(.094,.169)+j*.08)
@@ -204,12 +242,12 @@ function specimen(kind,variant,compact,distant,bed) {
       const count=j?Math.floor(N*.57):N
       for(let i=0;i<count;i++){
         const v=Math.sqrt(i/count)
-        const n=radial(i*gold+r(-.18,.18),1.16-v,1.08*v).normalize(),pair=axes(n)
-        const origin=point(top,n,r(.102,.166)*(j?.79:1)),R=r(.033,.051)
+        const n=radial(i*gold+r(-.18,.18),1.16-v,1.08*v).normalize()
+        const origin=point(top,n,r(.117,.176)*(j?.79:1)),R=r(.043,.061)
         stemLine(top,origin,.004,.0023,green,1,3)
         const color=p[(i+variant)%4]
-        for(let k=0;k<5;k++)rayPetal(origin,n,pair,k*TAU/5,R,R*.59,.68,-.36,color,2,2)
-        pointBud(origin,n,.26*R,.34*R,C(0xfff4bc))
+        floret(origin,n,R,color,5,i*gold+j)
+        if(!distant)pointBud(point(origin,n,.13*R),n,.197*R,.16*R,C(0xffeaab))
       }
     }
   }
@@ -272,7 +310,7 @@ function specimen(kind,variant,compact,distant,bed) {
       }
     }
   }
-  if(bed?.[kind])bed[kind]({r,variant,compact,distant,grid,vert,pointBud,stemLine,rayPetal,axes})
+  if(bed?.[kind])bed[kind]({r,variant,compact,distant,grid,vert,pointBud,stemLine,rayPetal,axes,floret})
   else if(kind==='chatham')chatham()
   else if(kind==='flax')korari()
   else if(kind==='hebe'||kind==='lupin')spire()
@@ -355,7 +393,8 @@ function surface(wind){
         }else if(vTissue.z<3.5){
           diffuseColor.rgb*=mix(vec3(.92,.59,.40),vec3(1.),smoothstep(.18,.64,along));
         }else if(vTissue.z<4.5){
-          diffuseColor.rgb=mix(vec3(.86,.90,1.),diffuseColor.rgb,smoothstep(.13,.43,along+.16*across));
+          float eye=smoothstep(.15,.35,along+.04*across);
+          diffuseColor.rgb=mix(vec3(1.,.95,.78),diffuseColor.rgb,eye);
         }else{
           diffuseColor.rgb*=mix(vec3(.54,.45,.72),vec3(1.09,1.,1.04),smoothstep(.19,.93,along));
         }
