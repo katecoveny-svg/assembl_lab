@@ -29,6 +29,7 @@ export function canopy(T,renderer,scene,compact,hour){
  }
  const solar=new T.Matrix4().multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse)
  for(const m of receivers){
+   m.uniforms.exposure={value:new T.Vector3(...[[1.12,1.08,1.02],[1.12,.67,.48],[.13,.21,.34]][hour??0])}
    m.uniforms.lightDepth={value:rt.depthTexture}
    m.uniforms.solar={value:solar}
    const root=m.uniforms.botanical?'(instanceMatrix*vec4(position,1.)).xyz':'position'
@@ -36,8 +37,9 @@ export function canopy(T,renderer,scene,compact,hour){
    const fragment=m.uniforms.botanical?
      m.fragmentShader.replace('/* receive canopy */','transmission=canopyLight();'):
      m.fragmentShader.replace('#include <colorspace_fragment>',
-       'gl_FragColor.rgb*=mix(vec3(.39,.50,.59),vec3(1.55,1.39,1.21),canopyLight());\n#include <colorspace_fragment>')
+       'gl_FragColor.rgb*=exposure*mix(vec3(.39,.50,.59),vec3(1.55,1.39,1.21),canopyLight());\n#include <colorspace_fragment>')
    m.fragmentShader=`
+     uniform vec3 exposure;
      uniform highp sampler2D lightDepth;
      uniform mat4 solar;
      varying vec3 resting;

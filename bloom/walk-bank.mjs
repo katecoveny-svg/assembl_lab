@@ -1,35 +1,11 @@
-import {rng} from './meadow.mjs'
+import {rng} from './meadow.mjs?v=bed1'
 const {sin,cos,abs,max,min}=Math
 
-// Extend the distant ridgeline beyond the frame. The ground, reflected bank,
-// visitors and all planted beds are independent of this distant environment.
-export function clearing(T,scene,image) {
- const coord=[],uv=[],idx=[]
- for(let i=0;i<=144;i++){
-   const a=(i/144-.5)*5.44
-   for(const v of [-.65,1.97]){
-     coord.push(32*sin(a),1.39+32*((v-.5)*1.12-.143),4.58-32*cos(a))
-     uv.push(.575+a/(1.94+.98*Math.max(0,abs(a)-.48)),v)
-   }
-   if(i){const k=2*i;idx.push(k-2,k,k-1,k,k+1,k-1)}
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(coord,3))
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- g.setIndex(idx)
- image.wrapS=image.wrapT=T.MirroredRepeatWrapping
- const sky=new T.Mesh(g,new T.MeshBasicMaterial({map:image,side:T.DoubleSide}))
- // Opaque stems, gravel and soil can depth-reject the background.
- sky.renderOrder=9
- sky.name='Southern Alps'
- scene.add(sky)
-}
-
-// Both surfaces share one GPU program and the existing sRGB clearing.
-// The slate sample is the sunlit outcrop at the bottom right of that image.
-function bankMaterial(T,image,rock,hour){
+// Reuse the painter’s ground textures. Sample schist in the plane of each
+// exposed face so the grain continues across wet bevels and dry surfaces.
+function bankMaterial(T,image,stone,rock,hour){
  return new T.ShaderMaterial({
-   uniforms:{forest:{value:image},slate:{value:rock},
+   uniforms:{forest:{value:image},schist:{value:stone},slate:{value:rock},
      keyDirection:{value:new T.Vector3(hour===1?-9:7,hour===1?4.8:8,-5).normalize()}},
    vertexShader:`attribute vec3 tint;
    varying vec3 samplePoint,n,base;
@@ -38,13 +14,12 @@ function bankMaterial(T,image,rock,hour){
      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
    fragmentShader:`varying vec3 samplePoint,n,base;
-   uniform sampler2D forest;
+   uniform sampler2D forest,schist;
    uniform bool slate;
    uniform vec3 keyDirection;
    const vec3 lum=vec3(.24,.61,.15);
-   vec2 fold(vec2 p){return abs(fract(p*.5)*2.-1.);}
    vec3 moss(vec2 p){
-     return texture2D(forest,vec2(.246,.042)+vec2(.49,.244)*fold(p)).rgb;
+     return texture2D(forest,p).rgb;
    }
    // Finest submerged aggregate. Use the two closest grains to round
    // the crown and darken their joint. The detail fades below pixel size.
@@ -73,32 +48,37 @@ function bankMaterial(T,image,rock,hour){
      float h=samplePoint.y;
      vec3 normalDir=normalize(n);
      float sun=max(dot(normalDir,keyDirection),0.);
-     vec2 uvRock=p+h*vec2(.73,1.52);
-     vec2 q=fold(uvRock*vec2(7.,9.));
-     vec3 chip=texture2D(forest,vec2(.945,.112)+vec2(.05,.080)*q).rgb;
-     float grit=clamp(dot(chip,lum)*5.,.23,2.75);
-     vec3 grass=moss(p*vec2(.31,.46)+.053*sin(p.yx*3.));
-     vec3 fibre=moss(mat2(.82,.55,-.55,.82)*uvRock*vec2(.88,1.47));
-     float fleck=clamp(dot(fibre,lum)*5.3,.14,2.3);
+     vec3 uvRock=samplePoint*vec3(1.23,1.81,1.37);
+     vec3 chip=texture2D(schist,uvRock.xz).rgb;
+     if(slate){
+       vec3 w=normalDir*normalDir;
+       w*=w;
+       w/=dot(w,vec3(1.));
+       chip=chip*w.y+texture2D(schist,uvRock.zy).rgb*w.x+texture2D(schist,uvRock.xy).rgb*w.z;
+     }
+     float grit=clamp(dot(chip,lum)*5.8,.16,2.48);
+     vec3 grass=moss(p*.37+.053*sin(p.yx*3.));
+     vec3 fibre=moss(mat2(.82,.55,-.55,.82)*(p+vec2(h*.17,h*.84))*1.72);
+     float fleck=clamp(dot(fibre,lum)*6.2,.16,2.42);
      float tide=h+.009*(grit-1.)+.013*(fleck-.86);
      float wet=1.-smoothstep(.003,.035,tide);
      vec3 ground;
      if(slate){
        // Layers follow the local dip of the schist. Leave the submerged
        // aggregate bright enough for the water's own depth absorption.
-       float seam=dot(samplePoint,vec3(34.,177.,-22.))+1.35*grit+.64*fleck;
+       float seam=dot(samplePoint,vec3(22.,129.,-19.))+4.41*grit+1.75*fleck;
        float quartz=smoothstep(.89,.985,sin(seam))*clamp(fleck-.58,0.,.76);
-       float lichen=smoothstep(.014,.069,h)*smoothstep(.7,1.35,fleck)*max(normalDir.y,0.);
+       float lichen=smoothstep(.014,.069,h)*smoothstep(1.06,1.61,fleck)*max(normalDir.y,0.);
        vec3 stone=mix(base,base*vec3(.68,.89,.36),lichen);
-       stone*=.44+.48*grit+.18*fleck;
-       stone+=quartz*vec3(.13,.12,.095);
+       stone*=.20+.61*grit+.21*fleck;
+       stone+=quartz*vec3(.079,.072,.064);
        ground=stone*(.53+.66*sun)*mix(1.,.62,wet*smoothstep(-.09,-.003,h));
        vec3 eye=normalize(cameraPosition-samplePoint);
        vec3 halfWay=normalize(eye+keyDirection);
        float sheen=pow(max(0.,dot(normalDir,halfWay)),39.);
        ground+=vec3(.074,.092,.112)*sheen*wet*grit;
      }else{
-       vec3 turf=mix(grass,fibre,.32)*vec3(.73,.84,.82)*(.79+.24*grit);
+       vec3 turf=mix(grass,fibre,.32)*vec3(.43,.72,.63)*(.79+.24*grit);
        vec3 loam=vec3(.098,.073,.045)*(.32+.44*grit+.29*fleck);
        vec3 dry=mix(loam,turf,smoothstep(.032,.103,tide+.02*(fleck-.65)));
        float width=length(fwidth(p));
@@ -113,17 +93,7 @@ function bankMaterial(T,image,rock,hour){
        stream*=mix(.79,1.15,smoothstep(-.3,-.016,h))*(.63+.26*grit+.14*fleck);
        ground=mix(dry,stream,shore)*(.60+.62*sun)*base.r;
        ground*=1.-.36*wet*smoothstep(-.073,-.003,h);
-       float fade=smoothstep(4.25,8.05,max(-p.y,abs(p.x)*.68));
-       vec3 d=samplePoint-cameraPosition;
-       float k=max(length(d.xz),.001);
-       vec2 farRay=d.xz/k;
-       vec2 eyeOffset=cameraPosition.xz-vec2(0.,4.58);
-       float a=dot(eyeOffset,farRay);
-       float dist=sqrt(1024.+a*a-dot(eyeOffset,eyeOffset))-a;
-       vec2 hit=eyeOffset+dist*farRay;
-       float arc=atan(hit.x,-hit.y);
-       vec2 field=vec2(.575+arc/(1.94+.98*max(0.,abs(arc)-.48)),.5+((cameraPosition.y+d.y*dist/k-1.39)/32.+.143)/1.12);
-       ground=mix(ground,texture2D(forest,field).rgb,fade);
+       ground=mix(ground,vec3(.075,.104,.042),.47*smoothstep(3.4,8.,-p.y));
      }
      gl_FragColor=vec4(ground,1.);
      #include <colorspace_fragment>
@@ -133,7 +103,8 @@ function bankMaterial(T,image,rock,hour){
 
 // Use the original nonuniform terrain grid and diagonal. Build it directly
 // in the upload buffers, without creating a throwaway flat plane or UVs.
-export function makeBank(T,scene,model,image,compact){
+export function makeBank(T,scene,model,image,compact,stoneTexture=image){
+ model.ledges=[]
  const nx=compact?176:248,nz=compact?105:155,stride=nx+1,count=stride*(nz+1)
  const bank=new T.BufferGeometry(),coords=new Float32Array(count*3)
  const indices=new Uint16Array(6*nx*nz),shade=new Uint8Array(count*3).fill(255)
@@ -158,7 +129,7 @@ export function makeBank(T,scene,model,image,compact){
  bank.setAttribute('position',new T.BufferAttribute(coords,3))
  bank.setAttribute('tint',new T.BufferAttribute(shade,3,true))
  bank.computeVertexNormals()
- const soil=new T.Mesh(bank,bankMaterial(T,image,false,model.hour))
+ const soil=new T.Mesh(bank,bankMaterial(T,image,stoneTexture,false,model.hour))
  soil.renderOrder=8
  soil.name='Moss and shingle';soil.userData.noReflect=true
  scene.add(soil)
@@ -234,7 +205,10 @@ export function makeBank(T,scene,model,image,compact){
      faces.push(a+l-1,cap,b+l-1)
      if(i>0&&i<segs-1)faces.push(first,a,b)
    }
-   if(large)contact(x,z,rx*1.5,.68)
+   if(large){
+     contact(x,z,rx*1.5,.68)
+     if(y+ry>-.035)model.ledges.push({x,z,rx,rz,c,s})
+   }
  }
  const spots=min(compact?1190:2350,Math.ceil(cells.length*.92))
  for(let j=0;j<spots;j++){
@@ -256,7 +230,7 @@ export function makeBank(T,scene,model,image,compact){
  stones.setAttribute('tint',new T.Float32BufferAttribute(col,3))
  stones.setIndex(faces)
  stones.computeVertexNormals()
- const scatter=new T.Mesh(stones,bankMaterial(T,image,true,model.hour))
+ const scatter=new T.Mesh(stones,bankMaterial(T,image,stoneTexture,true,model.hour))
  scatter.name='Schist gravel'
  scene.add(scatter)
 }

@@ -30,20 +30,24 @@
    warm('./habitat.mjs?v=brook3')
    warm('./animals.mjs?v=brook3')
    if(walk){
-     warm('./walk-world.mjs?v=fern1')
-     for(const path of ['walk-camera.mjs?v=fern1','walk-cache.mjs?v=fern1','walk-spring.mjs?v=spring3','walk-sound.mjs','reflector.mjs','meadow.mjs'])warm('./'+path)
-     warm('./clearing.webp',true)
-     if(q.get('bed')!=='1')warm('./falls.webp',true)
-     for(const name of ['bank','bed','light','water'])warm('./walk-'+name+'.mjs?v=fern1')
-     for(const name of ['fronds','petals'])warm('./'+name+'.mjs?v=fern1')
+     warm('./walk-world.mjs?v=alpine2')
+     warm('./alpine.jpg',true)
+     for(const name of ['aerial_grass_rock','rock_face_03'])warm('/agency-home/pavilion/assets/'+name+'.webp',true)
+     warm('./reflector.mjs')
+     if(q.get('bed')!=='1'){
+       warm('./walk-spring.mjs?v=alpine2')
+       warm('./falls.webp',true)
+     }
+     for(const name of ['bank','bed','light','water','camera','cache'])warm('./walk-'+name+'.mjs?v=alpine2')
+     for(const name of ['fronds','petals','canopy','ranges'])warm('./'+name+'.mjs?v=alpine2')
    }else{
-     warm('./paint.mjs?v=fern1')
-     warm('./bed.mjs?v=fern1')
+     warm('./paint.mjs?v=alpine2')
+     warm('./bed.mjs?v=alpine2')
      warm('../shared/design/frame-study.mjs')
      warm('./bank-detail.mjs?v=brook3')
      warm('./bed-water.mjs?v=brook3')
      for(const name of ['aerial_grass_rock','rock_face_03'])warm('/agency-home/pavilion/assets/'+name+'.webp',true)
-     for(const name of ['bed-plants','grass','botanics'])warm('./'+name+'.mjs?v=native1')
+     for(const name of ['bed-plants','grass','botanics'])warm('./'+name+'.mjs?v=alpine2')
      warm('../shared/rendering/lighting.mjs?v=brook3')
      warm('../shared/rendering/focus.mjs')
    }
@@ -80,7 +84,7 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
   100%{transform:scale(1.17);opacity:0}
 }
 </style>
-<script type="module" src="./portal.mjs?v=fern1"></script>
+<script type="module" src="./portal.mjs?v=alpine2"></script>
 <link rel="stylesheet" href="./bed.css?v=bed1">
 <link rel="stylesheet" href="./palette.css?v=brook3">
 <script type="module" src="./palette.mjs?v=brook3"></script>

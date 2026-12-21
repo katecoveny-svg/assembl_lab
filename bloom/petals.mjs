@@ -3,9 +3,11 @@
 // detail channels hold its signed width, base-to-tip position and tissue.
 const {sin,cos,PI,sqrt,min,max,abs}=Math
 const tau=PI*2,turn=PI*(3-sqrt(5))
-const leaf=1,stem=2,petal=3,pollen=4
+const leaf=1,stem=2,petal=3,pollen=4,ligule=7,blue=8
 
-export function blossom(T,kind,variant=0,compact=false){
+// Close views refine the same specimen. Preserve the order and number of
+// seed draws so flower positions don't jump as the camera passes a bed.
+export function blossom(T,kind,variant=0,compact=false,close=false){
  const slot=Math.abs(variant|0)%3
  let seed=72913+Math.imul(variant+1,9781)
  const random=(a=0,b=1)=>{
@@ -66,59 +68,140 @@ export function blossom(T,kind,variant=0,compact=false){
  }
  const olive=C(0x75804b),moss=C(0x47603a),jade=C(0x37624d),sage=C(0x7e9459)
  const amber=C(0xd78821),gold=C(0xf9bf44),bone=C(0xfff9ea),bark=C(0x704132)
+ // Join each side of a narrow strip at a single point at either end.
+ // This puts extra rows into the curvature without adding tip slivers.
+ function tapered(n,m,sample){
+   const start=pos.length/3
+   sample(0,0,0)
+   for(let j=1;j<=n;j++){
+     const row=pos.length/3
+     for(let k=0;k<=m;k++)sample(j/(n+1),2*k/m-1,j)
+     for(let k=0;k<m;k++){
+       const b=row+k,a=b-m-1
+       if(j===1)index.push(start,b+1,b)
+       else index.push(a,a+1,b,a+1,b+1,b)
+     }
+   }
+   const end=pos.length/3
+   sample(1,0,n+1)
+   for(let k=end-m-1;k<end-1;k++)index.push(k,k+1,end)
+ }
  // The shoulder of a Chatham leaf wraps behind the petiole. Narrow leaves
  // instead cup either side of a gently curling central rib.
  function blade(base,a,length,width,lift,fall,tone,n,m,heart=false){
    const bend=random(-.26,.26),tilt=random(-.42,.42),phase=random(0,tau)
-   rows(n,m,(v,u)=>{
-     const s=u*2-1,t=heart?.5-.5*cos(v*PI):v
+   if(close&&heart){n=14;m=8}
+   if(close&&kind==='hebe'){n=5;m=2}
+   tapered(n,m,(v,s)=>{
+     const t=heart?.5-.5*cos(v*PI):v
      const az=a+bend*t*t
      const f=max(0,sin(PI*t))**(heart?.44:.68)
-     const w=width*(.017+f*(heart?1.28-.68*t:.68+.52*t))
-     const notch=heart?.74*w*s*s*(1-t)**3:0
-     const wave=heart?.078*sin(19*t+phase+2*s):.026*sin(9*t+phase)
+     const w=width*f*(heart?1.24-.59*t:.67+.58*t)
+     const notch=heart?.51*w*s*s*(1-t)**3:0
+     const wave=heart?.061*sin(17*t+phase+2*s):.039*sin(9*t+phase)
      const p=radial(az,length*t*(.78+.22*t)-notch,length*t*(lift-fall*t)-notch*.45)
      p.add(base).add(radial(az+PI/2,s*w*(1+wave),w*(s*tilt+s*s*(.26+wave))))
+     if(close&&heart){
+       // A softly rolled, uneven margin and raised lateral veins either
+       // side of the sunken midrib of the large Chatham leaf.
+       const edge=s**4,rib=sin(36*(t-.16*abs(s)-.083*s*s)+phase)
+       const curl=sin(24*t+phase+s*1.6)
+       const ridge=.035*rib*s*s+.078*abs(s)-.041*(1-abs(s))**6
+       p.add(radial(az+PI/2,w*s*edge*.041*curl,w*(ridge+.081*curl*edge)))
+       p.add(radial(az,w*(.065*edge*t-.036*s*s*(1-t)),0))
+     }
      put(p,tone,(.36+.68*sqrt(t))*(1-.13*s+.07*s*s),s,t,leaf)
    })
  }
  function ray(o,n,around,a,length,width,upturn,down,tint,steps,cols,shape='round'){
    const d=around(a),side=around(a-PI/2)
    const bend=random(-.21,.21),twist=random(-.27,.27),tone=random(.81,1),phase=random(0,tau)
-   const daisy=shape==='ray',paper=shape==='paper'
+   const paper=shape==='paper'
    rows(steps,cols,(t,u)=>{
      const s=2*u-1,ss=s*s
-     const w=width*(.055+.945*sin(t*(paper?2.04:daisy?2.34:2.46))**.65)
+     const w=width*(.055+.945*sin(t*(paper?2.04:2.46))**.65)
      const pleat=paper?sin(s*11.3+phase+t*1.31)+.46*sin(s*17.4-t*1.8):0
      const fold=paper?(.042*pleat+.077*sin(3.6*s+phase))*t*t:0
-     const rim=paper?.28*ss+.04*ss*ss:daisy?.085*ss+.021*cos(6.28*s):.18*ss
+     const rim=paper?.28*ss+.04*ss*ss:.18*ss
      const x=t*length*(1-rim*t*t+.47*fold+.028*pleat*t**4)
      const y=length*t*(upturn+down*t+fold)+w*((paper?.16:.29)*ss+twist*s)
-     const z=w*(s*(daisy?1-.36*t**8:1)+bend*t*t)
+     const z=w*(s+bend*t*t)
      const p=along(o,d,x).addScaledVector(n,y).addScaledVector(side,z)
      put(p,tint,tone*(.255+.63*sqrt(t)+.09*ss),s,t,petal)
    })
  }
+ // Longitudinal ridges follow a twisted, spoon-shaped ray. The last
+ // wide section sits very close to the end to give a rounded lip.
  function daisy(top,n,radius,small){
-   const around=frame(n),count=small?lod(14,12):lod(19,17)
-   const tint=C([0xfff9ed,0xfff3e7,0xfffdf8][slot])
-   bead(along(top,n,-.059*radius),n,radius*.32,radius*.13,moss,leaf,6)
-   // The staggered shorter rays curl towards the disk as the outer ones age.
+   const around=frame(n),count=small?lod(15,13):lod(21,18)
+   const white=C([0xfffbed,0xfff6ef,0xfffdff][slot]),ivory=C(0xe8c882)
+   const age=random(.05,.27),phase=random(0,tau)
+   const profile=close?(small?[0,.26,.6,.85,.959,1]:[0,.183,.38,.59,.783,.912,.97,1])
+      :small?[0,.36,.895,1]:compact?[0,.31,.72,.94,1]:[0,.22,.54,.81,.957,1]
    for(let row=0;row<(small?1:2);row++){
-     const N=row?count-3:count
+     const N=row?count-4:count
      for(let i=0;i<N;i++){
-       const a=tau*(i+row*.47)/N+random(-.05,.05)
-       ray(top,n,around,a,radius*(row?.82:1)*random(.83,1.075),radius*(small?.169:.117),
-         random(.13,.37)+row*.13,random(-.51,-.14),tint,small?3:lod(5,4),small&&compact?1:2,'ray')
+       const a=phase+tau*(i+row*.47)/N+random(-.049,.049)
+       const d=around(a),side=around(a-PI/2)
+       const length=radius*(row?.836:1)*random(.875,1.075)
+       const width=radius*random(.089,.118)*(small?1.36:1)
+       const arch=random(.16,.34)+row*.105,drop=random(.145,.392)+age+.074*sin(a+phase)
+       const bend=random(-.57,.57),roll=random(-.46,.46),cup=random(.17,.52)
+       const value=random(.76,.98)*(row?1:.92),asym=random(-.032,.032)
+       const tint=white.clone().lerp(ivory,random(0,.066))
+       tapered(profile.length-2,close?4:2,(_,s,k)=>{
+         const t=profile[k],ss=s*s
+         const w=width*(.47+.61*sin(t*2.29)**.57)*(1-.49*t**9)
+         const x=radius*.18+(length-radius*.18)*t+length*asym*s*t**3
+         const y=radius*((row?.052:.012)+t*(arch-drop*t*(.48+.52*t)))+w*(cup*(1-.45*t)*ss+roll*s*t)
+         const p=along(top,d,x).addScaledVector(n,y).addScaledVector(side,w*s+width*bend*t*t)
+         if(close){
+           // A folded seam, slightly asymmetric scallops and a curled
+           // terminal lip break up the otherwise uniform ray silhouette.
+           const wave=sin(3*a+8*t+2*s),fold=cos(6*s+.52*sin(7*t+a))
+           const rim=(.012-.048*ss+.011*wave)*t**8
+           p.addScaledVector(d,length*rim)
+           p.addScaledVector(n,w*(.081*fold+.092*wave*ss+.31*sin(4*a+1.6*s)*t**5))
+           p.addScaledVector(side,w*(.066*s*wave+.145*sin(2*a+4*t)*t))
+         }
+         const c=t<.32?tint.clone().lerp(ivory,.46*(1-t/.32)):tint
+         put(p,c,value*(.46+.48*sqrt(t)+.08*ss+.035*s),s,t,ligule)
+       })
      }
    }
-   const center=along(top,n,radius*.063),N=small?lod(23,10):lod(62,31)
-   bead(center,n,radius*.306,radius*.147,amber,pollen,small?6:lod(11,8))
+   // The green involucre, ochre skirt and cushion of the disc share
+   // concentric rings. Raised florets follow a separate golden spiral.
+   const sides=small?lod(8,6):lod(12,9)
+   const rings=[[.04,-.113,moss],[.26,-.05,olive],[.31,.046,C(0xac5f14)],[.27,.143,amber],[.16,.195,gold]]
+   rows(rings.length-1,sides,(_,u,j)=>{
+     const [r,h,tint]=rings[j]
+     const p=along(top,n,h*radius).addScaledVector(around(tau*u),r*radius)
+     put(p,tint,random(.66,1),0,j/4,pollen)
+   },true)
+   const mid=put(along(top,n,.218*radius),amber,.84,0,1,pollen)
+   for(let i=0;i<sides;i++)index.push(mid,mid-sides+i,mid-sides+(i+1)%sides)
+   const N=small?lod(26,15):lod(68,36)
+   const ochre=C(0xc47511),honey=C(0xffce42)
    for(let i=0;i<N;i++){
-     const t=sqrt(i/N),d=around(i*turn)
-     const p=along(center,d,radius*.295*t).addScaledVector(n,radius*.135*sqrt(1-t*t))
-     bud(p,along(n,d,.88*t*t).normalize(),radius*(small||compact?.058:.037),radius*random(.038,.081),
-       t<.35||i%7===0?amber:gold,pollen,3)
+     const t=sqrt(i/N),angle=i*turn+phase+.051*cos(i*9.33),d=around(angle),side=around(angle+PI/2)
+     const p=along(top,d,radius*.296*t).addScaledVector(n,radius*(.046+.163*sqrt(1-t*t)))
+     const tint=ochre.clone().lerp(honey,random(.021,.64)+.33*t)
+     const w=radius*.287/sqrt(N)*(1+.18*sin(i*7.98)),q=along(p,n,radius*random(.038,.073)).addScaledVector(d,w*t*.91)
+     const k=put(along(p,n,-.047*radius),ochre,.52,0,0,pollen)
+     if(close){
+       const tip=put(along(q,n,.58*w),honey,1.11,.36,1,pollen)
+       for(let l=0;l<5;l++){
+         const a=l*tau/5+.53*i
+         put(along(q,d,w*cos(a)).addScaledVector(side,.88*w*sin(a)),tint,.94+.12*sin(a),cos(a),.83,pollen)
+         const b=tip+l+1,c=tip+(l+1)%5+1
+         index.push(k,c,b,tip,b,c)
+       }
+       continue
+     }
+     put(along(q,d,-w),tint,.84,0,.77,pollen)
+     put(along(q,side,w).addScaledVector(d,.68*w),tint,1.17,0,1,pollen)
+     put(along(q,side,-w).addScaledVector(d,.68*w),tint,.93,0,.92,pollen)
+     index.push(k,k+1,k+2,k,k+2,k+3,k,k+3,k+1,k+1,k+3,k+2)
    }
  }
  function mountain(){
@@ -130,9 +213,9 @@ export function blossom(T,kind,variant=0,compact=false){
      stalk(origin,off,.006,.0039,olive,4,3,radial(q+1,0,.054))
      daisy(off,radial(q,.63,1).normalize(),.079,true)
    }
-   for(let i=0;i<lod(15,10);i++){
+   for(let i=0;i<lod(13,9);i++){
      const color=jade.clone().lerp(C(0x9eaa82),random(.09,.63))
-     blade(origin,i*turn,random(.19,.36),random(.022,.048),random(1.05,1.83),.88,color,lod(5,3),2)
+     blade(origin,i*turn,random(.19,.36),random(.017,.039),random(1.05,1.83),.88,color,lod(5,3),2)
    }
  }
  function poppy(){
@@ -165,27 +248,88 @@ export function blossom(T,kind,variant=0,compact=false){
      }
    }
  }
+ // A common eye and five linked, individually rolled lobes. Build each
+ // fused corolla as one continuous surface so the blue throat stays closed.
+ function forgetMeNot(base,n,r,color,small){
+   const around=frame(n),phase=random(0,tau),flare=random(-.036,.195)
+   const at=(a,x,y)=>along(base,n,r*y).addScaledVector(around(a),r*x)
+   const center=put(along(base,n,.091*r),C(0xd99848),.91,0,.61,pollen)
+   const eye=[],throat=[],valley=[]
+   const frost=C(0xfff7df),ink=color.clone().lerp(C(0x273879),.47)
+   for(let i=0;i<5;i++){
+     const a=phase+i*tau/5
+     eye.push(put(at(a,.159,.225),frost,1.34,0,1,pollen))
+     throat.push(put(at(a,.287,.187),ink,.76,0,.287,blue))
+     valley.push(put(at(a+PI/5,random(.617,.717),.28),color,.78,0,.67,blue))
+   }
+   for(let i=0;i<5;i++){
+     const j=(i+1)%5,b=throat[i],a=phase+i*tau/5
+     if(close){
+       const rim=put(at(a+PI/5,.152,.204),frost,1.02,0,.93,pollen)
+       const seam=put(at(a+PI/5,.282,.205),ink,.78,0,.282,blue)
+       index.push(center,eye[i],rim,center,rim,eye[j],eye[i],b,rim,rim,b,seam,
+          rim,seam,eye[j],seam,throat[j],eye[j],b,valley[i],seam,seam,valley[i],throat[j])
+     }else index.push(center,eye[i],eye[j],eye[i],b,eye[j],b,throat[j],eye[j],b,valley[i],throat[j])
+     const curl=random(-.097,.077),roll=random(-.102,.127)
+     const extension=random(.9,1.084),shade=random(.94,1.18)
+     let last=valley[(i+4)%5]
+     const points=close?[-.984,-.77,-.42,0,.42,.77,.984]
+       :small?[-.95,-.41,.41,.95]:[-.965,-.564,0,.564,.965]
+     const crease=close?put(at(a,.54,.214+.5*(flare+curl)),color,shade*.89,0,.54,blue):b
+     if(close)index.push(crease,b,last)
+     for(const u of points){
+       const s=u*u,t=(1.027-.272*s)*extension
+       const p=at(a+.51*u,t,.279+flare*t+curl+.133*s+roll*u)
+       if(close)p.addScaledVector(n,.029*r*sin(5*u+3*a))
+       const id=put(p,color,shade*(.96+.093*s),u,min(1,t),blue)
+       index.push(crease,last,id)
+       last=id
+     }
+     index.push(crease,last,valley[i])
+     if(close)index.push(crease,valley[i],b)
+   }
+ }
  function chatham(){
-   for(let i=0;i<lod(10,8);i++){
+   for(let i=0;i<lod(9,8);i++){
      const a=i*turn,foot=radial(a,.172,random(.14,.31))
-     stalk(origin,foot,.017,.011,jade,2)
-     blade(foot,a,random(.19,.288),random(.12,.16),1.64,random(.86,1.43),
+     stalk(origin,foot,.014,.009,jade)
+     blade(foot,a,random(.19,.288),random(.102,.149),1.64,random(.86,1.43),
        jade.clone().lerp(sage,random(.013,.25)),lod(7,5),4,true)
    }
-   const tint=C([0x77a2d2,0x687ebd,0x86adde][slot])
+   const tint=C([0x669ddf,0x5975cf,0x78afe6][slot])
    for(let j=0;j<2;j++){
      const top=radial(j*PI+random(-.33,.33),random(.091,.17)+j*.092,.834-j*.195)
-     stalk(origin,top,.017,.009,jade,4,lod(5,3),radial(2.5,.048))
+     stalk(origin,top,.012,.0068,jade,4,lod(5,3),radial(2.5,.048))
      const count=j?lod(9,6):lod(16,11)
      for(let i=0;i<count;i++){
-       const z=sqrt(i/count),n=radial(i*turn+random(-.18,.18),1.12*z,1.16-z).normalize(),around=frame(n)
-       const base=along(top,n,random(.102,.166)*(j?.79:1)),r=random(.035,.049)
-       stalk(top,base,.0038,.0023,olive)
-       const color=tint.clone().lerp(C(0xc6daf2),random(.02,.31))
-       for(let k=0;k<5;k++)ray(base,n,around,k*tau/5,r,r*.605,.71,-.45,color,2,2)
-       bud(base,n,.286*r,.44*r,bone,pollen)
+       const z=sqrt(i/count),n=radial(i*turn+random(-.18,.18),1.12*z,1.16-z).normalize()
+       const base=along(top,n,random(.101,.158)*(j?.79:1)),r=random(.035,.052)
+       stalk(top,along(base,n,.104*r),.0038,.0023,olive)
+       const color=tint.clone().lerp(C(0xc6daf2),random(.035,.28))
+       forgetMeNot(base,n,r,color,compact||j>0)
      }
    }
+ }
+ // Small closed buds have their widest part just above the middle.
+ function spindle(o,n,L,w,c,tip,sides){
+   const around=frame(n),foot=put(o,c,.51,0,0,petal)
+   const top=put(along(o,n,L),tip,1.11,0,1,petal)
+   const middle=along(o,n,L*.589)
+   for(let k=0;k<sides;k++){
+     const p=along(middle,around(k*tau/sides),w)
+     put(p,c,.87,0,.58,petal)
+   }
+   for(let k=0;k<sides;k++){
+     const a=top+1+k,b=top+1+(k+1)%sides
+     index.push(foot,b,a,top,a,b)
+   }
+ }
+ function filament(base,end,side,w,tint,tip){
+   const k=put(along(base,side,w),tint,.79,0,.42,pollen)
+   put(along(base,side,-w),tint,.79,0,.42,pollen)
+   put(along(end,side,w*1.23),tip,1.08,0,1,pollen)
+   put(along(end,side,-w*1.23),tip,.96,0,1,pollen)
+   index.push(k,k+1,k+2,k+1,k+3,k+2)
  }
  function flax(){
    // Several fans emerge from the crown. As blades age their tips twist and
@@ -217,60 +361,138 @@ export function blossom(T,kind,variant=0,compact=false){
        })
      }
    }
-   const a=slot*turn+.55,main=stalk(origin,radial(a,[.19,.078,.27][slot],.94),.013,.005,bark,6,4,radial(a+1,.027,.012))
-   const red=C(0xcc3726),wine=C(0x702824)
-   for(let k=0;k<6;k++){
-     const base=main(.54+k*.082),az=k*turn+a
-     const branch=stalk(base,base.clone().add(radial(az,.165-.015*k,.05+.009*k)),.006,.003,bark,2,3,V(0,-.012,0))
+   // The kōrari leans under the flower clusters. Young, closed buds sit
+   // above the older, outward-curving tubes with projecting stamens.
+   const a=slot*turn+.55
+   const main=stalk(origin,radial(a,[.16,.11,.24][slot],.926),.015,.004,bark,6,4,radial(a+1,.053,.018))
+   const red=C(0xd9381b),wine=C(0x731c1b),fire=C(0xf26c27)
+   const shoots=6
+   for(let k=0;k<shoots;k++){
+     const az=k*turn+a+random(-.34,.34),age=1-k/(shoots-1)
+     const base=main(.50+.49*k/(shoots-1)),reach=(.047+.12*age)*random(.89,1.13)
+     const end=base.clone().add(radial(az,reach,.087+.034*age))
+     const branch=stalk(base,end,.0067,.0037,bark,lod(4,3),3,radial(az,.012,-.015))
      const count=lod(7,5)
      for(let j=0;j<count;j++){
-       const foot=branch(.27+.68*j/(count-1)),b=az+(j%2?1:-1)*random(.24,.88)
-       const axis=radial(b,random(.17,.76),1).normalize(),tip=along(foot,axis,random(.036,.064))
-       const tint=wine.clone().lerp(red,min(1,random(.15,.83)+k*.093))
-       stalk(foot,tip,.0063,.008,tint,lod(2,1),3,radial(b,-.004),petal)
-       if(!compact||j%2===0){
-         const end=along(tip,axis,.016)
-         stalk(tip,end,.0014,.0009,red,1,3,origin,pollen)
-         bud(end,axis,.0026,.005,gold,pollen,3)
+       const t=j===count-1?1:(j+random(0,.46))/count,foot=branch(.22+.78*t)
+       const b=az+(j%2?1:-1)*random(.33,1.06)
+       const n=radial(b,random(.48,.83)+age*.39-.32*t,1).normalize()
+       const L=random(.048,.072)*(1.08-.23*t),w=random(.0073,.0098)
+       const color=wine.clone().lerp(red,random(.43,.88))
+       if(t>.8||age<.14||random()<.115){
+         spindle(foot,n,L,w,color,color.clone().lerp(olive,.31),lod(4,3))
+         continue
+       }
+       const side=radial(b+PI/2,1)
+       const lip=along(foot,n,L).addScaledVector(up,.19*L)
+       const root=put(foot,wine,.59,0,0,petal)
+       const around=frame(n)
+       const rings=lod(3,2)
+       for(let row=0;row<rings;row++){
+         const v=row/(rings-1),t=.32+.68*v
+         const center=along(foot,n,L*t).addScaledVector(up,.19*L*t*t)
+         const tint=color.clone().lerp(fire,.46*v*v)
+         for(let i=0;i<3;i++){
+           const d=around(tau*i/3),r=w*(.89+.21*sin(v*PI)-.25*v)
+           const p=along(center,d,r).addScaledVector(n,v*v*w*(i===0?1.12:-.34))
+           put(p,tint,.75+.24*v,0,t,petal)
+         }
+         for(let i=0;i<3;i++){
+           const u=root+1+3*row+i,v=root+1+3*row+(i+1)%3
+           if(row===0)index.push(root,v,u)
+           else index.push(u-3,v-3,u,v-3,v,u)
+         }
+       }
+       for(const sign of compact?[1]:[-1,1]){
+         const tip=along(lip,n,random(.013,.024)).addScaledVector(side,.005*sign)
+         filament(along(lip,n,-.007),tip,side,.00125,red,gold)
        }
      }
    }
  }
  function hebe(){
-   const buds=C([0x8d6486,0x675585,0x906e99][slot]),corolla=C([0xedcdda,0xd3c6ea,0xf7ebf3][slot])
+   const buds=C([0x995f81,0x624c8b,0x785481][slot]),corolla=C([0xf3cde0,0xccc2ef,0xf7e5ef][slot])
    const shoots=lod(6,5)
    for(let j=0;j<shoots;j++){
      const a=turn*j+random(-.42,.42),edge=sqrt(j/shoots)
      const h=.72-.31*edge*edge+random(-.038,.048),d=.036+edge*.32
      const base=radial(a,d*.56,h*.36),end=radial(a,d,h)
      stalk(origin,base,.015,.01,bark)
-     const branch=stalk(base,end,.01,.004,olive,3,3,radial(a,.016,.022))
-     const pairs=lod(6,5)
+     const branch=stalk(base,end,.01,.004,olive,lod(3,2),3,radial(a,.016,.022))
+     const pairs=lod(5,4)
      for(let i=0;i<pairs;i++){
-       const t=i/(pairs-1),o=branch(.046+.92*t)
-       const dir=a+i*PI/2+random(-.19,.19)
+       const t=i/(pairs-1),o=branch(.046+.941*t)
+       const dir=a+i*PI/2+random(-.21,.21)
        for(const sign of [0,PI]){
-         const length=random(.115,.176)*(1-.49*t**3)
-         blade(o,dir+sign,length,length*.276,random(.26,.96)+.49*t,.27,
-           C(0x234c38).lerp(C(0x98b95e),.06+.46*t**3+random()*.12),3,lod(2,1))
+         const length=random(.132,.181)*(1-.42*t**3)
+         blade(o,dir+sign,length,length*random(.173,.235),random(.32,.86)+.68*t,random(.15,.49),
+           C(0x234c38).lerp(C(0x98b95e),.04+.36*t**3+random()*.09),3,lod(2,1))
        }
      }
      if(j>=3)continue
-     const tip=end.clone().add(radial(a,random(.06,.17),random(.245,.328)))
-     const spike=stalk(end,tip,.005,.0024,olive,3,3,radial(a,-.011,-.014))
-     const N=lod(21,15)
+     const tip=end.clone().add(radial(a,random(.066,.194),random(.209,.279)))
+     const spike=stalk(end,tip,.0044,.0018,olive,3,3,radial(a,-.017,-.006))
+     const N=lod(19,13),open=lod(14,9)
      for(let i=0;i<N;i++){
-       const t=i/N,o=spike(.036+.96*t),n=radial(i*turn+a,1,.2+.71*t).normalize()
-       const length=(1-.63*t*t)*random(.044,.061)
-       const color=buds.clone().lerp(corolla,(1-t)*.81)
-       bud(o,n,length*.29,length,color)
-       if(t>.76)continue
-       const base=along(o,n,length*.68)
-       if(compact)bud(base,n,length*.47,length*.43,corolla)
-       else{
-         const around=frame(n)
-         for(let k=0;k<4;k++)ray(base,n,around,k*PI/2,length*.49,length*.33,.58,-.12,color,1,1)
-         bud(base,n,length*.083,length*.58,bone,pollen,3)
+       const t=i/(N-1),o=spike(.025+.975*t),az=i*turn+a+random(-.25,.25)
+       const n=radial(az,1-t*t*.56,random(.21,.55)+.62*t).normalize()
+       const L=(1-.56*t*t)*random(.044,.063)
+       const color=buds.clone().lerp(corolla,(1-t)*.62+random(.04,.27))
+       if(i>=open){
+         if(close)bead(along(o,n,.5*L),n,.312*L,.5*L,buds.clone().lerp(color,.6),petal,5)
+         else spindle(o,n,L,L*.313,buds,color,lod(4,3))
+         continue
+       }
+       // Unequal crossed lobes flare around a deep throat. Each pair
+       // of opposite leaves below supports an arching flower spike.
+       const around=frame(n),phase=random(0,tau)
+       const point=(a,r,l)=>along(o,n,L*l).addScaledVector(around(a),L*r)
+       const root=put(o,buds,.58,0,0,petal)
+       for(let k=0;k<4;k++)put(point(phase+k*PI/2,.205,.73),color,.68,0,.54,petal)
+       if(close){
+         // A small raised pistil on a pale ring at the base of the lobes.
+         const cap=put(along(o,n,.971*L),gold,1.14,0,1,pollen)
+         for(let k=0;k<4;k++)put(point(phase+k*PI/2,.059,.77),bone,.86,0,.84,pollen)
+         for(let k=0;k<4;k++){
+           const b=root+1+k,c=root+1+(k+1)%4,p=cap+1+k,q=cap+1+(k+1)%4
+           index.push(b,c,p,p,c,q,p,q,cap)
+         }
+       }
+       const tips=compact?[-.49,.49]:[-.55,0,.55]
+       for(let k=0;k<4;k++){
+         const b=root+1+k,c=root+1+(k+1)%4,dir=phase+(k+.5)*PI/2
+         index.push(root,c,b)
+         let prev=b
+         const length=random(.89,1.09)*(k===0?.81:1)
+         if(close){
+           const left=random(.89,.994),right=random(.89,.994)
+           const mid=compact?(left+right)*.5:random(.89,.994)
+           const seat=put(point(dir,.264,.793),color,.96,0,.71,petal)
+           // Follow a rounded rim, with the outer corners turning back
+           // towards the throat. Keep each neighbouring lobe distinct.
+           for(const s of [-1,-.849,-.495,0,.495,.849,1]){
+             const r=length*(.509-.143*s*s-.057*s**6)
+             const h=mid+(right-left)*s+.104*s*s+.035*cos(4*s+dir)
+             const p=point(dir+.589*s,r,h)
+             const edge=put(p,color,1.05+.108*s*s,s,1,petal)
+             index.push(seat,edge,prev)
+             prev=edge
+           }
+           index.push(seat,c,prev,seat,b,c)
+           continue
+         }
+         for(const u of tips){
+           const p=point(dir+u,(.51-.26*u*u)*length,random(.89,.994)+.14*u*u)
+           const id=put(p,color,1.14,u,1,petal)
+           if(prev!==b)index.push(b,id,prev)
+           prev=id
+         }
+         index.push(b,c,prev)
+       }
+       if(!compact||i%3===0){
+         const side=around(phase),base=point(phase,.18,.702)
+         filament(base,point(phase+.74,.25,1.36),side,.00139,corolla,bone)
+         if(!compact&&i%2)filament(base,point(phase+2.11,.33,1.29),side,.00128,corolla,gold)
        }
      }
    }

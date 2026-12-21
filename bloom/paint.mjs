@@ -434,7 +434,7 @@ async function create(view,full){
  if(editBed){
    document.body.classList.add('bed')
    $('geometry').hidden=true
-   const {createBed}=await import('./bed.mjs?v=fern1')
+   const {createBed}=await import('./bed.mjs?v=alpine2')
    const engine=await createBed(view)
    view.addEventListener('webglcontextlost',()=>failed(new Error('Graphics context lost')),{once:true})
    $('bedTools').hidden=false

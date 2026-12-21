@@ -255,12 +255,12 @@ function growth(shader,wind){
     float phase=1.77*gardenSeconds+dot(samplePosition,vec2(1.1,-.34));
     float gust=.61+.31*sin(.43*phase+.22*gardenSeconds)+.08*sin(phase*2.17);
     float sweep=sin(phase)+.33*sin(phase*2.7+samplePosition.y*2.9);
-    float flutter=sin(4.7*gardenSeconds+emergence.y*49.+dot(samplePosition,vec2(3.3,-6.2)));
+    float flutter=sin(4.7*gardenSeconds+emergence.y*49.+dot(samplePosition,vec2(3.3,-6.2))-1.4*blade.w);
     vec2 travel=vec2(.33+sweep,.47*sweep+.16*flutter)*top*top;
-    travel+=blade.w*vec2(.46*flutter+.22*sweep,.24*flutter);
+    travel+=blade.w*vec2(.36*flutter+.37*sweep,.19*flutter+.1*sweep);
     mat2 yaw=mat2(instanceMatrix[0].xz,instanceMatrix[2].xz);
     transformed.xz+=gust*emergence.y*(travel*yaw)/length(yaw[0]);
-    transformed.y+=blade.w*.043*emergence.y*flutter;
+    transformed.y+=blade.w*emergence.y*(.073*flutter-.068*sweep*sweep);
     transformed*=vec3(.27*rise+.73*openFan,rise,.27*rise+.73*openFan);
   `)
 }
@@ -276,9 +276,9 @@ function tissue(shader){
       float facingSun=saturate(dot(-geometryViewDir,directLight.direction));
       float back=saturate(dot(-geometryNormal,directLight.direction));
       float wax=pow(saturate(dot(reflect(-directLight.direction,geometryNormal),geometryViewDir)),24.);
-      float thin=step(.5,vBlade.z)*(vBlade.z<2.5?.57:.43);
+      float thin=step(.5,vBlade.z)*(vBlade.z<1.5?.52+.21*vBlade.y:vBlade.z<2.5?.57:.43);
       float scatter=thin*back*(.48+.81*facingSun*facingSun);
-      vec3 through=diffuseColor.rgb*vec3(1.02,1.,.43)*scatter;
+      vec3 through=diffuseColor.rgb*vec3(1.07,1.,.51)*scatter;
       float sheen=thin*wax*(vBlade.z>2.5?.29:.095);
       reflectedLight.directDiffuse+=(through+vec3(sheen))*directLight.color*RECIPROCAL_PI;
     #endif
@@ -292,7 +292,14 @@ function tissue(shader){
       float wave=along*(vBlade.z<2.5?10.:6.)-across*(1.38-.62*across);
       float veinlet=1.-smoothstep(.015,.108,abs(fract(wave+.5)-.5));
       float fade=1.-smoothstep(.018,.069,py);
-      float striae=vBlade.z<1.5?sin(31.*across)*.12*(1.-smoothstep(.04,.12,px)):fade*(veinlet*.25+.068*cos(6.28*wave));
+      float striae=fade*(veinlet*.25+.068*cos(6.28*wave));
+      if(vBlade.z<1.5){
+        // Parallel ribs running into the papery margin of a rolled blade.
+        // Keep the broad fold after individual fibres fall below a pixel.
+        float rib=sin(27.*across+1.6*along)+.44*cos(46.*across-.7*along);
+        striae=rib*.11*(1.-smoothstep(.033,.12,px));
+        diffuseColor.rgb*=1.+vec3(.22,.17,.11)*(across-.4)*(1.-smoothstep(.24,1.65,px));
+      }
       diffuseColor.rgb*=1.+vec3(1.,.72,.37)*nearView*(.52*vein*(1.-.47*along)+striae+.17*across*across);
     }
   `

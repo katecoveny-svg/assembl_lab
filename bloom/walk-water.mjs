@@ -27,23 +27,34 @@ export function createWater(T,scene,renderer,camera,model,compact){
   bed.minFilter=bed.magFilter=T.LinearFilter
   bed.needsUpdate=true
   const side=compact?352:576
-  // Keep only tiles that can reach the edge of the water. A bilinear
-  // sample cannot exceed the greatest byte in the tile, including its
-  // shared edge. The same depth test still cuts the exact shoreline.
   const nx=Math.ceil((cols-1)/8),nz=Math.ceil((rows-1)/8)
   const sheet=new T.PlaneGeometry(width,length,nx,nz)
-  const faces=[]
+  // Water normals come from the wind function. Bake the texel centres
+  // here rather than evaluating the same affine map for each fragment.
+  sheet.deleteAttribute('normal')
+  const uv=sheet.attributes.uv
+  for(let i=0;i<uv.count;i++){
+    uv.setXY(i,(uv.getX(i)*(cols-1)+.5)/cols,((1-uv.getY(i))*(rows-1)+.5)/rows)
+  }
+  // Each wet texel can affect one grid interval on either side. Test
+  // both sides of a quad's diagonal against this entire bilinear support.
+  // Keep shared edges intact and let the shader cut the exact shoreline.
+  const faces=[],sx=nx/(cols-1),sy=nz/(rows-1)
   for(let j=0;j<nz;j++){
     const y0=Math.floor(j*(rows-1)/nz),y1=Math.ceil((j+1)*(rows-1)/nz)
     for(let i=0;i<nx;i++){
       const x0=Math.floor(i*(cols-1)/nx),x1=Math.ceil((i+1)*(cols-1)/nx)
-      let keep=false
-      for(let y=y0;y<=y1&&!keep;y++)for(let x=x0;x<=x1;x++){
-        if(data[y*cols+x]>=19){keep=true;break}
+      let first=false,second=false
+      check:for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        if(data[y*cols+x]<19)continue
+        const d=x*sx+y*sy-i-j-1
+        if(d<=sx+sy+.0001)first=true
+        if(d>=-sx-sy-.0001)second=true
+        if(first&&second)break check
       }
-      if(!keep)continue
       const a=j*(nx+1)+i,b=a+nx+1
-      faces.push(a,b,a+1,b,b+1,a+1)
+      if(first)faces.push(a,b,a+1)
+      if(second)faces.push(b,b+1,a+1)
     }
   }
   sheet.setIndex(faces)
@@ -85,6 +96,10 @@ export function createWater(T,scene,renderer,camera,model,compact){
     if(u.keyDirection)uniforms.keyDirection=u.keyDirection
     material.defines.CANOPY_DEPTH=1
   })
+  // The refracted sun direction is constant across the horizontal sheet.
+  const sun=uniforms.keyDirection.value
+  const s=.7502/Math.sqrt(1-.7502**2*(1-sun.y*sun.y))
+  uniforms.sunShift={value:new T.Vector2(sun.x*s,sun.z*s)}
   material.vertexShader=`
     varying vec4 mirror;
     varying vec2 column,focal;
@@ -92,7 +107,7 @@ export function createWater(T,scene,renderer,camera,model,compact){
     uniform mat4 textureMatrix;
     void main(){
       world=(modelMatrix*vec4(position,1.)).xyz;
-      column=vec2(uv.x,1.-uv.y);
+      column=uv;
       // Three's reflected camera reverses the horizontal axis.
       focal=.5*vec2(-projectionMatrix[0][0],projectionMatrix[1][1]);
       mirror=textureMatrix*vec4(position,1.);
@@ -105,6 +120,7 @@ export function createWater(T,scene,renderer,camera,model,compact){
     uniform sampler2D tDiffuse,bed;
     uniform float clock,light;
     uniform vec3 keyDirection;
+    uniform vec2 sunShift;
     #ifdef CANOPY_DEPTH
     uniform highp sampler2D lightDepth;
     uniform mat4 solar;
@@ -153,13 +169,14 @@ export function createWater(T,scene,renderer,camera,model,compact){
       return clamp(1.04*inversesqrt(.083+area*area)-1.,-.69,1.85);
     }
     void main(){
-      vec2 grid=vec2(textureSize(bed,0));
-      float depth=texture2D(bed,(column*(grid-1.)+.5)/grid).r*.425-.04;
+      float depth=textureLod(bed,column,0.).r*.425-.04;
       vec2 p=world.xz;
       vec2 dx=dFdx(p),dz=dFdy(p);
       float footprint=length(abs(dx)+abs(dz));
       vec4 phaseStep=max(abs(dx.x*kx+dx.y*kz),abs(dz.x*kx+dz.y*kz));
-      if(depth<-.007)discard;
+      // This is a transparent mesh without depth writes. A zero-alpha
+      // fringe gives the same blend and leaves early depth tests enabled.
+      if(depth<-.007){gl_FragColor=vec4(0.);return;}
       vec3 eye=normalize(cameraPosition-world);
       float t=clock;
       float breeze=.53*t;
@@ -201,14 +218,15 @@ export function createWater(T,scene,renderer,camera,model,compact){
         }
       }
       vec3 N=normalize(vec3(slope.x,1.,slope.y));
-      float cosine=clamp(dot(eye,N),0.,1.);
+      float incident=dot(eye,N);
+      float cosine=max(incident,0.);
       // Unpolarised dielectric Fresnel for air over water, n = 1.333.
       const float eta=.7502;
-      float transmitted=sqrt(1.-eta*eta*(1.-cosine*cosine));
+      float transmitted=sqrt(1.-eta*eta*(1.-incident*incident));
       vec2 a=vec2(eta*cosine,cosine),b=vec2(transmitted,eta*transmitted);
       vec2 polar=(a-b)/(a+b);
       float F=.5*dot(polar,polar);
-      vec3 R=reflect(-eye,N);
+      vec3 R=(2.*incident)*N-eye;
       vec2 uv=mirror.xy/max(.001,mirror.w);
       vec2 rim=min(uv,1.-uv);
       float safe=smoothstep(.0,.065,min(rim.x,rim.y));
@@ -221,11 +239,10 @@ export function createWater(T,scene,renderer,camera,model,compact){
       vec3 canopy=textureLod(tDiffuse,clamp(sampleUV,.002,.998),0.).rgb;
       // Retain the moving fish and real bottom via the transparent layer.
       // Approximate the refracted sun and view paths at the local depth.
-      vec3 ray=refract(-eye,N,eta);
+      vec3 ray=(eta*incident-transmitted)*N-eta*eye;
       float h=max(depth,0.);
       float path=h/transmitted;
-      vec3 beam=refract(-keyDirection,vec3(0.,1.,0.),eta);
-      vec2 entry=p+ray.xz*path+beam.xz*(h/beam.y);
+      vec2 entry=p+ray.xz*path+sunShift*h;
       float caustic=focus(entry,h,breeze,waves)*smoothstep(.015,.10,h);
       float dapples=.58*sin(1.91*entry.x-2.4*entry.y)+.4*cos(3.4*entry.y+2.9*entry.x)
                    +.14*sin(9.7*entry.x+6.6*entry.y);
@@ -250,8 +267,8 @@ export function createWater(T,scene,renderer,camera,model,compact){
         vec3 shift=mat3(viewMatrix)*((ray-refract(-eye,vec3(0.,1.,0.),eta))*path);
         vec2 projected=vec2(-focal.x,focal.y)*shift.xy/mirror.w;
         vec2 displaced=clamp(at+projected*1.65,px,1.-px);
-        if(texture2D(bankDepth,displaced).r>gl_FragCoord.z+.0001){
-          vec3 delta=texture2D(bankColour,displaced).rgb-texture2D(bankColour,at).rgb;
+        if(textureLod(bankDepth,displaced,0.).r>gl_FragCoord.z+.0001){
+          vec3 delta=textureLod(bankColour,displaced,0.).rgb-texelFetch(bankColour,ivec2(gl_FragCoord.xy),0).rgb;
           col+=clamp(delta,vec3(-.084),vec3(.094))*(proximity*.78*(1.-reflection)*(1.-veil));
         }
       }
@@ -268,7 +285,7 @@ export function createWater(T,scene,renderer,camera,model,compact){
       // backdrop only in unoccluded portions of the actual reflection.
       float sky=smoothstep(.19,.65,dot(canopy,vec3(.21,.72,.07)));
       float opening=max(0.,dot(R,normalize(vec3(.10,.375,-.86))));
-      glint+=(pow(opening,142.)*.088+pow(opening,mix(880.,3250.,fine))*mix(.32,1.15,fine))*sky;
+      if(opening>.90&&sky>0.)glint+=(pow(opening,142.)*.088+pow(opening,mix(880.,3250.,fine))*mix(.32,1.15,fine))*sky;
       glint*=noon*shelter;
       col+=vec3(1.,.965,.87)*glint;
       float alpha=reflection+veil*(1.-reflection);
@@ -294,8 +311,9 @@ export function createWater(T,scene,renderer,camera,model,compact){
       &&v[8]*m[8]+v[9]*m[9]+v[10]*m[10]>.9994
     const interval=near?180:compact?84:48
     if(oldLight===uniforms.light.value&&(same||moving&&now-last<interval))return
-    const hidden=[]
+    const hidden=[],reflections=[]
     scene.traverse(o=>{
+      if(o.userData.reflectionOnly){reflections.push(o);o.visible=true}
       if(o.visible&&o.userData.noReflect){hidden.push(o);o.visible=false}
     })
     try{
@@ -309,6 +327,7 @@ export function createWater(T,scene,renderer,camera,model,compact){
       oldLight=uniforms.light.value
     }finally{
       for(const o of hidden)o.visible=true
+      for(const o of reflections)o.visible=false
     }
   }
   scene.add(water)
