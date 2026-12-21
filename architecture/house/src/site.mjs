@@ -1,5 +1,5 @@
 import {footprints} from '../../../shared/design/parcel.mjs'
-import {geometry,tent,drift} from './model.mjs?v=fold1'
+import {geometry,tent,drift} from './model.mjs?v=fold2'
 import {platform,taper,pathLength} from './platform.mjs'
 export function readSite(hash=location.hash){
   const params=new URLSearchParams(hash.slice(1))

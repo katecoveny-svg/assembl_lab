@@ -1,12 +1,15 @@
 import {platformArea,taper} from './platform.mjs'
 import {priceRows,boards} from './products.mjs'
 export const coastal=s=>s.type==='Coastal house'
-export const types={'Coastal house':[14,8,3.15,3.6],'Waiheke Pavilion':[12,7,3.25,2.5],'Waiheke Tent House':[7.2,16.1,7.9,3.7]}
+// ArchDaily 876886 reports 70 m² INCLUDING the sleeping mezzanine.
+// Preserve the measured ratios, then calibrate to the combined floor area.
+// These nominal spans yield 59.90 m² downstairs and 10.05 m² above.
+export const types={'Coastal house':[14,8,3.15,3.6],'Waiheke Pavilion':[12,7,3.25,2.5],'Waiheke Tent House':[6.7,14.9,7.4,3.45]}
 export const presets={'Blue hour':[0,.55,0,.85],Dinner:[1,.85,.45,.9],Fireside:[0,0,.65,1],'Full house':[1,1,1,1],'All off':[0,0,0,0]}
 export const tent=s=>s.type==='Waiheke Tent House'
 export function house(type){
   const [width,length,height,deck]=types[type]
-  return {type,width,length,height,deck,projection:type==='Waiheke Tent House'?2.25:2.05}
+  return {type,width,length,height,deck,projection:type==='Waiheke Tent House'?2.1:2.05}
 }
 export const initial=()=>({...house('Waiheke Tent House'),board:'Concept',pendant:'Linear',cove:0,uplights:0,mixer:'Concept',gap:4,extra:0,outdoor:'On',wind:'Breeze',bed:'Mixed natives',terrace:'Clear',rates:{},cladding:'Silvered timber',roof:'FlaxPod',stone:'Basalt',timber:'Oak',frame:'Graphite',fabric:'Ivory wool',time:'Daylight',lights:presets.Dinner,cut:false})
 // Redrawn from Chris Tate Architecture's published floor plans and sections

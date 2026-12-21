@@ -1,4 +1,4 @@
-import {drift} from './model.mjs?v=fold1'
+import {drift} from './model.mjs?v=fold2'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {centreAt,spanAt,pathWidth,pathLength,leftAt,taper,tip} from './platform.mjs'

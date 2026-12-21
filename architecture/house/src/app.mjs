@@ -1,6 +1,6 @@
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
 import {siteView} from '../../../shared/design/parcel.mjs'
-import {readSite,siteHash,siteShapes} from './site.mjs?v=fold1'
+import {readSite,siteHash,siteShapes} from './site.mjs?v=fold2'
 const incomingSite=readSite()
 const siteNote=document.getElementById('tent-site')
 const sitePlan=document.getElementById('site-plan')
@@ -15,10 +15,10 @@ import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=frame11'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=fold1'
+import {createHouse,views} from './scene.mjs?v=fold2'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
-import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold1'
+import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold2'
 
 function credit(s){
   if(siteNote)siteNote.hidden=!tent(s)
@@ -53,10 +53,10 @@ function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
     field('type','House',Object.keys(types),type=>update({...house(type),terrace:type==='Waiheke Tent House'?'Clear':'Loungers',stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
-    field('width','Width · m',[coastal(s)?12:tent(s)?7.2:7.6,16,.1])
+    field('width','Width · m',[coastal(s)?12:tent(s)?6.7:7.6,16,.1])
     field('length',tent(s)?'Enclosed length · m':'Length · m',[7,tent(s)?20:13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
-    field('deck','Deck depth · m',[1,6,.1])
+    field('deck','Deck depth · m',[1,6,tent(s)?.05:.1])
     if(tent(s)){
       field('terrace','Front deck',['Clear','Café chairs'])
       note('Approximate deck and approach. The garden walk and raised fire deck beyond the entry spur are excluded from pricing.')

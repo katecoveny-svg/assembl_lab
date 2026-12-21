@@ -5,7 +5,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {random} from '../../../shared/garden/random.mjs'
-import {warm as warmFill} from './loft.mjs?v=fold1'
+import {warm as warmFill} from './loft.mjs?v=fold2'
 
 const {PI,sin,cos,abs,pow}=Math
 const textures=new Map()

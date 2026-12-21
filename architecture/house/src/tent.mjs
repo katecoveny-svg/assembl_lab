@@ -5,11 +5,11 @@ import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs?v=plates2'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
-import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=fold1'
+import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=fold2'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
 import {loungeSuite,diningSuite} from './tent-living.mjs?v=fold1'
-import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs?v=fold1'
+import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs?v=fold2'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -343,7 +343,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const oat=room.bone.clone()
   oat.color.set(0xcaad90)
   // Low sleeping platform and a charcoal and chalk woven cover.
-  const loft=sleepingLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
+  const loft=sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
   rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius})
   const stairStart=root.children.length
   const {z:cz}=winder({add,room,cream,loftDepth:l,heightAt,radius,chalk:day?chalk:null})
@@ -515,7 +515,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const night=s.time==='Dusk'
   // Keep the bedside glow down at pillow height.
   ;[[k+kitchenX,1.41,counter+.434],loft.light,[lx,.494,lz],[-.77,1.78,cz+.65]].forEach(([x,y,z],i)=>{
-    const light=new T.PointLight(i===1?0xffc690:0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?3.6:7.3):i===1?1.6:2.5),6,1.75)
+    const light=new T.PointLight(i===1?0xffc690:0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?3.6:7.3):i===1?(day?.15:1.3):2.5),6,1.75)
     light.position.set(x,y,z)
     root.add(light)
   })
@@ -759,7 +759,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Fire deck')return [[fireX+.22,1.74,fireZ+3.33],[fireX,.85,fireZ-.18],aspect<1?84:58]
     const phone=aspect<1
     if(label==='Threshold')return [[-.98,1.41,1.67],[.2,1.36,-2.51],phone?85:60]
-    if(label==='Loft')return [[axis(-l)-.16,4.32,-l+.07],[.02,3.94,-.56],phone?77:63]
+    if(label==='Loft')return [[axis(-l)-.14,4.26,-l+.08],[-.11,3.89,-.71],phone?80:66]
     if(label==='Plan')return [[-.58,Math.max(tail+deck,(b+2*pathLength)/aspect)*1.15,(deck-tail)/2+.01],[-.58,0,(deck-tail)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
     if(label==='Living'){
