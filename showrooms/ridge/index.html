@@ -10,15 +10,16 @@
 <link rel="stylesheet" href="ridge.css?v=canopy16">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="./view.mjs?v=arrival18">
+<link rel="modulepreload" href="/shared/rendering/architecture.mjs?v=1">
+<link rel="modulepreload" href="./view.mjs?v=joinery19">
 <link rel="modulepreload" href="./land.mjs?v=arrival17">
-<link rel="modulepreload" href="./house.mjs?v=arrival18">
+<link rel="modulepreload" href="./house.mjs?v=joinery19">
 <link rel="modulepreload" href="./interiors.mjs?v=canopy16">
 <link rel="modulepreload" href="./kitchen.mjs?v=canopy16">
 <link rel="modulepreload" href="/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
 
-<link rel="modulepreload" href="./app.mjs?v=arrival18">
+<link rel="modulepreload" href="./app.mjs?v=joinery19">
 <link rel="modulepreload" href="./takeoff-snapshot.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-panel.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-catalogue.mjs">
@@ -47,7 +48,7 @@
 
     const entry=query.size===0||query.size===1&&query.has('stats')
     const lounge=query.get('view')==='1'&&query.get('open')==='1'&&query.get('dusk')==='0'&&query.size===3
-    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=canopy16','image','high')
+    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=joinery19','image','high')
     if(globalThis.DecompressionStream){
       warm('./daylight16.bin','fetch')
       if((matchMedia('(pointer:coarse)').matches||innerWidth<690)&&!navigator.connection?.saveData) {
@@ -136,6 +137,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=arrival18"></script>
+<script type="module" src="app.mjs?v=joinery19"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {random} from '../../../shared/garden/random.mjs'
-import {warm as warmFill} from './loft.mjs?v=tailor1'
+import {warm as warmFill} from './loft.mjs?v=gable2'
 
 const {PI,sin,cos,abs,pow}=Math
 const textures=new Map()
@@ -185,7 +185,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
       for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*taper(p.getZ(i)-d/2,d))
       slab.geometry.computeVertexNormals()
       for(let i=1;i<4;i++)box(0,0,-d*i/4,w*taper(-d*i/4,d),.0006,.003,finish('#747475'))
-      return
+      return slab
     }
     const n=Math.ceil(w/.185),b=w/n
     root=box(0,-.072,-d/2,w,.096,d,dark).parent

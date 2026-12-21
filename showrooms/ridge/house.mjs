@@ -1,3 +1,4 @@
+import {architecturalDetail} from '../../shared/rendering/architecture.mjs?v=1'
 import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
@@ -460,12 +461,13 @@ export function house({T,scene,renderer,camera,tex,low,shadow,enclosure}){
   // mapping. Horizontal offsets keep the lamp grid aligned with each slab.
   function shadeRoom(m,windowPane=false){
     const weave=m===fibre||m===fabric
-    const kind=m===cast?1:m===fins?2:m===deck?3:0
-    m.customProgramCacheKey=()=>windowPane?'ridge-glass-2':weave?'ridge-weave-1':'ridge-body-3'
+    const kind=m===cast?1:m===fins?2:m===deck?3:m===polished?4:m===cedarLining?5:m===plaster?6:0
+    m.customProgramCacheKey=()=>windowPane?'ridge-glass-2':weave?'ridge-weave-1':'ridge-body-4'
     m.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{finishKind:{value:kind},lampLevel:light,twilight:clock,coastline:panorama,
         field:{value:volume.texture},ridgeOrigin:{value:volume.origin},ridgeUV:{value:volume.uv},ridgeScale:{value:volume.step}})
       const common=`
+        ${architecturalDetail}
         uniform float lampLevel,twilight,finishKind;
         uniform sampler2D coastline;
         uniform highp sampler3D field;
@@ -601,6 +603,28 @@ export function house({T,scene,renderer,camera,tex,low,shadow,enclosure}){
           outgoingLight+=streak*warmth*lampLevel*.059*ao;
         }
       }
+        else if(finishKind==4.){
+          // Saw cuts align to the structural bays. Do not stamp the sink or edge faces.
+          float joint=max(assemblJoint(p.x+1.62,2.4,.0045),assemblJoint(p.z+.18,2.95,.0045));
+          float floorFace=step(.98,flatN.y)*(1.-step(.003,abs(h)));
+          float edgeAO=assemblContact(wall);
+          outgoingLight*=1.-floorFace*(.53*joint+.85*edgeAO);
+        }
+        else if(finishKind==5.){
+          // The board faces already have modelled gaps. Carry cool skylight
+          // past the front glazing and keep the recessed ends in shadow.
+          float down=smoothstep(.78,.99,-flatN.y);
+          float openSky=exp(-.4*max(0.,edge-p.z));
+          float fill=mask*ao*(1.-twilight)*(.14+.86*openSky);
+          outgoingLight*=mix(vec3(1.),vec3(.92,1.045,1.14),mask);
+          outgoingLight+=diffuseColor.rgb*vec3(.075,.14,.25)*fill*(.63+.77*down);
+          outgoingLight*=1.-.66*mask*down*assemblContact(wall);
+        }
+        else if(finishKind==6.){
+          float line=assemblGap(h-.019,.012,fwidth(h));
+          float shade=assemblContact(h)+assemblContact(clearHeight-h);
+          outgoingLight*=1.-(1.-abs(flatN.y))*(.49*line+.72*shade);
+        }
       `
       s.fragmentShader=common+s.fragmentShader.replace('#include <opaque_fragment>',(windowPane?reflection:lightWash+material)+'\n#include <opaque_fragment>')
     }

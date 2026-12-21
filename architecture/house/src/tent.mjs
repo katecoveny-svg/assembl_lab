@@ -4,7 +4,7 @@ import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs?v=plates2'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
-import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=tailor1'
+import {rippleCurtains,japandiLoft,warm} from './loft.mjs?v=gable2'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
 import {loungeSuite} from './tent-living.mjs?v=wool4'
@@ -15,6 +15,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import * as T from 'three'
 import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
+import {architecturalDetail} from '../../../shared/rendering/architecture.mjs?v=1'
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -139,7 +140,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
         vec3 bounce=reflectedLight.indirectDiffuse;
         float reflected=dot(bounce,chalkWeights);
         reflectedLight.directDiffuse=mix(keyLight,vec3(dot(keyLight,chalkWeights)),.52);
-        reflectedLight.indirectDiffuse=mix(bounce,vec3(reflected),.93)+vec3(reflected)*.60;`)
+        reflectedLight.indirectDiffuse=mix(bounce,vec3(reflected),.84)+vec3(reflected)*.34;`)
     }
     m.customProgramCacheKey=()=>base+'|chalk'
     return m
@@ -156,10 +157,22 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     // The shadow line is measured along the overhang, with warmer deck
     // bounce below the lip. Leave the white finish inside the room intact.
     shader.uniforms.rakeDepth={value:p}
+    shader.uniforms.loftDepth={value:l}
     shader.vertexShader='varying vec2 lining;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n lining=(modelMatrix*vec4(position,1.)).yz;')
-    shader.fragmentShader='varying vec2 lining; uniform float rakeDepth;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-      outgoingLight *= 1. - .49*exp(-abs(lining.x)*3.7);
+    shader.fragmentShader=architecturalDetail+'varying vec2 lining; uniform float rakeDepth,loftDepth;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      // Shade the two sides of the mezzanine return as well as the floor.
+      float interior=1.-smoothstep(-.015,.045,lining.y);
+      float overLoft=smoothstep(-loftDepth-.075,-loftDepth+.06,lining.y)*interior;
+      float underDeck=overLoft*(1.-smoothstep(2.8,3.02,lining.x));
+      float seam=assemblJoint(-lining.y,1.2,.0035);
+      float edgeDistance=lining.x>2.94?lining.x-3.:2.88-lining.x;
+      float enclosure=assemblContact(lining.x)+overLoft*assemblContact(edgeDistance);
+      float sky=smoothstep(-6.6,-.05,lining.y);
+      outgoingLight *= 1.-.92*enclosure-.31*seam*interior;
+      outgoingLight *= mix(vec3(.79,.77,.74),vec3(1.,1.015,1.03),sky);
+      outgoingLight *= 1.-underDeck*.115;
+      outgoingLight += diffuseColor.rgb*vec3(.026,.018,.012)*underDeck*(1.-enclosure);
       float soffit=smoothstep(-.035,.032,lining.y);
       float reveal=1.-smoothstep(.018,.135,abs(lining.y-.013));
       float wash=smoothstep(0.,rakeDepth,lining.y);
@@ -196,7 +209,26 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   function triangle(y){
     return new T.ShapeGeometry(new T.Shape([[-half,0],[half,0],[0,y]].map(v=>new T.Vector2(...v))))
   }
-  room.floor(w,d)
+  const slabFloor=room.floor(w,d)
+  // Match the floor's contact shading to the actual taper and loft opening.
+  // Preserve the material's existing indirect light and aggregate grain.
+  if(slabFloor){
+    const m=slabFloor.material,prior=m.onBeforeCompile,key=m.customProgramCacheKey()
+    m.customProgramCacheKey=()=>key+'|tent-floor-1'
+    m.onBeforeCompile=(shader,renderer)=>{
+      prior.call(m,shader,renderer)
+      shader.uniforms.tentSize={value:new T.Vector3(half,d,l)}
+      shader.fragmentShader=architecturalDetail+'uniform vec3 tentSize;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 atFloor=cameraPosition-vViewPosition*mat3(viewMatrix);
+        float edge=tentSize.x*(1.+.8*atFloor.z/tentSize.y)-abs(atFloor.x);
+        float contact=assemblContact(edge)+.74*assemblContact(atFloor.z);
+        float cover=smoothstep(-tentSize.z-.45,-tentSize.z+.4,atFloor.z);
+        float daylight=smoothstep(-5.7,-.18,atFloor.z);
+        outgoingLight*=mix(vec3(.73,.69,.64),vec3(1.03,1.05,1.08),daylight);
+        outgoingLight*=max(.26,1.-contact-.105*cover);
+        #include <opaque_fragment>`)
+    }
+  }
   add(triangle(back),shell,0,0,-d).scale.x=taper(-d,d)
   shell.side=T.DoubleSide
   for(const sign of [-1,1]){
@@ -285,7 +317,18 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   box(-w*.196+.05,.98,.078,.021,.33,.021,frame)
   for(const y of [.86,1.10])rod([-w*.196+.05,y,.08],[-w*.196,y,.023],.01,frame)
   box(-w*.098,2.823,0,w*.196,.071,.065,frame)
+  // Sill return, inside glazing seals and a recessed underside at the loft lip.
+  if(!s.cut){
+    box(0,.013,-.052,w-.096,.026,.042,dark)
+    box(0,.025,-.063,w-.116,.007,.009,frame)
+    for(const side of [-1,1]){
+      rod([side*(half-.038),.024,-.019],[0,f-.106,-.019],.018,frame)
+      rod([side*(half-.058),.024,-.032],[0,f-.142,-.032],.006,dark)
+    }
+  }
   slab(0,2.94,-l/2,q,l,white)
+  box(0,2.901,-l-.002,q-.024,.013,.006,dark)
+  box(0,2.884,-l+.026,q-.024,.011,.058,frame)
   // Infill triangles at the loft sides, tapering to the rear platform.
   for(const sign of [-1,1]){
     const v=sign*q/2
@@ -688,14 +731,14 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Fire deck')return [[fireX+.22,1.74,fireZ+3.33],[fireX,.85,fireZ-.18],aspect<1?84:58]
     const phone=aspect<1
     if(label==='Threshold')return [[-.98,1.41,1.67],[.2,1.36,-2.51],phone?85:60]
-    if(label==='Loft')return [[-.095,4.26,-l+.01],[.155,3.98,-.52],phone?83:67]
+    if(label==='Loft')return [[-.34,4.32,-l+.04],[.12,3.92,-.56],phone?77:63]
     if(label==='Plan')return [[0,Math.max(d+deck,(b+2*pathLength)/aspect)*1.19,(deck-d)/2+.01],[0,0,(deck-d)/2],54]
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
     if(label==='Living'){
       // Frame the whole curve, not just the edge of its balustrade.
       const eye=phone?[-1.468,1.169,-.196]:[-.761,1.137,-.227]
-      const target=phone?[living-.886,.829,-2.065]:[living-.656,.774,-2.056]
-      return [eye,target,phone?93:Math.max(45,Math.min(63,98/aspect))]
+      const target=phone?[living-.787,.929,-2.1]:[living-.656,.774,-2.056]
+      return [eye,target,phone?85:Math.max(45,Math.min(63,98/aspect))]
     }
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
     if(label==='Kitchen')return [[-1.17,1.44,cz-.53],[k+.19,1.194,counter-.18],phone?76:62]

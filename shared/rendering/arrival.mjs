@@ -21,7 +21,7 @@ export function prepareWalkthrough(){
    const hint=(href,as)=>{
      const el=document.createElement('link')
      el.rel='prefetch';el.fetchPriority='low';el.href=href;el.as=as
-     if(as==='script')el.crossOrigin='anonymous'
+     if(as==='script'||as==='fetch')el.crossOrigin='anonymous'
      document.head.append(el)
    }
    // Same-site navigation hints keep the current page's module graph untouched.
@@ -32,8 +32,17 @@ export function prepareWalkthrough(){
      document.head.append(rules)
    }else hint(url.href,'document')
    if(url.origin===location.origin){
-     for(const module of ['app.mjs?v=arrival18','view.mjs?v=arrival18','house.mjs?v=arrival18','land.mjs?v=arrival17']){
+     for(const module of ['app.mjs?v=joinery19','view.mjs?v=joinery19','house.mjs?v=joinery19','land.mjs?v=arrival17']){
        hint(prefix+module,'script')
+     }
+     // Small occupancy field and the actual opening light, only on a
+     // same-origin phone visit with decompression and a fast connection.
+     if(globalThis.DecompressionStream&&matchMedia('(pointer:coarse)').matches){
+       hint(prefix+'enclosure18.bin','fetch')
+       if(connection?.effectiveType==='4g'&&connection.downlink>=5){
+         hint(prefix+'daylight16.bin','fetch')
+         hint(prefix+(url.searchParams.get('dusk')==='0'?'bay-day16.bin':'bay-dusk16.bin'),'fetch')
+       }
      }
    }
  }

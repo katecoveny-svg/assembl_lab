@@ -234,7 +234,7 @@ function pillowShape(b,h,t,seed){
   for(let i=0;i<p.count;i++){
     const u=p.getX(i),v=p.getY(i)
     const edge=Math.max(Math.abs(u)/(b/2),Math.abs(v)/(h/2))
-    tone.fill(.8+.2*Math.min(1,(1-edge)*5),i*3,i*3+3)
+    tone.fill(.68+.32*Math.min(1,(1-edge)*5)-.10*Math.exp(-Math.pow((edge-.89)/.043,2)),i*3,i*3+3)
   }
   face.setAttribute('color',new T.BufferAttribute(tone,3))
   const back=face.clone().rotateY(Math.PI)
@@ -294,12 +294,12 @@ export function japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heig
   const plinthTop=floor+.1,deckTop=plinthTop+.05,mattressTop=deckTop+.21
   const pale=warm(oak(0xd9c7a8,'z'),.05*day),smoked=warm(oak(0x5d4d3f,'z'),.05*day)
   const weave=linenWeave()
-  const linen=(hex,depth=true)=>warm(new T.MeshStandardMaterial({color:hex,map:weave,bumpMap:weave,bumpScale:.4,roughness:.96,vertexColors:depth,side:T.DoubleSide}),.07*day)
+  const linen=(hex,depth=true)=>warm(new T.MeshStandardMaterial({color:hex,map:weave,bumpMap:weave,bumpScale:.0012,roughness:.91,vertexColors:depth,side:T.DoubleSide}),.024*day)
   const sand=linen(0xdccdb5,false),oatLinen=linen(0xe9dcc6),chalk=linen(0xf1e9dc),clay=linen(0xcdae99),ink=linen(0x5e5853)
   // Jute flatweave rug under the bed, kept clear of the stair head and sheers.
   const rugX=Math.min(1.25,q/2-.05),rugZ0=Math.max(-l+.46,head-.22),rugZ1=-.26
   const juteWeave=jute()
-  const rugMat=warm(new T.MeshStandardMaterial({color:0xd8c19b,map:juteWeave,bumpMap:juteWeave,bumpScale:1.4,roughness:1}),.05*day)
+  const rugMat=warm(new T.MeshStandardMaterial({color:0xd8c19b,map:juteWeave,bumpMap:juteWeave,bumpScale:.0021,roughness:1}),.05*day)
   const rugGeo=new RoundedBox(rugX*2,.012,rugZ1-rugZ0,1,.004)
   const rp=rugGeo.attributes.position,ru=rugGeo.attributes.uv
   for(let i=0;i<rp.count;i++)ru.setXY(i,rp.getX(i)/.14,rp.getZ(i)/.14)
@@ -323,7 +323,18 @@ export function japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heig
   // Oat duvet lying flat and slightly rumpled, folded back at the head to
   // show a chalk sheet, then a charcoal throw folded across the foot.
   const duvetTop=mattressTop+.022,fold=head+.6
-  named(add(drape({hw,z0:fold,z1:foot,top:duvetTop,side:.19,foot:.19,rumple:.012,seed:2.3,loft:.022}),oatLinen),'oat duvet')
+  // Contact at the two actual fold lines, baked into the linen vertices.
+  // Keep this local to the bed. The shared drape is also used on the sofa.
+  const duvet=drape({hw,z0:fold,z1:foot,top:duvetTop,side:.19,foot:.19,rumple:.014,seed:2.3,loft:.022})
+  const {position:cloth,color:tone}=duvet.attributes
+  for(let i=0;i<cloth.count;i++){
+    const z=cloth.getZ(i)
+    const hem=Math.min(Math.abs(z-fold-.3),Math.abs(z-foot+.4))
+    const lift=Math.max(-.13,Math.min(.08,5.6*(cloth.getY(i)-duvetTop-.016)))
+    const v=tone.getX(i)*(.96+lift-.27*Math.exp(-hem*31))
+    tone.setXYZ(i,v,v,v)
+  }
+  named(add(duvet,oatLinen),'oat duvet')
   named(add(drape({hw:hw+.012,z0:fold,z1:fold+.3,top:duvetTop+.036,loft:.004,side:.17,foot:0,rumple:.003,seed:4.1,rows:24,headRoll:.012}),chalk),'turned-down sheet')
   named(add(drape({hw:hw+.026,z0:foot-.4,z1:foot+.014,top:duvetTop+.05,loft:.004,side:.15,foot:.17,rumple:.004,seed:7.7,cols:80,rows:44,headRoll:.016}),ink),'charcoal throw')
   // Two flat linen pillows leaning on the headboard, one soft clay lumbar.
