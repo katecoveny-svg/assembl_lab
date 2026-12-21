@@ -12,13 +12,13 @@ import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=pleat1'
 import {breeze} from './breeze.mjs?v=take1'
 import {drawBoards} from './decking.mjs'
-import {coastal} from './model.mjs'
+import {coastal} from './model.mjs?v=fold1'
 import {coastalFront} from './coastal.mjs?v=linen1'
 import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
-import {interior} from './interior.mjs?v=gable2'
-import {drawTent} from './tent.mjs?v=gable2'
+import {interior} from './interior.mjs?v=fold1'
+import {drawTent} from './tent.mjs?v=fold1'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -26,7 +26,7 @@ import * as T from 'three'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {glazing,reflectionProgram} from '../../../shared/garden/surface.mjs'
 import {finishes as references,frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
-import {geometry,tent} from './model.mjs'
+import {geometry,tent} from './model.mjs?v=fold1'
 
 // The existing grain texture runs along U with two repeats per unit.
 // Retain the same UV scale when clients resize their house. Offset each cut
@@ -150,6 +150,11 @@ export function createHouse({previewPlanting}={}){
     const classify=previewPlanting?previewPlanting(s,root):build()
     if(!previewPlanting&&!(coastal(s)&&s.summer))partitionGrove(root,start)
     const nodes=root.children.slice(start)
+    // Alpha-tested leaves behind a solid lining or the hillside cannot
+    // contribute. Write the building depth before shading their cutouts.
+    if(tent(s)&&!previewPlanting)for(const node of nodes){
+      if(node.isInstancedMesh&&node.material.alphaTest>0&&node.renderOrder===0)node.renderOrder=2
+    }
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
 
@@ -255,12 +260,12 @@ export function createHouse({previewPlanting}={}){
     if(a){
       scene.fog.density=twilight?.012:.009
       if(afternoon){
-        sun.position.set(-7.6,5.3,7.4)
-        sun.color.set(0xffe2c2)
-        sun.intensity=3.35
-        ambient.intensity=.74
+        sun.position.set(-5.7,7.5,6.8)
+        sun.color.set(0xffecce)
+        sun.intensity=2.99
+        ambient.intensity=.91
         scene.fog.color.set(0xcfd6d4)
-        scene.fog.density=.0065
+        scene.fog.density=.0061
       }
       if(twilight){
         scene.fog.color.set(0x46566b)
@@ -313,35 +318,8 @@ export function createHouse({previewPlanting}={}){
     // A distant ridge and a nearer, broken treeline continue beyond
     // the visible planting when looking back out through the front glass.
     if(summer&&!previewPlanting)summerSite(add)
-    if(a){
-      // Receding coastal forest behind the gable. Vary silhouette and
-      // vertical density independently, using stable metre coordinates.
-      for(let j=0;j<3;j++){
-        const ridge=new T.PlaneGeometry(134,1,648,3)
-        const pos=ridge.attributes.position,colors=[]
-        const base=new T.Color(['#455a38','#536759','#637377'][j])
-        const haze=new T.Color(day?'#a8bcb7':evening?'#c7a996':'#3d4e64')
-        const detail=x=>{
-          const k=x+17*j
-          return Math.sin(1.1*k+.43*Math.cos(2.1*k))*.106+
-            Math.cos(3.18*k)*.077+Math.sin(8.4*k)*.042+Math.cos(13.1*k)*.029
-        }
-        for(let i=0;i<pos.count;i++){
-          const x=pos.getX(i),t=pos.getY(i)+.5,k=x+27*j
-          const mass=1.05*Math.sin(k*.127)+.57*Math.sin(k*.36+.56*Math.cos(k*.14))
-          const y=3.1+j*1.38+mass+detail(x)*(1.5-.42*j)
-          const light=.52+.51*t+.18*Math.sin(k*.58+t*1.6)+detail(x)*.77*t
-          const c=base.clone().multiplyScalar(light).lerp(haze,.075+.17*j)
-          colors.push(c.r,c.g,c.b)
-          pos.setY(i,-2+(y+2)*t)
-        }
-        ridge.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-        ridge.computeVertexNormals()
-        const hill=add(ridge,new T.MeshLambertMaterial({vertexColors:true}),0,0,31+j*11)
-        hill.rotation.y=Math.PI
-        hill.castShadow=hill.receiveShadow=false
-      }
-    }else if(!summer||previewPlanting)for(let j=0;j<2;j++){
+    // The guest house is enclosed by actual planted canopy on every side.
+    if(!a&&(!summer||previewPlanting))for(let j=0;j<2;j++){
       const ridge=new T.PlaneGeometry(109,1,280,1)
       const pos=ridge.attributes.position
       for(let i=0;i<pos.count;i++){

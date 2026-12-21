@@ -1,11 +1,12 @@
 import {bay} from './living-bay.mjs?v=bay1'
 import {tailored,eased,linenMap} from './tailoring.mjs'
+import {drift} from './model.mjs?v=fold1'
 import {taper} from './platform.mjs'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {random} from '../../../shared/garden/random.mjs'
-import {warm as warmFill} from './loft.mjs?v=gable2'
+import {warm as warmFill} from './loft.mjs?v=fold1'
 
 const {PI,sin,cos,abs,pow}=Math
 const textures=new Map()
@@ -176,15 +177,15 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
   }
   function floor(w,d,finishes){
     if(s.type==='Waiheke Tent House'){
-      const chip=tile('aggregate',(x,y,n)=>n<.057?52+840*n:n>.948?246:201+21*n+6*sin(x*.086)*cos(y*.079),6)
-      const honed=new T.MeshStandardMaterial({color:0xbcbab4,roughness:.32,map:chip,bumpMap:chip,bumpScale:.00016})
+      const chip=tile('aggregate',(x,y,n)=>n<.018?141+2400*n:n>.978?246:219+19*n+3*sin(x*.086)*cos(y*.079),6)
+      const honed=new T.MeshStandardMaterial({color:0xe3dfd6,roughness:.45,map:chip,bumpMap:chip,bumpScale:.00016})
       // Indirect sky fill on the Tent House floor is tinted warm, like the lining.
       warmFill(honed,0)
       const slab=box(0,-.048,-d/2,w,.096,d,honed)
       const p=slab.geometry.attributes.position
-      for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*taper(p.getZ(i)-d/2,d))
+      for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*taper(p.getZ(i)-d/2,d)+drift(s)*(.5-p.getZ(i)/d))
       slab.geometry.computeVertexNormals()
-      for(let i=1;i<4;i++)box(0,0,-d*i/4,w*taper(-d*i/4,d),.0006,.003,finish('#747475'))
+      for(let i=1;i<4;i++)box(drift(s)*i/4,0,-d*i/4,w*taper(-d*i/4,d),.0006,.003,finish('#747475'))
       return slab
     }
     const n=Math.ceil(w/.185),b=w/n

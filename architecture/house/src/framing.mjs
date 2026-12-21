@@ -2,8 +2,8 @@
 // composition. Allow for the studio's initial 0.24 radian camera glide.
 export function exterior(s,aspect){
   const {width:w,height:h,projection:p,deck}=s
-  const portrait=aspect<1,angle=portrait?-.205:-.392
-  const target=[0,h*.48,.42]
+  const portrait=aspect<1,angle=portrait?-.454:-.465
+  const target=[0,h*.456,.32]
   const corners=[[0,h,p],[0,0,p],[-.2*(w+.48),0,deck],[-w/2-.24,0,0],[w/2+.24,0,0]]
   let fov=portrait?52:43
   const pitch=portrait?.033:.012,up=Math.cos(pitch),drop=Math.sin(pitch)
