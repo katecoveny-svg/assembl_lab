@@ -1,14 +1,14 @@
-import {rainforest,scrub} from './rainforest.mjs?v=fern2'
+import {rainforest,scrub} from './rainforest.mjs?v=grove8'
 import {eased} from './tailoring.mjs'
 import {exterior} from './framing.mjs?v=fold1'
 import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs?v=plates2'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
-import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=fold2'
+import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=linen3'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
-import {loungeSuite,diningSuite} from './tent-living.mjs?v=fern2'
+import {loungeSuite,diningSuite} from './tent-living.mjs?v=grove8'
 import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs?v=fold2'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
@@ -20,7 +20,7 @@ import {architecturalDetail} from '../../../shared/rendering/architecture.mjs?v=
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
-import {treeFerns} from './mamaku.mjs?v=fern2'
+import {treeFerns} from './mamaku.mjs?v=grove8'
 
 // A repeating 2.8 m soil sample, packed once for every material edit.
 // Red carries relief, green roughness, blue the leaf / moss mix and
@@ -177,7 +177,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       float corner=1.-smoothstep(.0,.52,abs(edgeDistance));
       outgoingLight *= 1.-underDeck*(.07+.24*fade+.115*corner);
       outgoingLight *= 1.-interior*(.065+.18*fade);
-      outgoingLight += diffuseColor.rgb*vec3(.026,.018,.012)*underDeck*(1.-enclosure);
+      // Broad window bounce falls off with distance to the gable and sill.
+      float openEnd=exp(-.38*abs(lining.y));
+      float bounceBand=1.-smoothstep(.22,1.69,abs(lining.x-1.27));
+      outgoingLight += diffuseColor.rgb*vec3(.19,.184,.166)*underDeck*(1.-enclosure)*openEnd*(.47+.79*bounceBand);
+      outgoingLight *= 1.-.17*underDeck*corner;
       float soffit=smoothstep(-.035,.032,lining.y);
       float reveal=1.-smoothstep(.018,.135,abs(lining.y-.013));
       float wash=smoothstep(0.,rakeDepth,lining.y);
@@ -231,6 +235,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
         float daylight=smoothstep(-5.7,-.18,atFloor.z);
         outgoingLight*=mix(vec3(.73,.69,.64),vec3(1.03,1.05,1.08),daylight);
         outgoingLight*=max(.26,1.-contact-.105*cover);
+        outgoingLight+=diffuseColor.rgb*vec3(.168,.17,.159)*daylight*(1.-contact);
         #include <opaque_fragment>`)
     }
   }
@@ -310,6 +315,13 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     glass.geometry.dispose()
     glass.geometry=triangle(f)
     glass.userData.tentPane=true
+    if(day){
+      // The forest above the fence is brighter than the sheltered room.
+      // Lift high reflections while leaving the entry visible through the pane.
+      glass.material.fragmentShader=glass.material.fragmentShader.replace(
+        'vec3 col=texture2DProj(tDiffuse,vUv).rgb;',
+        'vec3 col=texture2DProj(tDiffuse,vUv).rgb*(1.18+1.73*smoothstep(.9,4.9,world.y));')
+    }
     glass.position.set(0,0,.013)
     root.add(glass)
   }
@@ -520,11 +532,16 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const night=s.time==='Dusk'
   // Keep the bedside glow down at pillow height.
   ;[[k+kitchenX,1.41,counter+.434],loft.light,[lx,.494,lz],[-.77,1.78,cz+.65]].forEach(([x,y,z],i)=>{
-    const light=new T.PointLight(i===1?0xffc690:0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?3.6:7.3):i===1?(day?.15:1.3):2.5),6,1.75)
+    const light=new T.PointLight(i===1?0xffb66e:0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?3.05:7.3):i===1?(day?.15:1.3):2.5),6,1.75)
     light.position.set(x,y,z)
     root.add(light)
   })
   if(night){
+    if(loft.second){
+      const nearPane=new T.PointLight(0xffb268,s.lights[1]*2.42,2.28,1.75)
+      nearPane.position.copy(loft.second)
+      root.add(nearPane)
+    }
     const wash=new T.PointLight(0xffd6ad,s.lights[2]*6.3,5)
     wash.position.set(1.4,2,1.6)
     root.add(wash)
@@ -747,6 +764,19 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       [2.65,-.78,deck+13.62,5.3,2.74],[-2.96,-.78,deck+14.72,6.49,3.05])
     // Two high fronds frame the clearing without crossing the front gable.
     ferns.push([-half-1.83,-.77,deck+1.81,5.98,2.12],[half+1.92,-.77,deck+2.44,6.42,2.76])
+    // Different age classes on the two sides of the approach, including
+    // the low, sunlit fern beside the black fence seen from the bush.
+    ferns.push([-half-.91,-.78,deck+.72,2.63,1.72],
+      [-half-.86,-.79,deck+.94,1.91,1.35],
+      [half+.66,-.78,deck+.15,3.5,2.08],
+      [half+.86,-.79,deck+1.17,1.36,1.49],
+      [half+1.86,-.79,deck+3.69,6.81,3.16],
+      [1.6,-.77,deck+12.6,3.14,1.71],
+      [-5.7,-.78,deck+13.8,3.78,2.63])
+    for(let i=0;i<13;i++){
+      const x=i*.59-3.46
+      ferns.push([x,-.78,deck+1.13+.55*Math.cos(i*3.24),.48+.33*Math.sin(i*4.8),.69+.27*Math.sin(i*2.24)])
+    }
     treeFerns(add,ferns.filter(clear).map(setback.fern))
   })
   const fly=flight(root)
@@ -773,9 +803,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Fire deck')return [[fireX+.22,1.74,fireZ+3.33],[fireX,.85,fireZ-.18],aspect<1?84:58]
     const phone=aspect<1
     if(label==='Threshold')return [[-.98,1.41,1.67],[.2,1.36,-2.51],phone?85:60]
-    if(label==='Loft')return [[axis(-l)-.14,4.26,-l+.08],[-.11,3.89,-.71],phone?80:66]
+    if(label==='Loft')return [[axis(-l)+.31,4.16,-l+.085],[-.556,3.837,-.94],phone?85:70]
     if(label==='Plan')return [[-.58,Math.max(tail+deck,(b+2*pathLength)/aspect)*1.15,(deck-tail)/2+.01],[-.58,0,(deck-tail)/2],54]
-    if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
+    if(label==='Outlook')return [[-.685,1.16,cz-.52],[.08,1.21,-.42],phone?88:73]
     if(label==='Living'){
       // Frame the whole curve, not just the edge of its balustrade.
       const eye=phone?[-1.56,1.152,-.155]:[-.761,1.137,-.227]
@@ -783,8 +813,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       return [eye,target,phone?86:Math.max(45,Math.min(63,98/aspect))]
     }
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
+    if(label==='Dining')return [[1.13,.91,-1.71],[-1.556,.76,-1.57],phone?67:51]
     if(label==='Kitchen')return [[-1.17+axis(cz),1.44,cz-.53],[k+kitchenX+.19,1.194,counter-.18],phone?76:62]
-    if(label==='Grove')return [[-half-3.88,4.38,Math.max(deck+4.55,10.62)+(phone?5.26:0)],[0,h*.46,0],phone?62:51]
+    if(label==='Grove')return [[-half-3.33,1.76,deck+.345],[-.37,h*.449,-.19],phone?73:62]
     if(label==='Profile'){
       // Keep both ends of the taper inside the frame even on a narrow
       // phone. OrbitControls limits the eye to 42 m from its target.

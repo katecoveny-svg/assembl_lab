@@ -18,7 +18,7 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=fern2'
-import {drawTent} from './tent.mjs?v=fern2'
+import {drawTent} from './tent.mjs?v=grove8'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -297,10 +297,10 @@ export function createHouse({previewPlanting}={}){
       if(afternoon){
         sun.position.set(-7.1,8.92,5.98)
         sun.color.set(0xffefdb)
-        sun.intensity=4.06
-        ambient.intensity=.82
+        sun.intensity=3.12
+        ambient.intensity=1.06
         scene.fog.color.set(0xe8dcc4)
-        scene.fog.density=.0061
+        scene.fog.density=.0043
       }
       if(twilight){
         scene.fog.color.set(0x46566b)
@@ -325,7 +325,7 @@ export function createHouse({previewPlanting}={}){
         float alignment=clamp(dot(n,sunAxis),0.,1.);
         float rim=exp(-10.*abs(n.y-.022));
         vec3 low=${day?'vec3(.804,.837,.822)':evening?'vec3(.882,.607,.424)':'vec3(.232,.179,.211)'};
-        vec3 zenith=${day?'vec3(.088,.283,.51)':evening?'vec3(.102,.216,.339)':'vec3(.007,.024,.064)'};
+        vec3 zenith=${day?(a?'vec3(.46,.6,.71)':'vec3(.088,.283,.51)'):evening?'vec3(.102,.216,.339)':'vec3(.007,.024,.064)'};
         vec3 sunlight=${day?'vec3(1.,.912,.773)':evening?'vec3(1.,.641,.355)':'vec3(.29,.123,.095)'};
         vec3 sky=mix(low,zenith,pow(high,.63));
         vec2 plane=n.xz*1.48/(max(.009,n.y)+.088);
@@ -415,6 +415,13 @@ export function createHouse({previewPlanting}={}){
         if(lit)root.add(new T.PointLight(0xffae57,1.38,2.94,1.8).translateX(x).translateY(.53).translateZ(z))
       }
       for(let j=0;j<3;j++)box(0,-.105-.105*j,deck+.322+.32*j,w*.56,.018,.014,lamp)
+    }
+    if(afternoon){
+      // Soft maritime daylight. The canopy intercepts direct light, while
+      // much of the white interior is lit from the open end of the wedge.
+      sun.shadow.radius=4.2
+      ambient.groundColor.set(0xc9ba9e)
+      scene.environmentIntensity=1.08
     }
     if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting})
     // The glazing and perimeter are measured on centre lines.

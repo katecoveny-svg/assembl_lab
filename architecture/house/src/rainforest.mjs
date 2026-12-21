@@ -28,11 +28,11 @@ function branchMap(){
       }
     }else{
       const base=.45+.44*rnd()+.21*(1-v/512)
-      for(let i=0;i<13;i++){
-        const az=i*2.4+rnd(),r=3+31*rnd(),m=base*(.58+.73*rnd())
-        ctx.fillStyle='rgb('+[172*m,189*m,113*m].map(k=>Math.min(255,k|0)).join(',')+')'
+      for(let i=0;i<10;i++){
+        const az=i*2.4+rnd(),r=3+34*rnd(),m=base*(.61+1.08*rnd())
+        ctx.fillStyle='rgb('+[168*m,184*m,102*m].map(k=>Math.min(255,k|0)).join(',')+')'
         ctx.beginPath()
-        ctx.ellipse(u+r*sin(az),v-r*cos(az),1.66+rnd()*2.63,5+rnd()*7,az+rnd()*.65,0,PI*2)
+        ctx.ellipse(u+r*sin(az),v-r*cos(az),1.45+rnd()*1.95,3.7+rnd()*6.6,az+rnd()*.65,0,PI*2)
         ctx.fill()
       }
     }
@@ -106,6 +106,19 @@ export function rainforest(root,add,s){
       }
     }
   }
+  // A ragged middle storey covers the bare bank beneath the high crowns.
+  // Keep it beyond the profile camera and the enclosed taper.
+  const bank=random(8123)
+  for(let i=0;i<118;i++){
+    const a=pi2*i/118,r=16.8+3.6*bank(),x=r*sin(a),z=(r+4)*cos(a)-3
+    if(z<5&&z>-north-4&&x<8)continue
+    const h=1.34+bank()*4.1
+    for(let j=0;j<7;j++){
+      const tint=new T.Color([0x9fa770,0x6a874d,0x97a35c,0x74956e][j%4])
+      buds.push([v(x,-.87,z),new T.Euler(.45*bank(),a+j*2.4,bank()-.5,'YXZ'),
+        h*(.68+.65*bank()),tint.multiplyScalar(.61+.46*bank())])
+    }
+  }
   const earth=new T.BufferGeometry()
   earth.setAttribute('position',new T.Float32BufferAttribute(verts,3))
   earth.setAttribute('color',new T.Float32BufferAttribute(tone,3))
@@ -145,13 +158,35 @@ export function rainforest(root,add,s){
   }
   const boles=add(barkTubes(chains,{seed:33,tint:[.28,.24,.183]}),barkMaterial())
   boles.castShadow=false
+  // Under the two side stands the stems stay visible through broken,
+  // interlocking fans. Their outer tips pick up the clearing light.
+  for(const sign of [-1,1])for(let j=0;j<11;j++){
+    const x=sign*(s.width/2+5.7+bank()*2.2),z=s.deck+3.8-j*1.78
+    if(sign<0&&z<2)continue
+    const height=1.8+3.9*bank()
+    for(let k=0;k<10;k++){
+      const az=k*2.4+bank()
+      const tint=new T.Color([0x98be76,0xc6cd7e,0x889b66][k%3])
+      buds.push([v(x+.67*cos(az),-.83,z+.72*sin(az)),new T.Euler(.33+.42*bank(),az,.17*sin(az),'YXZ'),
+        height*(.51+.53*bank()),tint.multiplyScalar(.62+.73*bank())])
+    }
+  }
   const g=new T.PlaneGeometry(1,1,3,3),p=g.attributes.position
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),t=p.getY(i)+.5
     p.setXYZ(i,x,t,.28*t*t+.19*sin(x*3)*t-.3*x*x)
   }
   g.computeVertexNormals()
-  const leaves=new T.MeshLambertMaterial({side:T.DoubleSide,map:branchMap(),alphaTest:.46})
+  const leaves=new T.MeshLambertMaterial({side:T.DoubleSide,map:branchMap(),alphaTest:.26})
+  // A broadleaf crown has hundreds of differently inclined leaves.
+  // Use a diffuse wrap in shade, with small sunlit runs along each shoot.
+  leaves.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float sprayKey=smoothstep(.09,.51,dot(diffuseColor.rgb,vec3(.28,.64,.08)));
+      outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.45,.52,.39),.32);
+      outgoingLight+=diffuseColor.rgb*(.18+.62*sprayKey)*vec3(1.,.93,.67);
+      #include <opaque_fragment>`)
+  }
   const crowns=new T.InstancedMesh(g,leaves,buds.length),pose=new T.Object3D()
   crowns.name='Waiheke · upper canopy'
   // Draw after opaque geometry so the house rejects hidden fragments.

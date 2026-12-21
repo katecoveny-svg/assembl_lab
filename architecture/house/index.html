@@ -62,41 +62,71 @@
 <link rel="modulepreload" href="/lab/v3/r187/objects/Reflector.js">
 <link rel="modulepreload" href="/lab/v3/r187/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/lab/v3/r187/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="/shared/design/coastal-light.mjs?v=sky2">
-<link rel="modulepreload" href="/shared/design/frame-study.mjs">
-<link rel="modulepreload" href="/shared/garden/surface.mjs">
-<link rel="modulepreload" href="/shared/garden/surface.mjs?v=studio5">
-<link rel="modulepreload" href="/shared/garden/coast.mjs?v=studio5">
-<link rel="modulepreload" href="/shared/design/take.mjs">
-<link rel="modulepreload" href="/shared/design/optics.mjs?v=sea3">
-<link rel="modulepreload" href="/shared/design/summer-orbit.mjs">
-<link rel="modulepreload" href="/shared/design/comparison.mjs">
-<link rel="modulepreload" href="src/rainforest.mjs?v=fern2">
-<link rel="modulepreload" href="src/framing.mjs?v=fold1">
-<link rel="modulepreload" href="src/tent-living.mjs?v=fern2">
-<link rel="modulepreload" href="src/site.mjs?v=fold2">
-<link rel="modulepreload" href="src/model.mjs?v=fold2">
-<link rel="modulepreload" href="/shared/rendering/architecture.mjs?v=1">
-<link rel="modulepreload" href="src/tent.mjs?v=fern2">
-<link rel="modulepreload" href="src/coastal-kitchen.mjs?v=slab1">
-<link rel="modulepreload" href="src/summer.mjs?v=terrace12">
-<link rel="modulepreload" href="src/interior.mjs?v=fern2">
-<link rel="modulepreload" href="src/summer-site.mjs?v=linen1">
-<link rel="modulepreload" href="src/summer-light.mjs?v=pleat1">
-<link rel="modulepreload" href="src/tailoring.mjs">
-<link rel="modulepreload" href="src/loft.mjs?v=fold2">
-<link rel="modulepreload" href="/shared/rendering/architecture.mjs?v=1">
-<link rel="modulepreload" href="src/tent-exterior.mjs?v=fold2">
-<link rel="modulepreload" href="src/grove.mjs?v=plates2">
-<link rel="modulepreload" href="src/hearth.mjs?v=tailor2">
-<link rel="modulepreload" href="/shared/garden/bark.mjs?v=plates2">
-<link rel="modulepreload" href="/shared/garden/woodland.mjs?v=plates2">
-<link rel="modulepreload" href="/shared/design/nz-finishes.mjs">
-<link rel="modulepreload" href="/shared/design/studio.mjs?v=frame11">
-<link rel="modulepreload" href="src/scene.mjs?v=fern2">
-<link rel="preload" href="materials/sundowner-512.hdr" as="fetch" crossorigin>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=fern2" data-studio="house">
+<link id="studio-entry" rel="modulepreload" data-studio="house">
+<script>
+  {
+    const params = new URLSearchParams(location.search)
+    const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
+    const entry = document.getElementById('studio-entry')
+    const packed = tent && !params.has('modules')
+    entry.href = packed ? 'src/tent-runtime.mjs?v=370322ab26e1' : 'src/app.mjs?v=grove8'
+    // Preload direct imports in parallel with the packed scene. The other
+    // house routes continue to warm their individual source modules.
+    const dependencies = packed
+      ? ['src/summer-food.mjs','src/vendor/procthreetree/junction.js']
+      : [
+        '/shared/design/coastal-light.mjs?v=sky2',
+        '/shared/design/frame-study.mjs',
+        '/shared/garden/surface.mjs',
+        '/shared/garden/surface.mjs?v=studio5',
+        '/shared/garden/coast.mjs?v=studio5',
+        '/shared/design/take.mjs',
+        '/shared/design/optics.mjs?v=sea3',
+        '/shared/design/summer-orbit.mjs',
+        '/shared/design/comparison.mjs',
+        'src/rainforest.mjs?v=grove8',
+        'src/framing.mjs?v=fold1',
+        'src/tent-living.mjs?v=grove8',
+        'src/site.mjs?v=fold2',
+        'src/model.mjs?v=fold2',
+        '/shared/rendering/architecture.mjs?v=1',
+        'src/tent.mjs?v=grove8',
+        'src/coastal-kitchen.mjs?v=slab1',
+        'src/summer.mjs?v=terrace12',
+        'src/interior.mjs?v=fern2',
+        'src/summer-site.mjs?v=linen1',
+        'src/summer-light.mjs?v=pleat1',
+        'src/tailoring.mjs',
+        'src/loft.mjs?v=linen3',
+        'src/tent-exterior.mjs?v=fold2',
+        'src/grove.mjs?v=plates2',
+        'src/hearth.mjs?v=tailor2',
+        '/shared/garden/bark.mjs?v=plates2',
+        '/shared/garden/woodland.mjs?v=plates2',
+        '/shared/design/nz-finishes.mjs',
+        '/shared/design/studio.mjs?v=arrival1',
+        'src/scene.mjs?v=grove8',
+        'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
+      ]
+    for (const href of dependencies) {
+      const link=document.createElement('link')
+      Object.assign(link,{rel:'modulepreload',href})
+      document.head.append(link)
+    }
+    if (tent) {
+      for (const [href,as,cors] of [['materials/sundowner-512.hdr','fetch',true],['/shared/garden/bark-col.webp','image'],['/shared/garden/bark-nrm.webp','image'],['/shared/design/finishes.webp','image',true]]) {
+        const preload=document.createElement('link')
+        if(cors)preload.crossOrigin='anonymous'
+        Object.assign(preload,{rel:'preload',as,href})
+        document.head.append(preload)
+      }
+    } else {
+      const hdr=document.createElement('link')
+      Object.assign(hdr,{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'materials/sundowner-512.hdr'})
+      document.head.append(hdr)
+    }
+  }
+</script>
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
