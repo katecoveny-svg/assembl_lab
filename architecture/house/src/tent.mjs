@@ -210,7 +210,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   function triangle(y){
     return new T.ShapeGeometry(new T.Shape([[-half,0],[half,0],[0,y]].map(v=>new T.Vector2(...v))))
   }
-  const slabFloor=room.floor(w,d)
+  const slabFloor=room.floor(w,d,undefined,axis(-d))
   // Match the floor's contact shading to the actual taper and loft opening.
   // Preserve the material's existing indirect light and aggregate grain.
   if(slabFloor){
