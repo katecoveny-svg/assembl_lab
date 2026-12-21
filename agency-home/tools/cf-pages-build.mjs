@@ -14,6 +14,7 @@ run('check-syntax.mjs');
 run('check-refs.mjs');
 // Keep indirect imports of the Lab furniture in the reviewed static bundle.
 run('scroll.test.mjs');
+run('configurator.test.mjs');
 run('build-public.mjs', 'build', work);
 run('build-public.mjs', 'verify', work);
 renameSync(resolve(work, 'public'), out);

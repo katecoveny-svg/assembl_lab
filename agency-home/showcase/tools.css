@@ -460,3 +460,10 @@ body:has(dialog[open]){overflow:hidden}
 #offer a:last-child{padding-bottom:26px}
 #buyer a:hover,#offer a:hover{scale:1;text-shadow:none}
 @media(min-width:731px) and (max-height:740px){#buyer{width:min(95vw,calc(180dvh - 170px))}}
+
+/* Leave the descenders clear in both lines of the service heading. */
+#daylight h2{line-height:1.06;text-wrap:balance}
+@media(max-width:700px){#daylight h2{font-size:min(11.3vw,6.6svh,60px)}}
+@media(max-height:540px) and (orientation:landscape){
+ #daylight h2{font-size:min(5vw,8.6svh,37px)}
+}

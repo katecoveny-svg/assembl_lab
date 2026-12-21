@@ -185,6 +185,8 @@ async function load(name){
    stage.append(canvas)
   }
   models.set(name,{view,canvas})
+  // A module requested on the way up may arrive after the grace period.
+  if(name!=='yacht'&&openingSettled&&atOpening())retire(name)
   dirty=true;schedule()
  }catch(e){failed.add(name);console.warn('3D preview unavailable',name,e);schedule()}
 }
@@ -364,7 +366,28 @@ for(const section of sections){
 }
 
 // Do not evict a scene actively being warmed for the next scroll stop.
-let warming=''
+let warming='',openingTimer=0,openingSettled=false
+const atOpening=()=>intro.getBoundingClientRect().bottom>intro.offsetHeight*.325
+function releaseLaterChapters(inIntro){
+ if(!inIntro){
+  if(openingTimer)clearTimeout(openingTimer)
+  openingTimer=0;openingSettled=false
+  return
+ }
+ if(openingTimer||openingSettled||!(models.has('pool')||models.has('roof')))return
+ openingTimer=setTimeout(()=>{
+  openingTimer=0
+  if(!atOpening())return
+  // Keep the opening renderer and the yacht on their existing lifecycle.
+  // Jumping to the top can bypass the chapter that would change active.
+  openingSettled=true
+  if(active==='pool'||active==='roof'){
+   active='';dirty=true;delete stage.dataset.stop
+  }
+  warming=''
+  retire('pool');retire('roof')
+ },low?3900:9500)
+}
 function retire(name){
  if(name===warming)return
  const m=models.get(name)
@@ -391,6 +414,7 @@ function frame(t){
  const end=$('ask').getBoundingClientRect().top<Math.max(h*.14,110)
  document.body.classList.toggle('contacting',end)
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
+ releaseLaterChapters(q<.675)
  if(end)return
  const stops=sections.map(el=>el.getBoundingClientRect().top/h)
  const leg=1-stops[1]
@@ -556,6 +580,8 @@ function frame(t){
  if(dive&&land&&index<2&&!(below&&reef))land.surface(view.renderer,clock,dive,(u-.5)*1.25,w/h)
  previous=t
  if(!canvas.classList.contains('live')){
+  // A direct jump may never register the yacht in models.
+  if(canvas!==lens)lens.classList.remove('live')
   for(const m of models.values())if(m&&m!==model)m.canvas.classList.remove('live')
   canvas.classList.add('live')
  }
