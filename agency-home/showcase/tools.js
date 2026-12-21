@@ -345,6 +345,11 @@ for(const section of sections){
  hint.textContent='↔ Drag to look'
  section.querySelector('.over').append(hint)
  section.tabIndex=0
+ section.addEventListener('focusin',e=>{
+  // Tab can land on a pinned control when its caption is already fading.
+  if(e.target.matches(':focus-visible')&&Math.abs(section.getBoundingClientRect().top)>.26*innerHeight)
+   section.scrollIntoView({block:'start',behavior:'instant'})
+ })
  section.setAttribute('aria-label',section.querySelector('h2').innerText.replace(/\n/g,' ')+' Use left and right arrows to look around.')
  section.onkeydown=e=>{
   if(e.target!==section||!['ArrowRight','ArrowLeft'].includes(e.key))return
@@ -467,9 +472,11 @@ function frame(t){
   const offset=positions[i]
   // Keep the whole caption on one baseline throughout the read window.
   const distance=Math.abs(offset)
-  const exit=ease((distance-.35)/.125)
+  // Clear the caption before the waterline passes over the boat.
+  const atWater=!inlet.hidden&&((i===0&&offset<0)||(i===1&&offset>0))
+  const exit=atWater?ease((distance-.29)/.08):ease((distance-.35)/.125)
   section.style.setProperty('--float',(distance>.55?0:-offset*h+(paused?0:Math.sign(offset)*exit*12))+'px')
-  const visible=paused?+(distance<.5):1-exit
+  const visible=paused?+(distance<(atWater ? .37 : .5)):1-exit
   section.style.setProperty('--show',visible)
   section.classList.toggle('offstage',visible<.06)
  })
