@@ -355,22 +355,29 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   named(add(mattress,sand,0,(mattressTop+deckTop)/2,zm),'mattress')
   // Oat duvet lying flat and slightly rumpled, folded back at the head to
   // show a chalk sheet, then a charcoal throw folded across the foot.
-  const duvetTop=mattressTop+.032,fold=head+.6
+  const duvetTop=mattressTop+.029,fold=head+.57
   // Contact at the two actual fold lines, baked into the linen vertices.
   // Keep this local to the bed. The shared drape is also used on the sofa.
-  const duvet=drape({hw,z0:fold,z1:foot,top:duvetTop,side:.19,foot:.19,rumple:.009,seed:2.3,loft:.014})
+  const duvet=drape({hw,z0:fold,z1:foot,top:duvetTop,side:.19,foot:.19,rumple:.017,seed:2.3,loft:.021})
   const {position:cloth,color:tone}=duvet.attributes
   for(let i=0;i<cloth.count;i++){
     const z=cloth.getZ(i)
     const hem=Math.min(Math.abs(z-fold-.3),Math.abs(z-foot+.4))
     const lift=Math.max(-.13,Math.min(.08,5.6*(cloth.getY(i)-duvetTop-.016)))
-    const v=tone.getX(i)*(.96+lift-.27*Math.exp(-hem*31))
+    const x=cloth.getX(i)
+    const u=Math.min(1,Math.max(0,Math.min(z-fold-.27,foot-.39-z)*12))
+    const wave=11*x+4*z+1.7*Math.sin(7*z+.9*x)
+    const tuck=Math.exp(-14*Math.abs(Math.sin(wave*.48)))
+    const ridge=.022*u*Math.sin(wave)-.021*u*tuck
+    cloth.setY(i,cloth.getY(i)+ridge)
+    const v=tone.getX(i)*(.94+lift+ridge*3-.13*tuck*u-.27*Math.exp(-hem*31))
     tone.setXYZ(i,v,v,v)
   }
+  duvet.computeVertexNormals()
   jacquard(oatLinen)
   named(add(duvet,oatLinen),'chevron wool cover')
-  named(add(drape({hw:hw+.012,z0:fold,z1:fold+.3,top:duvetTop+.043,loft:.006,side:.17,foot:0,rumple:.003,seed:4.1,rows:24,headRoll:.012}),chalk),'turned-down sheet')
-  named(add(drape({hw:hw+.026,z0:foot-.4,z1:foot+.014,top:duvetTop+.05,loft:.004,side:.15,foot:.17,rumple:.004,seed:7.7,cols:80,rows:44,headRoll:.016}),ink),'charcoal throw')
+  named(add(drape({hw:hw+.012,z0:fold,z1:fold+.3,top:duvetTop+.057,loft:.012,side:.17,foot:0,rumple:.011,seed:4.1,rows:24,headRoll:.012}),chalk),'turned-down sheet')
+  named(add(drape({hw:hw+.026,z0:foot-.4,z1:foot+.014,top:duvetTop+.058,loft:.011,side:.15,foot:.17,rumple:.011,seed:7.7,cols:80,rows:44,headRoll:.016}),ink),'charcoal throw')
   // Two flat linen pillows leaning on the headboard, a dark linen lumbar.
   const lean=.36,pt=.12,ph=.46
   for(const sign of [-1,1]){
@@ -379,8 +386,8 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   }
   if(across){
     for(const sign of [-1,1]){
-      const pillow=pillowShape(Math.min(.72,hw-.08),.373,.139,5.6+sign)
-      const o=named(add(pillow,oatLinen,sign*hw*.46,mattressTop+.161,head+.446),'chevron cushion')
+      const pillow=pillowShape(Math.min(.72,hw-.08),.392,.174,5.6+sign)
+      const o=named(add(pillow,oatLinen,sign*hw*.46,mattressTop+.178,head+.446),'chevron cushion')
       o.rotation.set(-.62,sign*.074,sign*.038)
     }
     // Folded steel reading lights with exposed bulbs, mounted on the
@@ -404,7 +411,7 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
       obj.quaternion.premultiply(turn)
       if(!obj.matrixAutoUpdate)obj.updateMatrix()
     }
-    return {light:(lamps.at(-1)??at(.42,3.66,head+.36)).toArray()}
+    return {light:(lamps.at(-1)??at(.42,3.66,head+.36)).toArray(),second:lamps.length>1?lamps[0]:null}
   }
   const lumbar=named(add(pillowShape(Math.min(.62,bed*.4),.3,.12,5.3),clay,.03,mattressTop+.04+.15*Math.sin(.95),head+.43+.15*Math.cos(.95)),'ink cushion')
   lumbar.rotation.set(-(Math.PI/2-.95),0,-.03)

@@ -28,20 +28,20 @@ function fernLeaf(ctx){
   ctx.stroke()
   for(let j=0;j<39;j++)for(const sign of [-1,1]){
     const u=(j+(sign>0?.48:0)+.17*rand())/39
-    const size=(211+23*rand())*sin((.117+.88*u)*PI)**.66*(1.08-.23*u)
-    const bend=.12+.72*u+.16*rand()
-    const n=Math.ceil(size/8.65)+4
+    const size=(186+38*rand())*sin((.117+.88*u)*PI)**.66*(1.08-.23*u)
+    const bend=.18+.73*u+.25*rand()
+    const n=Math.ceil(size/8.25)+3
     ctx.save()
     ctx.translate(0,-221-1803*u)
     ctx.scale(sign,1)
     const mid=t=>-size*t*(bend+.18*t)
-    const hue=61+rand()*23
+    const hue=65+rand()*25
     for(let i=0;i<n;i++)for(const dir of [-1,1]){
       const t=(i+.2*dir+.6)/n,x=t*size,y=mid(t)
-      const len=(18+rand()*7)*(1-.57*t*t)*Math.min(1,size/93)
-      const w=4.2+rand()*1.7,end=x+len*(.45+.19*t)
+      const len=(12+rand()*8)*(1-.57*t*t)*Math.min(1,size/93)
+      const w=2.9+rand()*1.6,end=x+len*(.45+.19*t)
       const tip=y+dir*len-.33*len*bend
-      ctx.fillStyle='hsl('+hue+' 39% '+(33+12*t+8*rand()+4*dir)+'%)'
+      ctx.fillStyle='hsl('+hue+' 39% '+(36+13*t+12*rand()+5*dir)+'%)'
       ctx.beginPath()
       ctx.moveTo(x-w,y+1)
       ctx.quadraticCurveTo(x-1,y+dir*len*.81,end,tip)
@@ -73,7 +73,9 @@ export function treeFerns(add,sites,seed=11){
   // Transmitted sunlight, strongest on new growth viewed from below.
   green.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      if(!gl_FrontFacing) outgoingLight+=diffuseColor.rgb*reflectedLight.indirectDiffuse.g*1.17;
+      float fernVein=smoothstep(.19,.46,diffuseColor.g);
+      vec3 leafBounce=diffuseColor.rgb*vec3(.24,.27,.13)*(.67+.89*fernVein);
+      outgoingLight+=leafBounce+diffuseColor.rgb*reflectedLight.indirectDiffuse.g*(gl_FrontFacing?.55:1.15);
       #include <opaque_fragment>`)
   }
   const bark=new T.MeshLambertMaterial({map:bole})
@@ -102,17 +104,19 @@ export function treeFerns(add,sites,seed=11){
     for(let j=0;j<count;j++){
       const age=j/(count-1),az=j*2.39996+.29*rand()
       const lean=(rand()-.5)*.74,length=.86+.21*rand()-.43*age**6-.26*(1-age)**5
-      const rise=.16+.52*age+.15*rand(),fall=(form===2?.36:1.04)-age*(form===2?.22:.82)+.15*rand()
+      const rise=.23+.39*age+.24*rand(),fall=(form===2?.37:.94)-age*(form===2?.22:.71)+.19*rand()
       const c=new T.Color(age<.08&&form!==2?0x91704b:[0xe9d384,0xccd68c,0xadc579,0xd7d894][j%4])
       c.multiplyScalar(.52+.96*age)
       for(let k=0;k<=rows;k++){
         const t=k/rows,r=length*(1.3*t-.30*t*t),a=az+lean*t
-        const y=rise*(1-(1-t)**3)-fall*t**2.45
-        const roll=.29*sin(3*t+j)+.34*lean
+        const y=rise*(1-(1-t)**2.64)-fall*t**2.29+.025*t*sin(8*t+j*5.3)
+        const roll=.44*sin(4*t+j)+.38*lean+.13*cos(11*t+j)
         for(let w=-1;w<=1;w++){
-          const dx=w*(.153+.023*sin(j))*(.37+.63*Math.min(1,3.8*t))
+          const dx=w*(.149+.024*sin(j))*(.37+.63*Math.min(1,3.8*t))
           pos.push(r*cos(a)-dx*sin(a),y+dx*roll-Math.abs(dx)*(.22+.22*t),r*sin(a)+dx*cos(a))
-          uv.push(.5+.5*w,1-t)
+          // The stem starts at the bottom of the canvas. CanvasTexture
+          // flips it on upload, so V=0 is the crown and V=1 the fine tip.
+          uv.push(.5+.5*w,t)
           const b=(.73+.35*t+.14*rand())*(w===0?1.1:.94)
           tint.push(b*c.r,b*c.g,b*c.b)
           const f=pos.length/3-1

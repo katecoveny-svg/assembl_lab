@@ -1,3 +1,4 @@
+import {arrival} from './arrival.mjs'
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
 import {siteView} from '../../../shared/design/parcel.mjs'
 import {readSite,siteHash,siteShapes} from './site.mjs?v=fold2'
@@ -13,9 +14,9 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
-import {run} from '../../../shared/design/studio.mjs?v=frame11'
+import {run} from '../../../shared/design/studio.mjs?v=arrival1'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=fern2'
+import {createHouse,views} from './scene.mjs?v=grove8'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold2'
@@ -23,7 +24,7 @@ import {initial,types,house,measures,presets,tent,coastal,geometry} from './mode
 function credit(s){
   if(siteNote)siteNote.hidden=!tent(s)
   for(const button of document.querySelectorAll('#views button')){
-    if(['Loft','Threshold','Fire deck'].includes(button.textContent))button.hidden=!tent(s)
+    if(['Loft','Threshold','Fire deck','Dining'].includes(button.textContent))button.hidden=!tent(s)
     if(['Arrival','Doorway','Shade','Pool','Bloom','Shelf','Terrace','Joinery'].includes(button.textContent))button.hidden=!coastal(s)||!s.summer||button.textContent==='Bloom'&&s.bed==='Clear'
   }
   return tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D'
@@ -133,7 +134,7 @@ if(summer&&query.get('view')?.toLowerCase()==='citrus'){
   query.set('view','Terrace')
   history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)
 }
-const tentViews=["Exterior","Threshold","Living","Loft","Kitchen","Inside","Outlook","Fire deck","Grove","Profile","Plan"]
+const tentViews=["Exterior","Threshold","Living","Loft","Dining","Kitchen","Inside","Outlook","Fire deck","Grove","Profile","Plan"]
 const availableViews=summer?['Arrival','Terrace','Joinery','Kitchen','Doorway','Shade','Pool','Shelf','Bloom',...views.filter(v=>v!=='Kitchen')]:tentViews
 const openingViews=summer||tent(opening())?availableViews:views
 const selected=query.get('view')==='fire'&&openingViews===tentViews?'Fire deck':openingViews.find(name=>name.toLowerCase()===query.get('view')?.toLowerCase())
@@ -159,7 +160,7 @@ const {warmLight}=await import('./summer-light.mjs?v=pleat1')
 const preload=[warmLight(),warmBark()]
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
 await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?750:480))])
-const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Kitchen','Inside','Outlook']
+const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Dining','Kitchen','Inside','Outlook']
 // Keep the front elevation inside the clearing. Profile, Grove and
 // Plan retain their full ranges, including the long side elevation.
 function orbitLimits(state,label,distance){
@@ -171,7 +172,10 @@ function orbitLimits(state,label,distance){
     enablePan:false
   }
 }
-await run({orbitLimits,film:true,studioLighting:true,guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
+const firstState=opening()
+const mobileOpening=tent(firstState)&&order[0]==='Exterior'&&firstState.time==='Daylight'&&
+  matchMedia('(pointer:coarse)').matches&&query.get('lighting')!=='direct'
+await run({arrival:mobileOpening?arrival:null,orbitLimits,film:true,studioLighting:true,guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
 if(summer&&!document.getElementById('toggle').disabled){

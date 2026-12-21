@@ -9,7 +9,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material} from '../garden/surface.mjs?v=studio5'
 
 export function stage(canvas,design){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
+  // The mobile arrival renders at CSS size. The full mobile light pass
+  // uses its own HDR target with edge smoothing in the resolve shader.
+  const renderer=new T.WebGLRenderer({canvas,antialias:!design.arrival,preserveDrawingBuffer:true})
   // The moving frame and the room inspection frame have separate budgets.
   const fullStudio=!design.preview && !!design.studioLighting
   const density=fullStudio?Math.max(1,devicePixelRatio):devicePixelRatio
@@ -42,10 +44,21 @@ export function stage(canvas,design){
   // Transparent glass and spray still draw after the opaque pass.
   if((marine||house)&&sky?.material?.depthTest&&!sky.material.transparent)sky.renderOrder=100
   const ambient=scene.children.find(o=>o.isHemisphereLight)
-  const surfaces=new Map()
+  const surfaces=new Map(),grains=new Map()
   function finish(hex,timber=false){
     const key=hex+':'+timber
-    if(!surfaces.has(key))surfaces.set(key,material(hex,timber))
+    if(!surfaces.has(key)){
+      if(!design.arrival)surfaces.set(key,material(hex,timber))
+      else{
+        // The procedural grain is seeded by finish type, independently of
+        // tint. Clone its texture transform but share the original pixels.
+        if(!grains.has(timber))grains.set(timber,material(hex,timber))
+        const m=grains.get(timber).clone()
+        m.color.set(hex)
+        m.map=m.bumpMap=m.map.clone()
+        surfaces.set(key,m)
+      }
+    }
     return surfaces.get(key)
   }
   const root=new T.Group()
@@ -81,7 +94,7 @@ export function stage(canvas,design){
   }
   const compact=matchMedia('(pointer:coarse)').matches
   const mirrorPose={eye:new T.Vector3(),orientation:new T.Quaternion(),time:-Infinity}
-  const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Inside'||
+  const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Dining'||active==='Inside'||
     summer()&&active==='Joinery'&&state.deck<2.7)
   let settledFloor=0,settledCeiling=sharp,lastWidth,lastHeight
   let pendingSize,detail=sharp,travel=fluid,openingLens
@@ -234,8 +247,20 @@ export function stage(canvas,design){
       dirty=true
     }
   }
-  let retarget
+  let opening,refineAfter,retarget,lightingPending=false
+  // The same camera and editable scene are used throughout. Start the
+  // refinement clock only once the first GPU submission has completed.
+  // A recording, export, edit or change of view always forces the final light.
+  function finishOpening(){
+    if(!opening)return
+    opening.dispose()
+    opening=null
+    lightingPending=true
+    dirty=true
+    renderer.shadowMap.needsUpdate=true
+  }
   function rebuild(next,reset=false){
+    finishOpening()
     if(!reset&&retarget?.(state,next)){
       state=next
       dirty=true
@@ -336,6 +361,10 @@ export function stage(canvas,design){
       }
       previewGL.deleteSync(fences.shift())
     }
+    if(lightingPending==='submitted'&&!fences.length){
+      performance.mark('tent-studio-light')
+      lightingPending=false
+    }
     // A canvas read can block on a busy GPU. Wait for the submitted pose,
     // then start encoding before any subsequent input can replace its pixels.
     if(pendingStill){
@@ -358,6 +387,13 @@ export function stage(canvas,design){
     }
     const now=performance.now()
     const filming=take?.active&&!exporting
+    if(opening){
+      if(!refineAfter&&opening.submitted&&!fences.length){
+        performance.mark('tent-first-draw')
+        refineAfter=now+480
+      }
+      if(exporting||filming||active!==design.views[0]||now>refineAfter&&(glide||now-moved>240))finishOpening()
+    }
     if(filming)dirty=true
     if(glide||fading||filming)moved=now
     // Resolve once after the final camera change, even if a prior outdoor
@@ -367,7 +403,7 @@ export function stage(canvas,design){
     const stillRoom=interior&&!fading&&now-moved>=320
     const travelling=now-moved<=300
     if(marine)waterDetail(travelling&&!exporting)
-    const want=design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
+    const want=opening?Math.min(1,travel):design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
       :travelling?Math.min(adaptive,travel):Math.max(settledFloor,Math.min(adaptive,settledCeiling))
     if(want!==ratio||exporting)dirty=true
     if(interior&&!dirty)return
@@ -410,7 +446,11 @@ export function stage(canvas,design){
       // Surface normals, lighting and the yacht still animate every frame.
       const refresh=marine?refreshSea(now,travelling,exporting||filming):dirty
       if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,refresh)
-      light()
+      if(opening){opening.draw();opening.submitted=true}
+      else{
+        light()
+        if(lightingPending)lightingPending='submitted'
+      }
       if(!exporting)study?.frame()
       if(previewGL){
         const fence=previewGL.fenceSync(previewGL.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -450,7 +490,7 @@ export function stage(canvas,design){
     // interactive pose. Keep the displayed take frame for the snapshot.
     if(marine&&take?.active)return encodeStill(done)
     const needsMirror=marine&&mirrors.length>0
-    if((house||marine)&&(dirty||pendingSize||ratio!==detail||needsMirror)){
+    if((house||marine)&&(opening||dirty||pendingSize||ratio!==detail||needsMirror)){
       const position=camera.position.clone(),rotation=camera.quaternion.clone()
       try{
         draw(performance.now(),true)
@@ -479,7 +519,10 @@ export function stage(canvas,design){
         await renderer.compileAsync(scene,camera)
         await settle()
       }
-    }else await renderer.compileAsync(scene,camera)
+    }else{
+      opening=design.arrival?.(kit,s,active)
+      if(!opening)await renderer.compileAsync(scene,camera)
+    }
     ready=true
     if(room())moved=performance.now()
     draw(0)
