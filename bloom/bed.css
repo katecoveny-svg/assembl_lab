@@ -1,0 +1,37 @@
+.bed #deck{gap:8px;max-width:min(94vw,1080px)}
+.bed #shelf,.bed #bedTools{background:#122019eb;padding:4px;border-radius:26px}
+.bed #brushes button{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:24px;font-size:14px;letter-spacing:-.015em}
+.bed #brushes button[aria-pressed=true],.bed #turn[aria-pressed=true]{background:#fffaf1;color:#152620}
+.bed #brushes i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #17291429}
+.bed #brushes [data-kind=mix] i{background:linear-gradient(115deg,#788a50 36%,#fcf9ef 36% 67%,#9e8abb 67%)!important}
+.bed #brushes [data-kind=erase] i{border:1px solid currentColor}
+.bed #bedTools label{display:flex;align-items:center;gap:9px;padding:0 10px;font-size:14px}
+.bed #diameter{width:clamp(62px,19vw,142px);padding:0;margin:0;accent-color:#d6deab;min-height:40px}
+.bed #bedTools button{font:500 21px Instrument,Arial,sans-serif;min-width:42px;height:42px;padding:0}
+.bed #bedTools #turn{width:auto;font-size:14px;padding:0 14px}
+.bed #tip{margin:0;justify-self:center;max-width:100%;min-height:0}
+.bed #tip:empty{display:none}
+.bed #shelf .pair:first-child{position:static;background:none;box-shadow:none}
+.bed #deck{pointer-events:none}
+.bed #deck .glass{pointer-events:auto}
+.bed #ring{background:#e2edb51a;box-shadow:0 0 1px 1px #10251f66}
+.bed #load{background:#1f3027}
+@media(max-width:520px){
+ .bed #deck{width:96vw;max-width:96vw}
+ .bed #bedTools button{min-width:37px;width:37px}
+ .bed #shelf .pair button{width:38px}
+ .bed #brushes button{font-size:13px;padding:0 11px}
+ .bed #bedTools label{padding:0 7px}
+ .bed #bedTools #turn{padding:0 9px}
+}
+@media(max-width:355px){.bed #bedTools label{font-size:12px;gap:3px}.bed #diameter{width:55px}}
+.bed #bedTools label{margin:0}
+.bed #bedTools{height:48px;gap:0}
+.bed #shelf{height:52px}
+.bed #shelf .pair:last-child{display:none}
+.bed #brushes{border-right:none}
+@media(max-height:480px){
+ .bed #deck{gap:3px;bottom:5px}
+ .bed #bedTools,.bed #shelf{height:42px}
+ .bed #brushes button{min-height:36px}
+}
