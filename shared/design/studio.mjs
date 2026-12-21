@@ -81,7 +81,7 @@ export function stage(canvas,design){
   const requestedEye=new T.Vector3(),previousAim=new T.Vector3(),requestedRotation=new T.Quaternion()
   let manualOrbit=false
   const summer=()=>!design.preview&&state?.summer&&state.type==='Coastal house'
-  const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod,invalidate:()=>{dirty=true}}
+  const kit={scene,camera,renderer,root,sun,ambient,sky,finish,add,box,rod,invalidate:()=>{if(!opening)dirty=true}}
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   // Optional soft crossfade between saved views: the camera jumps while a
   // still of the previous frame fades out, so it never travels through walls.
@@ -141,7 +141,7 @@ export function stage(canvas,design){
     camera.updateProjectionMatrix()
     dirty=true
   }
-  resize()
+  if(!design.arrival)resize()
   new ResizeObserver(resize).observe(canvas)
   controls.addEventListener('change',()=>{dirty=true;moved=performance.now()})
   const pinchGesture=controls.touches.TWO
@@ -390,7 +390,9 @@ export function stage(canvas,design){
     if(opening){
       if(!refineAfter&&opening.submitted&&!fences.length){
         performance.mark('tent-first-draw')
-        refineAfter=now+480
+        // Present the completed pose before submitting any heavy work.
+        refineAfter=Infinity
+        requestAnimationFrame(()=>{refineAfter=performance.now()+240})
       }
       if(exporting||filming||active!==design.views[0]||now>refineAfter&&(glide||now-moved>240))finishOpening()
     }
@@ -508,6 +510,7 @@ export function stage(canvas,design){
     try{canvas.toBlob(done,'image/png')}catch{done(null)}
   }
   async function start(s){
+    if(design.arrival)resize()
     rebuild(s,true)
     // Let a gesture land between setup, shader preparation and the first
     // reflection. If the visitor has already scrolled past, do not queue
@@ -619,6 +622,12 @@ export async function run(design){
     })
     compareOptions(state,saved,design.measures,tools,save)
   }
+  function mountViews(){
+    for(const v of design.views)button(el('views'),v,()=>showView(v),current===v)
+  }
+  function mountGuide(){
+    syncGuide=design.guide?.({canvas,controls:studio.controls,showView,read:()=>state,change:update})
+  }
   let syncGuide
   function refresh(){
     syncGuide?.()
@@ -632,6 +641,14 @@ export async function run(design){
   }
   try{
     studio=stage(canvas,design)
+    if(design.arrival){
+      // The route, view switcher and attribution change the available
+      // height on a phone. Size the camera once with those rows in place
+      // while the loading cover still makes all controls inert.
+      mountViews()
+      mountGuide()
+      if(design.credit)status.textContent=design.credit(state)
+    }
     await studio.start(state)
   }catch(error){
     console.error(error)
@@ -646,7 +663,7 @@ export async function run(design){
   }
   canvas.style.visibility='visible'
   status.textContent='Concept · Drawn live in your browser. Not a photograph.'
-  for(const v of design.views)button(el('views'),v,()=>showView(v),current===v)
+  if(!design.arrival)mountViews()
   for(const name of [...design.tabs,'Compare'])button(el('tabs'),name,()=>{
     active=name
     for(const b of el('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===name))
@@ -679,7 +696,7 @@ export async function run(design){
     camera.position.copy(target).add(offset.setFromSpherical(s))
     studio.controls.update()
   }
-  syncGuide=design.guide?.({canvas,controls:studio.controls,showView,read:()=>state,change:update})
+  if(!design.arrival)mountGuide()
   const still=el('save'),caption=still.textContent
   still.onclick=()=>{
     still.disabled=true
