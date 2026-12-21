@@ -118,7 +118,7 @@ function batch(){
  }
 }
 export function plantBeds(T,scene,model,compact=false){
- const blades=batch(),meshes=[],groups=new Map()
+ const blades=batch(),meshes=[],groups=new Map(),batches=[]
  const {height}=model
  const seconds={value:0}
  function plant(kind,x,y,z,h,seed){
@@ -236,6 +236,15 @@ export function plantBeds(T,scene,model,compact=false){
        const warmth=.15*sin(seed*1.19),tone=.94+.11*cos(seed*3.79)
        mesh.setColorAt(i,tint.setRGB(tone+warmth,tone,tone-.8*warmth))
      }
+     // The initial sun pass includes every plant, even behind the eye.
+     // Keep its full source buffers. Later views compact the visible set
+     // into the existing allocation without generating smaller plant forms.
+     const spheres=items.map((_,i)=>{
+       mesh.getMatrixAt(i,matrix)
+       return geometry.boundingSphere.clone().applyMatrix4(matrix)
+     })
+     mesh.computeBoundingSphere()
+     batches.push({mesh,spheres,matrices:mesh.instanceMatrix.array.slice(),colours:mesh.instanceColor.array.slice()})
      meshes.push(mesh);scene.add(mesh)
    }
  }
@@ -246,7 +255,30 @@ export function plantBeds(T,scene,model,compact=false){
    mesh.userData.noReflect=true
    meshes.push(mesh);scene.add(mesh)
  }
- return {update(t){seconds.value=t},dispose(){
+ const planes=new T.Frustum(),projection=new T.Matrix4(),cast=new T.Sphere()
+ function frame(camera){
+   const clip=projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+   planes.setFromProjectionMatrix(clip)
+   for(const {mesh,spheres,matrices,colours} of batches){
+     let n=0
+     for(let i=0;i<spheres.length;i++){
+       const s=spheres[i]
+       if(!planes.intersectsSphere(s)){
+         // A flower outside the frame can still be visible on the pond.
+         cast.copy(s)
+         cast.center.y=-s.center.y
+         if(!planes.intersectsSphere(cast))continue
+       }
+       mesh.instanceMatrix.array.set(matrices.subarray(i*16,i*16+16),n*16)
+       mesh.instanceColor.array.set(colours.subarray(i*3,i*3+3),n*3)
+       n++
+     }
+     mesh.visible=n!==0
+     mesh.count=n
+     mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+   }
+ }
+ return {frame,update(t){seconds.value=t},dispose(){
    const materials=new Set()
    for(const mesh of meshes){
      scene.remove(mesh)

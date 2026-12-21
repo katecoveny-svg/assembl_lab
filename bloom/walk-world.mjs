@@ -109,6 +109,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
    if(limited&&moved!==travelling){
      travelling=moved;size()
    }
+   if(dirty||moved)plants.frame(camera)
    water.update(surfaceTime,moved,travelling)
    cache.draw(limited&&!moved,dirty,water)
    dirty=false
