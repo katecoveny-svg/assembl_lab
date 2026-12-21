@@ -166,7 +166,7 @@
       }
       const [{ stage }, { createYacht }, { initial }, { exterior }] = await Promise.all([
         import('/shared/design/studio.mjs?v=flow1'),
-        import('/architecture/yacht/src/scene.mjs?v=dials11'),
+        import('/architecture/yacht/src/scene.mjs?v=focus12'),
         import('/architecture/yacht/src/model.mjs'),
         import('/architecture/yacht/src/framing.mjs?v=hero6'),
         // Let the ordinary camera links and first paint lead the module setup.
@@ -604,3 +604,6 @@
   sync();
 })();
 
+
+// Share the on-intent arrival path with the studio homepage.
+import('/shared/rendering/arrival.mjs').then(m=>m.prepareWalkthrough()).catch(()=>{})

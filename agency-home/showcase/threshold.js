@@ -1,5 +1,6 @@
 // An imagined Northland inlet. All distances in metres. Coordinates are Y-up.
 // One lens for the landscape, a second mirrored at the surface of the inlet.
+import {causticGLSL} from '/shared/rendering/focus.mjs'
 import * as T from 'three'
 import {offsets,relief} from '/architecture/yacht/src/bay-grid.mjs'
 
@@ -263,6 +264,7 @@ const rock=`
   gl_FragColor=vec4(col,1.);
  }`
 const water=`
+ ${causticGLSL({mode:"pool",quality:"mobile",waterDepth:1.65})}
  uniform sampler2D reflected,letters;
  uniform vec4 caption;
  uniform vec4 taps[5];
@@ -307,8 +309,15 @@ const water=`
   vec3 deep=mix(vec3(.035,.033,.052),vec3(.014,.167,.176),run);
   vec2 ray=refract(-eye,normalize(vec3(tilt.x*2.,1.,tilt.y*1.51)),.751).xz;
   vec2 sand=p+ray*(1.78+.37*bath)+tilt*2.65;
-  vec2 current=rnd(sand*.69+vec2(-.047,.097)*clock).rg-.5;
-  float caustic=caustics(sand,.106*current+.026*swell,clock);
+  // Focus the sunset on the sand, without brightening the sky reflection.
+  // Average distant, subpixel bands away before evaluating the wave field.
+  float footprint=length(fwidth(sand));
+  float caustic=0.;
+  if(shoal>.002&&footprint<.12){
+    vec3 bed=vec3(sand.x,-1.78-.37*bath,sand.y);
+    vec3 beam=normalize(vec3(.16,.32,-.94));
+    caustic=.68*max(0.,awFocus(bed,footprint,beam,clock*.57,.78)-1.);
+  }
   float shallow=shoal*(.29+.71*smoothstep(.1,.8,bath));
   deep+=mix(vec3(.051,.086,.094),vec3(.036,.149,.114),run)*shallow;
   deep+=mix(vec3(.59,.373,.253),vec3(.265,.64,.463),run)*caustic*shallow*(.60-.16*run)*(.38+.69*smoothstep(.16,.66,bath));

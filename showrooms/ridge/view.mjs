@@ -1,5 +1,5 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=canopy16'
+import { house } from './house.mjs?v=arrival18'
 import { landscape, entryGrade, entryX } from './land.mjs?v=arrival17'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -113,6 +113,9 @@ async function bayLight(dusk){
   }catch{return null}
 }
 
+// The fixed architecture and furniture have identical occupancy on every visit.
+// Never hold up geometry for a slow or unavailable optional bake. Keep the
+// original conservative voxelisation for fallback and the larger desktop grid.
 export async function createView(canvas,config){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<690
   const skyReady=daylight()
@@ -162,7 +165,14 @@ export async function createView(canvas,config){
   const land=landscape(context)
   // Let input, the poster and image decoding proceed between the two builds.
   await new Promise(resolve=>setTimeout(resolve,0))
-  const building=house(context)
+  // The head starts the optional bake in parallel with the module graph.
+  const startTag=document.getElementById('ridge-start')
+  const enclosure=low&&startTag?.enclosure?await Promise.race([
+    startTag.enclosure,new Promise(resolve=>setTimeout(()=>resolve(null),16))
+  ]):null
+  if(startTag)delete startTag.enclosure
+  if(enclosure)performance.mark('assembl-house-baked')
+  const building=house({...context,enclosure})
   // Let nearby opaque walls mask the view outside before drawing foliage.
   // Preserve the depth order of glass, curtains and contact shadows.
   if(low)land.group.renderOrder=1
