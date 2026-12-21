@@ -144,13 +144,17 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
      if(type!=='pointermove'||event.buttons||event.pointerType==='touch')queue()
    },{signal:input.signal,passive:true})
  }
- function schedule(){
+ function schedule(afterPaint=false){
    cancelAnimationFrame(frame);frame=null;previous=0
    if(sound){
      if(running&&!loss&&!document.hidden&&listening)sound.start().catch(()=>{})
      else sound.stop().catch(()=>{})
    }
-   queue()
+   // show() already drew the complete garden. Let that frame reach the
+   // screen before submitting another sunlit bank on animated entrances.
+   if(afterPaint===true&&running&&!loss&&!document.hidden){
+     frame=requestAnimationFrame(()=>{frame=null;queue()})
+   }else queue()
  }
  const observer=new ResizeObserver(size)
  observer.observe(canvas)
@@ -169,7 +173,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
      latest=state;running=true;playing=animate;previous=0
      size();rebuild(state)
      if(!rig.arrive(entry)&&animate)rig.enter()
-     draw(performance.now());schedule()
+     draw(performance.now());schedule(true)
    },
    hide(){running=false;rig.reset();schedule()},
    snapshot:rig.snapshot,
