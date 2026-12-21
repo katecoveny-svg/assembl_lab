@@ -1,12 +1,12 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=arrival18'
+import { house } from './house.mjs?v=joinery19'
 import { landscape, entryGrade, entryX } from './land.mjs?v=arrival17'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
 const stops=[
   [[2.07,5.97,27],[-.16,4.62,2.75],31],
-  [[-.52,4.63,2.19],[-6.61,4.18,-.51],62],
+  [[-2.65,4.55,2.31],[-6.68,4.22,-.78],61],
   [[-3.57,4.68,2.2],[-1.13,4.238,-.92],62],
   [[-5.29,7.68,2.48],[-8.16,7.08,-.89],62],
   [[-.54,4.79,1.82],[-.35,4.02,15.2],58],
@@ -275,7 +275,7 @@ export async function createView(canvas,config){
       // In portrait let the sofa, table and rug occupy the frame.
       if(pose===1){
         const portrait=clamp((1-aspect)*2,0,1)
-        to.y-=.23*portrait;to.x+=.29*portrait
+        to.y-=.23*portrait;to.x+=.085*portrait
       }
       const ray=new T.Spherical().setFromVector3(to.sub(from))
       ray.theta+=angle;ray.phi=clamp(ray.phi+pitch,.54,2.48)
@@ -400,7 +400,8 @@ export async function createView(canvas,config){
       finally{scene.background=sky;land.group.visible=true;cut.visible=false}
     }else{
       if(pose===7)land.group.visible=false
-      try{renderer.render(scene,camera)}finally{land.group.visible=true}
+      const restore=notify&&low&&pose===1?firstView(scene,camera):null
+      try{renderer.render(scene,camera)}finally{restore?.();land.group.visible=true}
     }
     if(notify)present()
     if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -578,4 +579,60 @@ export async function createView(canvas,config){
       sun.shadow.dispose();renderer.dispose()
     }
   }
+}
+
+// Batch the triangles in the opening frustum first. The complete index is
+// always available to the sun, the reflection pass and all later poses.
+// Geometry already carries world positions here. Never reorder transparent
+// or independently moving groups, and pad animated planting for wind.
+function firstView(scene,camera){
+  camera.updateMatrixWorld()
+  const frustum=new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  const reset=[]
+  let total=0,used=0
+  for(const root of scene.children){
+    if(root.name!=='Ridge House'&&root.name!=='Ridge vegetation and coast')continue
+    for(const mesh of root.children){
+      const g=mesh.geometry
+      if(!g||!mesh.isMesh||mesh.isInstancedMesh||Array.isArray(mesh.material)||mesh.material.transparent||!g.index||
+        g.index.count<900||g.drawRange.count!==Infinity||mesh.material.isShaderMaterial)continue
+      mesh.updateWorldMatrix(true,false)
+      if(!mesh.matrixWorld.equals(new T.Matrix4()))continue
+      const {array:p,count}=g.attributes.position
+      const index=g.index.array,skip=new Uint8Array(count)
+      const r=root.name.startsWith('Ridge vegetation')?.38:.01
+      for(let j=0;j<count;j++){
+        const x=p[3*j],y=p[3*j+1],z=p[3*j+2]
+        let out=0
+        for(let i=0;i<6;i++){
+          const plane=frustum.planes[i],n=plane.normal
+          if(n.x*x+n.y*y+n.z*z+plane.constant < -r)out|=1<<i
+        }
+        skip[j]=out
+      }
+      const rest=new index.constructor(index.length)
+      let shown=0,later=0
+      for(let i=0;i<index.length;i+=3){
+        const a=index[i],b=index[i+1],c=index[i+2]
+        if(skip[a]&skip[b]&skip[c]){
+          rest[later++]=a;rest[later++]=b;rest[later++]=c
+        }else{
+          index[shown++]=a;index[shown++]=b;index[shown++]=c
+        }
+      }
+      total+=index.length;used+=shown
+      if(!later)continue
+      index.set(rest.subarray(0,later),shown)
+      g.index.needsUpdate=true
+      const prior=mesh.onBeforeRender
+      mesh.onBeforeRender=function(...args){
+        prior.apply(this,args)
+        if(args[2]===camera)g.setDrawRange(0,shown)
+      }
+      reset.push(()=>{mesh.onBeforeRender=prior;g.setDrawRange(0,Infinity)})
+    }
+  }
+  performance.mark('assembl-house-frustum',{detail:{submitted:used,total}})
+  return ()=>reset.forEach(f=>f())
 }
