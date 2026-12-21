@@ -1,5 +1,5 @@
 // The plan and the painter reconstruct exactly the same positions from a shared link.
-import {rng,tools} from './meadow.mjs'
+import {rng,tools} from './meadow.mjs?v=bed1'
 const {sin,cos,hypot,min,max,abs}=Math
 const clamp=(x,a=0,b=1)=>min(b,max(a,x))
 const ease=t=>t*t*(3-2*t)
@@ -57,12 +57,35 @@ function field(patches){
    return dry*inland+(1-dry)*(-.329*ease(clamp(-d*1.87))-.019+.23*roll)
  }
 }
+// The bed is stored in world coordinates. Old links keep their original camera.
+export const bedUV=(x,z)=>({x:(x+6)/12,y:(z+3.6)/6.3})
+export const bedPoint=m=>({x:m.x*12-6,z:m.y*6.3-3.6})
+export const brushRadius=size=>.016*size
 function habitat(state,replay){
  const r=rng(state.seed),flora=[],fauna=[],pools=[],stones=[],meadow=[]
  const stamp=(x,z,rx,rz,dry=false)=>pools.push({x,z,rx,rz,dry})
  const animal=(kind,x,y,z,h,seed)=>fauna.push({kind,x,y,z,h,seed})
  const specimen=(kind,x,z,h,born=-5)=>flora.push({kind,x,z,h,born,seed:Math.floor(r()*100000)})
- if(!state.empty){
+ // Leave the centre open. Loose groups follow the outside of a curved border.
+ if(state.bed&&!state.empty){
+   const bank=[
+     [-1.68,-2.28,'grass',.93,7],[-1.03,-2.13,'chatham',.53,10],[-.49,-2.23,'fern',.84,6],
+     [.48,-2.32,'flax',1.42,3],[1.35,-2.1,'grass',1.01,7],[1.07,-1.9,'daisy',.59,11],
+     [-1.78,-.59,'grass',.74,5],[-1.63,-.68,'chatham',.49,7],[-1.86,.36,'fern',.91,4],
+     [.78,1.77,'chatham',.54,10],[1.13,1.71,'fern',.88,5],[1.74,1.23,'grass',.8,5],
+     [-1.47,-1.72,'flax',1.17,3],[-1.19,-1.4,'fern',.73,6],[-.99,-1.21,'daisy',.55,15],
+     [-.6,-1.57,'grass',.64,9],[.02,-1.86,'hebe',.96,7],[.64,-1.75,'grass',.68,8],
+     [.71,-1.4,'chatham',.4,11],[1.22,-1.12,'fern',.71,5],[1.56,-.66,'grass',.78,6],
+     [1.34,-.24,'daisy',.48,12],[1.7,.03,'hebe',.9,5],[2.25,-.32,'flax',1.32,4],
+     [2.54,.45,'grass',.82,9],[2.18,.63,'chatham',.48,10],[-2.35,-1.13,'hebe',.9,7],
+     [-2.64,-.7,'fern',.78,5],[-2.45,-.21,'daisy',.52,11],[-1.53,1.01,'grass',.57,5],
+     [-1.19,1.21,'daisy',.41,10],[-.58,1.42,'fern',.61,4],[.02,1.62,'grass',.57,6]
+   ]
+   for(const [x,z,k,h,n] of bank)for(let i=0;i<n;i++){
+     const a=i*2.4+r(),w=Math.sqrt(i/n)*(.32+r()*.18)
+     specimen(k,x+w*cos(a),z+w*sin(a)*.78,h*(.7+.5*r()),replay==null?-5:replay+.35+r())
+   }
+ }else if(!state.empty){
    if(state.seed===742){
      // A deep reach below the cascade, a shallow stone spur and a
      // narrower return to the right. Plan and Paint share this contour.
@@ -111,17 +134,34 @@ function habitat(state,replay){
    const p=items[j]
    if(hypot(p.x-x,p.z-z)<s)items.splice(j,1)
  }}
+ // A spatial hash keeps dense strokes from planting on top of themselves.
+ const occupied=new Map(),cell=(i,j)=>i*1000+j
+ const spacing=k=>k==='flax'?.24:k==='fern'||k==='grass'||k==='hebe'?.143:.085
+ function register(p){
+   const k=cell(Math.floor(p.x*4),Math.floor(p.z*4))
+   if(!occupied.has(k))occupied.set(k,[])
+   occupied.get(k).push(p)
+ }
+ function crowded(x,z,kind){
+   const i=Math.floor(x*4),j=Math.floor(z*4)
+   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+     const list=occupied.get(cell(a,b))
+     if(list?.some(p=>(p.x-x)**2+(p.z-z)**2<((spacing(kind)+spacing(p.kind))*.5)**2))return true
+   }
+   return false
+ }
+ if(state.bed)flora.forEach(register)
  const a=clamp((state.aspect||1778)/1000,.25,4)
  state.marks.forEach((m,i)=>{
    const k=tools[m.t],s=m.size/22,seed=state.seed+837*i
    const flying=['bee','fantail','tui'].includes(k)
    const edit=k==='erase'||k==='pond'||k==='fish'
-   const {x,z}=foot(m.x,m.y,a,edit?.025:.13+.27*s,state.seed!==742)
-   const radius=clamp(.008*m.size*(stand-z)*half(a)*min(1,a*1.55),.23,.96)
+   const {x,z}=state.bed?bedPoint(m):foot(m.x,m.y,a,edit?.025:.13+.27*s,state.seed!==742)
+   const radius=state.bed?brushRadius(m.size):clamp(.008*m.size*(stand-z)*half(a)*min(1,a*1.55),.23,.96)
    if(edit){
      if(k==='erase'){
        // A click on a flower head, fish or flying insect must also erase it.
-       for(const items of [flora,fauna])for(let j=items.length-1;j>=0;j--){
+       if(!state.bed)for(const items of [flora,fauna])for(let j=items.length-1;j>=0;j--){
          const p=items[j],dz=stand-p.z
          const dy=eye-(p.y??(.12+.55*p.h)),w=2*half(a)*(dz*cos(angle)+dy*sin(angle))
          const u=.5+p.x/(w*a),v=.5+(dy*cos(angle)-dz*sin(angle))/w
@@ -130,16 +170,38 @@ function habitat(state,replay){
        remove(fauna,x,z,radius*1.22);remove(flora,x,z,radius*1.22)
      }
      else remove(flora,x,z,radius*.98)
+     if(state.bed){occupied.clear();flora.forEach(register)}
      const size=k==='fish'?max(.64,radius*1.15):radius*1.23
      stamp(x,z,size,size*.97,k==='erase')
      if(k==='fish'&&fauna.filter(p=>p.kind===k).length<12)animal(k,x,-.085,z,.245,seed)
    }else if(flying){
      if(fauna.filter(p=>p.kind===k).length>={bee:18,fantail:4,tui:4}[k])return
+     if(state.bed){
+       animal(k,x,k==='bee'?.64:1.14,z,k==='bee'?.022:k==='tui'?.313:.17,seed)
+       return
+     }
      const q=k==='bee'?2.1:3.6
      const v=(2*m.y-1)*half(a)
      animal(k,(m.x-.5)*2*a*half(a)*q,max(k==='bee'?.42:.8,eye-q*(sin(angle)+v*cos(angle))),
        stand-q*(cos(angle)-v*sin(angle)),k==='bee'?.022:k==='tui'?.313:.17,seed)
    }else{
+     if(state.bed){
+       const rand=rng(seed),count=Math.max(1,Math.round(radius*radius*(k==='mix'?46:24)))
+       const mix=['daisy','grass','chatham','daisy','hebe','grass','chatham']
+       for(let j=0;j<count&&flora.length<950;j++){
+         const a=rand()*Math.PI*2,d=j?Math.sqrt(rand())*radius:0
+         const u=x+d*cos(a),v=z+d*sin(a)
+         const drift=sin(u*4+v)+cos(v*5-u*.8)
+         const pick=rand()<.6?drift>.54?'daisy':drift<-.55?'chatham':'grass':mix[Math.floor(rand()*mix.length)]
+         const kind=k==='mix'?pick:k
+         if(crowded(u,v,kind))continue
+         const h=({grass:.56,flax:1.23,hebe:.78,fern:.71,lupin:.89,poppy:.64,daisy:.48,chatham:.39})[kind]
+         const birth=replay==null?(m.born??-5):replay+1+3*i/state.marks.length
+         specimen(kind,u,v,h*(.72+rand()*.46+.06*drift),birth+rand()*.14)
+         register(flora.at(-1))
+       }
+       return
+     }
      const count=k==='mix'?3:1
      for(let j=0;j<count;j++){
        const plant=k==='mix'?['daisy','chatham','lupin','hebe','poppy'][(seed+j)%5]:k
@@ -167,5 +229,5 @@ function habitat(state,replay){
    const f=fauna[j]
    if(f.kind==='fish'&&height(f.x,f.z)>-.11)fauna.splice(j,1)
  }
- return {height,planted,fauna,stones,meadow,pools,spring:!state.empty}
+ return {height,planted,fauna,stones,meadow,pools,spring:!state.empty&&!state.bed}
 }

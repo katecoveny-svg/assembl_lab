@@ -128,7 +128,7 @@ function poster(){
 // A fresh walk needs only the garden seed. Import the editor once a
 // shared garden needs decoding or the user asks to plan or paint.
 async function edit(){
- editor??=await import('./paint.mjs?v=pool4')
+ editor??=await import('./paint.mjs?v=bed1')
  return editor
 }
 async function stream(version){
@@ -148,8 +148,8 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=import('./walk-world.mjs?v=handoff1').then(({visit})=>visit(canvas,selection,availability))
-   const [scene]=await Promise.all([landscape,location.hash.startsWith('#b1.')?edit():null])
+   landscape??=import('./walk-world.mjs?v=bed1').then(({visit})=>visit(canvas,selection,availability))
+   const [scene]=await Promise.all([landscape,/^#b[12]\./.test(location.hash)?edit():null])
    world=scene
    if(version!==serial)return
    if(lost){availability(true);return}
@@ -188,7 +188,7 @@ async function show(page,kind){
    await edit()
    if(serial!==version)return
    if(page==='paint'){await editor.openPaint(kind);return}
-   const {makePlan}=await import('./plan.mjs')
+   const {makePlan}=await import('./plan.mjs?v=bed1')
    if(serial!==version)return
    plan??=makePlan(editor.project)
    plan.draw()
@@ -213,9 +213,9 @@ $('tabs').onkeydown=e=>{
 }
 const route=new URLSearchParams(location.search).get('view')
 // Shared planting plans and editor deep links retain their own entry state.
-let entry=!location.hash.startsWith('#b1.')&&(!route||Object.hasOwn(captions,route))?
+let entry=!/^#b[12]\./.test(location.hash)&&(!route||Object.hasOwn(captions,route))?
  {view:route,eye:new URLSearchParams(location.search).get('eye')}:null
-show(tabs.some(t=>t.dataset.page===route)?route:location.hash.startsWith('#b1.')?'paint':'explore')
+show(tabs.some(t=>t.dataset.page===route)?route:/^#b[12]\./.test(location.hash)||(!route&&!light)?'paint':'explore')
 // On a tall screen, frame either bank without stretching the landscape.
 let drag
 photo.onpointerdown=e=>{
@@ -233,5 +233,5 @@ photo.onlostpointercapture=()=>{drag=null}
 // Following another shared garden in the same document must replace the
 // editor's initial seed. Local brush saves use replaceState, not hashchange.
 window.addEventListener('hashchange',()=>{
- if(location.hash.startsWith('#b1.'))location.reload()
+ if(/^#b[12]\./.test(location.hash))location.reload()
 })

@@ -48,7 +48,8 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
   100%{transform:scale(1.17);opacity:0}
 }
 </style>
-<script type="module" src="./portal.mjs?v=handoff1"></script>
+<script type="module" src="./portal.mjs?v=bed1"></script>
+<link rel="stylesheet" href="./bed.css?v=bed1">
 </head>
 <body class="loading" data-page="explore">
 <div id="bar">
@@ -160,7 +161,13 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
 </nav>
 </header>
 <section id="deck" aria-label="Painting tools">
-<div id="tip" role="status">Drag to plant a ribbon of wildflowers</div>
+<div id="tip" role="status">Drag to plant a border</div>
+<div id="bedTools" class="glass" hidden>
+<label>Brush <input id="diameter" type="range" min="10" max="40" value="22" aria-label="Brush width"></label>
+<button id="turn" aria-pressed="false">Rotate</button>
+<button id="wider" aria-label="Zoom out">−</button><button id="closer" aria-label="Zoom in">+</button>
+<button id="resetBed" aria-label="Reset view" title="Reset view">↺</button>
+</div>
 <div id="shelf" class="glass">
 <div class="pair"><button id="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M4 10h10a5 5 0 0 1 0 10H9M9 5l-5 5 5 5"/></svg></button><button id="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M20 10H10a5 5 0 0 0 0 10h5m0-15 5 5-5 5"/></svg></button></div>
 <div id="brushes" role="group" aria-label="Brushes"></div>
@@ -173,9 +180,9 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
 <label>Brush size <output id="sizeVal">22</output><input type="range" min="10" max="40" value="22" id="size"></label>
 <button id="motion">Pause motion</button><button id="watch">Watch it grow</button>
 <button id="geometry">Open full 3D study</button>
-<button id="shuffle">Surprise me</button><button id="clear">Start with a blank meadow</button>
+<button id="shuffle">Replant this border</button><button id="clear">Start with a blank meadow</button>
 <details><summary>What grows here?</summary>
-<p>Paint uses a fixed alpine setting, projected plants and animated wildlife. For a fully modelled meadow, try the 3D study on a computer with a dedicated graphics card. Both views share your plan.</p>
+<p>Drag to plant a border. Select Rotate to inspect the bed from another angle. Plan shows the layout and lets you save a planting list.</p>
 <p>Mountain daisies, hebe, harakeke, Chatham Island forget-me-not and ferns grow alongside garden poppies, lupins and fine grasses in this imagined New Zealand valley.</p>
 <p>Brush in a pond to invite ornamental fish. Look out for the white throat tuft of the tūī and the spread tail of the pīwakawaka.</p>
 <a href="/nz-planting-studio/garden-pool/?view=garden&amp;paint=Flora">Plan a real garden in the 3D studio ↗</a></details></dialog>

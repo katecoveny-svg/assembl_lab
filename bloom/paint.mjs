@@ -1,8 +1,10 @@
-import {tools,encode,decode} from './meadow.mjs'
+import {tools,encode,decode} from './meadow.mjs?v=bed1'
 let blossom,bee,tui,fantail,fish
 const $=id=>document.getElementById(id),surface=()=>document.createElement('canvas')
 const opening=decode(location.hash.slice(1))
-let state=opening||{seed:742,marks:[],empty:false,hour:0},undo=[],redo=[]
+const query=new URLSearchParams(location.search)
+const editBed=opening?!!opening.bed:!query.has('render')&&query.get('mode')!=='light'&&[null,'paint','plan','birds'].includes(query.get('view'))
+let state=opening||{...(editBed?{bed:true}:{}),seed:742,marks:[],empty:false,hour:0},undo=[],redo=[]
 const garden=$('garden'),context=el=>el.getContext('2d')
 let view=$('view')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -72,7 +74,7 @@ function queue(){
 export function closePaint(){
  if(frame!==null)cancelAnimationFrame(frame)
  frame=null;previous=null;windowStart=0
- if(pointer!==null){pointer=null;settle()}
+ if(pointer!==null){pointer=null;drag=null;settle()}
  $('ring').hidden=true
 }
 function loop(t){
@@ -118,7 +120,7 @@ $('time').onclick=()=>{
  memory();state.hour=(state.hour+1)%3;refresh();settle();notice(hourNames[state.hour])
 }
 function startOver(empty){
- memory();state={hour:state.hour,seed:empty?state.seed:Math.ceil(Math.random()*999999),marks:[],empty}
+ memory();state={...(state.bed?{bed:true}:{}),hour:state.hour,seed:empty?state.seed:Math.ceil(Math.random()*999999),marks:[],empty}
  if(!empty&&!paused)timed();else refresh()
  settle();$('menu').close()
  notice(empty?'Your meadow is ready to paint':'A new wildflower mix')
@@ -126,7 +128,7 @@ function startOver(empty){
 $('shuffle').onclick=()=>startOver(false)
 $('clear').onclick=()=>startOver(true)
 $('more').onclick=()=>$('menu').showModal()
-$('size').oninput=()=>text('sizeVal',$('size').value)
+$('size').oninput=()=>{text('sizeVal',$('size').value);$('diameter').value=$('size').value}
 function motion(){
  text('motion',paused?'Resume motion':'Pause motion')
  if(paused&&gl){replaying=false;for(const m of state.marks)delete m.born;refresh()}
@@ -135,7 +137,7 @@ function motion(){
 $('motion').onclick=()=>{manual=true;paused=!paused;motion();$('menu').close()}
 reduce.addEventListener('change',()=>{paused=reduce.matches;motion()})
 const labels=['Wild mix','Daisy','Hebe','Poppy','Harakeke','Lupin','Fern','Grasses','Pond','Erase','Bees','Pīwakawaka','Tūī','Fish','Chatham']
-const help=['Drag to plant a ribbon of wildflowers','Mountain daisy · creamy white petals','Hebe · lilac flowering spikes','Garden poppy · warm coral petals','Harakeke · scarlet flower stalks','Garden lupin · pink and violet spires','Fern · unfurl a koru','Grasses · add soft golden seed heads','Drag to shape water and invite fish','Brush away plants, ponds and wildlife','Tap to add a bee','Tap to invite a pīwakawaka','Tap to invite a tūī','Tap to add a fish and water','Chatham Island forget-me-not']
+const help=['Drag to paint a border','Mountain daisy · creamy white petals','Hebe · lilac flowering spikes','Garden poppy · warm coral petals','Harakeke · scarlet flower stalks','Garden lupin · pink and violet spires','Fern · unfurl a koru','Grasses · add soft golden seed heads','Drag to shape water and invite fish','Brush away plants, ponds and wildlife','Tap to add a bee','Tap to invite a pīwakawaka','Tap to invite a tūī','Tap to add a fish and water','Chatham Island forget-me-not']
 function swatch(c,k){
  c.translate(48,48)
  if(k==='mix'){
@@ -158,15 +160,24 @@ function swatch(c,k){
 }
 function select(i){
  brush=i
+ if(orbit)navigate(false)
  for(const b of $('brushes').children)b.setAttribute('aria-pressed',String(+b.value===i))
  notice(help[i])
 }
 function brushes(){
- for(const i of [0,1,8,10,11,14,4,2,3,5,6,7,12,13,9]){
+ for(const i of (editBed?[0,1,4,6,2,7,14,3,5,8,9,10,11,12,13]:[0,1,8,10,11,14,4,2,3,5,6,7,12,13,9])){
    const b=document.createElement('button'),icon=surface()
    b.value=i;icon.width=icon.height=96
-   if(!gl.icon?.(context(icon),tools[i]))swatch(context(icon),tools[i])
-   b.append(icon,labels[i]);b.title=help[i]
+   if(editBed){
+     b.dataset.kind=tools[i]
+     const dot=document.createElement('i')
+     dot.style.background=['#bfaed1','#fffef5','#b695c2','#e68667','#b74c3b','#b081a6','#8ea978','#d5c392','#629794','transparent','#f3b754','#b4997a','#579394','#e58b46','#9bbbea'][i]
+     b.append(dot,labels[i])
+   }else{
+     if(!gl.icon?.(context(icon),tools[i]))swatch(context(icon),tools[i])
+     b.append(icon,labels[i])
+   }
+   b.title=help[i]
    if(i===11)b.style.flexBasis='79px'
    b.onclick=()=>{select(i);b.scrollIntoView({inline:'nearest',block:'nearest',behavior:reduce.matches?'instant':'smooth'})}
    $('brushes').append(b)
@@ -177,6 +188,26 @@ $('brushes').addEventListener('wheel',e=>{
  const row=$('brushes')
  if(row.scrollWidth>row.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();row.scrollLeft+=e.deltaY}
 },{passive:false})
+let orbit=false,drag=null
+function update(){dirty=true;queue()}
+function navigate(value){
+ orbit=value
+ $('turn').setAttribute('aria-pressed',String(orbit))
+ $('turn').textContent=orbit?'Paint':'Rotate'
+ garden.style.cursor=orbit?'grab':'crosshair'
+ $('ring').hidden=true
+ notice(orbit?'Drag to rotate · Select Paint to keep planting':'Drag to plant')
+}
+$('turn').onclick=()=>navigate(!orbit)
+$('closer').onclick=()=>{gl.zoom(1.27);update()}
+$('wider').onclick=()=>{gl.zoom(.79);update()}
+$('resetBed').onclick=()=>{gl.reset();update();navigate(false)}
+$('diameter').oninput=e=>{$('size').value=e.target.value;$('size').oninput()}
+garden.addEventListener('wheel',e=>{
+ if(!gl?.zoom)return
+ e.preventDefault()
+ gl.zoom(Math.exp(-e.deltaY*.001));update()
+},{passive:false})
 let lastX=0,lastY=0,hitAudio=0
 function mark(x,y,first){
  if(!gl||film)return
@@ -184,12 +215,13 @@ function mark(x,y,first){
  // Do not run a pending terrain rebuild from a touchmove on a tap-only brush.
  if(single&&!first)return
  const size=+$('size').value
+ if(state.bed&&model.planted.length>=950&&!single&&brush!==8&&brush!==9){notice('Planting limit reached · erase part of a bed to make room');return}
  if(state.marks.length>=500){notice('Garden full · undo a stroke or start a new meadow');return}
  if(pending&&single)refresh()
  if(single&&model.fauna.filter(f=>f.kind===tools[brush]).length>=[18,4,4,12][brush-10]){notice('Try another species or erase one first');return}
  // Use a common frame for new gardens. Never clamp a rotated or shared
  // garden's out-of-frame brush into a line along its original edge.
- const frame=state.aspect??(state.marks.length?1778:Math.min(4000,Math.max(2200,Math.round(1000*W/H))))
+ const frame=state.bed?3600:state.aspect??(state.marks.length?1778:Math.min(4000,Math.max(2200,Math.round(1000*W/H))))
  const where=gl.anchor(x/W,y/H,frame)
  if(where.x<0||where.x>1||where.y<0||where.y>1){
    if(first)pointer=null
@@ -200,13 +232,13 @@ function mark(x,y,first){
  // Old links with marks but no aspect use the 16:9 habitat camera.
  state.aspect=frame
  const dist=Math.hypot(x-lastX,y-lastY)
- const gap=Math.max(15,size*.01*Math.min(H,W*1.38)*(single?.88:brush===9?.29:.38))
+ const gap=state.bed?Math.max(4,gl.diameter(size)*.27):Math.max(15,size*.01*Math.min(H,W*1.38)*(single?.88:brush===9?.29:.38))
  if(!first&&dist<gap)return
- const n=first?1:Math.min(8,Math.floor(dist/gap),500-state.marks.length)
+ const n=first?1:Math.min(state.bed?120:8,Math.floor(dist/gap),500-state.marks.length)
  for(let i=1;i<=n;i++){
    const snap=q=>Math.round(Math.min(1,Math.max(0,q))*1023)/1023
    const xx=(lastX+(x-lastX)*i/n)/W,yy=(lastY+(y-lastY)*i/n)/H
-   const a=state.aspect===Math.round(1000*W/H)?{x:xx,y:yy}:gl.anchor(xx,yy,state.aspect)
+   const a=!state.bed&&state.aspect===Math.round(1000*W/H)?{x:xx,y:yy}:gl.anchor(xx,yy,state.aspect)
    state.marks.push({t:brush,size,x:snap(a.x),y:snap(a.y),start:first&&i===1,...(paused?{}:{born:clock})})
  }
  lastX=x;lastY=y
@@ -216,24 +248,34 @@ function mark(x,y,first){
 }
 function ring(x,y){
  px=x;py=y
- const s=+$('size').value*.008*Math.min(H,W*1.38)
+ const s=state.bed?gl.diameter(+$('size').value):+$('size').value*.008*Math.min(H,W*1.38)
  Object.assign($('ring').style,{left:x+'px',top:y+'px',width:s+'px',height:s+'px'})
  $('ring').hidden=false
 }
 garden.onpointerdown=e=>{
  if(document.body.classList.contains('hushed')||pointer!==null||e.button!==0||!gl)return
  garden.setPointerCapture(e.pointerId);pointer=e.pointerId
+ if(orbit){drag={x:e.clientX,y:e.clientY,pan:e.shiftKey};return}
  text('tip','');ring(e.clientX,e.clientY);mark(px,py,true)
 }
 garden.onpointermove=e=>{
  if(document.body.classList.contains('hushed')||pointer!==null&&pointer!==e.pointerId)return
+ if(orbit||drag){
+   if(drag&&pointer===e.pointerId){
+     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+     if(drag.pan)gl.pan(-dx*.008,-dy*.008)
+     else gl.rotate(dx,dy)
+     drag.x=e.clientX;drag.y=e.clientY;update()
+   }
+   return
+ }
  ring(e.clientX,e.clientY)
  if(pointer===e.pointerId)mark(px,py,false)
 }
 garden.onpointerleave=()=>{px=py=-500;$('ring').hidden=true}
 garden.onpointercancel=garden.onlostpointercapture=garden.onpointerup=e=>{
  if(pointer!==e.pointerId)return
- pointer=null;settle();$('ring').hidden=true
+ pointer=null;drag=null;settle();$('ring').hidden=true
 }
 document.addEventListener('keydown',e=>{
  if($('editor').hidden||$('menu').open||$('send').open)return
@@ -244,6 +286,7 @@ document.addEventListener('keydown',e=>{
    return
  }
  if(e.target!==garden)return
+ if(orbit){if(e.key==='Escape')navigate(false);return}
  if(px<0)ring(W/2,H*.6)
  if(e.key===' '){e.preventDefault();mark(px,py,true);settle()}
  const delta={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
@@ -333,7 +376,7 @@ document.addEventListener('visibilitychange',()=>{
  }else queue()
 })
 // These are captures of the initial meadow, never of a visitor's edits.
-const standard=()=>state.seed===742&&!state.empty&&!state.marks.length&&!state.aspect
+const standard=()=>!state.bed&&state.seed===742&&!state.empty&&!state.marks.length&&!state.aspect
 const portrait=matchMedia('(max-aspect-ratio: 4/5)')
 const studyButtons=[...$('study').querySelectorAll('.hours button')]
 let slide=null,requested=0,hour=state.hour,reason=''
@@ -360,6 +403,12 @@ function showStudy(i){
 }
 function failed(error){
  if(film){film.cancelled=true;finishFilm()}
+ if(editBed){
+   gl=null;pointer=null;$('load').hidden=false
+   $('load').textContent='3D unavailable · Open Plan to keep planting'
+   $('bedTools').hidden=true
+   return
+ }
  gl=null;pointer=null;document.body.classList.add('loading')
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
  garden.inert=true
@@ -381,6 +430,15 @@ portrait.addEventListener('change',()=>{
 const meshRequested=new URLSearchParams(location.search).get('render')==='mesh'
 let mesh=meshRequested
 async function create(view,full){
+ if(editBed){
+   document.body.classList.add('bed')
+   $('geometry').hidden=true
+   const {createBed}=await import('./bed.mjs?v=bed1')
+   const engine=await createBed(view)
+   view.addEventListener('webglcontextlost',()=>failed(new Error('Graphics context lost')),{once:true})
+   $('bedTools').hidden=false
+   return engine
+ }
  if(!full){
    const {createAlpine}=await import('./alpine.mjs?v=pool4')
    return createAlpine(view)
@@ -416,7 +474,7 @@ $('geometry').onclick=async()=>{
  }finally{btn.disabled=false;label()}
 }
 async function start(){
- const brushesReady=Promise.all([import('./flowers.mjs'),import('./wildlife.mjs'),import('../shared/design/frame-study.mjs')])
+ const brushesReady=Promise.all([editBed?{}:import('./flowers.mjs'),editBed?{}:import('./wildlife.mjs'),import('../shared/design/frame-study.mjs')])
 
  if(standard()&&!mesh)showStudy(state.hour)
  async function engine(){
@@ -449,7 +507,7 @@ export async function openPaint(kind){
  started??=start().catch(e=>{console.error(e);failed(e)})
  await started
  if($('editor').hidden)return
- if(!gl){showStudy(state.hour);return}
+ if(!gl){if(!editBed)showStudy(state.hour);return}
  if(changed){refresh();changed=false}
  previous=null;windowStart=0
  if(W!==garden.clientWidth||H!==garden.clientHeight)resize()

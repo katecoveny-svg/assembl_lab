@@ -1,5 +1,5 @@
-import {habitat,markAt,foot} from './habitat.mjs'
-import {tools,encode} from './meadow.mjs'
+import {habitat,markAt,foot,bedUV} from './habitat.mjs?v=bed1'
+import {tools,encode} from './meadow.mjs?v=bed1'
 
 const palette=[
  ['mix','Wild mix','#bda1b0'],['pond','Pond','#4f9494'],['daisy','Daisy','#fffdf2'],
@@ -114,9 +114,9 @@ export function makePlan(project){
  function place(first){
    const aspect=project.state.aspect||1778
    const size=choice==='pond'?17:choice==='erase'?16:20
-   const here=markAt(cursor.x,cursor.z,Math.min(4,Math.max(.25,aspect/1000)),choice,size)
+   const here=project.state.bed?bedUV(cursor.x,cursor.z):markAt(cursor.x,cursor.z,Math.min(4,Math.max(.25,aspect/1000)),choice,size)
    // Keep legacy brush placement intact. Its back row has a shorter reach.
-   const target=foot(here.x,here.y,Math.min(4,Math.max(.25,aspect/1000)),['pond','erase','fish'].includes(choice)?.025:.13+.27*size/22,project.state.seed!==742)
+   const target=project.state.bed?cursor:foot(here.x,here.y,Math.min(4,Math.max(.25,aspect/1000)),['pond','erase','fish'].includes(choice)?.025:.13+.27*size/22,project.state.seed!==742)
    if(Math.abs(target.z-cursor.z)>.06||Math.abs(cursor.x)>7.74||cursor.z< -3.62||cursor.z>2.74||Math.min(here.x,here.y)<0||Math.max(here.x,here.y)>1){
      hint('Outside the paint view · move closer to the centre');return
    }
@@ -128,7 +128,7 @@ export function makePlan(project){
    // Keep the saved aspect intact so the edit stays in the right place.
    const page=$('plan')
    const frame=markAt(cursor.x,cursor.z,page.clientWidth/Math.max(1,page.clientHeight),choice,size)
-   const inFrame=frame.x>=0&&frame.x<=1&&frame.y>=0&&frame.y<=1
+   const inFrame=project.state.bed||frame.x>=0&&frame.x<=1&&frame.y>=0&&frame.y<=1
    hint(inFrame?toolName()+' · open Paint to view':'Updated outside the current Paint frame')
    prev={...cursor};request()
  }
