@@ -155,6 +155,62 @@
 </div>
 </aside>
 </main>
+<script>
+  // Optional, device-local timing for the public exterior link. No beacon,
+  // storage or synchronous readback. Times include navigation and download.
+  {
+    const query=new URLSearchParams(location.search)
+    if(query.get('timing')==='1' && query.get('house')==='tent' && !query.has('study') &&
+       !query.has('time') && (query.get('view')||'exterior')==='exterior'){
+      const viewport=document.getElementById('viewport')
+      const loader=document.getElementById('studio-start')
+      const seconds=value=>(value/1000).toFixed(2)+' s'
+      const badge=document.createElement('button')
+      badge.type='button'
+      badge.id='tent-timing'
+      badge.title='Hide loading times'
+      badge.style.cssText='position:absolute;top:8px;left:8px;z-index:2;background:#102722ea;color:#fffdf8;border:0;border-radius:9px;font:500 12px/1.55 system-ui;padding:7px 12px;white-space:normal;text-align:left;font-variant-numeric:tabular-nums'
+      const progressive=matchMedia('(pointer:coarse)').matches && query.get('lighting')!=='direct'
+      let first,full
+      function report(){
+        const timing=performance.getEntriesByType('navigation')[0]
+        const network=timing?.responseStart ? 'First byte '+seconds(timing.responseStart)+' · ' : ''
+        badge.textContent=network+'3D '+(first?seconds(first):'…')+' · Full light '+(full?seconds(full):'…')+'  ×'
+        badge.setAttribute('aria-label',badge.textContent.slice(0,-1)+'. Hide loading times')
+      }
+      const ready=new MutationObserver(()=>{
+        if(loader.isConnected)return
+        ready.disconnect()
+        const gl=viewport.querySelector('canvas').getContext('webgl2')
+        if(!gl||gl.isContextLost())return
+        const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+        if(!fence)return
+        gl.flush()
+        viewport.append(badge)
+        report()
+        badge.onclick=()=>badge.remove()
+        function completed(){
+          if(!first){
+            const state=gl.clientWaitSync(fence,0,0)
+            if(state===gl.TIMEOUT_EXPIRED)return requestAnimationFrame(completed)
+            gl.deleteSync(fence)
+            if(state===gl.WAIT_FAILED){badge.remove();return}
+            first=performance.now()
+            if(!progressive)full=first
+            report()
+          }
+          if(!full){
+            const mark=performance.getEntriesByName('tent-studio-light')[0]
+            if(mark){full=Math.max(first,mark.startTime);report()}
+            else if(badge.isConnected&&!gl.isContextLost())requestAnimationFrame(completed)
+          }
+        }
+        requestAnimationFrame(completed)
+      })
+      ready.observe(loader.parentNode,{childList:true})
+    }
+  }
+</script>
 <script type="module" src="../../shared/design/loading.mjs?v=entry8"></script>
 <script type="module" src="../../shared/design/clip.mjs?v=take1"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
