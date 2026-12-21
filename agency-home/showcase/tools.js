@@ -55,7 +55,7 @@ button('up',()=>{
 })
 button('tilt',()=>{angle=angle===0?78:0;$('tilt').textContent=angle?'Close blades':'Open blades'})
 async function roof(canvas){
- const [T,{makeRoof,workshop},{lookout,supper},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=3'),import('./world/palm-oasis.js?v=bay11')])
+ const [T,{makeRoof,workshop},{lookout,supper},{coastGarden}]=await Promise.all([import('three'),import('./canopy.mjs?v=1'),import('./nocturne.js?v=4'),import('./world/palm-oasis.js?v=bay12')])
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -75,13 +75,13 @@ async function roof(canvas){
  const env=new T.DataTexture(data,128,64,T.RGBAFormat,T.HalfFloatType)
  env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true
  scene.environment=env
- const sun=new T.DirectionalLight(0xffca91,1.48)
+ const sun=new T.DirectionalLight(0xffd3a8,1.04)
  sun.position.set(-3.3,8,-2.3);sun.castShadow=true
  Object.assign(sun.shadow.camera,{top:4,bottom:-4,left:-4,right:4,far:18})
- sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.008;sun.shadow.bias=-.0001
- const edge=new T.DirectionalLight(0x94b6ff,1.25)
+ sun.shadow.mapSize.set(low?1024:2048,low?1024:2048);sun.shadow.radius=2.25;sun.shadow.normalBias=.008;sun.shadow.bias=-.0001
+ const edge=new T.DirectionalLight(0xb0c8e0,.94)
  edge.position.set(3,1,-3)
- const fill=new T.DirectionalLight(0xced8ff,.55)
+ const fill=new T.DirectionalLight(0xc9d5e1,.35)
  fill.position.set(-.4,.8,3)
  scene.add(model,sun,edge,fill)
  const lightTable=supper(T,scene,workshop)
@@ -99,10 +99,10 @@ async function roof(canvas){
   if(paused||Math.abs(+overhead-up)<.002)up=+overhead
   else{up+=(+overhead-up)*.102;schedule()}
   const k=ease(up)
-  const a=.84-p*.46+orbit
-  const distance=mobile?Math.max(7.5,8.42/camera.aspect):Math.max(6.9,12.49/camera.aspect)
+  const a=.72-p*.43+orbit
+  const distance=mobile?Math.max(7.5,8.19/camera.aspect):Math.max(6.9,12.49/camera.aspect)
   const r=distance*(1-k)+.21*k
-  const h=Math.max(1.29,2.39-.61*p+elevation*3.6)
+  const h=Math.max(1.29,2.25-.48*p+elevation*3.6)
   camera.fov=36+55*k
   camera.setViewOffset(width,height,(mobile?0:-width*.16)*(1-k),height*(mobile?Math.min(.235,.154+Math.max(0,710-height)*.00058):.006)*(1-k),width,height)
   camera.position.set(r*Math.sin(a),h*(1-k)+1.21*k+.27*Math.sin(k*Math.PI),r*Math.cos(a))
@@ -113,7 +113,7 @@ async function roof(canvas){
    breeze=setTimeout(()=>{if(active==='roof'&&!document.hidden)schedule()},74)
   }
   garden.update(clock,1)
-  night.update(camera,renderer.getPixelRatio(),orbit,k)
+  night.update(camera,renderer.getPixelRatio(),orbit,k,clock)
   const goal=angle??(30+p*52)
   if(angle===null||paused||blade===null||Math.abs(goal-blade)<.08)blade=goal
   else{blade+=(goal-blade)*.17;schedule()}

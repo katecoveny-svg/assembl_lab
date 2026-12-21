@@ -764,7 +764,7 @@ export function coastGarden(T,group,low,night=false){
     // Bake amber uplight into the border foliage, without per-frame lights.
     const u=night?Math.exp(-.77*(q.z+4.6)**2-1.33*q.y)*(
       Math.exp(-1.24*(q.x+3.45)**2)+Math.exp(-1.13*(q.x-2.67)**2)):0
-    C.push(l*gold*(tile<2?.69:.92)*(1+18*u),l*(1+4*u),l*(tile===3?.76:1.13))
+    C.push(l*gold*(tile<2?.69:.92)*(1+11*u),l*(1+4.5*u),l*(tile===3?.76:1.13))
     W.push(t*t*(.012+.038*len))
     UV.push((tile%2)*.5+.25+s*.248,1-v-.497+.494*t)
    }
@@ -847,8 +847,55 @@ export function coastGarden(T,group,low,night=false){
    }
   }
  }
+ // Planted pockets are offset from the edge of the decking. Curled tips,
+ // spent blades and paired seed heads break the outline against the inlet.
+ function fan(x,z,size,heading){
+  const root=pt(x,-.055,z)
+  for(let j=0;j<20;j++){
+   const side=j%2?1:-1,f=j/20
+   const a=heading+(side<0?PI:0)+r(-.29,.29)
+   const h=size*r(.92,1.24)*(1-f*.48)
+   const reach=size*(.08+.71*f),w=size*r(.019,.046)
+   const tint=r(.6,1.18)
+   for(let k=0;k<=7;k++){
+    const t=k/7,l=tint*(.11+.89*t)
+    const m=off(root,a,reach*(1.43*t-.43*t*t),h*(t-.71*f**3*t**3))
+    const before=P.length/3
+    for(const side of [-1,1]){
+     const q=off(m,a+PI/2,side*w*(1-t**3),side*w*.42*sin(t*3))
+     P.push(q.x,q.y,q.z)
+     const g=l*(side<0?.83:1.37)
+     C.push(g*(f>.86?2.6:1.21),g*1.47,g*.91)
+     UV.push(.75+side*.012,.057+.26*t)
+     W.push(.037*t*t)
+    }
+    if(k)I.push(before-2,before-1,before,before,before-1,before+1)
+   }
+  }
+  if(size<1.1)return
+  const top=off(root,heading,.17*size,1.34*size)
+  limb([[root,.012],[top,.004]])
+  for(let j=0;j<7;j++){
+   const base=root.clone().lerp(top,.63+j*.056),az=heading+j*2.45
+   const end=off(base,az,.17-.011*j,.086)
+   limb([[base,.006],[end,.004]])
+   for(let i=0;i<4;i++){
+    const start=base.clone().lerp(end,.51+i*.157)
+    limb([[start,.012],[off(start,az,.023,.063),.003]])
+   }
+  }
+ }
  if(night){
-  tree(-6.64,-4.17,3.82,1.31);tree(6.35,-5.11,4.49,3.4)
+  tree(-7.42,-4.89,4.55,2.1);tree(6.35,-5.11,4.49,3.4)
+  tree(-6.84,-7.92,3.61,-1.42)
+  for(const [x,z,h,a] of [[-5.4,-4.31,1.32,.41],[-4.45,-4.61,.91,.14],[-3.84,-4.56,1.53,-.73],
+    [-1.95,-4.87,.86,-.43],[.86,-4.97,.69,.22],[2.39,-4.71,1.23,.44],[3.68,-4.61,1.64,-.21],
+    [4.57,-4.71,.78,.4],[-5.89,-1.61,1.42,-1.1],[-5.75,.28,.77,-.91]])fan(x,z,h,a)
+  for(let j=0;j<25;j++){
+   const x=r(-5.8,5.9),h=.23+.45*Math.abs(sin(x*1.1))
+   bush(x,-4.16+r(-.34,.22),h*.74,true)
+   if(j%4===0)bush(x,-5.32,h*2.05)
+  }
   const skirt=new T.Mesh(new T.BoxGeometry(12.02,.54,10.02),new T.MeshStandardMaterial({color:0x241b16,envMapIntensity:.08,roughness:.97}))
   skirt.position.y=-.274;group.add(skirt)
   bed(-6,-4.82,0,12,.38)
