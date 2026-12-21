@@ -17,8 +17,8 @@ import {coastalFront} from './coastal.mjs?v=linen1'
 import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
-import {interior} from './interior.mjs?v=fold2'
-import {drawTent} from './tent.mjs?v=fold2'
+import {interior} from './interior.mjs?v=fern2'
+import {drawTent} from './tent.mjs?v=fern2'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -123,6 +123,34 @@ function partitionGrove(root,start){
   }
 }
 
+// The front glass samples a reflected viewport with the horizontal
+// coordinate reversed. Clip only fragments outside that triangle's bounds.
+// Keep the native sample density and a margin for the filter footprint.
+function paneBounds(pane){
+  const p=pane.geometry.attributes.position,v=new T.Vector3()
+  const target=pane.getRenderTarget()
+  return camera=>{
+    const {width:w,height:h}=target
+    let left=1,right=0,bottom=1,top=0
+    target.scissorTest=false
+    if(camera.view?.enabled||!camera.isPerspectiveCamera)return
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(pane.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+      if(v.z>=-camera.near)return
+      v.applyMatrix4(camera.projectionMatrix)
+      left=Math.min(left,.5-.5*v.x)
+      right=Math.max(right,.5-.5*v.x)
+      bottom=Math.min(bottom,.5+.5*v.y)
+      top=Math.max(top,.5+.5*v.y)
+    }
+    const x=Math.max(0,Math.floor(left*w)-6),y=Math.max(0,Math.floor(bottom*h)-6)
+    const dx=Math.min(w,Math.ceil(right*w)+6)-x,dy=Math.min(h,Math.ceil(top*h)+6)-y
+    if(dx<1||dy<1)return
+    target.scissor.set(x,y,dx,dy)
+    target.scissorTest=true
+  }
+}
+
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse({previewPlanting}={}){
   const weatherState=showerState()
@@ -154,6 +182,11 @@ export function createHouse({previewPlanting}={}){
     // contribute. Write the building depth before shading their cutouts.
     if(tent(s)&&!previewPlanting)for(const node of nodes){
       if(node.isInstancedMesh&&node.material.alphaTest>0&&node.renderOrder===0)node.renderOrder=2
+      // Plots on the far bank cannot shadow the room or the approach.
+      if(node.isInstancedMesh&&node.castShadow&&node.boundingSphere){
+        const {center:v,radius:r}=node.boundingSphere
+        if(v.x-r>7.4||v.z+r < -s.length-2||v.z-r>s.deck+9)node.castShadow=false
+      }
     }
     for(const node of nodes)node.userData.retain=true
     grove={key,nodes,classify,sway:breeze(nodes,tent(s))}
@@ -164,10 +197,12 @@ export function createHouse({previewPlanting}={}){
     const mirrors=kit.root.children.filter(o=>o.isReflector)
     for(const mirror of mirrors){
       const reflect=mirror.onBeforeRender
+      const crop=mirror.userData.tentPane?paneBounds(mirror):null
       mirror.userData.refresh=true
       mirror.onBeforeRender=function(renderer,scene,camera){
         if(camera!==kit.camera||!mirror.userData.refresh)return
         mirror.userData.refresh=false
+        crop?.(camera)
         reflect.call(this,renderer,scene,camera)
       }
     }
@@ -260,11 +295,11 @@ export function createHouse({previewPlanting}={}){
     if(a){
       scene.fog.density=twilight?.012:.009
       if(afternoon){
-        sun.position.set(-5.7,7.5,6.8)
-        sun.color.set(0xffecce)
-        sun.intensity=2.99
-        ambient.intensity=.91
-        scene.fog.color.set(0xcfd6d4)
+        sun.position.set(-7.1,8.92,5.98)
+        sun.color.set(0xffefdb)
+        sun.intensity=4.06
+        ambient.intensity=.82
+        scene.fog.color.set(0xe8dcc4)
         scene.fog.density=.0061
       }
       if(twilight){

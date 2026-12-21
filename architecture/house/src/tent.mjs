@@ -1,4 +1,4 @@
-import {rainforest} from './rainforest.mjs?v=fern1'
+import {rainforest,scrub} from './rainforest.mjs?v=fern2'
 import {eased} from './tailoring.mjs'
 import {exterior} from './framing.mjs?v=fold1'
 import {fine} from './fine.mjs'
@@ -8,7 +8,7 @@ import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=fold2'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
-import {loungeSuite,diningSuite} from './tent-living.mjs?v=fold1'
+import {loungeSuite,diningSuite} from './tent-living.mjs?v=fern2'
 import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs?v=fold2'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
@@ -20,7 +20,7 @@ import {architecturalDetail} from '../../../shared/rendering/architecture.mjs?v=
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
-import {treeFerns} from '../../../shared/garden/fern.mjs?v=grove6'
+import {treeFerns} from './mamaku.mjs?v=fern2'
 
 // A repeating 2.8 m soil sample, packed once for every material edit.
 // Red carries relief, green roughness, blue the leaf / moss mix and
@@ -141,7 +141,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
         vec3 bounce=reflectedLight.indirectDiffuse;
         float reflected=dot(bounce,chalkWeights);
         reflectedLight.directDiffuse=mix(keyLight,vec3(dot(keyLight,chalkWeights)),.52);
-        reflectedLight.indirectDiffuse=mix(bounce,vec3(reflected),.84)+vec3(reflected)*.34;`)
+        reflectedLight.indirectDiffuse=mix(bounce,vec3(reflected),.84)+vec3(reflected)*.16;`)
     }
     m.customProgramCacheKey=()=>base+'|chalk'
     return m
@@ -172,7 +172,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       float sky=smoothstep(-6.6,-.05,lining.y);
       outgoingLight *= 1.-.92*enclosure-.31*seam*interior;
       outgoingLight *= mix(vec3(.79,.77,.74),vec3(1.,1.015,1.03),sky);
-      outgoingLight *= 1.-underDeck*.115;
+      // The overhang shelters the ceiling and the back of the sofa.
+      float fade=1.-smoothstep(-loftDepth,-.04,lining.y);
+      float corner=1.-smoothstep(.0,.52,abs(edgeDistance));
+      outgoingLight *= 1.-underDeck*(.07+.24*fade+.115*corner);
+      outgoingLight *= 1.-interior*(.065+.18*fade);
       outgoingLight += diffuseColor.rgb*vec3(.026,.018,.012)*underDeck*(1.-enclosure);
       float soffit=smoothstep(-.035,.032,lining.y);
       float reveal=1.-smoothstep(.018,.135,abs(lining.y-.013));
@@ -305,6 +309,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     const glass=frontPane(glazing,reflectionProgram,w,f)
     glass.geometry.dispose()
     glass.geometry=triangle(f)
+    glass.userData.tentPane=true
     glass.position.set(0,0,.013)
     root.add(glass)
   }
@@ -725,7 +730,14 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     // Keep the fine sprays and ground fronds in reach. Move the tall,
     // repeating broadleaf clumps back behind the tree ferns.
     const under=belt.filter(clear).filter(([x,,z,,h])=>h<2.15||Math.abs(x)<10&&z>-d&&z<deck+6)
-    woodland(add,under.map(setback.tree),208,{framework:barkFramework})
+    // Lower thicket below the downhill edge of the platform.
+    for(let i=0;i<19;i++){
+      const x=-3.6+i*.43
+      under.push([x,-.79,deck+.76+.42*Math.sin(4.15*i),.81+.24*Math.cos(1.8*i),.64+.27*Math.sin(i*1.57)])
+    }
+    const stands=under.map(setback.tree)
+    woodland(add,stands.filter(p=>p[4]>=2.15),208,{framework:barkFramework})
+    scrub(add,stands.filter(p=>p[4]<2.15))
     for(const side of [-1,1]){
       ferns.push([fireX+side*2.55,-.77,fireZ-.66,4.2+side*.72,2.13])
       ferns.push([fireX+side*1.54,-.77,-2.31+side*.72,3.17+side*.47,1.74])
@@ -733,6 +745,8 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     ferns.push([half+1.52,-.77,deck-.63,5.82,2.34],
       [-half-2.72,-.78,deck-1.38,4.23,2.63],[-half-1.42,-.78,deck+1.17,2.1,1.68],
       [2.65,-.78,deck+13.62,5.3,2.74],[-2.96,-.78,deck+14.72,6.49,3.05])
+    // Two high fronds frame the clearing without crossing the front gable.
+    ferns.push([-half-1.83,-.77,deck+1.81,5.98,2.12],[half+1.92,-.77,deck+2.44,6.42,2.76])
     treeFerns(add,ferns.filter(clear).map(setback.fern))
   })
   const fly=flight(root)
@@ -764,9 +778,9 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     if(label==='Outlook')return [[-.759,1.37,cz-.76],[.19,1.38,-.35],phone?92:79]
     if(label==='Living'){
       // Frame the whole curve, not just the edge of its balustrade.
-      const eye=phone?[-1.468,1.169,-.196]:[-.761,1.137,-.227]
-      const target=phone?[living-.787,.929,-2.1]:[living-.656,.774,-2.056]
-      return [eye,target,phone?85:Math.max(45,Math.min(63,98/aspect))]
+      const eye=phone?[-1.56,1.152,-.155]:[-.761,1.137,-.227]
+      const target=phone?[living-.658,.96,-2.364]:[living-.656,.774,-2.056]
+      return [eye,target,phone?86:Math.max(45,Math.min(63,98/aspect))]
     }
     if(label==='Inside')return [[-.696,1.26,-.18],[-.013,1.267,cz],phone?94:77]
     if(label==='Kitchen')return [[-1.17+axis(cz),1.44,cz-.53],[k+kitchenX+.19,1.194,counter-.18],phone?76:62]

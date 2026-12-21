@@ -2,6 +2,7 @@
 // boughs and bent sprays. The camera can move between the layers. The
 // fine foliage is drawn once, entirely from a seeded branching rule.
 import * as T from 'three'
+import {instances} from '../../../shared/garden/woodland.mjs?v=plates2'
 import {random} from '../../../shared/garden/random.mjs'
 import {barkTubes,barkMaterial} from './bark.mjs?v=plates2'
 const {PI,sin,cos}=Math
@@ -28,15 +29,15 @@ function branchMap(){
     }else{
       const base=.45+.44*rnd()+.21*(1-v/512)
       for(let i=0;i<13;i++){
-        const az=i*2.4+rnd(),r=3+21*rnd(),m=base*(.58+.73*rnd())
+        const az=i*2.4+rnd(),r=3+31*rnd(),m=base*(.58+.73*rnd())
         ctx.fillStyle='rgb('+[172*m,189*m,113*m].map(k=>Math.min(255,k|0)).join(',')+')'
         ctx.beginPath()
-        ctx.ellipse(u+r*sin(az),v-r*cos(az),2+rnd()*3,5+rnd()*6,az+rnd()*.65,0,PI*2)
+        ctx.ellipse(u+r*sin(az),v-r*cos(az),1.66+rnd()*2.63,5+rnd()*7,az+rnd()*.65,0,PI*2)
         ctx.fill()
       }
     }
   }
-  draw(261,509,-.04,134,5)
+  draw(261,509,-.04,125,5)
   draw(277,445,.69,113,4)
   draw(252,466,-.89,127,4)
   // Fade any leaf tips crossing the tile boundary before mip generation.
@@ -75,8 +76,8 @@ export function rainforest(root,add,s){
         const r=size*(.66+.58*rand()),az=a+i*2.4
         const place=point.clone().lerp(mid,i===3?.47:.05)
         const turn=new T.Euler(i===3?.9+rand()*.59:rand()*1.02-.46,az,(rand()-.5)*1.59,'YXZ')
-        const tint=new T.Color([0xa2bb84,0xbbc18a,0x839968,0x8ea783,0xced296][(rand()*5)|0])
-        tint.multiplyScalar((.37+.9*rand())*(.7+.072*j))
+        const tint=new T.Color([0xbad27b,0xddcd8a,0x98ae60,0x8fa784,0xe0da92][(rand()*5)|0])
+        tint.multiplyScalar((.32+1.01*rand())*(.7+.072*j))
         buds.push([place,turn,r,tint])
       }
     }
@@ -101,7 +102,7 @@ export function rainforest(root,add,s){
       if(j<4&&i<168){
         const az=-a+rand()*.9
         const tint=new T.Color([0x748054,0x647d52,0x899961,0x849b71][(rand()*4)|0])
-        buds.push([v(x,y-.52,z),new T.Euler(.5*(rand()-.5),az,(rand()-.5)*.9,'YXZ'),2.1+rand()*1.75,tint.multiplyScalar(.76+rand())])
+        buds.push([v(x,y-.52,z),new T.Euler(.5*(rand()-.5),az,(rand()-.5)*.9,'YXZ'),2.1+rand()*1.75,tint.multiplyScalar(.46+.72*rand())])
       }
     }
   }
@@ -165,4 +166,77 @@ export function rainforest(root,add,s){
     crowns.setColorAt(i,tint)
   }
   root.add(crowns)
+}
+
+// Arching, overlapping fans of small, glossy leaves. Each spray has two
+// curved faces along its vein. Grow the shoots out from the base rather
+// than repeating the silhouette of a whole shrub on upright planes.
+let shoot
+function shootMap(){
+  if(shoot)return shoot
+  const c=document.createElement('canvas'),rnd=random(873)
+  c.width=512;c.height=768
+  const ctx=c.getContext('2d')
+  const twig=(x,y,a,size,n)=>{
+    const u=x+sin(a)*size,v=y-cos(a)*size
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v)
+    ctx.strokeStyle='#856639'
+    ctx.lineWidth=1.4+n
+    ctx.stroke()
+    if(n>0){
+      twig(u,v,.78*a+.38*rnd()-.19,size*.77,n-1)
+      for(const side of [-1,1]){
+        const f=.32+.58*rnd()
+        twig(x+(u-x)*f,y+(v-y)*f,.7*a+side*(.37+.71*rnd()),size*(.48+.26*rnd()),n-1)
+      }
+    }else{
+      for(let j=0;j<10;j++){
+        const t=.37+.69*rnd(),l=33+48*rnd(),w=l*(.19+.08*rnd())
+        const hue=59+40*rnd(),value=21+23*rnd()+14*(1-v/768)
+        ctx.save()
+        ctx.translate(x+t*(u-x),y+t*(v-y))
+        ctx.rotate(a+(j%2?-1:1)*rnd()*1.43)
+        for(const side of [-1,1]){
+          ctx.beginPath();ctx.moveTo(0,0)
+          ctx.bezierCurveTo(side*.81*w,-l*.17,side*1.62*w,-l*.83,0,-l)
+          ctx.fillStyle='hsl('+hue+' 29% '+(value+side*4)+'%)'
+          ctx.fill()
+        }
+        ctx.restore()
+      }
+    }
+  }
+  twig(249,767,.07,209,3)
+  twig(244,690,-.53,189,2)
+  twig(254,695,.68,151,2)
+  shoot=new T.CanvasTexture(c)
+  shoot.colorSpace=T.SRGBColorSpace
+  shoot.anisotropy=4
+  return shoot
+}
+export function scrub(add,sites){
+  if(!sites.length)return
+  const rand=random(93),xyz=[],uv=[],tint=[],indices=[]
+  for(let j=0;j<16;j++){
+    const a=2.4*j,reach=.91-.68*(j/16)+.14*rand(),height=.53+j*.061+.18*rand()
+    const tone=new T.Color([0xbed499,0xcbd597,0xabc69c,0xa9b178][j%4])
+    const roll=.55*sin(j*4.183)
+    for(let i=0;i<=4;i++){
+      const t=i*.25,r=reach*t**1.5
+      for(let k=-1;k<=1;k++){
+        const q=k*.356*(.5+.5*t)
+        xyz.push(cos(a)*r-sin(a)*q,height*(1.39*t-.39*t*t)+q*roll-.15*k*k*t,sin(a)*r+cos(a)*q)
+        const b=.34+t*.83
+        tint.push(tone.r*b,tone.g*b,tone.b*b)
+        uv.push(.5+.5*k,1-t)
+        const n=xyz.length/3-1
+        if(k>-1&&i)indices.push(n-4,n-1,n,n-4,n,n-3)
+      }
+    }
+  }
+  const g=new T.BufferGeometry()
+  for(const [name,data,n] of [['position',xyz,3],['uv',uv,2],['color',tint,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n))
+  g.setIndex(indices);g.computeVertexNormals()
+  const mat=new T.MeshLambertMaterial({side:T.DoubleSide,map:shootMap(),vertexColors:true,alphaTest:.42})
+  instances(add,g,mat,sites,rand)
 }
