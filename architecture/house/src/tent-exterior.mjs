@@ -1,3 +1,4 @@
+import {drift} from './model.mjs?v=fold1'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {centreAt,spanAt,pathWidth,pathLength,leftAt,taper,tip} from './platform.mjs'
@@ -6,11 +7,11 @@ import {centreAt,spanAt,pathWidth,pathLength,leftAt,taper,tip} from './platform.
 // tapered lining. The planting cache is keyed by width, length and deck.
 // Include the longest selectable roof projection for every ridge setting.
 export function gardenEdge({width,length,deck},b,fireX,fireZ){
-  const w=width/2,back=w*taper(-length,length),entry=pathWidth(deck)
+  const w=width/2,offset=drift({width,length}),entry=pathWidth(deck)
   const rect=(x,z,a,c)=>[[x-a,z-c],[x+a,z-c],[x+a,z+c],[x-a,z+c]]
   const left=leftAt(b,deck,entry)
   const footprints=[
-    [[-back,-length],[back,-length],[w,0],[0,2.8],[-w,0]],
+    [[offset/.8,-length/.8],[w,0],[0,2.8],[-w,0]],
     [[-b/2,0],[b/2,0],[tip(b),deck]],
     [[-b/2-pathLength,0],[-b/2,0],[left,entry],[left-pathLength,entry]],
     rect(fireX,-2.34,.555,2.34),rect(fireX,fireZ,1.935,1.884)

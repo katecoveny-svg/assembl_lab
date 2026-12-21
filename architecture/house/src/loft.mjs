@@ -274,11 +274,21 @@ function paperGlow(shader){
     '#include <emissivemap_fragment>\n totalEmissiveRadiance*=.35+.65*pow(abs(dot(normal,normalize(vViewPosition))),1.4);')
 }
 
-// The loft as a calm Japandi bedroom. Furniture and finishes are presentation
-// only; the architecture is Chris Tate's. Every piece is placed from the loft
-// depth and the roof, and anything that would not clear the sloping lining
-// at the current house dimensions is left out.
-export function japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights}){
+// The broad dark chevrons are woven across the fabric in cloth coordinates,
+// following the rolled edge rather than projecting a flat pattern in world space.
+function jacquard(mesh){
+  const {uv,color}=mesh.attributes
+  for(let i=0;i<uv.count;i++){
+    const u=uv.getX(i)/2.6,v=uv.getY(i)/2.6
+    const stripe=(v+.19*Math.abs(((u+2)*5)%2-1))/.35
+    const f=stripe-Math.floor(stripe)
+    const t=T.MathUtils.smoothstep(Math.abs(f-.5),.206,.26)
+    const amp=color.getX(i)*(.084+.916*t)
+    color.setXYZ(i,amp*.95,amp*.95,amp)
+  }
+}
+
+export function sleepingLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights}){
   const floor=3,named=(o,label)=>{o.name='Loft · '+label;return o}
   const day={Daylight:1,'Golden hour':.8}[s.time]??.35
   const lining=(x,z)=>heightAt(z)*(1-Math.abs(x)/radius(z))-.114
@@ -295,7 +305,7 @@ export function japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heig
   const pale=warm(oak(0xd9c7a8,'z'),.05*day),smoked=warm(oak(0x5d4d3f,'z'),.05*day)
   const weave=linenWeave()
   const linen=(hex,depth=true)=>warm(new T.MeshStandardMaterial({color:hex,map:weave,bumpMap:weave,bumpScale:.0012,roughness:.91,vertexColors:depth,side:T.DoubleSide}),.024*day)
-  const sand=linen(0xdccdb5,false),oatLinen=linen(0xe9dcc6),chalk=linen(0xf1e9dc),clay=linen(0xcdae99),ink=linen(0x5e5853)
+  const sand=linen(0xdccdb5,false),oatLinen=linen(0xf6f3ed),chalk=linen(0xf1e9dc),clay=linen(0x393739),ink=linen(0x242428)
   // Jute flatweave rug under the bed, kept clear of the stair head and sheers.
   const rugX=Math.min(1.25,q/2-.05),rugZ0=Math.max(-l+.46,head-.22),rugZ1=-.26
   const juteWeave=jute()
@@ -334,16 +344,17 @@ export function japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heig
     const v=tone.getX(i)*(.96+lift-.27*Math.exp(-hem*31))
     tone.setXYZ(i,v,v,v)
   }
-  named(add(duvet,oatLinen),'oat duvet')
+  jacquard(duvet)
+  named(add(duvet,oatLinen),'chevron wool cover')
   named(add(drape({hw:hw+.012,z0:fold,z1:fold+.3,top:duvetTop+.036,loft:.004,side:.17,foot:0,rumple:.003,seed:4.1,rows:24,headRoll:.012}),chalk),'turned-down sheet')
   named(add(drape({hw:hw+.026,z0:foot-.4,z1:foot+.014,top:duvetTop+.05,loft:.004,side:.15,foot:.17,rumple:.004,seed:7.7,cols:80,rows:44,headRoll:.016}),ink),'charcoal throw')
-  // Two flat linen pillows leaning on the headboard, one soft clay lumbar.
+  // Two flat linen pillows leaning on the headboard, a dark linen lumbar.
   const lean=.36,pt=.12,ph=.46
   for(const sign of [-1,1]){
     const o=named(add(pillowShape(Math.min(.68,hw-.04),ph,pt,sign*3.1),chalk,sign*hw*.5,mattressTop+pt*.42+ph/2*Math.sin(lean),head+.035+ph/2*Math.cos(lean)),'linen pillow')
     o.rotation.set(-(Math.PI/2-lean),0,.02*sign)
   }
-  const lumbar=named(add(pillowShape(Math.min(.62,bed*.4),.3,.12,5.3),clay,.03,mattressTop+.04+.15*Math.sin(.95),head+.43+.15*Math.cos(.95)),'clay lumbar cushion')
+  const lumbar=named(add(pillowShape(Math.min(.62,bed*.4),.3,.12,5.3),clay,.03,mattressTop+.04+.15*Math.sin(.95),head+.43+.15*Math.cos(.95)),'ink cushion')
   lumbar.rotation.set(-(Math.PI/2-.95),0,-.03)
   // Low solid oak blocks either side: a small ceramic lamp on one, a single
   // dried branch in a stoneware vase on the other.
@@ -393,29 +404,5 @@ export function japandiLoft({add,room,s,finish,fine,loftDepth:l,loftWidth:q,heig
       if(inside(sprig,.04))named(add(sprig,twig),'dried branch')
     }
   }
-  // A plain round paper lantern over the foot of the bed, lit with the loft
-  // lights. Light fades towards its rim like real paper, with fine ribs.
-  const lr=.16,lz=zm+.5,ly=Math.min(floor+2.1,lining(0,lz)-.62)
-  const globe=new T.SphereGeometry(lr,48,40),gp=globe.attributes.position
-  for(let i=0;i<gp.count;i++){
-    const v=new T.Vector3().fromBufferAttribute(gp,i),lat=Math.acos(Math.max(-1,Math.min(1,v.y/lr)))
-    v.multiplyScalar(1-.018*Math.abs(Math.sin(lat*15))).multiply(new T.Vector3(1,.92,1))
-    gp.setXYZ(i,v.x,v.y,v.z)
-  }
-  globe.computeVertexNormals()
-  const paper=room.bone.clone()
-  paper.color.set(0xf6efe3)
-  paper.side=T.DoubleSide
-  paper.emissive.set(0xffd6a6)
-  paper.emissiveIntensity=(s.time==='Dusk'?1.3:.7)*lights[1]
-  paper.onBeforeCompile=paperGlow
-  paper.customProgramCacheKey=()=>'loft-paper'
-  const lantern=named(add(globe,paper,0,ly,lz),'paper lantern')
-  lantern.castShadow=false
-  const cord=finish('#2b2a28')
-  add(new T.CylinderGeometry(.026,.026,.012,24),cord,0,ly+lr*.92,lz)
-  const top=lining(0,lz)
-  add(new T.CylinderGeometry(.0025,.0025,top-ly-lr,6),cord,0,(top+ly+lr)/2,lz).castShadow=false
-  add(new T.CylinderGeometry(.04,.04,.014,24),cord,0,top-.007,lz)
-  return {light:[0,ly-.04,lz]}
+  return {light:[Math.min(hw+.11,q*.38),mattressTop+.24,head+.07]}
 }

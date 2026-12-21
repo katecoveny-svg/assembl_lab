@@ -1,6 +1,6 @@
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
 import {siteView} from '../../../shared/design/parcel.mjs'
-import {readSite,siteHash,siteShapes} from './site.mjs'
+import {readSite,siteHash,siteShapes} from './site.mjs?v=fold1'
 const incomingSite=readSite()
 const siteNote=document.getElementById('tent-site')
 const sitePlan=document.getElementById('site-plan')
@@ -15,10 +15,10 @@ import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=frame11'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=gable2'
+import {createHouse,views} from './scene.mjs?v=fold1'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
-import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs'
+import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold1'
 
 function credit(s){
   if(siteNote)siteNote.hidden=!tent(s)
@@ -52,12 +52,13 @@ function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Site')return parcel(siteShapes(s))
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
-    field('type','House',Object.keys(types),type=>update({...house(type),stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
-    field('width','Width · m',[coastal(s)?12:7.6,16,.1])
-    field('length','Length · m',[7,13,.1])
+    field('type','House',Object.keys(types),type=>update({...house(type),terrace:type==='Waiheke Tent House'?'Clear':'Loungers',stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
+    field('width','Width · m',[coastal(s)?12:tent(s)?7.2:7.6,16,.1])
+    field('length',tent(s)?'Enclosed length · m':'Length · m',[7,tent(s)?20:13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
     field('deck','Deck depth · m',[1,6,.1])
     if(tent(s)){
+      field('terrace','Front deck',['Clear','Café chairs'])
       note('Approximate deck and approach. The garden walk and raised fire deck beyond the entry spur are excluded from pricing.')
       action('Raised fire deck',()=>{update({time:'Dusk',outdoor:'On'});view('Fire deck')})
     }
@@ -76,7 +77,7 @@ function panel(tab,s,{field,action,note,update,view}){
     }
     if(tent(s))field('projection','Ridge overhang · m',[.6,2.8,.05])
     action(s.cut?'Restore shell':'Cut away roof',()=>update({cut:!s.cut}))
-    if(tent(s))note('Layout inferred from photographs and sections. Room and furniture dimensions are illustrative.')
+    if(tent(s))note('Based on published plans, sections and photographs. Dimensions, furniture and finish selections are approximate.')
     note('Illustrative dimensions. The schedule measures the complete shell even in cutaway.')
   }else if(tab==='Light'){
     if(!coastal(s))field('outdoor','Garden lighting',['On','Off'])
@@ -145,8 +146,8 @@ if(summer){
 }
 function opening(){
   const state=initial()
-  if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{cladding:'Charred timber',stone:'Travertine'})
-  if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'),{stone:'Travertine'})
+  if(query.get('house')==='coastal')Object.assign(state,house('Coastal house'),{terrace:'Loungers',cladding:'Charred timber',stone:'Travertine'})
+  if(query.get('house')==='pavilion')Object.assign(state,house('Waiheke Pavilion'),{terrace:'Loungers',stone:'Travertine'})
   if(summer)Object.assign(state,house('Coastal house'),{summer:true,weather:query.get('weather')==='rain'?'Shower':'Clear',lining:'Porcelain',cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Closed',louvres:'Half shade',outdoorTimber:'Smoked',cove:.38,uplights:.35})
   if(query.get('time')==='dusk')Object.assign(state,{time:'Dusk',cove:.72,uplights:.48})
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
