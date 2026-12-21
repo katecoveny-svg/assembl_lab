@@ -19,21 +19,46 @@ function release(group){
  group.clear()
  resources.forEach(r=>r.dispose())
 }
+// Same 10 cm grid and triangle diagonals as the editor's height field.
+// Write the horizontal plane directly into the final buffers. Normals are
+// calculated after the first fill, once we know the shape of the pond.
+function bedGrid(){
+ const plane=new T.BufferGeometry(),count=201*181
+ const pos=new Float32Array(count*3),uv=new Float32Array(count*2)
+ const indices=new Uint16Array(200*180*6)
+ let p=0
+ for(let j=0;j<=180;j++)for(let i=0;i<=200;i++){
+   const a=j*201+i,b=a+201
+   pos[a*3]=i*.1-10;pos[a*3+2]=j*.1-9
+   uv[a*2]=i/200;uv[a*2+1]=1-j/180
+   if(i===200||j===180)continue
+   indices[p++]=a;indices[p++]=b;indices[p++]=a+1
+   indices[p++]=b;indices[p++]=b+1;indices[p++]=a+1
+ }
+ plane.setIndex(new T.BufferAttribute(indices,1))
+ plane.setAttribute('position',new T.BufferAttribute(pos,3))
+ plane.setAttribute('uv',new T.BufferAttribute(uv,2))
+ // Conservative bounds for every brush edit, including a full pond.
+ plane.boundingSphere=new T.Sphere(new T.Vector3(),14)
+ return plane
+}
 export async function createBed(canvas){
  // High-density screens already oversample the CSS image. Avoid a second
  // multisample surface on those devices, preserving the two-megapixel ceiling.
  const density=Math.min(window.devicePixelRatio||1,Math.sqrt(2000000/Math.max(1,innerWidth*innerHeight)))
- const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:density<1.75})
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,50)
  const mobile=matchMedia('(pointer:coarse), (max-width:720px)').matches
  const loader=new T.TextureLoader()
  const texture=k=>loader.loadAsync('/agency-home/pavilion/assets/'+k+'.webp')
- const [map,rock]=await Promise.all([texture('aerial_grass_rock'),texture('rock_face_03').catch(()=>null)])
+ const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:density<1.75})
+ // Overlap image loading with the 13k thatch strokes and terrain setup.
+ const assets=Promise.all([texture('aerial_grass_rock'),texture('rock_face_03').catch(()=>null)])
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,50)
+ const grass=undergrowth(T),plane=bedGrid()
+ const [map,rock]=await assets
  for(const t of [map,rock].filter(Boolean)){
    t.wrapS=t.wrapT=T.RepeatWrapping
    t.colorSpace=T.SRGBColorSpace
  }
- const grass=undergrowth(T)
  const rebuildBank=verge(T,scene,mobile,rock||map)
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type=T.PCFShadowMap
@@ -42,10 +67,12 @@ export async function createBed(canvas){
  const shadow=rig.sun.shadow
  shadow.bias=-.00022;shadow.normalBias=.004;shadow.radius=shadow.mapSize.x>1024?1.6:1.03
  const clock={value:0},sun={value:new T.Vector3()},strength={value:1}
- const plane=new T.PlaneGeometry(20,18,200,180).rotateX(-PI/2)
  const earth=new T.MeshLambertMaterial({map,vertexColors:true})
  const ground=new T.Mesh(plane,earth)
  ground.receiveShadow=true
+ // Draw the foliage and stones first. Their depth rejects hidden pond
+ // and grass fragments before the expensive floor lighting runs.
+ ground.renderOrder=8
  scene.add(ground)
  const colors=new T.BufferAttribute(new Float32Array(plane.attributes.position.count*3),3)
  plane.setAttribute('color',colors)
@@ -70,7 +97,9 @@ export async function createBed(canvas){
  const edge=new T.MeshLambertMaterial({map:grass,color:0x9ba18b})
  const uv=skirt.getAttribute('uv')
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*94,uv.getY(i)*94)
- scene.add(new T.Mesh(skirt,edge))
+ const skirtMesh=new T.Mesh(skirt,edge)
+ skirtMesh.renderOrder=9
+ scene.add(skirtMesh)
  const batches=new Map(),fauna=new T.Group()
  scene.add(fauna)
  let stateNow,runNow

@@ -1,53 +1,102 @@
-// Coordinates and stem anchors match the painter. Each specimen stays planted
-// in world space as the viewer walks around it.
-import {rng,tau} from './meadow.mjs'
+// Geometry is shared by a species and growth habit. Keep the lighting in
+// linear space until the last step, including when drawing into the pond.
+import {rng,tau} from './meadow.mjs?v=bed1'
+import {foliage} from './fronds.mjs?v=fern1'
+import {blossom} from './petals.mjs?v=fern1'
 const {sin,cos,min,max,abs}=Math
-const regions=[
- [4,0,365,330,.507],[387,2,378,328,.46],[777,0,364,331,.475],[1145,0,391,333,.465],
- [0,334,363,335,.54],[368,335,397,333,.51],[769,335,381,335,.46],[1158,335,378,335,.446],
- [0,674,360,350,.48],[367,677,372,347,.51],[741,708,402,302,.5],[1148,702,388,316,.5]
-]
-const species={daisy:0,hebe:1,poppy:2,flax:3,lupin:4,fern:5,grass:6,chatham:7}
-const ratios=[.75,.7,.76,.72,.59,1.13,1.04,.95,.91,.97,1.36,1.18]
-const sizes=[.89,.87,1,.97,1,.89,.9,.88,.93,.88,1,1]
+const heights={daisy:.87,hebe:1,poppy:.91,flax:.94,lupin:.89,fern:.84,grass:.98,chatham:.75}
+const botanicalVertex=`
+attribute vec3 detail;
+uniform float seconds;
+varying vec3 tone,shape,axis,eye;
+void main(){
+  mat3 frame=mat3(instanceMatrix);
+  vec3 root=instanceMatrix[3].xyz;
+  vec3 plant=frame*position;
+  // Squared stem displacement pins the crown to the soil. Individual
+  // laminae respond to much smaller eddies, in phase with the stem.
+  float gust=seconds*1.65-dot(root.xz,vec2(2.23,1.37));
+  float flutter=sin(3.37*gust+dot(plant,vec3(4.,8.,5.)));
+  float bend=plant.y*position.y;
+  vec3 p=root+plant;
+  p.x+=bend*(.033*sin(gust)+.013*sin(1.84*gust+3.25*root.z)+.005*flutter);
+  p.z+=bend*.013*cos(gust*1.13);
+  p.y+=bend*.006*flutter;
+  // Inverse transpose for an orthogonal rotation with nonuniform scale.
+  axis=frame*(normal/vec3(dot(frame[0],frame[0]),dot(frame[1],frame[1]),dot(frame[2],frame[2])));
+  eye=cameraPosition-p;
+  shape=detail;
+  tone=color*instanceColor*(.43+.65*smoothstep(0.,.71,position.y));
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`
+const botanicalFragment=`
+uniform vec3 sun;
+varying vec3 tone,shape,axis,eye;
+void main(){
+  float transmission=1.;
+  /* receive canopy */
+  float dist=length(eye);
+  if(dist<.19&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>smoothstep(.07,.19,dist))discard;
 
+  vec3 v=normalize(eye);
+  vec3 n=normalize(axis);
+  if(dot(n,v)<0.)n=-n;
+
+  float petal=step(2.5,shape.z);
+  float blade=1.-step(1.5,shape.z);
+  float u=abs(shape.x), t=shape.y;
+  float line=max(fwidth(u),.001);
+  // The midrib, secondary veins and fine grooves share the local frame
+  // of the blade. Fade individual striae below their projected pixel size.
+  float vein=1.-smoothstep(.015,.061+line,u);
+  float tissue=1.-smoothstep(.13,.63,line);
+  float phase=(t-.121*u-.04*u*u)*88.+.7*sin(14.*shape.x+8.*t);
+  float branch=pow(max(0.,cos(phase)),10.)*(1.-u*.57);
+  float fibre=sin(93.*shape.x+3.*sin(t*9.))*sin(t*74.+shape.x*58.);
+  float striae=sin(36.*u+3.*t);
+  float leaf=.29*vein-.11*u+.12*branch+.075*fibre-.07*cos(phase);
+  float relief=blade*leaf+petal*(.099*striae-.057*vein);
+  n=normalize(n+tissue*(blade*(.095*sin(phase)+.045*fibre)+.073*petal*striae)*vec3(.53,.39,.58));
+  float nl=dot(n,sun);
+  vec3 base=tone*(1.+tissue*relief);
+  // Avoid a uniform, bleached plane where an entire inflorescence
+  // faces the sun. The ray bases sit under the central florets.
+  base*=1.-petal*(.115+.24*(1.-t)*(1.-t));
+  float up=.5+.5*n.y;
+  vec3 ambient=mix(vec3(.19,.235,.20),vec3(.50,.60,.72),up);
+  vec3 key=vec3(1.62,1.4,1.04)*transmission;
+  float back=max(0.,-nl);
+  float glow=pow(max(0.,dot(-v,sun)),4.);
+  vec3 through=mix(vec3(1.12,1.01,.68),vec3(1.),petal)*back*(.48+1.03*glow);
+  float wax=mix(.122,.021,petal);
+  float shine=pow(max(0.,dot(n,normalize(sun+v))),29.)*wax;
+  float edge=pow(1.-max(0.,dot(v,n)),4.);
+  vec3 lit=base*(ambient+key*(max(0.,nl)+through))+
+     key*(shine+.022*edge)*smoothstep(-.1,.22,nl)+.009*edge*up;
+  // Soft shoulder retains very fine relief in sunlit white ray florets.
+  vec3 excess=max(lit-.59,vec3(0.));
+  lit=min(lit,vec3(.59))+excess/(1.+excess*2.05);
+  lit=mix(lit,vec3(.47,.54,.60),smoothstep(3.,12.,dist)*.077);
+  gl_FragColor=vec4(lit,1.);
+  #include <colorspace_fragment>
+}`
 const vertex=`
 attribute vec3 tint;
 attribute float flex;
 uniform float seconds;
 varying vec3 tone;
-varying vec2 coord;
-varying float distanceToEye;
 void main(){
   vec3 p=position;
   float breeze=seconds*1.53-p.x*2.23-p.z*1.37;
-  float gust=sin(breeze)+.37*sin(1.84*breeze+3.25*p.z);
-  p.x+=flex*gust;
+  p.x+=flex*(sin(breeze)+.37*sin(1.84*breeze+3.25*p.z));
   p.z+=flex*.38*sin(breeze*1.13);
   tone=tint;
-  coord=uv;
-  distanceToEye=length(cameraPosition-p);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }`
 const fragment=`
-uniform sampler2D plants;
 varying vec3 tone;
-varying vec2 coord;
-varying float distanceToEye;
 void main(){
-  vec3 light=tone;
-  #ifdef FLOWERS
-    vec4 leaf=texture2D(plants,coord);
-    float threshold=mix(.43,.21,smoothstep(2.,9.,distanceToEye));
-    if (leaf.a<threshold) discard;
-    float lum=dot(leaf.rgb,vec3(.2126,.7152,.0722));
-    light*=mix(vec3(lum),leaf.rgb,.86);
-  #endif
-  if(distanceToEye<.56){
-    float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-    if(grain>smoothstep(.24,.56,distanceToEye))discard;
-  }
-  gl_FragColor=vec4(light,1.);
+  gl_FragColor=vec4(tone,1.);
   #include <colorspace_fragment>
 }`
 function batch(){
@@ -58,6 +107,7 @@ function batch(){
      return flex.length-1
    },
    face(...idx){faces.push(...idx)},
+   get count(){return faces.length},
    build(T){
      const geo=new T.BufferGeometry()
      for(const [name,data,n] of [['position',xyz,3],['uv',uv,2],['tint',rgb,3],['flex',flex,1]])
@@ -67,44 +117,16 @@ function batch(){
    }
  }
 }
-export function plantBeds(T,scene,model,flora,compact=false){
- const flowers=batch(),blades=batch(),shadows=batch(),meshes=[]
+export function plantBeds(T,scene,model,compact=false){
+ const blades=batch(),meshes=[],groups=new Map(),batches=[]
  const {height}=model
  const seconds={value:0}
- function contact(x,z,radius){
-   const anchor=shadows.point(x,height(x,z)+.008,z,0,0,0,0,0,0)
-   for(let i=0;i<8;i++){
-     const a=tau*i/8,u=cos(a),v=sin(a)
-     const X=x+radius*u,Z=z+radius*.79*v
-     shadows.point(X,height(X,Z)+.007,Z,u,v,0,0,0,0)
-     shadows.face(anchor,anchor+1+i,anchor+1+(i+1)%8)
-   }
- }
- // Bent panels with offset roots soften the profile at oblique angles.
- function stand(x,y,z,h,tile,seed,low=false){
-   const [sx,sy,w,k,axis]=regions[tile]
-   const width=h*ratios[tile]*(.9+.21*sin(seed*.83))
-   const yaw=sin(seed*2.61)*.43+Math.atan2(x,4.6-z), dx=cos(yaw),dz=sin(yaw)
-   const lean=sin(seed*17.11)*(tile===3?.23:.14)
-   const bend=cos(seed*9.45)*.36
-   const reflect=seed%2?-1:1
-   const sun=.79+.11*sin(x*3+z*2)+.093*cos(3.5*z-2*x)+.078*sin(seed)
-   const rows=low?1:3,cols=low?2:4
-   for(let j=0;j<=rows;j++){
-     const v=j/rows
-     for(let i=0;i<=cols;i++){
-       const u=i/cols
-       const lateral=(u-axis)*width*reflect+h*lean*v
-       const depth=h*(bend*(u-axis)**2-.07*v+.055*sin(seed+u*6.28)*v)
-       const b=sun*(.29+.98*v**.85)*(.94+.06*sin(7*u+seed))
-       const X=x+dx*lateral-dz*depth,Z=z+dz*lateral+dx*depth
-       const Y=j||y<=0?y+h*(v-.032):min(y-.018,height(X,Z)-.022)
-       const id=flowers.point(X,Y,Z,
-         (sx+3+u*(w-6))/1536,1-(sy+3+(1-v)*(k-6))/1024,
-         b*(.75+.15*sin(seed*.59)),b*(.97+.16*cos(seed)),b*(1.03+.28*sin(seed*.38)),h*v*v*(tile===6?.065:.031))
-       if(i&&j)flowers.face(id-cols-2,id-1,id,id-cols-2,id,id-cols-1)
-     }
-   }
+ function plant(kind,x,y,z,h,seed){
+   const herb=kind==='fern'||kind==='grass'
+   const form=seed%(herb?4:3)
+   const key=kind+form
+   if(!groups.has(key))groups.set(key,{kind,form,herb,items:[]})
+   groups.get(key).items.push({x,y,z,h,seed})
  }
  // Arching sedge blades and scattered pale inflorescences. The curved
  // centre line and tapered cross-section are independent for each blade.
@@ -119,7 +141,7 @@ export function plantBeds(T,scene,model,flora,compact=false){
      const head=dense&&r()<.13
      const rise=h*(head?1.11+.22*r():.47+.68*r())
      const droop=head?.12:.15+run/h*.74
-     const width=(head?.003:.004+.009*r())*(.64+h)
+     const width=(head?.002:.0026+.0061*r())*(.64+h)
      const c=light*(.65+.64*r())
      const dry=head||r()<.14
      const red=(dry?.32:.054+.065*bronze)*c,green=(dry?.25:.117+.05*bronze)*c,blue=(dry?.106:.028)*c
@@ -129,7 +151,7 @@ export function plantBeds(T,scene,model,flora,compact=false){
        const t=j/segments,seed=head&&j===5
        const X=ox+nx*run*(head?.5:1)*t**1.4,Z=oz+nz*run*(head?.5:1)*t**1.4
        const Y=y+rise*(t-droop*t*t)
-       const w=seed?.0038:width*(1-t*.98)
+       const w=seed?.003:width*(1-t*.98)
        const brightness=(.24+t*.95)*(seed?1.57:1)
        for(const side of [-1,1]){
          const id=blades.point(X+side*wx*w,Y,Z+side*wz*w,0,0,
@@ -149,92 +171,121 @@ export function plantBeds(T,scene,model,flora,compact=false){
    }
  }
  for(const p of model.planted){
-   const tile=p.kind==='daisy'?[8,9,0,8,9][p.seed%5]:species[p.kind]
-   if(tile==null)continue
-   const h=p.h*sizes[tile]*(p.painted?1:[.59,.75,.81,.84,.8,1,.84,.66,.77,1.12][tile])
-   stand(p.x,p.y,p.z,h,tile,p.seed)
-   if(p.afloat)pad(p,h)
-   else{
-     contact(p.x,p.z,h*.49)
-     const r=rng(p.seed)
-     if(r()<.52)tussock(p.x+.042,p.z+.033,h*(.26+.32*r()),r,false)
-     // An irregular understory joins mature colonies without adding
-     // extra flowers around a brush stroke or drifting onto the pond.
-     if(!p.painted)for(let j=0;j<3;j++){
-       const a=r()*tau, reach=h*(.19+.62*r())
-       const x=p.x+reach*cos(a),z=p.z+reach*sin(a),y=height(x,z)
-       if(y<.02)continue
-       const size=h*(.25+.38*r())
-       if(r()<.61)stand(x,y-.014,z,size,[5,6,10,9][Math.floor(r()*4)],Math.floor(r()*100000),true)
-       else tussock(x,z,size,r,false)
-       contact(x,z,size*.53)
-     }
+   if(!Object.hasOwn(heights,p.kind))continue
+   const h=p.h*(p.painted?1:heights[p.kind])
+   plant(p.kind,p.x,p.y,p.z,h,p.seed)
+   if(p.afloat){pad(p,h);continue}
+   const r=rng(p.seed)
+   if(r()<.69)tussock(p.x+.042,p.z+.033,h*(.24+.26*r()),r,false)
+   if(!p.painted)for(let j=0;j<3;j++){
+     const a=r()*tau,reach=h*(.16+.54*r())
+     const x=p.x+reach*cos(a),z=p.z+reach*sin(a),y=height(x,z)
+     if(y<.012)continue
+     const size=h*(.19+.39*r())
+     if(j===1&&r()<.24)plant('grass',x,y-.009,z,size,Math.floor(r()*100000))
+     else tussock(x,z,size,r,j===2)
    }
  }
- if(model.spring){
+ // No artificial plants on an empty canvas. Naturalise only the common
+ // water margin. Leave sight lines and the path open in the foreground.
+ if(model.spring||model.planted.some(p=>!p.painted)){
    const r=rng(89103)
-   for(let j=0;j<850;j++){
+   for(let j=0;j<1250;j++){
      const x=r()*6-3,z=r()*4.45-2.18,y=height(x,z)
-     if(y<-.022||y>.078||sin(4*x-3*z)+cos(5*z)<-.52)continue
-     const h=(.083+.28*r())*(z>1.2?.6:1)
+     if(y<-.026||y>.082||sin(4*x-3*z)+cos(5*z)<-.51)continue
+     const h=(.078+.32*r())*(z>1.2?.58:1)
      tussock(x,z,h,r,true)
-     if(y>.01)contact(x,z,h*.46)
    }
-   // Let woodland grass give way to seed heads and low flowers by the path.
    const near=rng(4267)
-   for(let j=0;j<195;j++){
+   for(let j=0;j<345;j++){
      const x=near()*8-4,z=near()*6.1-3.3,y=height(x,z)
-     if(y<.054||Math.abs(x)<1.24&&z>1.9)continue
-     const h=.118+.28*near()**2
-     const patch=sin(2.7*x+.78*z)+cos(3.2*z-x)
-     if(patch<-.33||z< -2.36&&abs(x)<1)continue
-     if(j%4===0)stand(x,y-.025,z,h*1.4,[9,10,5,7][j%17%4],Math.floor(1e5*near()))
+     if(y<.054||abs(x)<1.24&&z>1.9)continue
+     const h=.105+.29*near()**2
+     if(sin(2.7*x+.78*z)+cos(3.2*z-x)<-.33||z< -2.36&&abs(x)<1)continue
+     if(j%8===0&&model.spring)plant(['daisy','grass','fern','chatham'][j%17%4],x,y-.016,z,h*1.47,Math.floor(1e5*near()))
      else tussock(x,z,h,near,false)
-     contact(x,z,h*.48)
    }
-   // Lower windbreak behind the water. Vary the scale coherently instead
-   // of repeating independent plants at the same height.
-   for(let j=0;j<72;j++){
-     const x=near()*7-3.5,z=-2.06-near()*1.54,h=.16+.23*near()+.068*sin(x*4+z)
-     const y=height(x,z)
-     if(y>.035)stand(x,y-.032,z,h,[5,9,6,9,1,5,8,7][j%8],Math.floor(1e5*near()),true)
-   }
+   // A coarse layer of real grass links the bed to the tree line.
    const far=rng(4758)
-   for(let j=0;j<(compact?88:143);j++){
-     const x=far()*18-9,z=far()*10-7
-     if((abs(x)<3.06&&z>-3.65)||abs(x)<1.14&&z>-5.1)continue
-     const reach=(.29+.61*far()+.22*sin(x*1.9+z*2))*(.62+.48*min(1,abs(x)*.32))
-     const tile=[5,6,3,10,6,1,9,11,7,5][Math.floor(far()*10)]
-     for(let i=0;i<4;i++){
-       const X=x+(far()-.5)*1.33,Z=z+(far()-.5)*.97
-       const y=height(X,Z)
-       if(y<.035||abs(X)<2.98&&Z>1.5)continue
-       const h=reach*(.53+.84*far())*(tile>=10?.50:tile===7?.7:1.)
-       stand(X,y-.024,Z,h,i?tile:9,Math.floor(far()*100000),true)
-       contact(X,Z,h*.49)
-       if(i===0&&Z>-4)tussock(X,Z,h*.79,far,true)
-     }
+   for(let j=0;j<304;j++){
+     const x=far()*16-8,z=far()*7.5-5.5
+     if(abs(x)<3.06&&z>-2.52||abs(x)<1.14&&z>-4.1)continue
+     const y=height(x,z)
+     if(y<.035)continue
+     const h=(.31+.64*far()+.17*sin(x*1.9+z*2))*(.56+.48*min(1,abs(x)*.32))
+     if(j%5===0)plant(j%15===0?'flax':'grass',x,y-.025,z,h,Math.floor(1e5*far()))
+     else tussock(x,z,h,far,true)
    }
  }
- function add(data,material){
-   const mesh=new T.Mesh(data.build(T),material)
+ if(groups.size){
+   const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,
+     vertexShader:botanicalVertex,fragmentShader:botanicalFragment,
+     uniforms:{seconds,botanical:{value:true},sun:{value:new T.Vector3(model.hour===1?-9:7,model.hour===1?4.8:8,-5).normalize()}}
+   })
+   const matrix=new T.Matrix4(),stretch=new T.Vector3(),tint=new T.Color()
+   for(const {kind,form,herb,items} of groups.values()){
+     const geometry=(herb?foliage:blossom)(T,kind,form,compact)
+     const mesh=new T.InstancedMesh(geometry,material,items.length)
+     mesh.name=kind+' · '+(form+1)
+     for(let i=0;i<items.length;i++){
+       const {x,y,z,h,seed}=items[i]
+       const width=h*(herb?.98:1.06)
+       matrix.makeRotationY(seed*2.399963)
+       matrix.scale(stretch.set(width*(1+.19*sin(seed)),h,width*(1+.21*sin(7*seed))))
+       mesh.setMatrixAt(i,matrix.setPosition(x,y,z))
+       const warmth=.15*sin(seed*1.19),tone=.94+.11*cos(seed*3.79)
+       mesh.setColorAt(i,tint.setRGB(tone+warmth,tone,tone-.8*warmth))
+     }
+     // The initial sun pass includes every plant, even behind the eye.
+     // Keep its full source buffers. Later views compact the visible set
+     // into the existing allocation without generating smaller plant forms.
+     const spheres=items.map((_,i)=>{
+       mesh.getMatrixAt(i,matrix)
+       return geometry.boundingSphere.clone().applyMatrix4(matrix)
+     })
+     mesh.computeBoundingSphere()
+     batches.push({mesh,spheres,matrices:mesh.instanceMatrix.array.slice(),colours:mesh.instanceColor.array.slice()})
+     meshes.push(mesh);scene.add(mesh)
+   }
+ }
+ if(blades.count){
+   const mesh=new T.Mesh(blades.build(T),new T.ShaderMaterial({
+     vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,uniforms:{seconds,plants:{value:true}}
+   }))
+   mesh.userData.noReflect=true
    meshes.push(mesh);scene.add(mesh)
  }
- for(const data of [flowers,blades])add(data,new T.ShaderMaterial({
-   vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,
-   uniforms:{seconds,plants:{value:flora}},defines:data===flowers?{FLOWERS:1}:{}
- }))
- add(shadows,new T.ShaderMaterial({
-   vertexShader:`varying vec2 point; void main(){
-     point=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   }`,
-   fragmentShader:`varying vec2 point; void main(){
-     gl_FragColor=vec4(.012,.022,.012,.56*pow(max(0.,1.-length(point)),1.65));
-     #include <colorspace_fragment>
-   }`,
-   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true
- }))
- return {update(t){seconds.value=t},dispose(){
-   for(const mesh of meshes){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
+ const planes=new T.Frustum(),projection=new T.Matrix4(),cast=new T.Sphere()
+ function frame(camera){
+   const clip=projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+   planes.setFromProjectionMatrix(clip)
+   for(const {mesh,spheres,matrices,colours} of batches){
+     let n=0
+     for(let i=0;i<spheres.length;i++){
+       const s=spheres[i]
+       if(!planes.intersectsSphere(s)){
+         // A flower outside the frame can still be visible on the pond.
+         cast.copy(s)
+         cast.center.y=-s.center.y
+         if(!planes.intersectsSphere(cast))continue
+       }
+       mesh.instanceMatrix.array.set(matrices.subarray(i*16,i*16+16),n*16)
+       mesh.instanceColor.array.set(colours.subarray(i*3,i*3+3),n*3)
+       n++
+     }
+     mesh.visible=n!==0
+     mesh.count=n
+     mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+   }
+ }
+ return {frame,update(t){seconds.value=t},dispose(){
+   const materials=new Set()
+   for(const mesh of meshes){
+     scene.remove(mesh)
+     mesh.dispose?.()
+     mesh.geometry.dispose()
+     materials.add(mesh.material)
+   }
+   materials.forEach(m=>m.dispose())
  }}
 }

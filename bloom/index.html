@@ -10,17 +10,49 @@
 <meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
 <meta property="og:image" content="https://lab.assembl.co.nz/bloom/walk-open.webp">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
+<script>
+// Issue only the requests needed by this entrance. Static module links
+// inside a template are also sent as HTTP Link headers by the host.
+{
+ const q=new URLSearchParams(location.search),v=q.get('view')
+ const paint=!v||v==='paint'
+ const walk=['explore','overview','water','falls','meadow'].includes(v)
+ if((paint||walk)&&!location.hash&&!q.has('render')&&q.get('mode')!=='light'&&!navigator.connection?.saveData){
+   const warm=(href,image=false)=>{
+     const link=document.createElement('link')
+     link.rel=image?'preload':'modulepreload'
+     link.href=href
+     if(image){link.as='image';link.crossOrigin='anonymous'}
+     document.head.append(link)
+   }
+   warm('/lab/v3/r187/three.mjs')
+   warm('./meadow.mjs?v=bed1')
+   warm('./habitat.mjs?v=brook3')
+   warm('./animals.mjs?v=brook3')
+   if(walk){
+     warm('./walk-world.mjs?v=fern1')
+     for(const path of ['walk-camera.mjs?v=fern1','walk-cache.mjs?v=fern1','walk-spring.mjs?v=spring3','walk-sound.mjs','reflector.mjs','meadow.mjs'])warm('./'+path)
+     warm('./clearing.webp',true)
+     if(q.get('bed')!=='1')warm('./falls.webp',true)
+     for(const name of ['bank','bed','light','water'])warm('./walk-'+name+'.mjs?v=fern1')
+     for(const name of ['fronds','petals'])warm('./'+name+'.mjs?v=fern1')
+   }else{
+     warm('./paint.mjs?v=fern1')
+     warm('./bed.mjs?v=fern1')
+     warm('../shared/design/frame-study.mjs')
+     warm('./bank-detail.mjs?v=brook3')
+     warm('./bed-water.mjs?v=brook3')
+     for(const name of ['aerial_grass_rock','rock_face_03'])warm('/agency-home/pavilion/assets/'+name+'.webp',true)
+     for(const name of ['bed-plants','grass','botanics'])warm('./'+name+'.mjs?v=native1')
+     warm('../shared/rendering/lighting.mjs?v=brook3')
+     warm('../shared/rendering/focus.mjs')
+   }
+ }
+}
+</script>
 <link rel="stylesheet" href="garden.css?v=spring">
 <template id="assets">
 <link rel="preload" as="image" href="./alpine.jpg" crossorigin fetchpriority="high">
-<link rel="modulepreload" href="./scene.mjs?v=8">
-<link rel="modulepreload" href="/lab/v3/r187/three.mjs">
-<link rel="modulepreload" href="./beech.mjs?v=5">
-<link rel="modulepreload" href="./grass.mjs?v=8">
-<link rel="modulepreload" href="./botanics.mjs?v=8">
-<link rel="modulepreload" href="./pond.mjs?v=8">
-<link rel="modulepreload" href="./animals.mjs?v=4">
-<link rel="modulepreload" href="./reflector.mjs">
 </template>
 <link rel="stylesheet" href="./spring.css?v=bank2">
 <style>
@@ -48,7 +80,7 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
   100%{transform:scale(1.17);opacity:0}
 }
 </style>
-<script type="module" src="./portal.mjs?v=brook3"></script>
+<script type="module" src="./portal.mjs?v=fern1"></script>
 <link rel="stylesheet" href="./bed.css?v=bed1">
 <link rel="stylesheet" href="./palette.css?v=brook3">
 <script type="module" src="./palette.mjs?v=brook3"></script>

@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id)
 const tabs=[...$('tabs').children]
+const params=new URLSearchParams(location.search)
+const bedLink=params.get('bed')==='1'&&!params.has('render')&&params.get('mode')!=='light'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const photo=$('vista'),frame=$('firstFrame')
 const portrait=matchMedia('(max-aspect-ratio: 3/4)')
@@ -58,6 +60,7 @@ function lite(version,failed=false){
    photo.hidden=$('ripple').hidden=$('pondControls').hidden=toggle.hidden=true
    arrival.classList.add('frames','ready')
    $('paths').hidden=hide.hidden=false
+   stops.find(b=>b.dataset.view==='falls').textContent='Falls'
    $('walkTip').textContent='Still views · WebGL 2 needed to walk'
    const name=frame.dataset.stop||(Object.hasOwn(captions,entry?.view)?entry.view:'overview')
    cover(name)
@@ -78,7 +81,7 @@ function lite(version,failed=false){
 }
 function selection(name){
  for(const b of stops)b.setAttribute('aria-pressed',String(b.dataset.view===name))
- arrival.classList.toggle('roaming',name!=='overview')
+ arrival.classList.toggle('roaming',name!=='overview'||!unsupported&&(editor?.project.state.bed??bedLink))
 }
 for(const b of stops)b.onclick=()=>{
  const name=b.dataset.view
@@ -128,13 +131,13 @@ function poster(){
 // A fresh walk needs only the garden seed. Import the editor once a
 // shared garden needs decoding or the user asks to plan or paint.
 async function edit(){
- editor??=await import('./paint.mjs?v=brook3')
+ editor??=await import('./paint.mjs?v=fern1')
  return editor
 }
 async function stream(version){
  if(light){lite(version,unsupported);return}
  // The still camera images belong only to the fallback. The live walk
- // needs three surface textures and no photographic loading frame.
+ // loads the alpine backdrop and any rock texture needed by this bed.
  photo.hidden=frame.hidden=true
  message.classList.remove('interrupted')
  progress.textContent='assembling'
@@ -148,19 +151,21 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=import('./walk-world.mjs?v=brook3').then(({visit})=>visit(canvas,selection,availability))
+   landscape??=import('./walk-world.mjs?v=fern1').then(({visit})=>visit(canvas,selection,availability,{bed:editor?.project.state.bed??(bedLink&&!location.hash)}))
    const [scene]=await Promise.all([landscape,/^#b[12]\./.test(location.hash)?edit():null])
    world=scene
    if(version!==serial)return
    if(lost){availability(true);return}
    canvas.hidden=false
-   world.show(editor?.project.state,!still,entry)
+   const state=editor?.project.state??(bedLink?{bed:true,seed:2718281,marks:[],empty:false,hour:0}:undefined)
+   $('paths').querySelector('[data-view=falls]').textContent=state?.bed?'Ferns':'Falls'
+   world.show(state,!still,entry)
    entry=null
    // show() draws synchronously. Give the compositor a frame before
    // exposing the canvas, and honour any tab change during startup.
    await new Promise(requestAnimationFrame)
    if(version!==serial||lost)return
-   arrival.classList.toggle('roaming',!stops[0].matches('[aria-pressed=true]'))
+   arrival.classList.toggle('roaming',!!state?.bed||!stops[0].matches('[aria-pressed=true]'))
    availability(false)
  }catch(error){
    console.warn('Walk unavailable',error.message)
@@ -212,13 +217,6 @@ $('tabs').onkeydown=e=>{
  tab.focus();tab.click()
 }
 const route=new URLSearchParams(location.search).get('view')
-// Warm only Paint's critical path. Keep the light and 2D routes lightweight.
-if((!route||route==='paint')&&!light&&!location.hash&&!new URLSearchParams(location.search).has('render')){
- for(const path of ['/lab/v3/r187/three.mjs','./bed.mjs?v=brook3']){
-  const link=document.createElement('link')
-  link.rel='modulepreload';link.href=path;document.head.append(link)
- }
-}
 // Shared planting plans and editor deep links retain their own entry state.
 let entry=!/^#b[12]\./.test(location.hash)&&(!route||Object.hasOwn(captions,route))?
  {view:route,eye:new URLSearchParams(location.search).get('eye')}:null

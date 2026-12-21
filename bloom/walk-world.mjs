@@ -1,16 +1,16 @@
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs?v=brook3'
 import {wildlife} from './animals.mjs?v=brook3'
-import {walkCamera} from './walk-camera.mjs?v=handoff1'
-import {createWater} from './walk-water.mjs?v=pool4'
-import {plantBeds} from './walk-bed.mjs'
-import {makeBank,clearing} from './walk-bank.mjs?v=spring3'
-import {stillBank} from './walk-cache.mjs?v=spring3'
-import {canopy} from './walk-light.mjs'
+import {walkCamera} from './walk-camera.mjs?v=fern1'
+import {createWater} from './walk-water.mjs?v=fern1'
+import {plantBeds} from './walk-bed.mjs?v=fern1'
+import {makeBank,clearing} from './walk-bank.mjs?v=fern1'
+import {stillBank} from './walk-cache.mjs?v=fern1'
+import {canopy} from './walk-light.mjs?v=fern1'
 import {soundscape} from './walk-sound.mjs'
 import {makeSpring} from './walk-spring.mjs?v=spring3'
 
-export async function visit(canvas,notify,onLoss,{embedded=false}={}){
+export async function visit(canvas,notify,onLoss,{embedded=false,bed=false}={}){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
  if(!context)throw Error('WebGL 2 unavailable')
  let sound,listening=false,wet=false
@@ -19,8 +19,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false}={}){
  const loader=new T.TextureLoader()
  const assets=await Promise.all([
    new URL('./clearing.webp',import.meta.url).href,
-   new URL('./flora.webp',import.meta.url).href,
-   new URL('./falls.webp',import.meta.url).href
+   ...(bed?[]:[new URL('./falls.webp',import.meta.url).href])
  ].map(async url=>{
    const tex=await loader.loadAsync(url)
    tex.colorSpace=T.SRGBColorSpace
@@ -53,7 +52,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false}={}){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return
    camera.fov=lens(w/h);camera.aspect=w/h;camera.updateProjectionMatrix()
-   const d=Math.min(window.devicePixelRatio||1,Math.sqrt((travelling&&software?Math.min(budget,490000):budget)/(w*h)))
+   const d=Math.min(Math.max(window.devicePixelRatio||1,software||compact?1:1.35),Math.sqrt((travelling&&software?Math.min(budget,490000):budget)/(w*h)))
    const width=Math.round(w*d),height=Math.round(h*d)
    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
    dirty=true
@@ -74,11 +73,12 @@ export async function visit(canvas,notify,onLoss,{embedded=false}={}){
    empty()
    const model=habitat(state)
    model.hour=state.hour
+   rig.layout(!!state.bed)
    wet=model.spring&&model.height(-.85,-.72)<-.045&&model.height(-.43,-.72)<-.045
    canvas.dataset.hour=state.hour
    makeBank(T,space,model,assets[0],compact)
-   plants=plantBeds(T,space,model,assets[1],compact)
-   spring=makeSpring(T,space,model,assets[2])
+   plants=plantBeds(T,space,model,compact)
+   spring=makeSpring(T,space,model,assets[1])
    shadow=canopy(T,renderer,scene,compact,model.hour)
    const fauna=new T.Group()
    space.add(fauna)
@@ -109,8 +109,9 @@ export async function visit(canvas,notify,onLoss,{embedded=false}={}){
    if(limited&&moved!==travelling){
      travelling=moved;size()
    }
+   if(dirty||moved)plants.frame(camera)
    water.update(surfaceTime,moved,travelling)
-   cache.draw(limited&&!moved,dirty)
+   cache.draw(limited&&!moved,dirty,water)
    dirty=false
    if(playing&&elapsed>0&&elapsed<.55){
      avg+=elapsed;count++
@@ -144,13 +145,17 @@ export async function visit(canvas,notify,onLoss,{embedded=false}={}){
      if(type!=='pointermove'||event.buttons||event.pointerType==='touch')queue()
    },{signal:input.signal,passive:true})
  }
- function schedule(){
+ function schedule(afterPaint=false){
    cancelAnimationFrame(frame);frame=null;previous=0
    if(sound){
      if(running&&!loss&&!document.hidden&&listening)sound.start().catch(()=>{})
      else sound.stop().catch(()=>{})
    }
-   queue()
+   // show() already drew the complete garden. Let that frame reach the
+   // screen before submitting another sunlit bank on animated entrances.
+   if(afterPaint===true&&running&&!loss&&!document.hidden){
+     frame=requestAnimationFrame(()=>{frame=null;queue()})
+   }else queue()
  }
  const observer=new ResizeObserver(size)
  observer.observe(canvas)
@@ -169,7 +174,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false}={}){
      latest=state;running=true;playing=animate;previous=0
      size();rebuild(state)
      if(!rig.arrive(entry)&&animate)rig.enter()
-     draw(performance.now());schedule()
+     draw(performance.now());schedule(true)
    },
    hide(){running=false;rig.reset();schedule()},
    snapshot:rig.snapshot,

@@ -67,45 +67,116 @@ export function createWater(T,scene,renderer,camera,model,compact){
     material.defines.SPRING_INFLOW=1
   const uniforms=material.uniforms
   uniforms.bed={value:bed}
+  uniforms.bankColour={value:null}
+  uniforms.bankDepth={value:null}
+  uniforms.proximity={value:0}
   uniforms.rings={value:rings}
   uniforms.clock={value:0}
   uniforms.light={value:1}
+  // Borrow the bank's existing sun camera. A dry or standalone test scene
+  // needs no shadow texture, and the canopy remains its sole owner.
+  uniforms.keyDirection={value:new T.Vector3(model.hour===1?-9:7,model.hour===1?4.8:8,-5).normalize()}
+  scene.traverse(o=>{
+    if(uniforms.lightDepth)return
+    const u=o.material?.uniforms
+    if(!u?.forest||!u.lightDepth?.value||!u.solar?.value)return
+    uniforms.lightDepth=u.lightDepth
+    uniforms.solar=u.solar
+    if(u.keyDirection)uniforms.keyDirection=u.keyDirection
+    material.defines.CANOPY_DEPTH=1
+  })
   material.vertexShader=`
     varying vec4 mirror;
-    varying vec2 column;
+    varying vec2 column,focal;
     varying vec3 world;
     uniform mat4 textureMatrix;
     void main(){
       world=(modelMatrix*vec4(position,1.)).xyz;
       column=vec2(uv.x,1.-uv.y);
+      // Three's reflected camera reverses the horizontal axis.
+      focal=.5*vec2(-projectionMatrix[0][0],projectionMatrix[1][1]);
       mirror=textureMatrix*vec4(position,1.);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`
   material.fragmentShader=`
+    uniform sampler2D bankColour;
+    uniform highp sampler2D bankDepth;
+    uniform float proximity;
     uniform sampler2D tDiffuse,bed;
     uniform float clock,light;
+    uniform vec3 keyDirection;
+    #ifdef CANOPY_DEPTH
+    uniform highp sampler2D lightDepth;
+    uniform mat4 solar;
+    #endif
     uniform vec3 rings[3];
     varying vec4 mirror;
-    varying vec2 column;
+    varying vec2 column,focal;
     varying vec3 world;
+    float sunWindow(vec2 p){
+      #ifdef CANOPY_DEPTH
+      vec3 q=(solar*vec4(p.x,0.,p.y,1.)).xyz*.5+.5;
+      // Interpolate four comparisons, never the depths. This keeps a
+      // moving refracted footprint from jumping across leaf silhouettes.
+      ivec2 size=textureSize(lightDepth,0);
+      vec2 cell=q.xy*vec2(size)-.5;
+      ivec2 i=clamp(ivec2(floor(cell)),ivec2(0),size-2);
+      vec2 f=fract(cell);
+      vec4 z=vec4(texelFetch(lightDepth,i,0).r,
+                  texelFetch(lightDepth,i+ivec2(1,0),0).r,
+                  texelFetch(lightDepth,i+ivec2(0,1),0).r,
+                  texelFetch(lightDepth,i+ivec2(1,1),0).r);
+      vec4 lit=smoothstep(q.z-.0019,q.z-.0005,z);
+      vec2 edge=min(q.xy,1.-q.xy);
+      return mix(1.,mix(mix(lit.x,lit.y,f.x),mix(lit.z,lit.w,f.x),f.y),
+                 smoothstep(.0,.03,min(edge.x,edge.y)));
+      #else
+      return 1.;
+      #endif
+    }
+    // Metres, Y up. Each component is a different wind wave. The same
+    // phases drive the surface normal and the compressed light footprint.
+    const vec4 kx=vec4(17.6,-38.9,35.7,-64.1);
+    const vec4 kz=vec4(28.4,12.8,-51.3,-61.6);
+    const vec4 amplitude=vec4(.00058,.00038,.00029,.00018);
+    vec4 phaseAt(vec2 p,float t){
+      vec2 q=p+.027*sin(p.yx*vec2(5.6,6.8)+vec2(-.73,.54)*t);
+      return kx*q.x+kz*q.y+vec4(2.1,.6,4.8,3.1)-vec4(18.1,20.,24.75,29.54)*t;
+    }
+    // Jacobian of a narrow refracted sun beam at the gravel. The finite
+    // solar disc limits the concentration and keeps distant glints stable.
+    float focus(vec2 entry,float h,float t,vec4 a){
+      vec4 curvature=-sin(phaseAt(entry,t))*a;
+      vec3 H=vec3(dot(kx*kx,curvature),dot(kz*kz,curvature),dot(kx*kz,curvature));
+      H*=h*.69;
+      float area=(1.+H.x)*(1.+H.y)-H.z*H.z;
+      return clamp(1.04*inversesqrt(.083+area*area)-1.,-.69,1.85);
+    }
     void main(){
       vec2 grid=vec2(textureSize(bed,0));
       float depth=texture2D(bed,(column*(grid-1.)+.5)/grid).r*.425-.04;
       vec2 p=world.xz;
-      float footprint=length(fwidth(p));
+      vec2 dx=dFdx(p),dz=dFdy(p);
+      float footprint=length(abs(dx)+abs(dz));
+      vec4 phaseStep=max(abs(dx.x*kx+dx.y*kz),abs(dz.x*kx+dz.y*kz));
       if(depth<-.007)discard;
       vec3 eye=normalize(cameraPosition-world);
       float t=clock;
-      // Long and short waves have different headings and phase speeds.
-      // A shifting wind shadow breaks up the shorter reflections at the bank.
-      float wind=.54+.21*sin(p.x*2.+p.y*1.2+t*.72)+.18*cos(p.y*4.-p.x-t*.81);
-      vec2 flow=p+.035*sin(p.yx*5.+vec2(t*.73,-t*.37));
+      float breeze=.53*t;
+      float shelter=smoothstep(.0,.075,depth);
+      float wind=(.55+.18*sin(p.x*2.+p.y*1.2+t*.72)+.13*cos(p.y*4.-p.x-t*.81))*(.32+.68*shelter);
+      vec2 flow=p+.054*sin(p.yx*vec2(3.5,5.7)+vec2(t*.73,-t*.37));
       float fine=1.-smoothstep(.008,.046,footprint);
-      vec2 slope=vec2(.002,.006)*cos(dot(flow,vec2(4.,12.))-t*2.1);
-      slope+=vec2(-.005,.003)*sin(dot(p,vec2(-11.,7.))+t*1.8);
-      slope+=wind*(.013*sin(flow.yx*vec2(22.,29.)+vec2(-3.4,3.1)*t+p*8.3)
-                   +fine*(.012*cos(flow*vec2(56.,41.)+p.yx*18.-t*4.1)
-                          +.006*sin(flow.yx*vec2(77.,97.)+p*33.+t*5.8)));
+      vec4 waves=amplitude*(1.-smoothstep(vec4(.85),vec4(2.96),phaseStep))*wind;
+      vec4 derivative=cos(phaseAt(p,breeze))*waves;
+      vec2 slope=-vec2(dot(kx,derivative),dot(kz,derivative));
+      slope+=wind*(vec2(.004,.010)*cos(dot(flow,vec2(4.,10.))-breeze*10.2)
+                 +vec2(-.009,.005)*sin(dot(p,vec2(-13.,7.))+breeze*11.9));
+      // Capillary breakup only where the pixel footprint can resolve it.
+      float close=1.-smoothstep(.004,.023,footprint);
+      vec2 grain=flow+.17*slope;
+      slope+=close*wind*(vec2(-.006,.007)*sin(dot(grain,vec2(-87.,112.))-breeze*39.)
+                  +vec2(.003,.004)*cos(dot(grain,vec2(114.,136.))+breeze*43.));
       #ifdef SPRING_INFLOW
       // Pressure waves spread from the two actual lower cascade landings.
       // The same wet-bed condition suppresses these when a pond is erased.
@@ -130,41 +201,79 @@ export function createWater(T,scene,renderer,camera,model,compact){
         }
       }
       vec3 N=normalize(vec3(slope.x,1.,slope.y));
-      float grazing=1.-clamp(dot(eye,N),.0,1.);
-      float F=.0204+.9796*pow(grazing,5.);
+      float cosine=clamp(dot(eye,N),0.,1.);
+      // Unpolarised dielectric Fresnel for air over water, n = 1.333.
+      const float eta=.7502;
+      float transmitted=sqrt(1.-eta*eta*(1.-cosine*cosine));
+      vec2 a=vec2(eta*cosine,cosine),b=vec2(transmitted,eta*transmitted);
+      vec2 polar=(a-b)/(a+b);
+      float F=.5*dot(polar,polar);
+      vec3 R=reflect(-eye,N);
       vec2 uv=mirror.xy/max(.001,mirror.w);
       vec2 rim=min(uv,1.-uv);
-      float safe=smoothstep(0.,.045,min(rim.x,rim.y));
-      vec2 bend=(viewMatrix*vec4(slope.x,0.,slope.y,0.)).xy;
-      bend.y+=dot(slope,eye.xz)*.86;
-      vec3 canopy=texture2D(tDiffuse,clamp(uv+safe*bend*vec2(.37,.87),.002,.998)).rgb;
-      // The fish and gravel draw through the transparent sheet. Estimate the
-      // optical path in water and use its refracted footprint for flecks of
-      // light on the floor without another full-resolution scene capture.
-      vec3 ray=refract(-eye,N,.7502);
-      float path=max(depth,0.)/max(.55,-ray.y);
-      vec2 cell=12.*(p+ray.xz*path);
-      cell+=.6*sin(cell.yx*1.4+t*.62)+.52*cos(cell*.74-t*.49);
-      float caustic=abs(sin(cell.x)+cos(cell.y)+.43*cos(cell.x*1.7+cell.y));
-      float lace=exp(-caustic*8.)*fine*(1.-smoothstep(.10,.33,depth));
-      vec3 R=reflect(-eye,N);
-      float sun=max(0.,dot(R,normalize(vec3(-.33,.34,-.89))));
+      float safe=smoothstep(.0,.065,min(rim.x,rim.y));
+      // Perturb the outgoing direction in the actual camera projection.
+      // Anchor the UV in the cached mirror while the camera travels.
+      vec3 dir=mat3(viewMatrix)*(R*vec3(1.,-1.,1.));
+      vec3 flatDir=mat3(viewMatrix)*(-eye);
+      vec2 bend=focal*(dir.xy/max(.22,-dir.z)-flatDir.xy/max(.22,-flatDir.z));
+      vec2 sampleUV=uv+bend*safe*mix(.17,.74,smoothstep(.0,.23,depth));
+      vec3 canopy=textureLod(tDiffuse,clamp(sampleUV,.002,.998),0.).rgb;
+      // Retain the moving fish and real bottom via the transparent layer.
+      // Approximate the refracted sun and view paths at the local depth.
+      vec3 ray=refract(-eye,N,eta);
+      float h=max(depth,0.);
+      float path=h/transmitted;
+      vec3 beam=refract(-keyDirection,vec3(0.,1.,0.),eta);
+      vec2 entry=p+ray.xz*path+beam.xz*(h/beam.y);
+      float caustic=focus(entry,h,breeze,waves)*smoothstep(.015,.10,h);
+      float dapples=.58*sin(1.91*entry.x-2.4*entry.y)+.4*cos(3.4*entry.y+2.9*entry.x)
+                   +.14*sin(9.7*entry.x+6.6*entry.y);
+      float shaft=sunWindow(entry)*(.39+.61*smoothstep(-.67,.43,dapples));
+      float noon=smoothstep(.24,.98,light);
+      float lens=noon*shaft*caustic;
+      float visibility=exp(-3.06*path);
+      float veil=.028+.83*(1.-visibility);
+      vec3 shallow=vec3(.058,.158,.128);
+      vec3 pool=mix(vec3(.009,.081,.093),shallow,visibility*visibility);
+      pool*=light*(.78+.42*shaft);
+      // Match the reflected sky to the view of the bank at grazing angles.
+      float reflection=clamp(F+.151*(1.-F)*shelter,.0,1.);
+      vec3 col=canopy*reflection+pool*veil*(1.-reflection);
+      col+=vec3(.073,.113,.089)*lens*(1.-reflection);
+      // Recover the small moving displacement of the submerged gravel
+      // from the existing close-focus buffer. Keep fauna on their live
+      // layer. Reject offsets that land on emergent rocks or plants.
+      if(proximity>.001&&h>.008){
+        vec2 px=1./vec2(textureSize(bankColour,0));
+        vec2 at=gl_FragCoord.xy*px;
+        vec3 shift=mat3(viewMatrix)*((ray-refract(-eye,vec3(0.,1.,0.),eta))*path);
+        vec2 projected=vec2(-focal.x,focal.y)*shift.xy/mirror.w;
+        vec2 displaced=clamp(at+projected*1.65,px,1.-px);
+        if(texture2D(bankDepth,displaced).r>gl_FragCoord.z+.0001){
+          vec3 delta=texture2D(bankColour,displaced).rgb-texture2D(bankColour,at).rgb;
+          col+=clamp(delta,vec3(-.084),vec3(.094))*(proximity*.78*(1.-reflection)*(1.-veil));
+        }
+      }
+      // Filter the solar highlight. Energy spreads into a broader lobe at
+      // a distance, with pinpoints only where ripples are resolved.
+      float align=max(0.,dot(R,keyDirection));
       float glint=0.;
-      if(sun>.945)glint=.018*pow(sun,176.)+.69*pow(sun,2340.);
-      // Cross two wind directions rather than striping along world Z.
-      // Attenuate short waves before their period falls below two pixels.
-      float ribbon=sin(dot(flow,vec2(59.,113.))+dot(slope,vec2(54.,77.))+t*2.);
-      float crest=cos(dot(p,vec2(-129.,62.))-t*3.+ribbon);
-      float capillary=(.61*ribbon+.39*crest)*(1.-smoothstep(.007,.021,footprint));
-      canopy*=1.+.11*capillary;
-      glint*=.62+smoothstep(.26,.79,capillary);
-      float veil=.067+.55*(1.-exp(-3.3*path));
-      float reflected=clamp(F+.064+.092*grazing,.0,.98);
-      vec3 spring=mix(vec3(.048,.084,.051),vec3(.004,.066,.061),smoothstep(.0,.31,path));
-      vec3 col=canopy*reflected+spring*light*veil*(1.-reflected);
-      col+=light*vec3(1.,.967,.86)*(.023*lace*smoothstep(.02,.096,depth)+glint);
-      float alpha=reflected+veil*(1.-reflected);
-      gl_FragColor=vec4(col/alpha,alpha*smoothstep(-.007,.008,depth));
+      if(align>.95){
+        float flare=pow(align,142.)*.027;
+        float micro=pow(align,mix(930.,4050.,fine))*mix(.22,1.08,fine);
+        glint=(micro+flare)*sunWindow(p);
+      }
+      // Restore sparkle from the brightest snow and cloud in the LDR
+      // backdrop only in unoccluded portions of the actual reflection.
+      float sky=smoothstep(.19,.65,dot(canopy,vec3(.21,.72,.07)));
+      float opening=max(0.,dot(R,normalize(vec3(.10,.375,-.86))));
+      glint+=(pow(opening,142.)*.088+pow(opening,mix(880.,3250.,fine))*mix(.32,1.15,fine))*sky;
+      glint*=noon*shelter;
+      col+=vec3(1.,.965,.87)*glint;
+      float alpha=reflection+veil*(1.-reflection);
+      alpha+=min(glint,.94)*(1.-alpha);
+      gl_FragColor=vec4(max(vec3(.0),col/alpha),alpha*smoothstep(-.007,.009,depth));
       #include <colorspace_fragment>
     }`
 
@@ -190,6 +299,9 @@ export function createWater(T,scene,renderer,camera,model,compact){
       if(o.visible&&o.userData.noReflect){hidden.push(o);o.visible=false}
     })
     try{
+      // On a cached frame c draws the water layer only. The reflected
+      // camera always needs the opaque bank as well, even at first use.
+      water.getReflectionCamera(c).layers.enableAll()
       reflect.call(water,r,s,c)
       view.copy(c.matrixWorld)
       proj.copy(c.projectionMatrix)
@@ -201,6 +313,11 @@ export function createWater(T,scene,renderer,camera,model,compact){
   }
   scene.add(water)
   return {
+    substrate(buffer,close){
+      uniforms.proximity.value=close
+      uniforms.bankColour.value=close>0?buffer.texture:null
+      uniforms.bankDepth.value=close>0?buffer.depthTexture:null
+    },
     update(t,inMotion=false,travelling=false){
       // Match the mirror budget to the smaller moving canvas on slow devices.
       // A resize discards the old target; always refresh, including on arrival.
