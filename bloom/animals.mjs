@@ -350,7 +350,7 @@ export function wildlife(group,animals,wind,compact=false){
   const mat=(roughness,extra)=>new T.MeshStandardMaterial({vertexColors:true,roughness,...extra})
   const m={plume:mat(.68),satin:mat(.44,{metalness:.21}),eye:mat(.17),scales:mat(.32),fuzz:mat(.79),
     wing:mat(.21,{transparent:true,opacity:.54,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})}
-  const all=animals.map(({kind,x,y,z,h,seed=0})=>{
+  const all=animals.map(({kind,x,y,z,h,seed=0,reach=1})=>{
     const root=new T.Group()
     root.name=kind
     root.scale.setScalar(h/100)
@@ -359,7 +359,7 @@ export function wildlife(group,animals,wind,compact=false){
     const move=fish?carp(root,m,compact,seed):bee?honeybee(root,m,compact):bird(root,little,m,compact,seed)
     const speed=fish?.49:bee?1.41:little?1.83:1.61
     const sign=seed%2?-1:1
-    const rx=fish?.31:bee?.085:little?1.07:1.24, rz=fish?.19:bee?.061:little?.55:.69
+    const rx=fish?.31*reach:bee?.085:little?1.07:1.24, rz=fish?.19*reach:bee?.061:little?.55:.69
     return t=>{
       const phase=t*speed+seed*2.399963
       const u=cos(phase),v=sin(phase)

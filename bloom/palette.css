@@ -1,0 +1,145 @@
+/* Garden Bloom · Paint. Keep legacy projects and other views on their own controls. */
+body.bed[data-page=paint]{
+ --paper:#fffdf9;--forest:#18382f;--edge:clamp(14px,2.4vw,52px);
+ --left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right));
+ --top:max(18px,env(safe-area-inset-top));--foot:max(16px,env(safe-area-inset-bottom));
+ --lift:0 2px 5px #081f1712,0 12px 32px -10px #081f1740;
+}
+body.bed[data-page=paint] #bar{
+ inset:var(--top) auto auto var(--left);gap:clamp(16px,2vw,36px);height:50px;
+}
+body.bed[data-page=paint] .lab{display:grid}
+body.bed[data-page=paint] .lab img{width:clamp(102px,9vw,142px)}
+body.bed[data-page=paint] #editor header{
+ top:var(--top);right:var(--right);height:50px;left:auto;
+}
+body.bed[data-page=paint] :is(#tabs,#editor :where(.glass),#share,#tip){
+ color:var(--forest);background:var(--paper);border:1px solid #1637291c;
+ padding:2px;box-shadow:var(--lift);border-radius:28px;text-shadow:none;font-size:14px;
+}
+body.bed[data-page=paint] #tabs button{padding:0 clamp(14px,1.14vw,21px)}
+body.bed[data-page=paint] :is(#tabs,#editor .glass) button:hover:enabled:not([aria-pressed=true]){background:#ebefe8}
+body.bed[data-page=paint] :is(#tabs,#editor .glass) button[aria-pressed=true],
+body.bed[data-page=paint] #share{
+ color:var(--paper);background:var(--forest);box-shadow:none;
+}
+body.bed[data-page=paint] #share{height:50px;padding:0 19px;font-weight:500;box-shadow:var(--lift)}
+body.bed[data-page=paint] #share:hover{background:#285443}
+body.bed[data-page=paint] #editor nav .glass{height:50px}
+body.bed[data-page=paint] #time{padding:0 12px}
+body.bed[data-page=paint] #tip{padding:9px 15px;font-size:13px}
+body.bed[data-page=paint] #deck.botanical{
+ inset:auto var(--right) var(--foot) var(--left);width:auto;max-width:none;
+ transform:none;will-change:auto;gap:8px;grid-template-columns:minmax(0,1fr);
+}
+body.bed[data-page=paint] #bedTools{height:50px}
+body.bed[data-page=paint] #bedTools button{min-width:44px;height:44px}
+body.bed[data-page=paint] #bedTools #turn{width:72px;padding:0}
+body.bed[data-page=paint] #bedTools label{font-size:14px;gap:8px;padding:0 12px}
+body.bed[data-page=paint] #diameter{height:44px;width:108px;accent-color:#315848}
+body.bed[data-page=paint] #shelf{
+ width:100%;max-width:1210px;gap:2px;border-radius:20px;padding:4px;height:64px;
+}
+body.bed[data-page=paint] #shelf .pair:first-child{padding:0 3px}
+body.bed[data-page=paint] #shelf .pair button{width:44px}
+body.bed[data-page=paint] #brushes{
+ display:grid;grid-template-columns:1.1fr 1fr 1.24fr repeat(3,1fr) 1.18fr repeat(5,1fr) 1.42fr .85fr .85fr;
+ flex:1;gap:1px;overflow:visible;padding:0 0 0 4px;border-left:1px solid #18382f26;
+}
+body.bed[data-page=paint] #brushes button{
+ flex-direction:column;gap:3px;font-size:clamp(12px,1vw,13px);border-radius:15px;white-space:nowrap;
+ color:var(--forest);text-shadow:none;height:54px;padding:0 2px;line-height:1.12;
+}
+body.bed[data-page=paint] #brushes button[aria-pressed=true]{
+ color:var(--paper);background:var(--forest);box-shadow:none;
+}
+body.bed[data-page=paint] #shelf i{
+ display:grid;place-items:center;width:22px;height:22px;box-shadow:none;
+ background:none!important;border:none;color:#48725b;
+}
+body.bed[data-page=paint] #shelf svg{width:21px;height:21px;stroke-width:1.55}
+body.bed[data-page=paint] #shelf i svg{width:22px;height:22px;stroke-width:1.45}
+body.bed[data-page=paint] #shelf :is([data-kind=flax],[data-kind=poppy],[data-kind=fish]) i{color:#ae5237}
+body.bed[data-page=paint] #shelf :is([data-kind=pond],[data-kind=tui],[data-kind=chatham]) i{color:#2d737c}
+body.bed[data-page=paint] #shelf :is([data-kind=daisy],[data-kind=bee],[data-kind=grass]) i{color:#946513}
+body.bed[data-page=paint] #shelf :is([data-kind=hebe],[data-kind=lupin]) i{color:#905e69}
+body.bed[data-page=paint] #brushes button[aria-pressed=true] i{color:#fffdf9}
+body.bed[data-page=paint] #brushPicker{display:none}
+body.bed[data-page=paint] #editor .glass :focus-visible{outline:3px solid #bf795c;outline-offset:-3px}
+body.bed[data-page=paint] #editor::before{height:100px;background:linear-gradient(#0c231b46,transparent)}
+
+/* Wide screens keep camera tools in the header. No additional row obscures the meadow. */
+@media(min-width:1190px){
+ body.bed[data-page=paint] #deck.botanical #bedTools{
+  position:fixed;top:var(--top);left:54%;transform:translateX(-50%);
+ }
+}
+@media(max-width:1119px){
+ body.bed[data-page=paint] #deck.botanical{display:flex;align-items:center;justify-content:center}
+ body.bed[data-page=paint] #tip{
+  position:absolute;bottom:calc(100% + 8px);max-width:100%;min-height:0;
+ }
+ body.bed[data-page=paint] #shelf{width:auto;height:50px;padding:2px;border-radius:28px}
+ body.bed[data-page=paint] #shelf .pair:first-child{padding:0}
+ body.bed[data-page=paint] #brushPicker{
+  display:flex;min-width:174px;gap:8px;justify-content:flex-start;text-align:left;
+  padding:0 14px;background:#e8eee6;white-space:nowrap;
+ }
+ body.bed[data-page=paint] #brushPicker::after{
+  content:'';width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;
+  transform:translateY(2px) rotate(-45deg);margin-left:auto;
+ }
+ body.bed[data-page=paint] #brushPicker[aria-expanded=true]::after{transform:translateY(-2px) rotate(135deg)}
+ body.bed[data-page=paint] #brushPicker[aria-expanded=false]+#brushes{display:none}
+ body.bed[data-page=paint] #brushes{
+  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  z-index:2;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
+  background:var(--paper);border-radius:20px;padding:6px;border:1px solid #16372920;
+  box-shadow:var(--lift);width:min(100%,510px);overflow:auto;scrollbar-width:thin;
+  max-height:calc(100dvh - var(--top) - var(--foot) - 120px);
+ }
+ body.bed[data-page=paint] #brushes button{font-size:13px}
+ body.bed[data-page=paint] #tabs button{padding:0 13px}
+ body.bed[data-page=paint] #bedTools label{padding:0 8px}
+ body.bed[data-page=paint] #diameter{width:86px}
+}
+@media(max-width:870px){
+ body.bed[data-page=paint]{--edge:12px;--top:max(10px,env(safe-area-inset-top));--foot:max(10px,env(safe-area-inset-bottom))}
+ body.bed[data-page=paint] #tabs button{padding:0 10px}
+ body.bed[data-page=paint] #tabs{gap:0}
+ body.bed[data-page=paint] #share{padding:0 14px}
+ body.bed[data-page=paint] #time{padding:0}
+ body.bed[data-page=paint] #time span,body.bed[data-page=paint] #share svg{display:none}
+ body.bed[data-page=paint] #editor nav{gap:6px}
+ body.bed[data-page=paint] #diameter{width:clamp(60px,10vw,80px)}
+}
+@media(min-width:531px) and (max-width:739px){
+ body.bed[data-page=paint] .lab{display:none}
+ body.bed[data-page=paint] #tabs button{padding:0 7px}
+}
+@media(max-width:680px){
+ body.bed[data-page=paint] #deck.botanical{flex-direction:column;gap:6px}
+ body.bed[data-page=paint] #shelf,body.bed[data-page=paint] #bedTools{width:min(100%,382px)}
+ body.bed[data-page=paint] #brushPicker{flex:1;min-width:0}
+ body.bed[data-page=paint] #bedTools label{min-width:0;flex:1;font-size:13px;gap:5px;padding:0 5px}
+ body.bed[data-page=paint] #diameter{min-width:40px;flex:1}
+ body.bed[data-page=paint] #brushes{bottom:56px}
+ body.bed[data-page=paint] #bedTools #turn{width:61px;font-size:13px}
+ body.bed[data-page=paint] #deck:has(#brushPicker[aria-expanded=true]) :is(#tip,#bedTools){visibility:hidden}
+}
+@media(max-width:530px){
+ body.bed[data-page=paint] #bar{height:auto;inset:var(--top) var(--right) auto var(--left)}
+ body.bed[data-page=paint] #tabs{width:100%;max-width:none;height:50px}
+ body.bed[data-page=paint] .lab{top:59px;left:4px}
+ body.bed[data-page=paint] .lab img{width:clamp(76px,25vw,108px)}
+ body.bed[data-page=paint] #editor header{top:calc(var(--top) + 56px)}
+ body.bed[data-page=paint] #brushes{
+  grid-template-columns:repeat(3,minmax(0,1fr));max-width:382px;
+  max-height:calc(100dvh - var(--top) - var(--foot) - 172px);
+ }
+}
+@media(max-height:480px){
+ body.bed[data-page=paint]{--top:max(6px,env(safe-area-inset-top));--foot:max(6px,env(safe-area-inset-bottom))}
+ body.bed[data-page=paint] #brushes button{height:45px;gap:1px;font-size:12px}
+ body.bed[data-page=paint] #shelf i,body.bed[data-page=paint] #shelf i svg{height:19px;width:19px}
+}

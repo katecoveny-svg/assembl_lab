@@ -26,7 +26,7 @@ export function markAt(x,z,aspect,kind,size){
 // eraser fills over earlier water. A spatial index bounds per-vertex work.
 function field(patches){
  const bins=new Map()
- for(const p of patches){
+ function add(p){
    for(let i=Math.floor(p.x-p.rx-.51);i<=p.x+p.rx+.51;i++)
     for(let j=Math.floor(p.z-p.rz-.51);j<=p.z+p.rz+.51;j++){
      const k=i*100+j
@@ -34,7 +34,8 @@ function field(patches){
      bins.get(k).push(p)
     }
  }
- return (x,z)=>{
+ patches.forEach(add)
+ function sample(x,z){
    let d=1
    const nearby=bins.get(Math.floor(x)*100+Math.floor(z))
    if(nearby){
@@ -56,6 +57,8 @@ function field(patches){
    const inland=.119+roll+.21*ease(clamp((abs(x)-1.5)*.45))+.034*cos(2*x-z)
    return dry*inland+(1-dry)*(-.329*ease(clamp(-d*1.87))-.019+.23*roll)
  }
+ sample.add=add
+ return sample
 }
 // The bed is stored in world coordinates. Old links keep their original camera.
 export const bedUV=(x,z)=>({x:(x+6)/12,y:(z+3.6)/6.3})
@@ -63,11 +66,63 @@ export const bedPoint=m=>({x:m.x*12-6,z:m.y*6.3-3.6})
 export const brushRadius=size=>.016*size
 function habitat(state,replay){
  const r=rng(state.seed),flora=[],fauna=[],pools=[],stones=[],meadow=[]
- const stamp=(x,z,rx,rz,dry=false)=>pools.push({x,z,rx,rz,dry})
+ // Replay timing must never consume placement randomness.
+ const timing=rng(state.seed ^ 0x5922)
+ const height=field(pools)
+ const stamp=(x,z,rx,rz,dry=false)=>{
+   const patch={x,z,rx,rz,dry}
+   pools.push(patch)
+   height.add(patch)
+ }
  const animal=(kind,x,y,z,h,seed)=>fauna.push({kind,x,y,z,h,seed})
  const specimen=(kind,x,z,h,born=-5)=>flora.push({kind,x,z,h,born,seed:Math.floor(r()*100000)})
- // Leave the centre open. Loose groups follow the outside of a curved border.
- if(state.bed&&!state.empty){
+ // The old b2 generator chose six-digit seeds. Leave its links untouched.
+ const stream=state.bed&&state.seed>=2000000&&state.seed<3000000
+ if(stream&&!state.empty){
+   // Spring-fed reach on the left. The right-hand clearing stays open to a brush.
+   const shift=state.seed===2718281?0:(r()-.45)*.75
+   stamp(-1.55+shift,-.13,1.16,.83)
+   stamp(-.82+shift,.35,1.06,.74)
+   stamp(-1.56+shift,.93,.90,.70)
+   stamp(-1.94+shift,1.28,.79,.46)
+   stamp(-2.30+shift,1.11,.38,.52)
+   stamp(-.86+shift,-.46,.95,.46)
+   stamp(-.58+shift,1.25,.60,.41,true)
+   animal('fish',-1.42+shift,-.076,.08,.24,58)
+   animal('fish',-.89+shift,-.105,.28,.18,3)
+   const rows=[
+    [-3.56,-1.79,'fern',.83,4,.62],[-2.88,-1.4,'grass',.82,6,.68],
+    [-2.48,-1.67,'flax',1.38,2,.38],[-2.89,-.72,'fern',.76,3,.58],
+    [-2.18,-.95,'daisy',.49,11,.62],[-1.68,-1.32,'grass',.81,5,.42],
+    [-1.32,-1.39,'fern',.79,4,.45],[-.9,-1.2,'chatham',.47,9,.59],
+    [-1.22,-2.28,'hebe',.87,4,.65],[-.23,-2.07,'flax',1.36,2,.46],
+    [-.28,-1.56,'grass',.88,4,.63],[.17,-1.02,'daisy',.61,12,.74],
+    [.85,-1.63,'hebe',.78,7,.61],[1.12,-1.16,'grass',.74,4,.58],
+    [1.86,-1.99,'fern',1.,4,.66],[2.57,-1.60,'flax',1.46,3,.6],
+    [2.29,-.90,'grass',.9,5,.5],[1.82,-.74,'chatham',.39,9,.54],
+    [2.91,-.32,'daisy',.59,13,.7],[3.52,-1.15,'grass',.84,5,.57],
+    [3.46,-.07,'hebe',1.,4,.49],[3.05,.46,'fern',.82,4,.58],
+    [2.26,.58,'grass',.64,6,.48],[2.48,1.16,'poppy',.64,7,.52],
+    [2.11,1.67,'daisy',.58,15,.74],[1.37,1.43,'fern',.68,3,.48],
+    [.98,1.14,'hebe',.57,5,.46],[.65,1.63,'grass',.66,4,.54],
+    [.20,1.47,'daisy',.49,11,.55],[-.35,1.76,'chatham',.43,10,.57],
+    [-.88,2.04,'fern',.67,3,.4],[-1.45,2.16,'grass',.66,4,.51],
+    [-2.25,1.98,'daisy',.55,10,.65],[-2.95,1.66,'fern',.77,3,.59],
+    [-3.39,.72,'hebe',.88,4,.5],[-3.28,.2,'daisy',.50,9,.47],
+    [-3.75,-.23,'grass',.92,5,.55],[.18,-.32,'grass',.49,3,.32],
+    [.31,-.11,'chatham',.37,5,.25],[-2.55,.52,'grass',.58,4,.34],
+    [-.33,-.95,'fern',.58,2,.3],[.26,.87,'grass',.42,3,.32]
+   ]
+   for(const [x,z,k,h,n,width] of rows){
+    const kind=state.seed!==2718281&&k==='daisy'&&r()<.5?(r()<.55?'lupin':'poppy'):k
+    for(let i=0;i<n;i++){
+     const a=i*2.39996+r()*.71,w=Math.sqrt((i+.1)/n)*width*(.75+r()*.38)
+     const dx=w*cos(a),dz=w*sin(a)*.68+dx*.26*sin(x*2)
+     specimen(kind,x+dx,z+dz,h*(.65+.51*r())*(kind==='lupin'?1.35:1),
+      replay==null?-5:replay+.4+.19*(z+2)+timing())
+    }
+   }
+ }else if(state.bed&&!state.empty){
    const bank=[
      [-1.68,-2.28,'grass',.93,7],[-1.03,-2.13,'chatham',.53,10],[-.49,-2.23,'fern',.84,6],
      [.48,-2.32,'flax',1.42,3],[1.35,-2.1,'grass',1.01,7],[1.07,-1.9,'daisy',.59,11],
@@ -83,7 +138,7 @@ function habitat(state,replay){
    ]
    for(const [x,z,k,h,n] of bank)for(let i=0;i<n;i++){
      const a=i*2.4+r(),w=Math.sqrt(i/n)*(.32+r()*.18)
-     specimen(k,x+w*cos(a),z+w*sin(a)*.78,h*(.7+.5*r()),replay==null?-5:replay+.35+r())
+     specimen(k,x+w*cos(a),z+w*sin(a)*.78,h*(.7+.5*r()),replay==null?-5:replay+.35+timing())
    }
  }else if(!state.empty){
    if(state.seed===742){
@@ -150,7 +205,45 @@ function habitat(state,replay){
    }
    return false
  }
- if(state.bed)flora.forEach(register)
+ function resetRoots(){
+   occupied.clear()
+   if(stream){
+     for(let i=flora.length-1;i>=0;i--){
+       const p=flora[i]
+       if(height(p.x,p.z)<=.017)flora.splice(i,1)
+     }
+   }
+   flora.forEach(register)
+ }
+ // Keep the swim ellipse and a margin for the body below the waterline.
+ // Solve only when rebuilding the habitat, never in the animation loop.
+ function swim(fish){
+   // In shallow water swim nearer the surface before abandoning a pool.
+   for(const depth of [fish.y,-.054])for(const scale of [1,.8,.6,.4,.2,.08]){
+     let clear=true
+     for(let n=0;n<20;n++){
+       const angle=n*Math.PI/10
+       const x=fish.x+.31*scale*cos(angle),z=fish.z+.19*scale*sin(angle)
+       // The head and tail are tangent to the path, not radial.
+       const u=-.31*sin(angle),v=.19*cos(angle),q=fish.h*.47/hypot(u,v)
+       if(height(x,z)>depth-.028||height(x+u*q,z+v*q)>depth-.012||
+          height(x-u*q,z-v*q)>depth-.012){
+         clear=false
+         break
+       }
+     }
+     if(clear){fish.reach=scale;fish.y=depth;return true}
+   }
+   return false
+ }
+ function clearStranded(x,z,radius){
+   for(let i=fauna.length-1;i>=0;i--){
+     const f=fauna[i]
+     if(f.kind!=='fish'||(radius!=null&&hypot(f.x-x,f.z-z)>radius+.8))continue
+     if(height(f.x,f.z)>-.11||(stream&&!swim(f)))fauna.splice(i,1)
+   }
+ }
+ if(state.bed)resetRoots()
  const a=clamp((state.aspect||1778)/1000,.25,4)
  state.marks.forEach((m,i)=>{
    const k=tools[m.t],s=m.size/22,seed=state.seed+837*i
@@ -170,9 +263,10 @@ function habitat(state,replay){
        remove(fauna,x,z,radius*1.22);remove(flora,x,z,radius*1.22)
      }
      else remove(flora,x,z,radius*.98)
-     if(state.bed){occupied.clear();flora.forEach(register)}
      const size=k==='fish'?max(.64,radius*1.15):radius*1.23
      stamp(x,z,size,size*.97,k==='erase')
+     if(state.bed)resetRoots()
+     if(stream&&k==='erase')clearStranded(x,z,size)
      if(k==='fish'&&fauna.filter(p=>p.kind===k).length<12)animal(k,x,-.085,z,.245,seed)
    }else if(flying){
      if(fauna.filter(p=>p.kind===k).length>={bee:18,fantail:4,tui:4}[k])return
@@ -186,6 +280,11 @@ function habitat(state,replay){
        stand-q*(cos(angle)-v*sin(angle)),k==='bee'?.022:k==='tui'?.313:.17,seed)
    }else{
      if(state.bed){
+       // New meadow links let a planting stroke reclaim the shallows.
+       if(stream&&pools.length&&height(x,z)<.025){
+         stamp(x,z,max(.235,radius*1.15),max(.235,radius*1.1),true)
+         clearStranded(x,z,max(.235,radius*1.15))
+       }
        const rand=rng(seed),count=Math.max(1,Math.round(radius*radius*(k==='mix'?46:24)))
        const mix=['daisy','grass','chatham','daisy','hebe','grass','chatham']
        for(let j=0;j<count&&flora.length<950;j++){
@@ -194,7 +293,7 @@ function habitat(state,replay){
          const drift=sin(u*4+v)+cos(v*5-u*.8)
          const pick=rand()<.6?drift>.54?'daisy':drift<-.55?'chatham':'grass':mix[Math.floor(rand()*mix.length)]
          const kind=k==='mix'?pick:k
-         if(crowded(u,v,kind))continue
+         if((stream&&height(u,v)<=.017)||crowded(u,v,kind))continue
          const h=({grass:.56,flax:1.23,hebe:.78,fern:.71,lupin:.89,poppy:.64,daisy:.48,chatham:.39})[kind]
          const birth=replay==null?(m.born??-5):replay+1+3*i/state.marks.length
          specimen(kind,u,v,h*(.72+rand()*.46+.06*drift),birth+rand()*.14)
@@ -214,7 +313,6 @@ function habitat(state,replay){
      }
    }
  })
- const height=field(pools)
  // Plant water strokes on floating leaves. Roots follow the waterline
  // without modifying the bed, displacing fish or rebuilding the banks.
  const planted=flora.filter(p=>{
@@ -225,9 +323,6 @@ function habitat(state,replay){
    p.y=max(-.006,p.y)
    return true
  })
- for(let j=fauna.length-1;j>=0;j--){
-   const f=fauna[j]
-   if(f.kind==='fish'&&height(f.x,f.z)>-.11)fauna.splice(j,1)
- }
+ clearStranded()
  return {height,planted,fauna,stones,meadow,pools,spring:!state.empty&&!state.bed}
 }

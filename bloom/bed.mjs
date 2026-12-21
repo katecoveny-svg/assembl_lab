@@ -1,11 +1,12 @@
 // The editor projects a stroke through an orthographic lens onto a bed in metres.
 // Only rebuild the changed species. The terrain changes only when the bank moves.
 import * as T from '../lab/v3/r187/three.mjs'
-import {habitat,bedUV,brushRadius} from './habitat.mjs?v=bed1'
-import {greenery} from './grass.mjs?v=8'
-import {botanics} from './botanics.mjs?v=8'
-import {wildlife} from './animals.mjs?v=4'
-import {causticGLSL} from '../shared/rendering/focus.mjs'
+import {habitat,bedUV,brushRadius} from './habitat.mjs?v=brook3'
+import {greenery,botanics} from './bed-plants.mjs?v=native1'
+import {wildlife} from './animals.mjs?v=brook3'
+import {pondSheet,pondFloor} from './bed-water.mjs?v=brook3'
+import {createLighting} from '../shared/rendering/lighting.mjs?v=brook3'
+import {undergrowth,verge} from './bank-detail.mjs?v=brook3'
 
 const {min,max,cos,sin,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -19,23 +20,27 @@ function release(group){
  resources.forEach(r=>r.dispose())
 }
 export async function createBed(canvas){
- const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,preserveDrawingBuffer:true})
+ // High-density screens already oversample the CSS image. Avoid a second
+ // multisample surface on those devices, preserving the two-megapixel ceiling.
+ const density=Math.min(window.devicePixelRatio||1,Math.sqrt(2000000/Math.max(1,innerWidth*innerHeight)))
+ const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:density<1.75})
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,50)
  const mobile=matchMedia('(pointer:coarse), (max-width:720px)').matches
- const map=await new T.TextureLoader().loadAsync('/agency-home/pavilion/assets/aerial_grass_rock.webp')
- map.wrapS=map.wrapT=T.RepeatWrapping
- map.colorSpace=T.SRGBColorSpace;map.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy())
- const sunlight=new T.DirectionalLight(0xffecd2,2.38)
- const sky=new T.HemisphereLight(0xe8f3ff,0xb6a285,1.63)
- scene.add(sunlight,sky)
- renderer.shadowMap.enabled=true
+ const loader=new T.TextureLoader()
+ const texture=k=>loader.loadAsync('/agency-home/pavilion/assets/'+k+'.webp')
+ const [map,rock]=await Promise.all([texture('aerial_grass_rock'),texture('rock_face_03').catch(()=>null)])
+ for(const t of [map,rock].filter(Boolean)){
+   t.wrapS=t.wrapT=T.RepeatWrapping
+   t.colorSpace=T.SRGBColorSpace
+ }
+ const grass=undergrowth(T)
+ const rebuildBank=verge(T,scene,mobile,rock||map)
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type=T.PCFShadowMap
- sunlight.castShadow=true
- const shadow=sunlight.shadow
- shadow.mapSize.setScalar(mobile?1024:2048)
- Object.assign(shadow.camera,{left:-5,right:5,top:4.4,bottom:-4.4,near:.15,far:29})
- shadow.camera.updateProjectionMatrix();shadow.bias=-.00026;shadow.normalBias=.006
+ const rig=createLighting(T,{scene,renderer,normalise:true,profile:'architecture',phase:'day',
+   shadowSize:mobile||innerWidth<1400?1024:2048,span:10,toneMapping:T.NeutralToneMapping})
+ const shadow=rig.sun.shadow
+ shadow.bias=-.00022;shadow.normalBias=.004;shadow.radius=shadow.mapSize.x>1024?1.6:1.03
  const clock={value:0},sun={value:new T.Vector3()},strength={value:1}
  const plane=new T.PlaneGeometry(20,18,200,180).rotateX(-PI/2)
  const earth=new T.MeshLambertMaterial({map,vertexColors:true})
@@ -45,48 +50,38 @@ export async function createBed(canvas){
  const colors=new T.BufferAttribute(new Float32Array(plane.attributes.position.count*3),3)
  plane.setAttribute('color',colors)
  earth.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{bedSun:sun,bedTime:clock,bedBeam:strength})
+   Object.assign(s.uniforms,{bedSun:sun,bedTime:clock,bedBeam:strength,thatch:{value:grass}})
    s.vertexShader='varying vec3 bed;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbed=position;')
-   s.fragmentShader='varying vec3 bed;uniform vec3 bedSun;uniform float bedTime,bedBeam;\n'+
-    causticGLSL({quality:mobile?'mobile':'high',waterDepth:.34})+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='uniform sampler2D thatch; varying vec3 bed;uniform vec3 bedSun;uniform float bedTime,bedBeam;\n'+
+    pondFloor(mobile)+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 turf=bed.xz;
-      vec3 a=texture2D(map,turf*.36).rgb;
-      vec3 b=texture2D(map,mat2(.8,.6,-.6,.8)*turf*.119).rgb;
-      vec3 mulch=texture2D(map,turf*1.19).rgb;
-      vec3 soil=mix(a,b,.44)*(.79+2.9*mulch.r);
-      float grain=texture2D(map,turf*2.47).g;
-      soil*=vec3(.74,.98,1.24)*(.82+1.32*grain);
-      soil+=vec3(.004,.009,.005);
-      float widthMetres=length(fwidth(turf));
-      float focus=awFocus(bed,widthMetres,bedSun,bedTime,1.7);
-      float wet=1.-smoothstep(-.15,.016,bed.y);
-      diffuseColor.rgb*=mix(soil,vec3(.022,.175,.155)*(.55+3.*b.r)*mix(1.,focus,bedBeam),wet);
+      vec3 a=texture2D(map,turf*.20).rgb;
+      vec3 base=texture2D(thatch,turf*1.26).rgb;
+      vec3 tufts=texture2D(thatch,mat2(.8,.6,-.6,.8)*turf*2.03).rgb;
+      vec3 soil=(.74*base+.26*tufts)*vec3(.72,.92,.99)*(.71+1.84*a.g);
+      diffuseColor.rgb*=pondFloorColour(soil,bed,map,bedSun,bedTime,bedBeam);
     `)
  }
- const sheet=new T.Mesh(new T.PlaneGeometry(16,10).rotateX(-PI/2),new T.ShaderMaterial({
-   transparent:true,depthWrite:false,uniforms:{clock},
-   vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`varying vec3 p; uniform float clock;
-    void main(){
-      float a=dot(p.xz,vec2(21.,32.))+sin(24.*p.z+clock)+clock*1.8;
-      float r=.04*sin(a)+.032*sin(53.*p.z-sin(a*.43)-clock);
-      vec3 n=normalize(vec3(r,1.,.047*sin(p.x*35.+p.z*52.-clock)));
-      float spec=pow(max(0.,dot(n,normalize(vec3(.046,1.,-.045)))),900.);
-      gl_FragColor=vec4(vec3(.21,.42,.48)+spec*.76,.19+spec*.16);
-      #include <colorspace_fragment>
-    }`
- }))
+ const sheet=pondSheet(T,clock,sun,strength,mobile)
  scene.add(sheet)
+ // The distant ground continues below low or wide camera angles.
+ const skirt=new T.PlaneGeometry(120,120).rotateX(-PI/2)
+ skirt.translate(0,-.55,0)
+ const edge=new T.MeshLambertMaterial({map:grass,color:0x9ba18b})
+ const uv=skirt.getAttribute('uv')
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*94,uv.getY(i)*94)
+ scene.add(new T.Mesh(skirt,edge))
  const batches=new Map(),fauna=new T.Group()
  scene.add(fauna)
  let stateNow,runNow
- let faunaKey='',animate,contour,model,aspect=1,az=.17,alt=.86,zoom=1,light=-1,changed=true,focusX=0,focusZ=0
+ let faunaKey='',animate,contour,model,aspect=1,az=.115,alt=.805,zoom=1,light=-1,changed=true,focusX=0,focusZ=0
  function position(){
-   const span=max(4.2,3.55/aspect)/zoom
+   const span=min(11,max(4.69,3.49/aspect)/zoom)
+   const aim=focusX+(stateNow?.seed>=2000000&&stateNow.seed<3000000&&!stateNow.empty?-.11-.79*clamp((1.48-aspect)*1.04,0,1):0)
    camera.left=-span*aspect/2;camera.right=-camera.left
    camera.top=span/2;camera.bottom=-span/2
-   camera.position.set(focusX+12*sin(az)*cos(alt),.19+12*sin(alt),focusZ+12*cos(az)*cos(alt))
-   camera.lookAt(focusX,.19,focusZ)
+   camera.position.set(aim+12*sin(az)*cos(alt),.19+12*sin(alt),focusZ+12*cos(az)*cos(alt))
+   camera.lookAt(aim,.19,focusZ)
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  function resize(w,h,d){aspect=w/h;renderer.setSize(Math.round(w*d),Math.round(h*d),false);position()}
@@ -99,32 +94,52 @@ export async function createBed(canvas){
    return bedUV(o.x+t*d.x,o.z+t*d.z)
  }
  function fill(state,replay){
-   stateNow=state;runNow=replay
+   stateNow=state;runNow=replay;position()
    model=habitat(state,replay)
    const bank=JSON.stringify(model.pools)
    if(bank!==contour){
      const pos=plane.attributes.position
-     sheet.visible=model.pools.some(p=>!p.dry)
+     let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
      for(let i=0;i<pos.count;i++){
        const x=pos.getX(i),z=pos.getZ(i)
-       pos.setY(i,model.height(x,z))
+       const y=model.height(x,z)
+       pos.setY(i,y)
+       if(y<=0){x0=min(x,x0);x1=max(x,x1);z0=min(z,z0);z1=max(z,z1)}
+     }
+     // Extend one grid cell beyond the submerged vertices to cover cut triangles.
+     sheet.visible=x0<=x1
+     if(sheet.visible){
+       sheet.position.set((x0+x1)*.5,0,(z0+z1)*.5)
+       sheet.scale.set(x1-x0+.24,1,z1-z0+.24)
      }
      pos.needsUpdate=true;plane.computeVertexNormals()
+     rebuildBank(model)
      contour=bank
    }
    if(light!==state.hour){
      light=state.hour
-     const [skyColor,skyPower,tint,power,y]=[[0xe3edff,1.56,0xffe9c4,2.9,7],[0xe2dcff,1.12,0xffad64,3.4,3],[0x93b0e2,.94,0xc5dfff,.74,6]][light]
-     sky.color.set(skyColor);sky.intensity=skyPower;sunlight.color.set(tint);sunlight.intensity=power
-     sunlight.position.set(-5,y,-4);sun.value.copy(sunlight.position).normalize()
+     const phase=[
+       {phase:'day',sunK:5900,skyK:8450,sunLux:77800,skyLux:28900,groundLux:12500,referenceLux:54100,sunDirection:new T.Vector3(-5.4,5.9,-4.7)},
+       {phase:'golden',skyK:8200,sunK:3550,sunLux:31200,skyLux:8400,groundLux:3900,referenceLux:15400,sunDirection:new T.Vector3(-5.2,2.35,-6.7)},
+       {phase:'blue',skyK:11000,sunK:11700,sunLux:85,skyLux:49,groundLux:15,referenceLux:226,sunDirection:new T.Vector3(3.3,5.6,-3.4)}
+     ][light]
+     rig.set(phase)
+     sun.value.copy(phase.sunDirection).normalize()
      strength.value=light===2?.04:1
    }
    const perKind=new Map(),shade=new Float32Array(colors.count)
+   for(const [cx,cz,r] of rebuildBank.contact){
+     const radius=r*15,x=cx*10+100,z=cz*10+90
+     for(let j=Math.ceil(z-radius);j<=z+radius;j++)for(let i=Math.ceil(x-radius);i<=x+radius;i++){
+       const q=max(0,1-((i-x)**2+(j-z)**2)/(radius*radius))
+       shade[j*201+i]+=1.45*q*q
+     }
+   }
    // Root contact and diffuse sky occlusion, independent of shadow resolution.
    for(const p of model.planted){
      // In an orthographic view a whole drift has one pixel density.
      // Use the lighter flower meshes where the fluting is subpixel.
-     const fine=zoom>1.28||(!mobile&&model.planted.length<180)
+     const fine=zoom>1.28&&model.planted.length<=340||(!mobile&&model.planted.length<180)
      const batch=p.kind+(!fine&&p.kind!=='grass'&&p.kind!=='fern'?'-field':'')
      if(!perKind.has(batch))perKind.set(batch,[])
      perKind.get(batch).push(p)
@@ -136,19 +151,23 @@ export async function createBed(canvas){
    }
    for(let i=0;i<colors.count;i++){
      const x=plane.attributes.position.getX(i),z=plane.attributes.position.getZ(i)
-     const edge=clamp(1.12-.038*x*x-.07*z*z,.36,1)
-     const dapple=clamp(1+.29*cos(2.1*x+.64*z+sin(z*4))+.17*sin(4.2*z-3*x),.6,1.17)
-     const k=edge*dapple/(1+shade[i])
-     colors.setXYZ(i,k*.52,k*.98,k*.91)
+     const edge=clamp(1.16-.020*x*x-.038*z*z,.59,1)
+     const dapple=clamp(.97+.19*cos(1.65*x+.57*z+sin(z*3))+.11*sin(5.1*z-3.3*x)+.053*sin(9*x+7*z),.58,1.12)
+     const k=edge*dapple/(1+.65*shade[i])
+     const bankMix=clamp((plane.attributes.position.getY(i)-.021)*12,0,1)
+     const water=.6+.4*k
+     colors.setXYZ(i,water+(k*.92-water)*bankMix,water+(k*1.01-water)*bankMix,water+(k*.97-water)*bankMix)
    }
    colors.needsUpdate=true
    for(const [kind,part] of batches)if(!perKind.has(kind)){part.clear();batches.delete(kind)}
    for(const [kind,list] of perKind){
-     const key=JSON.stringify(list),prior=batches.get(kind)
+     const foliage=kind==='fern'||kind==='grass'
+     const compact=mobile||zoom<=1.28||model.planted.length>340
+     const key=(foliage&&compact?'small':'')+JSON.stringify(list),prior=batches.get(kind)
      if(prior?.key===key)continue
      const group=new T.Group()
      scene.add(group)
-     if(['fern','grass'].includes(kind))greenery(group,list,clock,true)
+     if(foliage)greenery(group,list,clock,compact)
      else botanics(group,list,clock,mobile||kind.endsWith('-field'),kind.endsWith('-field'))
      // Keep shader programs resident across strokes. Retire replaced geometry
      // after the next draw so a material never loses its last live reference.
@@ -169,7 +188,7 @@ export async function createBed(canvas){
  function draw(t,watch){
    clock.value=t
    animate?.(t)
-   if(changed||t-lastShadow>.44){renderer.shadowMap.needsUpdate=true;lastShadow=t;changed=false}
+   if(changed||t-lastShadow>.62){renderer.shadowMap.needsUpdate=true;lastShadow=t;changed=false}
    renderer.render(scene,camera)
    while(retired.length)release(retired.pop())
  }
@@ -182,6 +201,6 @@ export async function createBed(canvas){
      if(was!==(zoom>1.28))fill(stateNow,runNow)
    },
    pan(x,y){focusX=clamp(focusX+x,-4,4);focusZ=clamp(focusZ+y,-2.6,2);position()},
-   reset(){az=.17;alt=.86;zoom=1;focusX=focusZ=0;position();fill(stateNow,runNow)}
+   reset(){az=.115;alt=.805;zoom=1;focusX=focusZ=0;position();fill(stateNow,runNow)}
  }
 }
