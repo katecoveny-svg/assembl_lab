@@ -10,21 +10,21 @@
 <link rel="stylesheet" href="ridge.css?v=canopy16">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="./view.mjs?v=arrival17">
+<link rel="modulepreload" href="./view.mjs?v=arrival18">
 <link rel="modulepreload" href="./land.mjs?v=arrival17">
-<link rel="modulepreload" href="./house.mjs?v=canopy16">
+<link rel="modulepreload" href="./house.mjs?v=arrival18">
 <link rel="modulepreload" href="./interiors.mjs?v=canopy16">
 <link rel="modulepreload" href="./kitchen.mjs?v=canopy16">
 <link rel="modulepreload" href="/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
 
-<link rel="modulepreload" href="./app.mjs?v=arrival17">
+<link rel="modulepreload" href="./app.mjs?v=arrival18">
 <link rel="modulepreload" href="./takeoff-snapshot.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-panel.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-catalogue.mjs">
 <link rel="modulepreload" href="../shared/measure.mjs">
 <link rel="modulepreload" href="../shared/costing.mjs">
-<script>
+<script id="ridge-start">
   // Issue the same requests used by the first render while modules parse.
   // Avoid the second variant on desktops, data saver and custom views.
   {
@@ -35,13 +35,25 @@
       if(as==='fetch'||priority!=='high')link.crossOrigin='anonymous'
       document.head.append(link)
     }
+    async function loadEnclosure(){
+      const r=await fetch('./enclosure18.bin')
+      if(!r.ok||!r.body)return null
+      const field=new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+      if(field.length!==176*80*72)return null
+      const digest=await crypto.subtle.digest('SHA-256',field)
+      const key=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
+      return key==='fd6da44c05fccc00b577cf13c880eba7deef5a33d4fc0c69d08bea7406ce1f30'?field:null
+    }
+
     const entry=query.size===0||query.size===1&&query.has('stats')
     const lounge=query.get('view')==='1'&&query.get('open')==='1'&&query.get('dusk')==='0'&&query.size===3
     if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=canopy16','image','high')
     if(globalThis.DecompressionStream){
       warm('./daylight16.bin','fetch')
-      if((matchMedia('(pointer:coarse)').matches||innerWidth<690)&&!navigator.connection?.saveData)
+      if((matchMedia('(pointer:coarse)').matches||innerWidth<690)&&!navigator.connection?.saveData) {
+        document.currentScript.enclosure=loadEnclosure().catch(()=>null)
         warm(query.get('dusk')==='0'?'./bay-day16.bin':'./bay-dusk16.bin','fetch')
+      }
     }
     for(const name of ['cedar','charred','rough_linen','concrete_wall_006','studio-limestone',
       'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n','pohutukawa-sprays',
@@ -124,6 +136,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=arrival17"></script>
+<script type="module" src="app.mjs?v=arrival18"></script>
 </body>
 </html>

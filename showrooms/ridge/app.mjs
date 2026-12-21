@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id)
 const views=['Exterior','Living room','Kitchen','Upper suite','The bay','Garden path','Section','Wine cellar','Native planting']
 const presets={cladding:0,frame:0,sofa:0,floor:0,dusk:true,open:false,dim:88}
 const cfg={...presets}
-const sceneModule=import('./view.mjs?v=arrival17')
+const sceneModule=import('./view.mjs?v=arrival18')
 const estimator=mountEstimator($('estimator'),cfg)
 const palette=[
   ['cladding','Timber cladding',['Charred','Cedar','Smoked'],['#302d2d','#aa6845','#805944']],

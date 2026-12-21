@@ -1,3 +1,4 @@
+import {causticGLSL} from '../rendering/focus.mjs'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {random} from './random.mjs'
@@ -91,6 +92,7 @@ export function reflectionProgram(m,body){
     }`
 }
 const basinGLSL=`
+  ${causticGLSL({quality:"mobile"})}
   uniform vec2 centre,halfSize;
   uniform float shelf,shapeKind,poolLights;
   uniform vec3 awning;
@@ -148,32 +150,12 @@ const basinGLSL=`
       float spread=.08-.09*q.y;
       light*=.24+.76*smoothstep(1.45-spread,1.45+spread,radius);
     }
-    #ifdef COURTYARD
-    // Fold two crossing ripple trains over a broad swell. The determinant
-    // of their local ray spread approaches zero where sunlight converges.
-    // Limit that concentration to the footprint of a pixel at the receiver.
-    vec2 p=entry*vec2(14.2,16.4);
-    p+=1.23*sin(.39*p.yx+vec2(.61,-.74)*time)+.52*sin(p*.87+time);
-    vec2 phase=vec2(.91*p.x+.42*p.y,-.42*p.x+.91*p.y);
-    vec2 a=cos(phase+vec2(-1.06,1.24)*time);
-    vec2 b=cos(vec2(.78,.57)*phase.x+vec2(-.72,.94)*phase.y+vec2(.89,-1.08)*time);
-    float strength=.47+.39*smoothstep(.02,1.38,-q.y);
-    vec2 axis=1.+strength*(a+vec2(.61,.39)*b.x+vec2(.33,.67)*b.y);
-    float crossTerm=.48*strength*(b.y-b.x);
-    float spread=abs(axis.x*axis.y-crossTerm*crossTerm);
+    // Evaluate one refracted footprint at the actual submerged receiver.
+    // Retain the host masks for the rim, shelter, rain and evening light.
     float footprint=length(fwidth(entry));
-    float width=.066+min(.44,footprint*4.2);
-    float band=.5*(a.x+a.y);
-    float lace=.49*light*(1.-smoothstep(.019,.125,footprint))*
-               (.066/width)/(1.+spread*spread/(width*width));
-    #else
-    vec2 p=entry*3.28;
-    p+=.16*sin(p.yx*3.15+time)+.11*sin(p*4.7+p.yx*4.-time);
-    p+=.046*sin(p.yx*8.+1.5*time);
-    float lace=focusBands(p)+.36*focusBands(p.yx*1.41+1.17);
-    float band=sin(p.x*1.15+p.y*1.54+time)*cos(p.y*1.21-time*.7);
-    lace*=(.51+.38*band)*light*(1.-smoothstep(.04,.29,length(fwidth(entry))));
-    #endif
+    float gain=awFocus(q,footprint,sunward,time*.67,1.+.23*rain);
+    float band=clamp(gain-1.,-1.,1.);
+    float lace=.26*light*max(0.,gain-1.);
     // Fine grain within a tile. Fade it before it becomes subpixel.
     float grain=fract(sin(dot(floor(uv*295.),vec2(41.,7.)))*277.9)-.5;
     vec2 clearance=halfSize-abs(q.xz);

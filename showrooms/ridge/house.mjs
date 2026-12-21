@@ -5,7 +5,7 @@ import { interiors } from './interiors.mjs?v=canopy16'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
-export function house({T,scene,renderer,camera,tex,low,shadow}){
+export function house({T,scene,renderer,camera,tex,low,shadow,enclosure}){
   const {PI,sin,cos}=Math
   const V=(...v)=>new T.Vector3(...v)
   let seed=7510
@@ -622,12 +622,12 @@ export function house({T,scene,renderer,camera,tex,low,shadow}){
   // No depth buffer or camera history is needed for contact shadows.
   function visibilityField(){
     const nx=low?176:256,ny=low?80:116,nz=low?72:104
-    const field=new Uint8Array(nx*ny*nz),step=nx/22.9
+    const field=enclosure??new Uint8Array(nx*ny*nz),step=nx/22.9
     const origin=V(11.45,.89,4.56)
     const put=(x,y,z)=>{
       if(x>=0&&x<nx&&y>=0&&y<ny&&z>=0&&z<nz)field[(x|0)+nx*((y|0)+ny*(z|0))]=255
     }
-    for(const o of body.children){
+    if(!enclosure)for(const o of body.children){
       if(o.material.transparent||o.material===lamp)continue
       const p=o.geometry.getAttribute('position').array
       const index=o.geometry.index.array

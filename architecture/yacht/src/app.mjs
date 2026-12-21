@@ -9,7 +9,7 @@ import {schemes,tops,moods,presentation} from './palettes.mjs'
 import {cabin} from './cabin.mjs?v=qa2'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs?v=sea3'
-import {createYacht,views} from './scene.mjs?v=dials11'
+import {createYacht,views} from './scene.mjs?v=focus12'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
@@ -157,7 +157,7 @@ function opening(){
 }
 import {proof} from '../../../shared/design/proof.mjs?v=inlet11'
 function deckGuide({canvas,read,change,showView}){
-  const action=proof({canvas,studio:'Yacht design',compactActions:true,describe:()=>{
+  const action=proof({canvas,studio:'Marine configurator',compactActions:true,describe:()=>{
     const s=read()
     return [currentView,s.light,s.hull,s.fabric,s.trim,s.top,s.style==='Flybridge'?(s.skyOpen?'Open sky':'Hardtop'):s.style].join(' · ')
   }})

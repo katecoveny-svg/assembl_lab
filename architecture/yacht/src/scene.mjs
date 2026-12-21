@@ -5,6 +5,7 @@ import {flybridge} from './flybridge.mjs?v=turn1'
 import {outfit,coatings,hardware,overhead} from './deck.mjs'
 import {fitOut} from './fittings.mjs'
 import {veneer,cabinContact} from './finishes.mjs?v=5'
+import {causticGLSL} from '../../../shared/rendering/focus.mjs'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
@@ -31,6 +32,7 @@ function sea(camera,root,wind,light,L,B,sunward){
   m.uniforms.wind={value:{Calm:.32,Breeze:1,Chop:1.65}[wind]}
   m.uniforms.light={value:light==='Blue hour'?.16:light==='Sunset'?.62:1}
   reflectionProgram(m,`
+    ${causticGLSL({mode:'marine',quality:touch?'mobile':'high'})}
     uniform float light;
     uniform float clock,wind;
     uniform vec2 keel;
@@ -133,6 +135,7 @@ function sea(camera,root,wind,light,L,B,sunward){
     // Preserve the distant-water limit without evaluating underwater
     // gravel and transmission where their contribution is identically zero.
     vec3 colour=vec3(.018,.064,.077);
+    float bedGain=1.;
     float shallows=0.,reef=0.,gravel=0.;
     if(dist<135.){
       vec3 ray=refract(-eye,normal,.75);
@@ -142,6 +145,9 @@ function sea(camera,root,wind,light,L,B,sunward){
       reef=shoal(bed*.38+vec2(bar,gravel*.14));
       shallows=smoothstep(.24,.83,.63*bar+.37*reef);
       float path=(8.4-5.3*shallows+.5*gravel)/max(.55,-ray.y);
+      if(eye.y>.39&&pixel<.035&&light>.17){
+        bedGain=awFocus(vec3(bed.x,path*ray.y,bed.y),pixel/.29,sunward,clock,.18+.28*wind);
+      }
       vec3 transmission=exp(-vec3(.58,.247,.211)*path);
       vec3 bottom=mix(vec3(.027,.078,.047),vec3(.41,.405,.258),
           smoothstep(.26,.74,.68*reef+.32*gravel));
@@ -194,10 +200,9 @@ function sea(camera,root,wind,light,L,B,sunward){
     if(aerial>0.&&dist<135.){
       // Sunlit ripples on submerged rock. Vary focus with the local
       // surface slope, then fade detail as its footprint grows.
-      float focus=abs(caustic+gravel*4.3+reef*3.7-4.);
-      float lines=exp(-4.3*focus)*(1.-smoothstep(.035,.13,pixel));
+      float lines=.81*max(0.,bedGain-1.);
       float dappling=clamp(.48+2.8*waves.y+3.6*waves.x+.25*returned,0.,1.);
-      ocean+=vec3(.084,.173,.147)*aerial*light*lines*shallows*(1.-adjacent)*dappling;
+      ocean+=vec3(.084,.173,.147)*aerial*light*lines*(.32+.68*shallows)*(1.-adjacent)*(.32+.68*dappling);
       ocean+=vec3(.007,.024,.026)*aerial*light*max(0.,waves.x-waves.y)*3.7;
     }
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
