@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),surface=()=>document.createElement('canv
 const opening=decode(location.hash.slice(1))
 const query=new URLSearchParams(location.search)
 const editBed=opening?!!opening.bed:!query.has('render')&&query.get('mode')!=='light'&&[null,'paint','plan','birds'].includes(query.get('view'))
-let state=opening||{...(editBed?{bed:true}:{}),seed:742,marks:[],empty:false,hour:0},undo=[],redo=[]
+let state=opening||{...(editBed?{bed:true}:{}),seed:editBed?2718281:742,marks:[],empty:false,hour:0},undo=[],redo=[]
 const garden=$('garden'),context=el=>el.getContext('2d')
 let view=$('view')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -75,11 +75,12 @@ export function closePaint(){
  if(frame!==null)cancelAnimationFrame(frame)
  frame=null;previous=null;windowStart=0
  if(pointer!==null){pointer=null;drag=null;settle()}
+ if(editBed)dirty=true
  $('ring').hidden=true
 }
 function loop(t){
  frame=null
- if(!gl||$('editor').hidden||document.hidden)return
+ if(!gl||$('editor').hidden||document.hidden||(paused&&!dirty&&!film&&!replaying))return
  const gap=film||coarse.matches?30:15
  if(dirty&&!pending||t-lastFrame>=gap){
    lastFrame=t;render(t);trackCost(t)
@@ -120,7 +121,7 @@ $('time').onclick=()=>{
  memory();state.hour=(state.hour+1)%3;refresh();settle();notice(hourNames[state.hour])
 }
 function startOver(empty){
- memory();state={...(state.bed?{bed:true}:{}),hour:state.hour,seed:empty?state.seed:Math.ceil(Math.random()*999999),marks:[],empty}
+ memory();state={...(state.bed?{bed:true}:{}),hour:state.hour,seed:empty?state.seed:(state.bed?2000000:0)+Math.ceil(Math.random()*999999),marks:[],empty}
  if(!empty&&!paused)timed();else refresh()
  settle();$('menu').close()
  notice(empty?'Your meadow is ready to paint':'A new wildflower mix')
@@ -433,7 +434,7 @@ async function create(view,full){
  if(editBed){
    document.body.classList.add('bed')
    $('geometry').hidden=true
-   const {createBed}=await import('./bed.mjs?v=bed1')
+   const {createBed}=await import('./bed.mjs?v=brook3')
    const engine=await createBed(view)
    view.addEventListener('webglcontextlost',()=>failed(new Error('Graphics context lost')),{once:true})
    $('bedTools').hidden=false

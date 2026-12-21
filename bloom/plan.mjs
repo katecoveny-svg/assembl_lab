@@ -1,4 +1,4 @@
-import {habitat,markAt,foot,bedUV} from './habitat.mjs?v=bed1'
+import {habitat,markAt,foot,bedUV} from './habitat.mjs?v=brook3'
 import {tools,encode} from './meadow.mjs?v=bed1'
 
 const palette=[

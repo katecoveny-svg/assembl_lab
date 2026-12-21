@@ -161,14 +161,15 @@ function attached(path,n,t){
 
 // Ground fern. Pinnae grow in alternating rows along the bent rachis.
 // New fronds rise curled from the heart, old tips fall under their weight.
-function fern(mesh,r,compact){
+function fern(mesh,r,compact,bed=false){
   const fronds=compact?6:9,pairs=compact?12:15,steps=compact?8:11
   for(let f=0;f<fronds;f++){
     const age=(f+.29+.42*r())/fronds,a=f*turn+.51*r()
-    const span=(.4+.73*age)*(.92+.17*r())
-    const rise=.99-.28*age+.20*r(),drop=.073+(.50+.16*r())*age**1.8
+    const span=(.4+.73*age)*(.92+.17*r())*(bed?.86:1)
+    const rise=.99-.28*age+.20*r(),drop=.073+(.50+.16*r())*age**1.8+(bed?.09*age:0)
     const lean=.43*(r()-.5),roll=.71*(r()-.5)
-    const tone=colour(0x194437).lerp(colour(0x789954),.72*(1-age)+.14*r())
+    const tone=bed?colour(0x254530).lerp(colour(0x9eb94e),.77*(1-age)**1.46+.096*r()):
+      colour(0x194437).lerp(colour(0x789954),.72*(1-age)+.14*r())
     const petiole=colour(0x536224).lerp(colour(0x756335),age)
     const curve=t=>radial(a+lean*t,span*t*(.65+.35*t),rise*(1-(1-t)**2.38)-drop*t**2.86)
     mesh.stalk(curve,.009,petiole,steps,.99-.16*age)
@@ -179,12 +180,13 @@ function fern(mesh,r,compact){
       const tangent=curve(t+.001).sub(curve(t-.001)).normalize()
       const lateral=radial(a+lean*t+PI*.5,side)
       const normal=lateral.clone().cross(tangent).multiplyScalar(side).normalize()
-      const len=.184*sin((u*.96+.039)*PI)**.61*(1.18-.54*u)*(.81+.28*r())
+      const len=(bed?.202:.184)*sin((u*.96+.039)*PI)**.61*(1.18-.54*u)*(.81+.28*r())
       const end=o.clone().addScaledVector(lateral,len).addScaledVector(tangent,len*(.30+.63*u))
+      if(bed)end.y+=len*(.24-.52*age+.13*sin(f+u*5))
       end.y+=len*(roll*side-.23*age+.10*r())
       const across=tangent.clone().addScaledVector(lateral,-.33-.27*u).addScaledVector(normal,.36*side+.42*roll).normalize()
       const shade=(.68+.44*r())*(.81+.23*(1-age))
-      mesh.leaf(o,end,across,Math.min(.022,len*.17)*(compact?1.12:1),tone,shade,2)
+      mesh.leaf(o,end,across,Math.min(bed?.028:.022,len*.17)*(compact?1.12:1),tone,shade,2)
     }
   }
   // An unrolling crozier with a narrowing spiral, carried by a round stem.
@@ -308,7 +310,7 @@ const settings={
   fern:{build:fern,bend:.049},
   shrub:{build:hebe,bend:.031}
 }
-export function greenery(group,plants,wind,compact=false){
+export function greenery(group,plants,wind,compact=false,bedGrass=null){
   const batches=new Map(),variants=compact?2:3
   for(const plant of plants){
     const {kind,x,y,z,h,seed}=plant
@@ -328,10 +330,11 @@ export function greenery(group,plants,wind,compact=false){
   depth.onBeforeCompile=shader=>growth(shader,wind)
   const transform=new T.Object3D(),tint=new T.Color()
   for(const [key,{kind,variant,list}] of batches){
-    const {build,bend}=settings[kind],template=key+(compact?'-mobile':'-desktop')
+    const {build,bend}=settings[kind],template=key+(compact?'-mobile':'-desktop')+(bedGrass?'-bed':'')
     if(!templates.has(template)){
       const mesh=surface()
-      build(mesh,random(8371+11939*variant),compact)
+      const generate=bedGrass&&kind==='grass'?bedGrass:build
+      generate(mesh,random(8371+11939*variant),compact,!!bedGrass)
       templates.set(template,mesh.finish())
     }
     const geometry=templates.get(template).clone()

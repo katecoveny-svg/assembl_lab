@@ -22,7 +22,7 @@ const green=C(0x516537),stem=C(0x788444), sage=C(0x859972), jade=C(0x457354), br
 const goldTip=C(0xffce48), ochre=C(0xc58419), maroon=C(0x48192a)
 const ivory=C(0xfff9e9), white=C(0xfffdf6), salmon=C(0xeb685e)
 
-function specimen(kind,variant,compact,distant) {
+function specimen(kind,variant,compact,distant,bed) {
   const r=random(3754+variant*9973),pos=[],col=[],vein=[],ix=[]
   const lod=(wide,small)=>compact?small:wide
   function vert(p,c,k=1,x=0,t=0,skin=0){
@@ -88,7 +88,7 @@ function specimen(kind,variant,compact,distant) {
     const tissue=colour===green?-1:ruffle?2:ligule?3:kind==='chatham'?4:5
     // Preserve the whorl and random sequence. Simplify each tiny
     // face separately so a distant plant still has a complete silhouette.
-    if(distant){m=ruffle?4:2;cols=ruffle?7:1}
+    if(distant){m=ruffle?4:bed&&ligule?3:2;cols=ruffle?7:1}
     grid(m,cols,(u,t)=>{
       const s=2*u-1,ss=s*s
       const profile=.075+.925*Math.pow(Math.max(.001,sin(t*(ruffle?2.04:ligule?2.47:2.39))),.62)
@@ -98,7 +98,7 @@ function specimen(kind,variant,compact,distant) {
       const end=ruffle?.28*ss+.048*ss*ss:ligule?.046*ss+.041*ss*ss+.014*cos(6.28*s):.23*ss
       const x=t*R*(1.-end*t*t+.52*roll+.024*ridge*t**4)
       const y=R*t*(angle+droop*t+roll)+w*profile*((ruffle?.16:.29)*ss+twist*s)
-      const z=w*(s*profile+bend*t*t)
+      const z=w*(s*profile*(bed&&ligule?1.-.39*t**8:1.)+bend*t*t)
       const p=point(point(point(o,d,x),side,z),n,y)
       vert(p,colour,tone*(.38+.60*Math.sqrt(t)+.12*ss),s,t,tissue)
     })
@@ -272,7 +272,8 @@ function specimen(kind,variant,compact,distant) {
       }
     }
   }
-  if(kind==='chatham')chatham()
+  if(bed?.[kind])bed[kind]({r,variant,compact,distant,grid,vert,pointBud,stemLine,rayPetal,axes})
+  else if(kind==='chatham')chatham()
   else if(kind==='flax')korari()
   else if(kind==='hebe'||kind==='lupin')spire()
   else single()
@@ -367,14 +368,14 @@ function surface(wind){
 // Templates contain only CPU attributes. Per-bed instanced attributes,
 // materials and shadow data are owned by the caller's scene.
 const templates=new Map()
-export function botanics(group,plants,wind,compact=false,distant=false) {
+export function botanics(group,plants,wind,compact=false,distant=false,bed=null) {
   const batches=new Map()
   for(const p of plants){
     if(!(p.h>0))continue
     const n=p.kind==='daisy'||p.kind==='poppy'?3:2
-    const variant=Math.abs(p.seed|0)%n,key=p.kind+variant+(distant?'d':compact?'s':'l')
+    const variant=Math.abs(p.seed|0)%n,key=p.kind+variant+(distant?'d':compact?'s':'l')+(bed?'-bed':'')
     if(!batches.has(key)){
-      if(!templates.has(key))templates.set(key,specimen(p.kind,variant,compact,distant))
+      if(!templates.has(key))templates.set(key,specimen(p.kind,variant,compact,distant,bed))
       batches.set(key,[])
     }
     batches.get(key).push(p)

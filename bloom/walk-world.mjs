@@ -1,6 +1,6 @@
 import * as T from '../lab/v3/r187/three.mjs'
-import {habitat,lens} from './habitat.mjs?v=bed1'
-import {wildlife} from './animals.mjs?v=4'
+import {habitat,lens} from './habitat.mjs?v=brook3'
+import {wildlife} from './animals.mjs?v=brook3'
 import {walkCamera} from './walk-camera.mjs?v=handoff1'
 import {createWater} from './walk-water.mjs?v=pool4'
 import {plantBeds} from './walk-bed.mjs'

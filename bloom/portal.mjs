@@ -128,7 +128,7 @@ function poster(){
 // A fresh walk needs only the garden seed. Import the editor once a
 // shared garden needs decoding or the user asks to plan or paint.
 async function edit(){
- editor??=await import('./paint.mjs?v=bed1')
+ editor??=await import('./paint.mjs?v=brook3')
  return editor
 }
 async function stream(version){
@@ -148,7 +148,7 @@ async function stream(version){
      lite(version,true)
      return
    }
-   landscape??=import('./walk-world.mjs?v=bed1').then(({visit})=>visit(canvas,selection,availability))
+   landscape??=import('./walk-world.mjs?v=brook3').then(({visit})=>visit(canvas,selection,availability))
    const [scene]=await Promise.all([landscape,/^#b[12]\./.test(location.hash)?edit():null])
    world=scene
    if(version!==serial)return
@@ -188,7 +188,7 @@ async function show(page,kind){
    await edit()
    if(serial!==version)return
    if(page==='paint'){await editor.openPaint(kind);return}
-   const {makePlan}=await import('./plan.mjs?v=bed1')
+   const {makePlan}=await import('./plan.mjs?v=brook3')
    if(serial!==version)return
    plan??=makePlan(editor.project)
    plan.draw()
@@ -212,6 +212,13 @@ $('tabs').onkeydown=e=>{
  tab.focus();tab.click()
 }
 const route=new URLSearchParams(location.search).get('view')
+// Warm only Paint's critical path. Keep the light and 2D routes lightweight.
+if((!route||route==='paint')&&!light&&!location.hash&&!new URLSearchParams(location.search).has('render')){
+ for(const path of ['/lab/v3/r187/three.mjs','./bed.mjs?v=brook3']){
+  const link=document.createElement('link')
+  link.rel='modulepreload';link.href=path;document.head.append(link)
+ }
+}
 // Shared planting plans and editor deep links retain their own entry state.
 let entry=!/^#b[12]\./.test(location.hash)&&(!route||Object.hasOwn(captions,route))?
  {view:route,eye:new URLSearchParams(location.search).get('eye')}:null
