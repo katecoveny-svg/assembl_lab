@@ -3,7 +3,7 @@ let blossom,bee,tui,fantail,fish
 const $=id=>document.getElementById(id),surface=()=>document.createElement('canvas')
 const opening=decode(location.hash.slice(1))
 const query=new URLSearchParams(location.search)
-const editBed=opening?!!opening.bed:!query.has('render')&&query.get('mode')!=='light'&&[null,'paint','plan','birds'].includes(query.get('view'))
+const editBed=opening?!!opening.bed:!query.has('render')&&query.get('mode')!=='light'&&(query.get('bed')==='1'||[null,'paint','plan','birds'].includes(query.get('view')))
 let state=opening||{...(editBed?{bed:true}:{}),seed:editBed?2718281:742,marks:[],empty:false,hour:0},undo=[],redo=[]
 const garden=$('garden'),context=el=>el.getContext('2d')
 let view=$('view')
@@ -434,7 +434,7 @@ async function create(view,full){
  if(editBed){
    document.body.classList.add('bed')
    $('geometry').hidden=true
-   const {createBed}=await import('./bed.mjs?v=brook3')
+   const {createBed}=await import('./bed.mjs?v=fern1')
    const engine=await createBed(view)
    view.addEventListener('webglcontextlost',()=>failed(new Error('Graphics context lost')),{once:true})
    $('bedTools').hidden=false

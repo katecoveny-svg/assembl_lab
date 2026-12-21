@@ -1,12 +1,27 @@
 // Metres in the painting habitat. Look towards -Z, Euler pitch and yaw in radians.
-const poses = {
+const spring = {
   overview: [0, 1.45, 4.6, -.128, 0],
   falls:    [-2.58, 1.05, 1.95, -.215, -.474],
-  water:    [-.21, .705, 2.49, -.144, .047],
+  water:    [-.21, .705, 2.49, -.161, .148],
   meadow:   [2.76, 1.58, 2.07, -.331, .652]
 }
 
 export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {}, embedded = false) {
+  const brook={
+    overview:[-.64,1.55,4.44,-.232,-.091],
+    water:[-1.58,.76,1.88,-.27,-.145],
+    falls:[-3.11,1.14,1.8,-.285,-.60],
+    meadow:[.46,.765,2.34,-.298,.265]
+  }
+  let poses=spring
+  function layout(bed){
+    poses=bed?brook:spring
+    if(first){
+      pose.splice(0,5,...poses.overview)
+      target.splice(0,5,...pose)
+      apply()
+    }
+  }
   const {clamp, lerp} = T.MathUtils
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const originalTouch = canvas.style.touchAction
@@ -32,7 +47,8 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     if(!first || reduce.matches)return
     pose.splice(0,5,...poses.overview)
     go('overview')
-    target.splice(0,5,-.44,1.32,3.97,-.165,-.071)
+    if(poses===brook)target.splice(0,5,-.94,1.29,3.68,-.237,-.097)
+    else target.splice(0,5,-.44,1.32,3.97,-.165,-.071)
     flight.duration=3.6
     flight.arc=.06
     flight.arriving=true
@@ -62,7 +78,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
   function keepOnBank() {
     const x=target[0]=clamp(target[0],-3.23,3.23)
     const near=clamp((Math.abs(x)-1.6)/1.4,0,1)
-    target[2]=clamp(target[2],2.19-.99*near,5.15)
+    target[2]=clamp(target[2],(poses===brook?1.81-.61*near:2.19-.99*near),5.15)
     // At the outer ends of the path turn across the pool. A side step
     // carries the eye around the flowers rather than into a thicket.
     const angle=Math.atan2(x,target[2])
@@ -218,5 +234,5 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     apply()
     return true
   }
-  return {enter,go,update,dispose,snapshot,arrive,reset}
+  return {layout,enter,go,update,dispose,snapshot,arrive,reset}
 }

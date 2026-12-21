@@ -611,6 +611,8 @@
     "showcase/stills/summer-pool.webp": "agency-home/showcase/stills/summer-pool.webp",
     "showcase/stills/summer-launch.webp": "agency-home/showcase/stills/summer-launch.webp",
     "bloom/animals.mjs": "bloom/animals.mjs",
+    "bloom/fronds.mjs": "bloom/fronds.mjs",
+    "bloom/petals.mjs": "bloom/petals.mjs",
     "bloom/habitat.mjs": "bloom/habitat.mjs",
     "bloom/meadow.mjs": "bloom/meadow.mjs",
     "bloom/reflector.mjs": "bloom/reflector.mjs",
