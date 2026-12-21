@@ -603,4 +603,4 @@ window.visualViewport?.addEventListener('resize',layoutChanged)
 
 schedule()
 
-import('/shared/rendering/arrival.mjs').then(m=>m.prepareWalkthrough()).catch(()=>{})
+import('/shared/rendering/arrival.mjs?v=20').then(m=>m.prepareWalkthrough()).catch(()=>{})

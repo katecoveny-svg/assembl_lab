@@ -5,12 +5,12 @@ export function prepareWalkthrough(){
  if(connection?.saveData||/2g|3g/.test(connection?.effectiveType)||!window.IntersectionObserver)return
  const anchors=[...document.querySelectorAll('a[href*="/showrooms/ridge/"]')]
  if(!anchors.length)return
- const prefix='/showrooms/ridge/'
  const pending=new Map()
  let started=false
  const intent=new AbortController()
  function enter(link){
    if(started||document.hidden)return
+   if(connection?.saveData||/2g|3g/.test(connection?.effectiveType))return
    const url=new URL(link.href)
    if(url.origin!==location.origin&&url.origin!=='https://lab.assembl.co.nz')return
    started=true
@@ -31,15 +31,20 @@ export function prepareWalkthrough(){
      rules.textContent=JSON.stringify({prefetch:[{source:'list',urls:[url.href]}]})
      document.head.append(rules)
    }else hint(url.href,'document')
-   if(url.origin===location.origin){
+   // The homepage and Lab are separate origins. Resolve assets at the
+   // destination so the homepage never requests nonexistent house files
+   // from its own host. Downloads remain optional, low priority hints.
+   const phone=matchMedia('(pointer:coarse)').matches
+   const fast=connection?.effectiveType==='4g'&&connection.downlink>=5
+   if(url.origin===location.origin||phone){
+     const prefix=url.origin+'/showrooms/ridge/'
      for(const module of ['app.mjs?v=joinery19','view.mjs?v=joinery19','house.mjs?v=joinery19','land.mjs?v=arrival17']){
        hint(prefix+module,'script')
      }
-     // Small occupancy field and the actual opening light, only on a
-     // same-origin phone visit with decompression and a fast connection.
-     if(globalThis.DecompressionStream&&matchMedia('(pointer:coarse)').matches){
+     // Hold back larger light maps if speed is unknown, including on iOS.
+     if(globalThis.DecompressionStream&&phone){
        hint(prefix+'enclosure18.bin','fetch')
-       if(connection?.effectiveType==='4g'&&connection.downlink>=5){
+       if(fast){
          hint(prefix+'daylight16.bin','fetch')
          hint(prefix+(url.searchParams.get('dusk')==='0'?'bay-day16.bin':'bay-dusk16.bin'),'fetch')
        }
@@ -47,10 +52,10 @@ export function prepareWalkthrough(){
    }
  }
  const observer=new IntersectionObserver(entries=>{
-   for(const {target,isIntersecting} of entries){
+   for(const {target,isIntersecting,intersectionRatio:entryRatio} of entries){
      clearTimeout(pending.get(target))
      pending.delete(target)
-     if(isIntersecting)pending.set(target,setTimeout(()=>enter(target),600))
+     if(isIntersecting&&entryRatio>=.25)pending.set(target,setTimeout(()=>enter(target),600))
    }
  },{threshold:.25})
  for(const link of anchors){
