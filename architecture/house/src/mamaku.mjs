@@ -19,23 +19,23 @@ function texture(width,height,paint){
 function fernLeaf(ctx){
   const rand=random(112)
   ctx.translate(256,2047)
-  ctx.fillStyle='#978950'
+  ctx.fillStyle='#71694b'
   ctx.beginPath()
   ctx.moveTo(-10,0);ctx.lineTo(-1,-2036);ctx.lineTo(1,-2036);ctx.lineTo(10,0)
   ctx.fill()
   ctx.lineWidth=1.8
-  ctx.strokeStyle='#d9ce7b'
+  ctx.strokeStyle='#bcb975'
   ctx.stroke()
   for(let j=0;j<39;j++)for(const sign of [-1,1]){
     const u=(j+(sign>0?.48:0)+.17*rand())/39
-    const size=(186+38*rand())*sin((.117+.88*u)*PI)**.66*(1.08-.23*u)
-    const bend=.18+.73*u+.25*rand()
+    const size=(174+48*rand())*sin((.09+.905*u)*PI)**.79*(1.13-.31*u)
+    const bend=.14+.67*u+.27*rand()
     const n=Math.ceil(size/8.25)+3
     ctx.save()
     ctx.translate(0,-221-1803*u)
     ctx.scale(sign,1)
     const mid=t=>-size*t*(bend+.18*t)
-    const hue=65+rand()*25
+    const hue=75+rand()*26
     for(let i=0;i<n;i++)for(const dir of [-1,1]){
       const t=(i+.2*dir+.6)/n,x=t*size,y=mid(t)
       const len=(12+rand()*8)*(1-.57*t*t)*Math.min(1,size/93)
@@ -49,7 +49,7 @@ function fernLeaf(ctx){
       ctx.fill()
     }
     ctx.lineWidth=2
-    ctx.strokeStyle='#849149'
+    ctx.strokeStyle='#728349'
     ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(.5*size,-.5*size*bend,size,mid(1));ctx.stroke()
     ctx.restore()
   }
@@ -74,8 +74,8 @@ export function treeFerns(add,sites,seed=11){
   green.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       float fernVein=smoothstep(.19,.46,diffuseColor.g);
-      vec3 leafBounce=diffuseColor.rgb*vec3(.24,.27,.13)*(.67+.89*fernVein);
-      outgoingLight+=leafBounce+diffuseColor.rgb*reflectedLight.indirectDiffuse.g*(gl_FrontFacing?.55:1.15);
+      vec3 leafBounce=diffuseColor.rgb*vec3(.27,.34,.19)*(.72+.42*fernVein);
+      outgoingLight+=leafBounce+diffuseColor.rgb*reflectedLight.indirectDiffuse.g*(gl_FrontFacing?.48:.83);
       #include <opaque_fragment>`)
   }
   const bark=new T.MeshLambertMaterial({map:bole})
@@ -83,15 +83,21 @@ export function treeFerns(add,sites,seed=11){
   const fibre=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const rand=random(seed),groups=[[],[],[]],stems=[]
   for(const [x,y,z,h,r] of sites){
-    groups[h<1?2:h>4.15?0:1].push([x,y+h,z,r,r*(.81+rand()*.27)])
-    if(h>.24)stems.push([x,y-.06,z,.064+.031*r,h+.09])
+    // Some older plants retain tall, fresh central fronds while others
+    // have a low wind-combed crown. Keep both attached to the same stem.
+    const young=h<1,form=young?2:h+1.6*rand()>4.95?0:1
+    const width=r*(.82+.18*rand()),height=r*(young?.57+.36*rand():.63+.49*rand())
+    groups[form].push([x,y+h,z,width,height])
+    if(h>.14)stems.push([x,y-.07,z,(.055+.032*r)*(.89+.32*rand()),h+.089])
   }
   if(stems.length){
-    const g=new T.CylinderGeometry(.95,1.26,1,13,5).translate(0,.5,0)
+    const g=new T.CylinderGeometry(.96,1.27,1,13,8).translate(0,.5,0)
     const {position:p,uv}=g.attributes
     for(let i=0;i<p.count;i++){
       const t=p.getY(i)
-      p.setX(i,p.getX(i)+.36*sin(t*PI))
+      const flare=1+.12*sin(t*PI*4)+.23*(1-t)**8
+      p.setX(i,p.getX(i)*flare+.94*sin(t*PI))
+      p.setZ(i,p.getZ(i)*flare+.31*sin(t*PI*2))
       uv.setY(i,t*2.4)
     }
     g.computeVertexNormals()
@@ -100,24 +106,30 @@ export function treeFerns(add,sites,seed=11){
   for(const [form,clump] of groups.entries()){
     if(!clump.length)continue
     const pos=[],uv=[],tint=[],idx=[],ribs=strips()
-    const count=[25,21,14][form],rows=form===2?10:16
+    const count=[22,17,12][form],rows=form===2?10:16
     for(let j=0;j<count;j++){
-      const age=j/(count-1),az=j*2.39996+.29*rand()
-      const lean=(rand()-.5)*.74,length=.86+.21*rand()-.43*age**6-.26*(1-age)**5
-      const rise=.23+.39*age+.24*rand(),fall=(form===2?.37:.94)-age*(form===2?.22:.71)+.19*rand()
-      const c=new T.Color(age<.08&&form!==2?0x91704b:[0xe9d384,0xccd68c,0xadc579,0xd7d894][j%4])
-      c.multiplyScalar(.52+.96*age)
+      // Older tiers fall away from the centre, with breaks where a frond
+      // has shed. Offset each emerging tier towards the brighter side.
+      const age=j/(count-1),az=j*2.39996+.65*rand()+.32*sin(j*3.35)
+      const lean=(rand()-.5)*.56+.14*sin(az),exposure=.5+.5*cos(az+.8*form)
+      const spread=.67+.23*rand()+.14*exposure
+      const length=spread*(1-.48*age**5-.19*(1-age)**6)
+      const rise=.14+.38*age+.25*rand()+.12*exposure
+      const fall=(form===2?.39:.81)*(1-.78*age)+.28*rand()-.08*exposure
+      const c=new T.Color(age<.075&&form!==2?0x906c4a:[0xc3c687,0xbfd194,0x9dbc86,0xc9d48b][j%4])
+      c.multiplyScalar(.645+.68*age+.09*rand())
+      const breadth=(.108+.064*rand())*(.82+.28*length)
       for(let k=0;k<=rows;k++){
-        const t=k/rows,r=length*(1.3*t-.30*t*t),a=az+lean*t
-        const y=rise*(1-(1-t)**2.64)-fall*t**2.29+.025*t*sin(8*t+j*5.3)
-        const roll=.44*sin(4*t+j)+.38*lean+.13*cos(11*t+j)
+        const t=k/rows,r=length*(1.42*t-.42*t*t),a=az+lean*t
+        const y=rise*(1-(1-t)**2.46)-fall*t**2.48+.027*t*sin(8*t+j*5.3)
+        const roll=.45*sin(4*t+j)+.43*lean+.13*cos(11*t+j)
         for(let w=-1;w<=1;w++){
-          const dx=w*(.149+.024*sin(j))*(.37+.63*Math.min(1,3.8*t))
+          const dx=w*breadth*(.37+.63*Math.min(1,4*t))*(1-.35*t*t)
           pos.push(r*cos(a)-dx*sin(a),y+dx*roll-Math.abs(dx)*(.22+.22*t),r*sin(a)+dx*cos(a))
           // The stem starts at the bottom of the canvas. CanvasTexture
           // flips it on upload, so V=0 is the crown and V=1 the fine tip.
           uv.push(.5+.5*w,t)
-          const b=(.73+.35*t+.14*rand())*(w===0?1.1:.94)
+          const b=(.77+.27*t+.17*rand())*(w===0?1.04:.96)
           tint.push(b*c.r,b*c.g,b*c.b)
           const f=pos.length/3-1
           if(k&&w>-1)idx.push(f-4,f-1,f,f-4,f,f-3)
@@ -133,19 +145,20 @@ export function treeFerns(add,sites,seed=11){
     instances(add,g,green,clump,random(spin))
     if(form===2)continue
     for(let j=0;j<3;j++){
-      const a=j*2.4,h=.52+.21*rand()
+      const a=j*2.4,h=.32+.37*rand()
       ribs.ribbon((t,w)=>{
         const turn=Math.max(0,t-.6)*21,r=.044*(1-turn/10)
         const d=.14*Math.min(t,.6)+.044-r*cos(turn)
         return [d*cos(a)-w*sin(a),h*Math.min(1,t/.6)+r*sin(turn),d*sin(a)+w*cos(a)]
       },37,.009,new T.Color(0xa4a75d),0)
     }
-    for(let j=0;j<49;j++){
-      const a=j*2.4,h=.12+.56*rand(),extent=.04+.092*rand()
+    for(let j=0;j<39;j++){
+      const a=j*2.4,h=.086+.47*rand()**1.55,extent=.041+.145*rand()
       ribs.ribbon((t,w)=>{
-        const r=.04+extent*sin(1.94*t)+t*.02
-        return [r*cos(a)-w*sin(a),-.006-h*t*t,r*sin(a)+w*cos(a)]
-      },5,.009+rand()*.012,new T.Color([0x574432,0x68533b,0x342c21][j%3]),0)
+        const r=.024+extent*sin(2.54*t)+.024*t*sin(6*t+j)
+        const turn=a+.21*sin(3*t+j),edge=w*(1-.82*t*t)
+        return [r*cos(turn)-edge*sin(turn),-.005-h*t**1.55,r*sin(turn)+edge*cos(turn)]
+      },6,.01+rand()*.02,new T.Color([0x594934,0x765842,0x3c3024][j%3]),0)
     }
     instances(add,ribs.geometry(),fibre,clump,random(spin))
   }

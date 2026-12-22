@@ -54,78 +54,92 @@ function branchMap(){
   return spray
 }
 
-export function rainforest(root,add,s){
+export function rainforest(root,add,s,soil){
   const rand=random(683),chains=[],buds=[],pi2=2*PI
   const v=(...p)=>new T.Vector3(...p)
-  const plant=(x,z,h,size)=>{
-    const base=v(x,-.98,z)
+  const plant=(x,z,h,size,ground=-.78)=>{
+    const base=v(x,ground-.32,z)
     const lean=rand()*pi2
-    const at=(t,r=0,a=0)=>v(x+t*size*.57*sin(lean)+r*cos(a),-.98+h*t,z+t*size*.57*cos(lean)+r*sin(a))
+    const at=(t,r=0,a=0)=>v(x+t*size*.57*sin(lean)+r*cos(a),ground+h*t,z+t*size*.57*cos(lean)+r*sin(a))
     const foot=at(.12,.09,lean),knee=at(.34,.25,lean+.6),crotch=at(.54,.35,lean+1.4),leader=at(.77,.21,lean+1.8)
-    const d=.013*h
-    chains.push([[base,foot,knee,crotch,leader],[1.6*d,d,.81*d,.65*d,.37*d],8,2,'trunk'])
+    const d=.017*h+.019*size
+    chains.push([[base,foot,knee,crotch,leader],[1.78*d,d,.83*d,.68*d,.42*d],8,2,'trunk'])
     for(let j=0;j<7;j++){
-      const a=j*2.4+lean
+      const a=j*2.4+lean+.35*rand()
       const start=j<2?knee:j<5?crotch:leader
-      const point=at(.57+.055*j+rand()*.15,j===6?.24:size*(.52+.52*rand()),a)
+      const point=at(.46+.076*j+rand()*.13,j===6?.24:size*(.52+.52*rand()),a)
       const mid=start.clone().lerp(point,.54)
-      mid.y-=.061*h
+      mid.y-=.038*h
       mid.x+=.33*cos(a+2.1)
-      chains.push([[start,mid,point],[d*.48,d*.27,.021],5,2,'limb'])
+      chains.push([[start,mid,point],[d*.57,d*.32,.026],6,2,'limb'])
+      // A lower lateral fork supports an irregular skirt below the crown.
+      const fork=mid.clone().add(v(size*.43*cos(a+1.1),.12*size,size*.43*sin(a+1.1)))
+      if(j%2===0)chains.push([[mid,fork],[d*.24,.019],5,2,'limb'])
       for(let i=0;i<4;i++){
-        const r=size*(.66+.58*rand()),az=a+i*2.4
-        const place=point.clone().lerp(mid,i===3?.47:.05)
-        const turn=new T.Euler(i===3?.9+rand()*.59:rand()*1.02-.46,az,(rand()-.5)*1.59,'YXZ')
-        const tint=new T.Color([0xbad27b,0xddcd8a,0x98ae60,0x8fa784,0xe0da92][(rand()*5)|0])
-        tint.multiplyScalar((.32+1.01*rand())*(.7+.072*j))
+        const r=size*(.65+.48*rand()),az=a+i*2.4
+        const place=i===3?(j%2===0?fork:mid):point
+        const turn=new T.Euler(i===3?.65+rand()*.64:rand()*1.1-.44,az,(rand()-.5)*1.65,'YXZ')
+        const tint=new T.Color([0xc1d397,0xc9cb90,0x99ba78,0x9db596,0xdada99][(rand()*5)|0])
+        tint.multiplyScalar((.56+.81*rand())*(.79+.051*j))
         buds.push([place,turn,r,tint])
       }
     }
   }
   const north=s.length/.8
-  // Rising ground beyond the clearing hides the bright gap under the
-  // canopy. A ring of fern and shrub sprays fronts the irregular bank.
-  const verts=[],tone=[],tri=[]
-  const moss=new T.Color(0x465235)
-  for(let i=0;i<=168;i++){
-    const a=i*2*PI/168,u=sin(a),w=cos(a)
-    const rise=5.91+1.1*sin(a*7)+.65*cos(a*13)+.41*sin(a*39)
-    for(let j=0;j<=4;j++){
-      const r=18+3.7*j+.9*sin(a*9+j*.28)
+  // Every bush on the bank starts at a terrain vertex. Several differently
+  // pitched, curved branches share the same root and read in the round.
+  const bank=random(8123)
+  function thicket(x,y,z,h,n){
+    const phase=bank()*pi2
+    const colour=new T.Color([0x99b373,0xa7b585,0xacc190,0x84a581,0x9ba86f][Math.floor(bank()*5)])
+    const foot=v(x,y-.09,z)
+    for(let k=0;k<n;k++){
+      const az=phase+k*2.4+.31*bank(),pitch=.12+.97*(k/n)+.23*bank()
+      const tint=colour.clone().multiplyScalar((.86+.47*bank())*(1.05-.37*k/n))
+      buds.push([foot,new T.Euler(pitch,az,bank()*.61-.3,'YXZ'),h*(.72+.48*bank()),tint])
+    }
+  }
+  const verts=[],tone=[],tri=[],uv=[],columns=180,rows=12
+  for(let i=0;i<=columns;i++){
+    const a=pi2*i/columns,u=sin(a),w=cos(a)
+    const rise=5.22+1.1*sin(a*7)+.65*cos(a*13)+.41*sin(a*39)
+    for(let j=0;j<=rows;j++){
+      const t=j/rows,r=17.5+15.5*t+.9*sin(a*9+t)
       const x=r*u,z=r*w-1.3-(north-14)*Math.max(-w,0)
-      const y=-1.16+rise*(1-(1-j*.25)**1.6)
+      const folds=.34*sin(12*a+t*6)+.23*cos(28*a-t*8)+.14*sin(59*a+t*13)
+      const y=-1.16+rise*(1-(1-t)**1.6)+folds*Math.min(1,t*6)
       verts.push(x,y,z)
-      const c=moss.clone().multiplyScalar(.29+.87*rand()+.22*j)
+      uv.push(x/84,z/84)
+      const c=new T.Color(0x475037).multiplyScalar(.82+.46*t+.83*folds)
       tone.push(c.r,c.g,c.b)
       const k=verts.length/3-1
-      if(i&&j)tri.push(k-6,k-1,k,k-6,k,k-5)
-      if(j<4&&i<168){
-        const az=-a+rand()*.9
-        const tint=new T.Color([0x748054,0x647d52,0x899961,0x849b71][(rand()*4)|0])
-        buds.push([v(x,y-.52,z),new T.Euler(.5*(rand()-.5),az,(rand()-.5)*.9,'YXZ'),2.1+rand()*1.75,tint.multiplyScalar(.46+.72*rand())])
-      }
+      if(i&&j)tri.push(k-rows-2,k,k-1,k-rows-2,k-rows-1,k)
+      if(i===columns)continue
+      // Stagger the small groups across contour lines. The high western
+      // stand stays behind the most distant Profile camera at x = -22.
+      if(j%2===1&&(i+j*3)%5===0)thicket(x,y,z,2.1+2.57*bank(),5)
+      if(j===9&&x<-24.5&&i%4===0)plant(x,z,7.2+7.1*bank(),2.8+1.45*bank(),y)
+      if(j===2&&x<-12&&i%3===1)thicket(x,y,z,3.73+1.96*bank(),6)
     }
   }
-  // A ragged middle storey covers the bare bank beneath the high crowns.
-  // Keep it beyond the profile camera and the enclosed taper.
-  const bank=random(8123)
-  for(let i=0;i<118;i++){
-    const a=pi2*i/118,r=16.8+3.6*bank(),x=r*sin(a),z=(r+4)*cos(a)-3
-    if(z<5&&z>-north-4&&x<8)continue
-    const h=1.34+bank()*4.1
-    for(let j=0;j<7;j++){
-      const tint=new T.Color([0x9fa770,0x6a874d,0x97a35c,0x74956e][j%4])
-      buds.push([v(x,-.87,z),new T.Euler(.45*bank(),a+j*2.4,bank()-.5,'YXZ'),
-        h*(.68+.65*bank()),tint.multiplyScalar(.61+.46*bank())])
-    }
+  for(let i=0;i<102;i++){
+    const a=pi2*i/102,r=14.9+2.6*bank(),x=r*sin(a),z=(r+3)*cos(a)-3
+    if(z<0&&z>-north-4&&Math.abs(x)<8)continue
+    thicket(x,-.77,z,2.23+3.11*bank(),6)
   }
   const earth=new T.BufferGeometry()
-  earth.setAttribute('position',new T.Float32BufferAttribute(verts,3))
-  earth.setAttribute('color',new T.Float32BufferAttribute(tone,3))
+  for(const [name,data,n] of [['position',verts,3],['color',tone,3],['uv',uv,2]])earth.setAttribute(name,new T.Float32BufferAttribute(data,n))
   earth.setIndex(tri)
   earth.computeVertexNormals()
-  const rise=add(earth,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
-  rise.castShadow=false
+  const humus=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:soil})
+  if(soil)humus.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      vec4 litter=texture2D(map,vMapUv);
+      diffuseColor.rgb*=mix(vec3(.84,.65,.45),vec3(.92,1.02,.73),litter.b)*(.23+1.52*litter.r);
+    `)
+  }
+  const slope=add(earth,humus)
+  slope.castShadow=false
   for(let j=0;j<39;j++){
     const a=(j+.51*rand())*pi2/39,r=18+6*rand()
     const x=sin(a)*r,z=cos(a)*(r+3)-4
@@ -139,8 +153,8 @@ export function rainforest(root,add,s){
   }
   for(const sign of [-1,1]){
     const edge=s.width/2+6
-    plant(sign*(edge+.45),6.5,12.1+rand()*2,3.7)
-    plant(sign*(edge+.72),sign<0?8.82:-1.94,14+rand()*2.8,3.2)
+    plant(sign*(edge+2.61),6.5,13.3+rand()*2,3.03)
+    plant(sign*(edge+2.07),sign<0?8.82:-1.94,14+rand()*2.8,3.2)
     plant(sign*(edge+.38),-north+(sign<0?-3.6:.53),15.8,3.65)
   }
   // Fronting boughs fill the loft outlook without obstructing the deck.
@@ -149,12 +163,8 @@ export function rainforest(root,add,s){
   // Low, overlapping patches on the near bank. Leave the side elevation
   // legible above them, with irregular breaks down to exposed forest litter.
   for(let j=0;j<72;j++){
-    const x=-10-rand()*6,z=-north+rand()*(north+5),h=.54+1.11*rand()
-    for(let k=0;k<5;k++){
-      const az=j*2.4+k*1.26
-      buds.push([v(x,-.88,z),new T.Euler(.15+1.14*rand(),az,.3*rand(),'YXZ'),h*(.65+.51*rand()),
-        new T.Color(0x90a966).multiplyScalar(.41+.61*rand())])
-    }
+    const x=-10.2-rand()*6,z=-north+rand()*(north+5)
+    thicket(x,-.77,z,.83+1.86*rand(),5)
   }
   const boles=add(barkTubes(chains,{seed:33,tint:[.28,.24,.183]}),barkMaterial())
   boles.castShadow=false
@@ -163,13 +173,8 @@ export function rainforest(root,add,s){
   for(const sign of [-1,1])for(let j=0;j<11;j++){
     const x=sign*(s.width/2+5.7+bank()*2.2),z=s.deck+3.8-j*1.78
     if(sign<0&&z<2)continue
-    const height=1.8+3.9*bank()
-    for(let k=0;k<10;k++){
-      const az=k*2.4+bank()
-      const tint=new T.Color([0x98be76,0xc6cd7e,0x889b66][k%3])
-      buds.push([v(x+.67*cos(az),-.83,z+.72*sin(az)),new T.Euler(.33+.42*bank(),az,.17*sin(az),'YXZ'),
-        height*(.51+.53*bank()),tint.multiplyScalar(.62+.73*bank())])
-    }
+    const height=z>1?1.24+2.18*bank():2.04+3.22*bank()
+    thicket(x,-.77,z,height,7)
   }
   const g=new T.PlaneGeometry(1,1,3,3),p=g.attributes.position
   for(let i=0;i<p.count;i++){
@@ -226,8 +231,8 @@ function shootMap(){
       }
     }else{
       for(let j=0;j<10;j++){
-        const t=.37+.69*rnd(),l=33+48*rnd(),w=l*(.19+.08*rnd())
-        const hue=59+40*rnd(),value=21+23*rnd()+14*(1-v/768)
+        const t=.37+.69*rnd(),l=29+40*rnd(),w=l*(.16+.08*rnd())
+        const hue=67+39*rnd(),value=24+23*rnd()+12*(1-v/768)
         ctx.save()
         ctx.translate(x+t*(u-x),y+t*(v-y))
         ctx.rotate(a+(j%2?-1:1)*rnd()*1.43)
@@ -253,17 +258,17 @@ export function scrub(add,sites){
   if(!sites.length)return
   const rand=random(93),xyz=[],uv=[],tint=[],indices=[]
   for(let j=0;j<16;j++){
-    const a=2.4*j,reach=.91-.68*(j/16)+.14*rand(),height=.53+j*.061+.18*rand()
+    const a=2.4*j+.39*rand(),reach=.93-.69*(j/16)+.16*rand(),height=.53+j*.047+.28*rand()
     const tone=new T.Color([0xbed499,0xcbd597,0xabc69c,0xa9b178][j%4])
     const roll=.55*sin(j*4.183)
     for(let i=0;i<=4;i++){
       const t=i*.25,r=reach*t**1.5
       for(let k=-1;k<=1;k++){
-        const q=k*.356*(.5+.5*t)
+        const q=k*.353*(.38+.62*Math.min(1,t*2))
         xyz.push(cos(a)*r-sin(a)*q,height*(1.39*t-.39*t*t)+q*roll-.15*k*k*t,sin(a)*r+cos(a)*q)
         const b=.34+t*.83
         tint.push(tone.r*b,tone.g*b,tone.b*b)
-        uv.push(.5+.5*k,1-t)
+        uv.push(.5+.5*k,t)
         const n=xyz.length/3-1
         if(k>-1&&i)indices.push(n-4,n-1,n,n-4,n,n-3)
       }

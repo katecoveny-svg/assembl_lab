@@ -1,207 +1,293 @@
-// Furniture proportions and palette studied from the Devitt / Parker views
-// published with Chris Tate's project. No photographed assets or scans.
+// A low Scandinavian furniture arrangement, proportioned to the sloping
+// walls and the passage around the stair. All furniture dimensions in metres.
 import * as T from 'three'
-import {eased} from './tailoring.mjs'
-const {sin,cos,PI,min,max,abs}=Math
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {oak,jute} from './loft.mjs?v=linen4'
+const {sin,cos,PI,min,max,abs,exp}=Math
+const v=(...args)=>new T.Vector3(...args)
+const signed=(x,k)=>Math.sign(x)*abs(x)**k
+const named=(mesh,name)=>{mesh.name=name;return mesh}
 
-// A continuous folded shell from the foot to the front seat lip.
-// Sweep both skins from the same curve and stitch the exposed edges.
-function shell(){
-  const path=new T.CatmullRomCurve3([
-    [-.187,.012],[-.023,.012],[.108,.038],[.173,.111],[.182,.235],
-    [.162,.337],[.113,.407],[-.046,.431],[-.163,.431],[-.212,.403]
-  ].map(([z,y])=>new T.Vector3(0,y,z)))
-  const pos=[],index=[],cols=18,rows=76,N=(rows+1)*(cols+1)
-  const quad=(a,b,c,d)=>index.push(a,b,d,b,c,d)
-  for(const side of [-1,1])for(let i=0;i<=rows;i++){
-    const t=i/rows,p=path.getPointAt(t),v=path.getTangentAt(t)
-    const width=.209-.095*Math.exp(-((t-.431)**2)/.021)+.023*t**3-.029*t**20
-    for(let j=0;j<=cols;j++){
-      const u=j/cols*2-1,edge=abs(u)**8,thick=side*(.011-.004*edge)
-      const k=pos.length/3,r=k-cols-1
-      pos.push(width*u,p.y+thick*v.z+.037*u*u*t**3-.013*edge*t**12,
-        p.z-thick*v.y+.044*u*u*t**5+.046*edge*(1-t)**20)
-      if(i&&j)side<0?quad(r-1,r,k,k-1):quad(k-1,k,r,r-1)
-      if(side===1){
-        if(j&&i===0)quad(k-1,k,k-N,k-1-N)
-        if(j&&i===rows)quad(k,k-1,k-1-N,k-N)
-        if(i&&j===0)quad(k,r,r-N,k-N)
-        if(i&&j===cols)quad(r,k,k-N,r-N)
+// Generate a tile of fine pebbled grain. Two nearest distances give a
+// fine recessed network between softly rounded, irregular leather cells.
+// The same linear data drives the albedo, relief and specular roughness.
+let pebble
+function grain(){
+  if(pebble)return pebble
+  const size=256,grid=48,bytes=new Uint8Array(size*size*4)
+  let seed=812
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  const dots=Float32Array.from({length:grid*grid*2},()=>.08+random()*.84)
+  for(let j=0,k=0;j<size;j++)for(let i=0;i<size;i++){
+    const x=i/size*grid,y=j/size*grid
+    let d0=10,d1=10
+    for(let row=Math.floor(y)-1;row<=Math.floor(y)+1;row++){
+      for(let col=Math.floor(x)-1;col<=Math.floor(x)+1;col++){
+        const n=2*((col+grid)%grid+grid*((row+grid)%grid))
+        const dist=(x-col-dots[n])**2+(y-row-dots[n+1])**2
+        if(dist<d0){d1=d0;d0=dist}
+        else if(dist<d1)d1=dist
       }
+    }
+    const g=211+27*Math.min(1,(d1-d0)*5)+15*random()
+    bytes[k++]=g;bytes[k++]=g;bytes[k++]=g;bytes[k++]=255
+  }
+  pebble=new T.DataTexture(bytes,size,size)
+  pebble.wrapS=pebble.wrapT=T.RepeatWrapping
+  pebble.minFilter=T.LinearMipmapLinearFilter
+  pebble.generateMipmaps=true
+  pebble.magFilter=T.LinearFilter
+  pebble.anisotropy=4
+  pebble.needsUpdate=true
+  return pebble
+}
+
+// Horizontal rings with a rounded rectangle plan. A small number of rings
+// can trace a rolled edge or the chamfer under a solid slab without CSG.
+function rounded(w,d,r,profile,scale=2.6){
+  const pos=[],idx=[],uv=[],steps=12,row=4*(steps+1)+1
+  for(const [y,inset] of profile){
+    const radius=max(.0003,r-inset)
+    for(let j=0;j<row;j++){
+      const face=j===row-1?0:Math.floor(j/(steps+1))
+      const t=(face+(j===row-1?0:j%(steps+1))/steps)*PI/2
+      const x=(face===0||face===3?1:-1)*(w*.5-r)+radius*cos(t)
+      const z=(face<2?1:-1)*(d*.5-r)+radius*sin(t)
+      const k=pos.length/3
+      pos.push(x,y,z);uv.push((x+.4*y)*scale,(z+.4*y)*scale)
+      if(j&&k>=row)idx.push(k-row-1,k-1,k,k-row-1,k,k-row)
+    }
+  }
+  const cap=(y,offset,top)=>{
+    const c=pos.length/3
+    pos.push(0,y,0);uv.push(0,0)
+    for(let i=0;i<row-1;i++){
+      const k=offset+i
+      if(top)idx.push(c,k+1,k)
+      else idx.push(c,k,k+1)
+    }
+  }
+  cap(profile[0][0],0,false)
+  cap(profile.at(-1)[0],(profile.length-1)*row,true)
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+
+// One continuous roll rising from each end to the shoulder of the sofa.
+// The welt is sampled on the same cut as the outside skin, including at
+// the two curved corners and on the tapered noses of the arms.
+function surround(length){
+  const half=length*.5-.101
+  const path=new T.CatmullRomCurve3([
+    [-.459,-half],[-.34,-half],[-.084,-half],[.127,-half],
+    [.271,-half+.041],[.34,-half+.158],[.353,-half+.37],[.355,0],
+    [.353,half-.37],[.34,half-.158],[.271,half-.041],
+    [.127,half],[-.084,half],[-.34,half],[-.459,half]
+  ].map(([x,z])=>v(x,0,z)))
+  const span=path.getLength(),pos=[],uv=[],tone=[],indices=[],edge=[]
+  const n=152,c=24
+  for(let i=0;i<=n;i++){
+    const u=i/n,p=path.getPointAt(u),dir=path.getTangentAt(u)
+    const end=min(u,1-u)*span,cap=min(1,end/.123)
+    const swell=Math.sqrt(1-(cap-1)**2)
+    const rear=T.MathUtils.smoothstep(p.x,-.317,.332)
+    const top=.477+.195*rear+.01*cos(p.z*3.4)
+    const base=.129,mid=(base+top)*.5
+    for(let j=0;j<=c;j++){
+      const a=2*PI*j/c,s=signed(sin(a),.64),b=signed(cos(a),.72)
+      const k=pos.length/3
+      const tuck=exp(-(((abs(p.z)-half+.128)/.115)**2))
+      const crease=(.0018*sin(end*54+s*2.4)+.0013*sin(end*27-s*3))*tuck
+      const f=swell*(b*(.104+.012*rear+crease)+.011*s)
+      const y=mid+swell*(s*(top-base)*.5+.0016*cos(9*end))
+      const x=p.x+dir.z*f,z=p.z-dir.x*f
+      pos.push(x,y,z)
+      if(j===8)edge.push(v(x,y,z))
+      uv.push(u*span*2.6,j/c*2.1)
+      const light=(.9+.105*s)*(1-.13*tuck*max(0,-b))*(1+.022*sin(6*end))
+      tone.push(light,light,light)
+      if(i&&j)indices.push(k-c-2,k-c-1,k,k-c-2,k,k-1)
     }
   }
   const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  g.setIndex(index)
+  for(const [key,data,sz] of [['position',pos,3],['uv',uv,2],['color',tone,3]])g.setAttribute(key,new T.Float32BufferAttribute(data,sz))
+  g.setIndex(indices)
   g.computeVertexNormals()
-  return g
+  const normals=g.attributes.normal
+  for(let i=0;i<=n;i++){
+    const a=i*(c+1),b=a+c
+    const avg=v().fromBufferAttribute(normals,a).add(v().fromBufferAttribute(normals,b)).normalize()
+    normals.setXYZ(a,avg.x,avg.y,avg.z);normals.setXYZ(b,avg.x,avg.y,avg.z)
+  }
+  return {g,seam:new T.TubeGeometry(new T.CatmullRomCurve3(edge),n, .0028,6)}
 }
 
-// A single radiused aperture through the moulding. Bend both skins and
-// the return round the seat together to keep the reveal at the opening.
-function chairBack(){
-  const shape=new T.Shape()
-  shape.moveTo(-.201,.369)
-  shape.bezierCurveTo(-.22,.55,-.281,.671,-.235,.74)
-  shape.bezierCurveTo(-.194,.805,.194,.805,.235,.74)
-  shape.bezierCurveTo(.281,.671,.22,.55,.201,.369)
-  shape.lineTo(-.201,.369)
-  const hole=new T.Path()
-  hole.moveTo(0,.466)
-  hole.bezierCurveTo(.122,.466,.182,.478,.178,.589)
-  hole.bezierCurveTo(.174,.672,.08,.643,0,.643)
-  hole.bezierCurveTo(-.08,.643,-.174,.672,-.178,.589)
-  hole.bezierCurveTo(-.182,.478,-.122,.466,0,.466)
-  shape.holes.push(hole)
-  const g=new T.ExtrudeGeometry(shape,{depth:.008,bevelSegments:3,bevelSize:.006,bevelThickness:.006,curveSegments:17})
-  const p=g.attributes.position
-  for(let i=0;i<p.count;i++){
-    const a=p.getX(i)*4.18,y=p.getY(i),t=(y-.369)/.427
-    const r=.214+p.getZ(i)+.062*t
-    p.setXYZ(i,r*sin(a),y-.041*a*a*t,r*cos(a)-.062+.028*t-.062*a*a)
-  }
-  g.computeVertexNormals()
-  return g
-}
-
-// White table sculpture. A squat glazed pot, integral handle and tapered
-// hollow spout echo the pale ceramic object in the dining photograph.
-function porcelain(add,room,x,z){
-  const glaze=new T.MeshStandardMaterial({color:0xf6f3e9,roughness:.235,side:T.DoubleSide})
-  const y=.746
-  room.shade(x,y,z,.26,.21,.6)
-  room.turn(x,y,z,[[0,0],[.051,0],[.059,.007],[.065,.018],[.083,.068],[.078,.11],[.055,.131],[.049,.139],[.05,.146],[.038,.148],[0,.144]],glaze)
-  room.turn(x,y+.146,z,[[0,0],[.048,0],[.051,.004],[.041,.009],[.014,.014],[.01,.022],[.016,.027],[.01,.033],[0,.034]],glaze)
-  const curve=new T.CatmullRomCurve3([[-.059,.12],[-.119,.142],[-.137,.108],[-.117,.069],[-.066,.046]].map(([u,v])=>new T.Vector3(u,v,0)))
-  add(new T.TubeGeometry(curve,28,.0085,8),glaze,x,y,z)
-  const spout=new T.LatheGeometry([[.029,0],[.031,.016],[.018,.064],[.011,.103],[.013,.116],[.01,.116],[.008,.1],[.012,.057]].map(([r,h])=>new T.Vector2(r,h)),22)
-  const p=spout.attributes.position
-  for(let i=0;i<p.count;i++){
-    const h=p.getY(i),a=1.24-.72*(h/.116),u=p.getX(i)
-    p.setXYZ(i,.053+.92*h+u*cos(a),.06+h*(.35+.40*h/.116)-u*sin(a),p.getZ(i))
-  }
-  spout.computeVertexNormals()
-  add(spout,glaze,x,y,z)
-}
-
-// A low-pile hide in front of the sofa. The irregular outline is geometry.
-// Short, tapered changes in the direction of the nap follow the spine.
-let fleck
-function hide(add,room,x,z,r){
-  if(!fleck){
-    let state=375
-    const rnd=()=>((state=Math.imul(1664525,state)+1013904223)>>>0)/4294967296
-    const canvas=document.createElement('canvas')
-    canvas.width=canvas.height=768
-    const ctx=canvas.getContext('2d')
-    ctx.fillStyle='#735241'
-    ctx.fillRect(0,0,768,768)
-    for(let i=0;i<23500;i++){
-      const u=rnd()*768,v=rnd()*768,m=(u-384)/384,n=(v-384)/384
-      const spine=.072*sin(4*n)-.036*cos(n*9)
-      const spread=abs(m-spine)+.083*sin(v/42+u/37)+.061*cos(u/24-v/18)+.026*sin(v/7)+.074*rnd()
-      const light=21+10*rnd()+19*spread+5*cos(9*m+3*n)
-      ctx.strokeStyle=spread>.718+.134*cos(4*n)?'hsl(36 25% '+(61+20*rnd())+'%)':'hsl(23 32% '+light+'%)'
-      ctx.lineWidth=.57+3.2*rnd()
-      ctx.beginPath();ctx.moveTo(u,v)
-      ctx.lineTo(u+11*(m-spine)+2*rnd(),v-13*rnd()-4);ctx.stroke()
-    }
-    fleck=new T.CanvasTexture(canvas)
-    fleck.colorSpace=T.SRGBColorSpace
-    fleck.anisotropy=4
-  }
-  const outline=[[-.23,.93],[-.31,.74],[-.52,.63],[-.85,.81],[-.92,.72],[-.74,.42],[-.66,.19],[-.68,-.19],[-.75,-.43],[-.99,-.8],[-.88,-.94],[-.55,-.77],[-.26,-.79],[.07,-.85],[.37,-.76],[.58,-.79],[.91,-.96],[1,-.82],[.81,-.53],[.71,-.14],[.69,.15],[.74,.39],[.93,.69],[.84,.81],[.56,.66],[.31,.76],[.21,.94],[.04,.98]]
-  const spline=new T.CatmullRomCurve3(outline.map(([a,b])=>new T.Vector3(a,b,0)),true)
-  const shape=new T.Shape(spline.getPoints(175).slice(0,-1).map((p,i)=>
-    new T.Vector2(p.x+.008*sin(i*1.712),p.y+.009*sin(i*2.31))))
-  const g=new T.ShapeGeometry(shape),{position:p,uv}=g.attributes
-  for(let i=0;i<p.count;i++){
-    const u=p.getX(i),v=p.getY(i)
-    uv.setXY(i,.5+.49*u,.5+.49*v)
-    p.setXYZ(i,r*u,.009+.002*cos(u*17+v*9),-v*1.07)
-  }
-  g.computeVertexNormals()
-  add(g,new T.MeshStandardMaterial({map:fleck,bumpMap:fleck,bumpScale:.00019,roughness:.98}),x,0,z).castShadow=false
-  room.shade(x,0,z,2.44*r,2.52,.49)
-}
-
-export function loungeSuite({add,rod,room,s,cream,black,finish,radius,heightAt,loftDepth}){
-  const length=min(2.07,loftDepth-.39),rear=-.57-length,centre=rear+length/2
-  const living=min(s.width*.302,radius(rear)*(1-1.06/heightAt(rear))-.42+.1*(-rear))
-  const linen=room.fabric.clone()
-  linen.color.set(s.fabric==='Sage linen'?0x92a187:0xf5f2e8)
-  linen.roughness=.87
-  const trim=finish('#36352f')
-  room.shade(living,0,centre,1.75,length+.89,.63)
-  room.shade(living,0,centre,1.23,length+.37,.69)
-  for(const offset of [-.68,.68])room.shade(living,0,centre+offset*length*.5,1.39,1.34,.49)
+function flatweave(add,room,living,centre,length){
+  const w=min(2.21,living-.51),d=length+.151,x=living-.55-w*.5
+  const map=jute()
+  const wool=new T.MeshStandardMaterial({color:0xcdbfac,roughness:.99,map,bumpMap:map,bumpScale:.0018})
+  const g=rounded(w,d,.147,[[.001,.009],[.003,.001],[.009,0],[.014,.004],[.015,.012]],6.4)
+  named(add(g,wool,x,0,centre),'Natural wool · bound edge').castShadow=false
+  room.shade(x,0,centre,w+.31,d+.27,.32)
+  // One closely bound row at either selvedge.
+  const band=new T.MeshStandardMaterial({color:0xb6a48f,roughness:1,map})
   for(const side of [-1,1]){
-    const z=centre+side*(length/2-.102)
-    for(const x of [living-.334,living+.316]){
-      rod([x,0,z+.016*side],[x,.197,z],.014,trim)
-      room.shade(x,0,z,.132,.13,.82)
-      room.shade(x,0,z,.063,.063,.94)
-    }
-    eased(add,living,.421,centre+side*(length/2-.075),.893,.523,.15,linen,.044)
+    const thread=new T.PlaneGeometry(w-.08,.017).rotateX(-PI/2)
+    thread.attributes.uv.array.forEach((u,i)=>thread.attributes.uv.array[i]=u*(i%2?.1:w*6.4))
+    add(thread,band,x,.0157,centre+side*(d*.5-.054)).castShadow=false
   }
-  eased(add,living,.226,centre,.895,.136,length-.061,linen,.028)
-  eased(add,living+.35,.492,centre,.185,.584,length-.043,linen,.046)
+}
+
+export function loungeSuite({add,room,s,finish,radius,heightAt,loftDepth}){
+  const length=min(2.164,loftDepth-.365),rear=-.531-length,centre=rear+length*.5
+  const living=min(s.width*.302,radius(rear)*(1-1.06/heightAt(rear))-.456+.1*(-rear))
+  const leather=s.fabric==='Espresso leather'
+  const skin=leather?new T.MeshStandardMaterial({color:0x603727,roughness:.545,map:grain(),bumpMap:grain(),roughnessMap:grain(),bumpScale:.00084}):room.fabric.clone()
+  if(!leather)skin.color.set(s.fabric==='Sage linen'?0x92a187:0xf5f2e8)
+  const welt=skin.clone()
+  welt.color.multiplyScalar(.68)
+  const shoulder=skin.clone()
+  shoulder.vertexColors=true
+  // A deep recess under the front roll leaves a narrow, continuous contact
+  // shadow. The base is inset a hand's width from the leather.
+  room.shade(living,0,centre,1.62,length+.84,.64)
+  for(let j=-2;j<=2;j++)room.shade(living-.04,0,centre+j*length*.202,1.247,1.03,.79)
+  const trim=finish('#30251f')
+  named(add(rounded(.771,length-.21,.123,[[0,0],[.092,0]]),trim,living,0,centre),'Recessed plinth')
+  const skirt=rounded(.926,length-.016,.181,[[.054,.066],[.06,.035],[.084,.009],[.13,0],[.171,.002],[.196,.014],[.21,.034],[.218,.092]])
+  named(add(skirt,skin,living,.0,centre),'Sofa · rolled apron')
+  const wrap=surround(length)
+  named(add(wrap.g,shoulder,living,0,centre),'Sofa · swept arms')
+  named(add(wrap.seam,welt,living,0,centre),'Sofa · saddle seam')
+  const width=(length-.391)/2
   for(const side of [-1,1]){
-    const width=(length-.302)*.5,z=centre+side*(width+.005)/2
-    room.pad(living-.072,.356,z,width,.168,.729,linen).rotation.y=-PI/2
-    const back=room.pad(living+.127,.595+.006*side,z,width,.424,.212,linen)
+    const z=centre+side*(width+.006)/2
+    const seat=room.pad(living-.103,.302,z,width,.198,.723,skin)
+    seat.rotation.y=-PI/2
+    const back=room.pad(living+.13,.477+.004*side,z,width-.005,.437,.22,skin)
     back.rotation.order='YXZ'
-    back.rotation.set(-.196+.026*side,-PI/2,.013*side)
-    // Compress the upholstery at the two hand-tied points on each back.
-    const {position:p,color:c}=back.geometry.attributes
-    for(let i=0;i<p.count;i++){
-      const u=p.getX(i),v=p.getY(i),d=p.getZ(i)
-      if(d<0)continue
-      const dist=Math.hypot(abs(u)-width*.238,v-.013)
-      const pull=Math.exp(-((dist/.052)**2))
-      const gathers=.0055*pull*cos(5*Math.atan2(v-.013,abs(u)-width*.238))
-      const tuck=1-.55*pull-.14*Math.exp(-(((v+.166)/.036)**2))
-      p.setZ(i,d-.031*pull+gathers)
-      c.setXYZ(i,c.getX(i)*tuck,c.getY(i)*tuck,c.getZ(i)*tuck)
+    back.rotation.set(-.226+.014*side,-PI/2,.013*side)
+    for(const piece of [seat,back]){
+      const upright=piece===back
+      piece.name=upright?'Sofa · feather back':'Sofa · seat cushion'
+      const {position:p,color}=piece.geometry.attributes
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),d=p.getZ(i),u=x/(width*.5)
+        const t=upright?y/.2185:d/.3615
+        const facing=max(0,upright?d/.11:y/.099)
+        if(facing<=0)continue
+        const crease=exp(-((abs(u)-.82)**2)*68)*sin(t*20+u*4+side)
+        const slip=exp(-((t+.62)**2)*16)*sin(19*u+side+1.4*t)
+        const depression=(1-u*u)*(1-t*t)
+        const shape=facing*(.0041*crease+.0033*slip-(upright?.013:.008)*depression)
+        if(upright)p.setZ(i,d+shape)
+        else p.setY(i,y+shape)
+        const shade=1-.19*T.MathUtils.smoothstep(upright?-t:t,.33,1)-.065*abs(crease)
+        color.setXYZ(i,color.getX(i)*shade,color.getY(i)*shade,color.getZ(i)*shade)
+      }
+      piece.geometry.computeVertexNormals()
     }
-    back.geometry.computeVertexNormals()
   }
-  // Narrow tubular feet leave a continuous shadow under the seat.
-  for(let j=0;j<5;j++)room.shade(living-.038,0,centre+(j-2)*length*.19,1.04,.94,.38)
-  hide(add,room,.18,-1.51,min(1.1,living-.62))
-  const lx=living+.435,lz=-.34
-  const opal=new T.MeshStandardMaterial({color:0xfffaf4,roughness:.38,emissive:0xffcc88,emissiveIntensity:1.24*s.lights[2]})
-  // A cluster of square opal lights beside the front window.
-  const stem=finish('#c9c5b5')
-  for(const [dx,dz,h] of [[0,0,.295],[-.102,.054,.417],[.081,-.096,.54]]){
-    rod([lx+dx,0,lz+dz],[lx+dx,h,lz+dz],.006,stem)
-    eased(add,lx+dx,h,lz+dz,.114,.117,.112,opal,.004)
-  }
-  eased(add,lx,.009,lz,.283,.018,.261,stem,.004)
-  room.shade(lx,0,lz,.46,.44)
+  flatweave(add,room,living,centre,length)
+  // Opal mushroom lamp on a patinated metal foot.
+  const lx=living+.365,lz=-.297
+  const opal=new T.MeshStandardMaterial({color:0xfff8e8,roughness:.39,emissive:0xffcf8f,emissiveIntensity:s.lights[2]*1.42})
+  room.turn(lx,0,lz,[[0,0],[.105,.002],[.112,.01],[.091,.026],[.052,.062],[.033,.228],[.042,.288],[.032,.309],[0,.31]],trim)
+  room.turn(lx,.281,lz,[[0,0],[.136,0],[.155,.007],[.144,.057],[.111,.105],[.063,.132],[0,.139]],opal)
+  room.shade(lx,0,lz,.45,.46,.76)
   return {living,lx,lz}
 }
 
-export function diningSuite({add,room,cream,s}){
-  const x=-min(s.width*.232,1.75),z=-1.535
-  const satin=new T.MeshStandardMaterial({color:0xf7f6f0,roughness:.43,side:T.DoubleSide})
-  // Warm light from the cove and a small kick from the pale floor.
-  satin.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      vec3 direct=reflectedLight.directDiffuse;
-      vec3 indirect=reflectedLight.indirectDiffuse;
-      outgoingLight+=indirect*vec3(.26,.21,.14)+direct*vec3(.083,.064,.04);
-      #include <opaque_fragment>`)
+// Rounded wishbone chairs in bent oak. Keep all supports in one indexed
+// batch. Nothing here changes the quoted shell and finish quantities.
+function join(parts){
+  const g=mergeGeometries(parts)
+  for(const part of parts)part.dispose()
+  return g
+}
+
+function chair(){
+  const timber=[],feet=[]
+  function spindle(points,low,high,rows=10,depth=1){
+    const curve=new T.CatmullRomCurve3(points.map(p=>v(...p)))
+    const g=new T.TubeGeometry(curve,rows,low,9,false)
+    const p=g.attributes.position
+    for(let i=0;i<p.count;i++){
+      const t=Math.floor(i/10)/rows,mid=curve.getPointAt(t)
+      const k=1+(high/low-1)*t
+      p.setXYZ(i,mid.x+(p.getX(i)-mid.x)*k,mid.y+(p.getY(i)-mid.y)*k*depth,mid.z+(p.getZ(i)-mid.z)*k)
+    }
+    g.computeVertexNormals()
+    timber.push(g)
   }
-  const shape=shell(),back=chairBack()
+  for(const a of [-1,1]){
+    for(const b of [-1,1]){
+      const toe=[a*.221,.003,b*.214]
+      feet.push(v(...toe))
+      const path=[toe,[a*.204,.183,b*.194],[a*.182,.417,b*.169]]
+      if(b===1)path.push([a*.196,.579,.185],[a*.213,.744,.166])
+      spindle(path,.0137,.0215)
+    }
+    spindle([[0,.56,.195],[a*.035,.648,.212],[a*.117,.757,.221]],.022,.015)
+    spindle([[a*.18,.4,-.177],[a*.185,.393,.009],[a*.184,.4,.18]],.016,.016,8,1.48)
+    spindle([[-.188,.404,a*.173],[0,.389,a*.182],[.188,.404,a*.173]],.017,.017,9,1.42)
+    spindle([[a*.207,.162,-.199],[a*.206,.162,.198]],.009,.009,2)
+    spindle([[a*.183,.419,-.145],[a*.235,.555,-.073],[a*.267,.682,-.036]],.016,.014)
+  }
+  spindle([[0,.416,.178],[0,.505,.188],[0,.593,.2]],.026,.022)
+  spindle([[-.265,.676,-.078],[-.267,.687,.017],[-.219,.734,.163],[-.126,.757,.219],[0,.765,.235],[.126,.757,.219],[.219,.734,.163],[.267,.687,.017],[.265,.676,-.078]],.0175,.0175,52,1.44)
+  for(const side of [-1,1])timber.push(new T.SphereGeometry(.0175,10,8).scale(1,1.44,1).translate(side*.265,.676,-.078))
+  const cord=rounded(.445,.417,.072,[[.414,.042],[.417,.012],[.426,0],[.447,0],[.457,.012],[.46,.033]],7.2)
+  const p=cord.attributes.position
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i)
+    p.setY(i,p.getY(i)-.014*max(0,1-(x/.222)**2)*max(0,1-(z/.208)**2))
+  }
+  cord.computeVertexNormals()
+  return {frame:join(timber),cord,feet}
+}
+
+function turned(profile,steps=72){
+  return new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),steps)
+}
+
+export function diningSuite({add,room,s}){
+  const z=-1.51,back=z-1.035,reach=s.length/.8
+  // Allow for the skew, rake and taper at the farthest backrest.
+  const centre=-back*min(s.width*.33/s.length,.165)
+  const wall=centre-s.width*.5*(1+back/reach-.86*(reach+s.projection)/(s.height*reach))
+  const x=max(-min(s.width*.234,1.756),wall+.407)
+  const oakFrame=oak(0xc1a17b,'y'),tableTop=oak(0xd4b58f,'x')
+  const cord=new T.MeshStandardMaterial({color:0xddcbb0,map:jute(),bumpMap:jute(),bumpScale:.0012,roughness:.98})
+  const {frame,cord:seat,feet}=chair()
+  const chairs=[],seats=[]
   for(const side of [-1,1]){
-    const yaw=side===1?.57:PI-.52
-    for(const part of [shape,back])add(part,satin,x+.114,0,z+side*.653).rotation.y=yaw
-    room.shade(x+.114,0,z+side*.653,.53,.476,.61)
-    room.shade(x+.114,0,z+side*.653,.73,.645,.64)
+    const angle=side===1?.367:PI-.35
+    const pose=new T.Matrix4().makeRotationY(angle).setPosition(x+.036,0,z+side*.68)
+    chairs.push(frame.clone().applyMatrix4(pose))
+    seats.push(seat.clone().applyMatrix4(pose))
+    for(const foot of feet){
+      const at=foot.clone().applyMatrix4(pose)
+      room.shade(at.x,0,at.z,.14,.14,.73)
+    }
+    room.shade(x+.036,0,z+side*.68,.812,.705,.45)
   }
-  room.turn(x,0,z,[[.002,.003],[.27,.003],[.29,.009],[.276,.018],[.14,.036],[.067,.095],[.038,.235],[.036,.57],[.073,.67],[.174,.705],[.47,.712],[.493,.724],[.49,.739],[.451,.744],[0,.744]],satin)
-  room.shade(x,0,z,1.02,1.02,.65)
-  room.shade(x,0,z,.69,.69,.68)
-  porcelain(add,room,x,z)
+  frame.dispose()
+  seat.dispose()
+  named(add(join(chairs),oakFrame),'Steam bent oak · chair frames')
+  named(add(join(seats),cord),'Woven paper cord · seats')
+  const surface=turned([[0,.693],[.395,.693],[.444,.701],[.48,.718],[.486,.723],[.487,.731],[.485,.736],[.477,.74],[.46,.74],[0,.74]])
+  named(add(surface,tableTop,x,0,z),'Pale oak · eased edge dining table')
+  const foot=turned([[0,.002],[.185,.002],[.193,.009],[.192,.018],[.139,.129],[.11,.422],[.114,.635],[.13,.662],[.193,.683],[.2,.696],[0,.696]])
+  named(add(foot,oakFrame,x,0,z),'Tapered oak pedestal')
+  room.shade(x,0,z,1.22,1.22,.51)
+  room.shade(x,0,z,.72,.72,.78)
+  const clay=new T.MeshStandardMaterial({color:0x948372,side:T.DoubleSide,roughness:.77})
+  const bowl=turned([[0,0],[.058,0],[.061,.007],[.099,.018],[.133,.039],[.155,.063],[.156,.069],[.152,.071],[.142,.062],[.12,.044],[.093,.031],[.05,.022],[0,.021]],48)
+  named(add(bowl,clay,x+.034,.741,z-.014),'Hand-thrown stoneware')
+  room.shade(x+.034,.74,z-.014,.393,.363,.75)
 }

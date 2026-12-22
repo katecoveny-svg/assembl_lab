@@ -97,7 +97,7 @@ export function rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius}){
 
 // World-space pale oak: long grain lines that wander gently along the board,
 // fine pores, and a soft broad tone. No UVs or image textures needed.
-function oak(color,along){
+export function oak(color,along){
   const m=new T.MeshStandardMaterial({color,roughness:.62})
   m.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 vOakPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -126,7 +126,7 @@ function oak(color,along){
 
 // Chunky natural jute flatweave: rows of herringbone strands with loose fibre.
 let juteMap
-function jute(){
+export function jute(){
   if(juteMap)return juteMap
   const n=256,bytes=new Uint8Array(n*n*4)
   let seed=917
@@ -277,40 +277,22 @@ function paperGlow(shader){
     '#include <emissivemap_fragment>\n totalEmissiveRadiance*=.35+.65*pow(abs(dot(normal,normalize(vViewPosition))),1.4);')
 }
 
-// The broad dark chevrons are woven across the fabric in cloth coordinates,
-// following the rolled edge rather than projecting a flat pattern in world space.
-function jacquard(material){
-  // Filter the pattern at pixel scale even on the curved pillow seams.
-  const base=material.customProgramCacheKey(),prior=material.onBeforeCompile
-  material.onBeforeCompile=(shader,renderer)=>{
-    prior.call(material,shader,renderer)
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      vec2 clothUV=vMapUv/2.6;
-      float chevron=(clothUV.y+.19*abs(fract(clothUV.x*2.5)*2.-1.))/.35;
-      float aa=clamp(fwidth(chevron)*.65,.004,.24);
-      float pattern=smoothstep(.235-aa,.235+aa,abs(fract(chevron)-.5));
-      pattern=mix(pattern,.53,smoothstep(.26,.8,fwidth(chevron)));
-      diffuseColor.rgb*=mix(vec3(.064,.062,.071),vec3(.956,.956,1.),pattern);
-    `)
-  }
-  material.customProgramCacheKey=()=>base+'|woven'
-}
-
 export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights}){
   const start=root.children.length
   const floor=3,named=(o,label)=>{o.name='Loft · '+label;return o}
   const day={Daylight:1,'Golden hour':.8}[s.time]??.35
-  const lining=(x,z)=>heightAt(z)*(1-Math.abs(x)/radius(z))-.114
+  let shift=0
+  const roof=(x,z)=>heightAt(z)*(1-Math.abs(x-axis(z))/radius(z))-.114
+  const lining=(x,z)=>roof(x+shift,z)
   const clear=(x0,x1,z0,z1,top,margin=.06)=>[[x0,z0],[x0,z1],[x1,z0],[x1,z1]].every(([x,z])=>lining(x,z)-top>margin)
   const inside=(g,margin)=>{
     const p=g.attributes.position
     for(let i=0;i<p.count;i++)if(lining(p.getX(i),p.getZ(i))-p.getY(i)<margin)return false
     return true
   }
-  const bed=Math.min(1.76,q*.86),hw=bed/2,length=2
+  let bed=Math.min(1.76,q*.86),hw=bed/2,length=2
   // Leave room at the stair head behind the bed and at the glass in front.
-  const zm=-Math.min(1.4,Math.max(1.17,l-1.72)),head=zm-length/2,foot=zm+length/2
+  let zm=-Math.min(1.4,Math.max(1.17,l-1.72)),head=zm-length/2,foot=zm+length/2
   // The photos show the bed set across the loft. Its head tracks the
   // raking wall, leaving a passage at the stair. For edited spans where
   // there is insufficient room, keep the lengthwise arrangement.
@@ -320,19 +302,36 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   const at=(x,y,z)=>new T.Vector3(x,y,z).applyQuaternion(turn).add(offset)
   const fits=(x,y,z)=>{
     const p=at(x,y,z)
-    return p.z> -l+.06&&p.z<-.12&&lining(p.x-axis(p.z),p.z)>y+.035
+    return p.z> -l+.06&&p.z<-.12&&roof(p.x,p.z)>y+.035
   }
   const across=l>=3.17&&[-hw-.08,hw+.08].every(x=>
     fits(x,3.57,head-.055)&&fits(x,3.46,foot+.05))
-  const plinthTop=floor+.1,deckTop=plinthTop+.05,mattressTop=deckTop+.21
-  const pale=warm(oak(0xd9c7a8,'z'),.05*day),smoked=warm(oak(0x5d4d3f,'z'),.05*day)
+  if(!across){
+    // Follow the ridge at the head of the mattress. Short edited shells
+    // receive a daybed with a single pillow when a double will not fit.
+    length=Math.min(2,l-.67)
+    foot=-.336
+    head=foot-length
+    zm=(head+foot)/2
+    const rear=head-.054
+    shift=axis(rear)
+    hw=Math.min(hw,radius(rear)*(1-3.671/heightAt(rear))-.085)
+    bed=hw*2
+  }
+  const plinthTop=floor+.062,deckTop=plinthTop+.043,mattressTop=deckTop+.173
+  const pale=warm(oak(0xc9ae87,'z'),.05*day),smoked=warm(oak(0x5d4d3f,'z'),.05*day)
   const weave=linenWeave()
   const linen=(hex,depth=true)=>warm(new T.MeshStandardMaterial({color:hex,map:weave,bumpMap:weave,bumpScale:.0012,roughness:.91,vertexColors:depth,side:T.DoubleSide}),.024*day)
-  const sand=linen(0xdccdb5,false),oatLinen=linen(0xf6f3ed),chalk=linen(0xf1e9dc),clay=linen(0x393739),ink=linen(0x242428)
+  const sand=linen(0xddd0bc,false),oatLinen=linen(0xebe1ce),chalk=linen(0xfffcf5),clay=linen(0xc5b39a)
+  // A folded oatmeal throw uses a larger, looser weave than the flax sheets.
+  const wool=linen(0xb3a08a)
+  wool.map=wool.bumpMap=jute()
+  wool.bumpScale=.0016
+  wool.roughness=.99
   // Jute flatweave rug under the bed, kept clear of the stair head and sheers.
   const rugX=Math.min(across?1.04:1.25,q/2-.05),rugZ0=Math.max(-l+.46,head-.22),rugZ1=-.26
   const juteWeave=jute()
-  const rugMat=warm(new T.MeshStandardMaterial({color:0xd8c19b,map:juteWeave,bumpMap:juteWeave,bumpScale:.0021,roughness:1}),.05*day)
+  const rugMat=warm(new T.MeshStandardMaterial({color:0xd5c6b0,map:juteWeave,bumpMap:juteWeave,bumpScale:.0021,roughness:1}),.05*day)
   const rugGeo=new RoundedBox(rugX*2,.012,rugZ1-rugZ0,1,.004)
   const rp=rugGeo.attributes.position,ru=rugGeo.attributes.uv
   for(let i=0;i<rp.count;i++)ru.setXY(i,rp.getX(i)/.14,rp.getZ(i)/.14)
@@ -341,11 +340,11 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   // Low platform bed: a recessed smoked plinth under a pale oak deck, so the
   // bed appears to float, with a slim solid oak headboard.
   const rug=floor+.012
-  named(add(new RoundedBox(bed-.1,plinthTop-rug,length-.24,1,.004),smoked,0,(plinthTop+rug)/2,zm+.02),'plinth')
+  named(add(new RoundedBox(bed-.21,plinthTop-rug,length-.31,1,.004),smoked,0,(plinthTop+rug)/2,zm+.02),'plinth')
   const parts=[]
-  parts.push(new RoundedBox(bed+.16,.05,length+.1,2,.006).translate(0,plinthTop+.025,zm+.03))
-  const boardTop=Math.min(floor+.53,lining(hw+.08,head-.04)-.12)
-  parts.push(new RoundedBox(bed+.16,boardTop-rug,.032,2,.006).translate(0,(boardTop+rug)/2,head-.035))
+  parts.push(new RoundedBox(bed+.16,deckTop-plinthTop,length+.1,3,.01).translate(0,(plinthTop+deckTop)/2,zm+.03))
+  const boardTop=across?floor+.486:Math.min(floor+.486,lining(hw+.08,head-.04)-.037)
+  parts.push(new RoundedBox(bed+.16,boardTop-rug,.032,3,.012).translate(0,(boardTop+rug)/2,head-.035))
   named(add(mergeGeometries(parts),pale),'platform bed and headboard')
   room.shade(0,rug+.001,zm,bed+.5,length+.45,.78)
   room.shade(0,rug+.002,zm,bed+.08,length+.02,.5)
@@ -353,12 +352,11 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   const mattress=new RoundedBox(bed,mattressTop-deckTop,length,4,.05)
   metricUV(mattress)
   named(add(mattress,sand,0,(mattressTop+deckTop)/2,zm),'mattress')
-  // Oat duvet lying flat and slightly rumpled, folded back at the head to
-  // show a chalk sheet, then a charcoal throw folded across the foot.
-  const duvetTop=mattressTop+.029,fold=head+.57
+  // Washed flax under a turned sheet, with an oatmeal throw at the feet.
+  const duvetTop=mattressTop+.046,fold=head+.548
   // Contact at the two actual fold lines, baked into the linen vertices.
   // Keep this local to the bed. The shared drape is also used on the sofa.
-  const duvet=drape({hw,z0:fold,z1:foot,top:duvetTop,side:.19,foot:.19,rumple:.017,seed:2.3,loft:.021})
+  const duvet=drape({hw,z0:fold,z1:foot,top:duvetTop,side:.162,foot:.155,rumple:.019,seed:2.3,loft:.027})
   const {position:cloth,color:tone}=duvet.attributes
   for(let i=0;i<cloth.count;i++){
     const z=cloth.getZ(i)
@@ -368,27 +366,56 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
     const u=Math.min(1,Math.max(0,Math.min(z-fold-.27,foot-.39-z)*12))
     const wave=11*x+4*z+1.7*Math.sin(7*z+.9*x)
     const tuck=Math.exp(-14*Math.abs(Math.sin(wave*.48)))
-    const ridge=.022*u*Math.sin(wave)-.021*u*tuck
+    const ridge=.018*u*Math.sin(wave)-.015*u*tuck
     cloth.setY(i,cloth.getY(i)+ridge)
     const v=tone.getX(i)*(.94+lift+ridge*3-.13*tuck*u-.27*Math.exp(-hem*31))
     tone.setXYZ(i,v,v,v)
   }
   duvet.computeVertexNormals()
-  jacquard(oatLinen)
-  named(add(duvet,oatLinen),'chevron wool cover')
-  named(add(drape({hw:hw+.012,z0:fold,z1:fold+.3,top:duvetTop+.057,loft:.012,side:.17,foot:0,rumple:.011,seed:4.1,rows:24,headRoll:.012}),chalk),'turned-down sheet')
-  named(add(drape({hw:hw+.026,z0:foot-.4,z1:foot+.014,top:duvetTop+.058,loft:.011,side:.15,foot:.17,rumple:.011,seed:7.7,cols:80,rows:44,headRoll:.016}),ink),'charcoal throw')
-  // Two flat linen pillows leaning on the headboard, a dark linen lumbar.
-  const lean=.36,pt=.12,ph=.46
-  for(const sign of [-1,1]){
-    const o=named(add(pillowShape(Math.min(.68,hw-.04),ph,pt,sign*3.1),chalk,sign*hw*.5,mattressTop+pt*.42+ph/2*Math.sin(lean),head+.035+ph/2*Math.cos(lean)),'linen pillow')
-    o.rotation.set(-(Math.PI/2-lean),0,.02*sign)
+  named(add(duvet,oatLinen),'washed flax duvet')
+  // A turned sheet and a loose throw should meet the duvet. Use its actual
+  // top and wrinkles underneath both layers so the hems never levitate.
+  function cover(label,material,opts,thickness){
+    const g=drape(opts)
+    const {position:p,uv,color}=g.attributes
+    const acrossDuvet=2*(hw+.162),alongDuvet=foot-fold+.155
+    const sample=(u,v)=>{
+      const col=Math.max(0,Math.min(109.999,(u/acrossDuvet+.5)*110))
+      const row=Math.max(0,Math.min(99.999,(1-(v-fold)/alongDuvet)*100))
+      const i=Math.floor(col),j=Math.floor(row),cx=col-i,cy=row-j
+      const y=k=>cloth.getY(k)*(1-cx)+cloth.getY(k+1)*cx
+      return y(i+j*111)*(1-cy)+y(i+(j+1)*111)*cy
+    }
+    for(let i=0;i<p.count;i++){
+      const u=uv.getX(i)/2.6,v=uv.getY(i)/2.6
+      const fade=1-T.MathUtils.smoothstep(Math.max(Math.abs(u)-hw,v-foot),0,.08)
+      const hem=Math.min(Math.abs(v-opts.z0),Math.abs(v-opts.z1))
+      const roll=Math.exp(-(((hem-.024)/.02)**2))
+      const pull=.012*Math.sin(u*6+opts.seed)+.009*Math.cos(u*10+v*3.1)
+      const follow=sample(u,v)+thickness+roll*.008+.003*Math.sin(14*u+v*11)
+      p.setY(i,T.MathUtils.lerp(p.getY(i),follow,fade))
+      p.setZ(i,p.getZ(i)+pull*fade)
+      const f=1-.17*Math.exp(-hem*85)
+      color.setXYZ(i,color.getX(i)*f,color.getY(i)*f,color.getZ(i)*f)
+      if(material===wool)uv.setXY(i,u*5.7,v*5.7)
+    }
+    g.computeVertexNormals()
+    named(add(g,material),label)
+  }
+  cover('turned cotton sheet',chalk,{hw:hw+.012,z0:fold,z1:fold+.3,top:duvetTop+.016,side:.142,foot:0,rumple:.011,seed:4.1,rows:25},.013)
+  cover('oatmeal throw',wool,{hw:hw+.023,z0:foot-.406,z1:foot+.018,top:duvetTop+.026,side:.181,foot:.17,rumple:.012,seed:7.7,cols:82,rows:44},.021)
+  const lean=.51,pt=.154,ph=.457
+  const single=bed<1.19
+  for(const sign of single?[0]:[-1,1]){
+    const width=Math.min(.76,(single?bed:hw)-.04)
+    const o=named(add(pillowShape(width,ph,pt,sign*3.1),chalk,sign*hw*.5,mattressTop+pt*.42+ph/2*Math.sin(lean),head+.035+ph/2*Math.cos(lean)),'linen pillow')
+    o.rotation.set(-(Math.PI/2-lean),.041*sign,.028*sign)
   }
   if(across){
     for(const sign of [-1,1]){
-      const pillow=pillowShape(Math.min(.72,hw-.08),.392,.174,5.6+sign)
-      const o=named(add(pillow,oatLinen,sign*hw*.46,mattressTop+.178,head+.446),'chevron cushion')
-      o.rotation.set(-.62,sign*.074,sign*.038)
+      const pillow=pillowShape(Math.min(.69,hw-.08),.345,.165,5.6+sign)
+      const o=named(add(pillow,clay,sign*hw*.46,mattressTop+.166,head+.419),'linen cushion')
+      o.rotation.set(-.63+sign*.065,sign*.074,sign*.038)
     }
     // Folded steel reading lights with exposed bulbs, mounted on the
     // bedside blocks below the low wall rather than hanging over the bed.
@@ -397,7 +424,9 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
     for(const sign of [-1,1]){
       const x=sign*(hw+.165),z=head+.29
       if(!fits(x,3.72,z-.074)||!fits(x+sign*.135,3.28,z-.135))continue
-      named(add(new RoundedBox(.27,.246,.27,2,.01),room.bone,x,3.123,z),'bedside block')
+      named(add(new T.CylinderGeometry(.124,.125,.21,40),pale,x,3.105,z),'oak bedside drum')
+      named(add(new T.CylinderGeometry(.141,.136,.036,48),pale,x,3.228,z),'tray top')
+      room.shade(x,3,z,.48,.48,.68)
       const pts=[[0,.25,-.054],[0,.66,-.054],[0,.693,-.039],[0,.704,.02],[0,.699,.081],[0,.663,.091]]
       const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)))
       add(new T.TubeGeometry(path,34,.006,7),metal,x,3,z)
@@ -413,8 +442,10 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
     }
     return {light:(lamps.at(-1)??at(.42,3.66,head+.36)).toArray(),second:lamps.length>1?lamps[0]:null}
   }
-  const lumbar=named(add(pillowShape(Math.min(.62,bed*.4),.3,.12,5.3),clay,.03,mattressTop+.04+.15*Math.sin(.95),head+.43+.15*Math.cos(.95)),'ink cushion')
-  lumbar.rotation.set(-(Math.PI/2-.95),0,-.03)
+  if(!single){
+    const lumbar=named(add(pillowShape(Math.min(.62,bed*.4),.3,.12,5.3),clay,.03,mattressTop+.04+.15*Math.sin(.95),head+.43+.15*Math.cos(.95)),'flax cushion')
+    lumbar.rotation.set(-(Math.PI/2-.95),0,-.03)
+  }
   // Low solid oak blocks either side: a small ceramic lamp on one, a single
   // dried branch in a stoneware vase on the other.
   const glaze={speck:.08,broad:.06,edge:.12}
@@ -423,7 +454,7 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   const bz=head+.4,bh=.26,bw=.3
   for(const sign of [-1,1]){
     const bx=sign*Math.min(hw+.24,q/2-bw/2-.03)
-    if(!clear(bx-bw/2,bx+bw/2,bz-.16,bz+.16,rug+bh,.05))continue
+    if(Math.abs(bx)-bw/2<hw+.08||!clear(bx-bw/2,bx+bw/2,bz-.16,bz+.16,rug+bh,.05))continue
     named(add(new RoundedBox(bw,bh,.32,2,.012),pale,bx,rug+bh/2,bz),'oak bedside block')
     room.shade(bx,rug+.001,bz,bw*1.9,.6,.7)
     const lx=bx-sign*.03,ly=rug+bh
@@ -463,5 +494,6 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
       if(inside(sprig,.04))named(add(sprig,twig),'dried branch')
     }
   }
-  return {light:[Math.min(hw+.11,q*.38),mattressTop+.24,head+.07]}
+  for(const obj of root.children.slice(start))obj.position.x+=shift
+  return {light:[shift+Math.min(hw+.11,q*.38),mattressTop+.24,head+.07]}
 }

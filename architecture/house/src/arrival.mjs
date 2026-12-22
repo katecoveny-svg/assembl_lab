@@ -76,6 +76,78 @@ const fragmentShader=`
     gl_FragColor=vec4(colour,alpha);
     #include <colorspace_fragment>
   }`
+// The coarse shadow plots extend several metres past the camera frustum.
+// During the unlit pass the geometry has no wind displacement or shadows,
+// so only submit instances whose full bounds intersect the current view.
+// Restore every buffer before leaving the synchronous draw, including on
+// errors, to keep the editable, shadow-casting model unchanged.
+function openingPlots(items){
+  const plots=[]
+  const frustum=new T.Frustum(),matrix=new T.Matrix4(),bounds=new T.Box3()
+  for(const [mesh] of items){
+    if(!mesh.isInstancedMesh||!mesh.frustumCulled||mesh.morphTexture||mesh.children.length)continue
+    const g=mesh.geometry
+    if(!g.boundingBox)g.computeBoundingBox()
+    plots.push({mesh})
+  }
+  return {
+    clip(root,camera){
+      camera.updateWorldMatrix(true,false)
+      root.updateWorldMatrix(true,true)
+      frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      for(const plot of plots){
+        const {mesh}=plot
+        if(!mesh.visible||!frustum.intersectsObject(mesh))continue
+        const count=plot.count=mesh.count
+        const pose=mesh.instanceMatrix.array,tint=mesh.instanceColor?.array
+        let write=0
+        for(let read=0;read<count;read++){
+          mesh.getMatrixAt(read,matrix)
+          matrix.premultiply(mesh.matrixWorld)
+          bounds.copy(mesh.geometry.boundingBox).applyMatrix4(matrix)
+          if(!frustum.intersectsBox(bounds))continue
+          if(write!==read){
+            if(!plot.changed){
+              if(!plot.pose)plot.pose=pose.slice()
+              else plot.pose.set(pose)
+              if(tint){
+                if(!plot.tint)plot.tint=tint.slice()
+                else plot.tint.set(tint)
+              }
+              plot.changed=true
+            }
+            pose.copyWithin(write*16,read*16,read*16+16)
+            if(tint)tint.copyWithin(write*3,read*3,read*3+3)
+          }
+          write++
+        }
+        if(plot.changed){
+          mesh.instanceMatrix.needsUpdate=true
+          if(tint)mesh.instanceColor.needsUpdate=true
+        }
+        if(!write)mesh.visible=false
+        mesh.count=write
+      }
+    },
+    restore(){
+      for(const plot of plots){
+        if(plot.count===undefined)continue
+        const {mesh}=plot
+        mesh.count=plot.count
+        plot.count=undefined
+        mesh.visible=true
+        if(!plot.changed)continue
+        mesh.instanceMatrix.array.set(plot.pose)
+        mesh.instanceMatrix.needsUpdate=true
+        if(plot.tint){
+          mesh.instanceColor.array.set(plot.tint)
+          mesh.instanceColor.needsUpdate=true
+        }
+        plot.changed=false
+      }
+    }
+  }
+}
 export function arrival({renderer,root,scene,camera,sky},state,label){
   if(state.type!=='Waiheke Tent House'||state.time!=='Daylight'||label!=='Exterior')return
   const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1)
@@ -98,6 +170,7 @@ export function arrival({renderer,root,scene,camera,sky},state,label){
     }
     items.push([o,m,table.get(m),o.onBeforeRender])
   })
+  const plots=openingPlots(items)
   const noop=()=>{},skyColour=new T.Color(0xdce5e7)
   return {
     draw(){
@@ -107,8 +180,10 @@ export function arrival({renderer,root,scene,camera,sky},state,label){
         scene.background=skyColour
         sky.visible=false
         for(const [o,,material] of items){o.material=material;o.onBeforeRender=noop}
+        plots.clip(root,camera)
         renderer.render(scene,camera)
       }finally{
+        plots.restore()
         for(const [o,m,,before] of items){o.material=m;o.onBeforeRender=before}
         scene.background=background
         sky.visible=skyVisible

@@ -1,4 +1,4 @@
-import {arrival} from './arrival.mjs'
+import {arrival} from './arrival.mjs?v=frustum1'
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
 import {siteView} from '../../../shared/design/parcel.mjs'
 import {readSite,siteHash,siteShapes} from './site.mjs?v=fold2'
@@ -16,7 +16,7 @@ import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=arrival2'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=grove8'
+import {createHouse,views} from './scene.mjs?v=sofa1'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold2'
@@ -27,7 +27,7 @@ function credit(s){
     if(['Loft','Threshold','Fire deck','Dining'].includes(button.textContent))button.hidden=!tent(s)
     if(['Arrival','Doorway','Shade','Pool','Bloom','Shelf','Terrace','Joinery'].includes(button.textContent))button.hidden=!coastal(s)||!s.summer||button.textContent==='Bloom'&&s.bed==='Clear'
   }
-  return tent(s)?'Tent House · Design by Chris Tate · Approximate reconstruction':s.type+' · Concept in 3D'
+  return tent(s)?'Tent House · Design by Chris Tate · Assembl interior concept':s.type+' · Concept in 3D'
 }
 function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Summer'&&coastal(s)&&s.summer){
@@ -53,7 +53,7 @@ function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Site')return parcel(siteShapes(s))
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
-    field('type','House',Object.keys(types),type=>update({...house(type),terrace:type==='Waiheke Tent House'?'Clear':'Loungers',stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
+    field('type','House',Object.keys(types),type=>update({...house(type),fabric:type==='Waiheke Tent House'?'Espresso leather':s.fabric==='Espresso leather'?'Ivory wool':s.fabric,terrace:type==='Waiheke Tent House'?'Clear':'Loungers',stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
     field('width','Width · m',[coastal(s)?12:tent(s)?6.7:7.6,16,.1])
     field('length',tent(s)?'Enclosed length · m':'Length · m',[7,tent(s)?20:13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
@@ -120,7 +120,7 @@ function panel(tab,s,{field,action,note,update,view}){
     field('frame','Joinery',['Graphite','Chalk'])
     field('timber','Floor and kitchen',['Oak','Walnut'])
     field('stone','Island',['Travertine','Basalt','Marble'])
-    field('fabric','Upholstery',['Ivory wool','Sage linen'])
+    field('fabric','Upholstery',tent(s)?['Espresso leather','Ivory wool','Sage linen']:['Ivory wool','Sage linen'])
     finishNotes(s,document.getElementById('tools'))
   }
 }
@@ -152,6 +152,7 @@ function opening(){
   if(summer)Object.assign(state,house('Coastal house'),{summer:true,weather:query.get('weather')==='rain'?'Shower':'Clear',lining:'Porcelain',cladding:'Charred timber',stone:'Travertine',terrace:'Clear',time:'Golden hour',grillLid:'Closed',louvres:'Half shade',outdoorTimber:'Smoked',cove:.38,uplights:.35})
   if(query.get('time')==='dusk')Object.assign(state,{time:'Dusk',cove:.72,uplights:.48})
   if(query.get('study')==='lighting')Object.assign(state,{time:'Dusk',lights:presets.Dinner,cove:.72,uplights:.42})
+  if(tent(state))state.fabric='Espresso leather'
   return productLink(state,query)
 }
 // Begin lighting before drawing the first frame. Limit the delay on

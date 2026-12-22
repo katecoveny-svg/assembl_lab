@@ -1,14 +1,14 @@
-import {rainforest,scrub} from './rainforest.mjs?v=grove8'
+import {rainforest,scrub} from './rainforest.mjs?v=sofa1'
 import {eased} from './tailoring.mjs'
 import {exterior} from './framing.mjs?v=fold1'
 import {fine} from './fine.mjs'
-import {cabbageTrees,flight} from './grove.mjs?v=plates2'
+import {cabbageTrees,flight} from './grove.mjs?v=grove9'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
-import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=linen3'
+import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=linen4'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
-import {loungeSuite,diningSuite} from './tent-living.mjs?v=grove8'
+import {loungeSuite,diningSuite} from './tent-living.mjs?v=sofa1'
 import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs?v=fold2'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
@@ -20,7 +20,7 @@ import {architecturalDetail} from '../../../shared/rendering/architecture.mjs?v=
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
-import {treeFerns} from './mamaku.mjs?v=grove8'
+import {treeFerns} from './mamaku.mjs?v=sofa1'
 
 // A repeating 2.8 m soil sample, packed once for every material edit.
 // Red carries relief, green roughness, blue the leaf / moss mix and
@@ -95,7 +95,7 @@ function forestFloor(s,sites,fireX,fireZ){
   const material=new T.MeshStandardMaterial({map:contact,bumpMap:litter(),bumpScale:.004,
     roughnessMap:litter(),roughness:1,metalness:0})
   material.userData.ownsMap=true
-  material.customProgramCacheKey=()=>'waiheke-floor-1'
+  material.customProgramCacheKey=()=>'waiheke-floor-2'
   material.onBeforeCompile=shader=>{
     shader.uniforms.houseFoot={value:new T.Vector4(s.width*.5,s.length,fireX,-fireZ)}
     shader.fragmentShader='uniform vec4 houseFoot;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -106,9 +106,9 @@ function forestFloor(s,sites,fireX,fireZ){
       // Cross the grain at an incommensurate pitch in damp hollows.
       vec4 humus=mix(texture2D(bumpMap,vBumpMapUv),texture2D(bumpMap,swale*.427),
                      .08+.78*smoothstep(.32,.69,scatter));
-      float cover=smoothstep(.21,.80,humus.b+.72*(patchiness-.5)+.43*(scatter-.5));
-      vec3 loam=mix(vec3(.125,.068,.031),vec3(.19,.121,.051),humus.r);
-      vec3 moss=mix(vec3(.048,.068,.019),vec3(.115,.149,.043),patchiness);
+      float cover=smoothstep(.09,.69,humus.b+.58*(patchiness-.5)+.42*(scatter-.5));
+      vec3 loam=mix(vec3(.064,.042,.021),vec3(.125,.089,.046),humus.r);
+      vec3 moss=mix(vec3(.031,.054,.023),vec3(.085,.121,.042),patchiness);
       vec2 edgeHouse=abs(earth-vec2(0.,houseFoot.y*.5))-vec2(houseFoot.x,.5*houseFoot.y);
       vec2 edgeCourt=abs(earth-houseFoot.zw)-vec2(1.93,1.86);
       float baseShade=smoothstep(-.8,.68,min(max(edgeHouse.x,edgeHouse.y),max(edgeCourt.x,edgeCourt.y)));
@@ -636,7 +636,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       tuft.scale.setScalar(.88+.31*Math.cos(j*1.25))
       if(clear(tuft.position.toArray()))root.add(setback.tuft(tuft,1.61))
       if(j%3===0)ferns.push([x+sign*.16,-.75,z,.55+.32*wave,1.21+.41*wave])
-      if(sign>0&&j%2===0)belt.push([x+sign*3.2,-.79,z,2.97,4.3+1.76*Math.cos(j)])
+      if(sign>0&&j%2===0)belt.push([x+3.2,-.79,z,j<3?1.91:2.72,4.3+1.76*Math.cos(j)])
       if(j%2===1&&(sign>0||z<4))belt.push([x+sign*4.4,-.79,z,1.82,1.61])
     }
     for(let j=0;j<15;j++){
@@ -691,9 +691,27 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     belt.push([side*(half+3.03),-.78,-d*.78,3.04,6.72],
               [side*(half+6.1),-.78,-d*.63,3.37,5.24])
     ferns.push([side*(b/2+1.163),-.75,deck+.031,side<0?2.51:2.21,1.768])
-    understory.push([side*(half-.413),-.78,deck+1.68,1.41,1.96])
+    understory.push([side*(half+.24),-.78,deck+1.52,1.08,1.31])
   }
-  belt.push([half+2.12,-.78,deck+1.41,3.41,5.36])
+  // Keep the broadleaf tree beside the entry behind the lower ferns.
+  // The east-facing deck remains visible from across the whole approach.
+  belt.push([half+4.68,-.78,deck-.51,1.93,4.74])
+  // Patches of low growth between the boardwalk, fire court and the main
+  // stand. Keep changes to this distribution independent of canopy seeds.
+  const pockets=[
+    [fireX-2.95,-1.62,2.63,2.37],[fireX-4.7,fireZ,2.01,2.83],
+    [fireX-3.41,deck+.57,2.93,2.65],[fireX-.74,deck+3.61,3.94,1.75],
+    [fireX+2.46,-3.21,1.24,1.76],[half+2.56,deck+1.34,1.8,2.8],
+    [half+1.22,deck+4.91,3.03,2.24],[-.52,deck+5.7,2.55,1.63]
+  ]
+  for(const [j,[x,z,w,dz]] of pockets.entries())for(let i=0;i<11;i++){
+    const a=i*2.4+3.1*j,r=Math.sqrt((i+.54)/11)
+    const u=x+w*r*Math.sin(a),v=z+dz*r*Math.cos(a)
+    const scale=.68+.22*Math.sin(8.72*a)+.15*Math.cos(5.73*a)
+    if(!clear([u,0,v]))continue
+    if(i===0||i===5)ferns.push([u,-.78,v,.21+.12*Math.cos(a),.46+.63*scale])
+    else belt.push([u,-.79,v,scale,(.35+.42*scale)*(.81+.24*Math.sin(j+a))])
+  }
   // Leave a real approach through the grove. Keep the eye line clear
   // even during the long pullback from Threshold. The west side frames
   // Profile. No screen-space clipping of crowns, limbs or shadows.
@@ -713,11 +731,11 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   }
   slab(0,-.83,0,84,84,forestFloor(s,belt.concat(understory).filter(clear),fireX,fireZ))
   planting(root,s,()=>{
-    rainforest(root,add,s)
+    rainforest(root,add,s,litter())
     cabbageTrees(root,[
       [b*.5+1.14,deck+.86,4.21],[b*.5+3.72,-4.6,7.25],
       [fireX-3.4,-7.66,5.46],[fireX-6.24,-2.5,3.65],
-      [fireX+.55,fireZ-3.52,3.27],[5.34,deck+5.1,3.24],
+      [fireX+.55,fireZ-3.52,3.27],[7.86,deck+4.38,3.88],
       [-11.82,deck+5.85,3.04],[4.12,-d-2,7.7]
     ].map(setback.cabbage))
     kawakawa(add,understory.filter(clear).map(setback.shrub))
@@ -759,23 +777,28 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       ferns.push([fireX+side*2.55,-.77,fireZ-.66,4.2+side*.72,2.13])
       ferns.push([fireX+side*1.54,-.77,-2.31+side*.72,3.17+side*.47,1.74])
     }
-    ferns.push([half+1.52,-.77,deck-.63,5.82,2.34],
-      [-half-2.72,-.78,deck-1.38,4.23,2.63],[-half-1.42,-.78,deck+1.17,2.1,1.68],
+    ferns.push([half+3.34,-.77,deck-1.43,5.72,2.17],
+      [-half-2.72,-.78,deck-1.38,3.88,2.33],[-half-1.42,-.78,deck+1.17,1.81,1.49],
       [2.65,-.78,deck+13.62,5.3,2.74],[-2.96,-.78,deck+14.72,6.49,3.05])
-    // Two high fronds frame the clearing without crossing the front gable.
-    ferns.push([-half-1.83,-.77,deck+1.81,5.98,2.12],[half+1.92,-.77,deck+2.44,6.42,2.76])
+    // Keep the high crowns beyond the front elevation on both flanks.
+    ferns.push([-half-2.66,-.77,deck+1.37,5.64,2.24],[half+4.55,-.77,deck+1.62,6.26,2.16])
     // Different age classes on the two sides of the approach, including
     // the low, sunlit fern beside the black fence seen from the bush.
     ferns.push([-half-.91,-.78,deck+.72,2.63,1.72],
       [-half-.86,-.79,deck+.94,1.91,1.35],
-      [half+.66,-.78,deck+.15,3.5,2.08],
+      [half+1.39,-.78,deck+.15,2.96,1.66],
       [half+.86,-.79,deck+1.17,1.36,1.49],
-      [half+1.86,-.79,deck+3.69,6.81,3.16],
+      [half+4.12,-.79,deck+2.95,2.45,1.57],
       [1.6,-.77,deck+12.6,3.14,1.71],
       [-5.7,-.78,deck+13.8,3.78,2.63])
     for(let i=0;i<13;i++){
       const x=i*.59-3.46
       ferns.push([x,-.78,deck+1.13+.55*Math.cos(i*3.24),.48+.33*Math.sin(i*4.8),.69+.27*Math.sin(i*2.24)])
+    }
+    // Isolated juveniles grow through the low, interlocking shrub layer.
+    for(let i=0;i<8;i++){
+      const x=fireX-5.2-1.93*Math.cos(i*3.57),z=deck+1.27-i*1.77
+      ferns.push([x,-.78,z,.85+.63*Math.sin(i*2.93),1.04+.4*Math.sin(i*2.48)])
     }
     treeFerns(add,ferns.filter(clear).map(setback.fern))
   })
