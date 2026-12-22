@@ -14,11 +14,11 @@
     legacyLink();
     addEventListener('hashchange', legacyLink);
   </script>
-  <title>assembl lab | Interactive 3D worlds</title>
-  <meta name="description" content="Explore interactive 3D worlds by Assembl. Step aboard in the Bay of Islands, walk through a home on Waiheke and drift through the glowworm caves of Waitomo.">
+  <title>assembl lab | AI you can open and use</title>
+  <meta name="description" content="Working AI tools for New Zealand: compare mammograms, watch live earthquakes, price a room, walk through a home before it is built.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="assembl lab | Interactive 3D worlds">
-  <meta property="og:description" content="Explore interactive 3D worlds by Assembl. Step aboard in the Bay of Islands, walk through a home on Waiheke and drift through the glowworm caves of Waitomo.">
+  <meta property="og:title" content="assembl lab | AI you can open and use">
+  <meta property="og:description" content="Working AI tools for New Zealand: compare mammograms, watch live earthquakes, price a room, walk through a home before it is built.">
   <meta property="og:url" content="https://lab.assembl.co.nz/">
   <meta name="theme-color" content="#FFFDFB">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
@@ -30,7 +30,7 @@
   <script type="importmap">
 {"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}
 </script>
-  <link rel="stylesheet" href="/lab/ui/home.css?v=lab-clean10">
+  <link rel="stylesheet" href="/lab/ui/home.css?v=lab-work11">
   <script src="/lab/ui/home.js?v=arrival18" defer></script>
 </head>
 <body class="lib lib-home">
@@ -45,7 +45,11 @@
   </nav>
 </header>
 <main id="main">
-  <div class="opening">
+  <div class="hello">
+    <h1>AI you can open and use.</h1>
+    <p>We turn AI into working tools for New Zealand. This is where we build them, in the open.</p>
+  </div>
+  <div class="opening solo">
   <section class="chapter" id="yacht" aria-labelledby="boat-title">
     <div class="view" id="boat-view">
       <nav class="perspectives" aria-label="Yacht views">
@@ -65,7 +69,7 @@
     <div class="deck">
       <div>
         <p class="lib-label"><span>Simulation</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
-        <h1 id="boat-title"><a class="studio-link" href="/architecture/yacht/?hero=1">Step aboard<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></h1>
+        <h2 id="boat-title"><a class="studio-link" href="/architecture/yacht/?hero=1">Step aboard<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></h2>
       </div>
       <div class="light" role="group" aria-label="Simulated light" hidden>
         <button type="button" aria-pressed="false">Afternoon</button><button type="button" aria-pressed="true">Sunset</button><button type="button" aria-pressed="false">Blue hour</button>
@@ -73,17 +77,22 @@
       <a class="next" href="#studios">Explore the Lab</a>
     </div>
   </section>
-  <div class="highlights" id="studios">
-    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;dusk=0">
-      <img src="/lab/ui/studios/ridge-living.webp" width="1166" height="737" alt="Waiheke living room with oak floor and upholstered sofa">
-      <div><small>Waiheke Island</small><strong>Walk through the house</strong><span>Compare flooring, cladding and upholstery in daylight and at dusk.</span></div>
-    </a>
-    <a class="feature" href="/nz-planting-studio/waitomo-glowworm-caves">
-      <img src="/catalogue/media/waitomo-1280.webp" width="1280" height="800" loading="lazy" alt="Glowworms reflected in the underground river">
-      <div><small>Waitomo</small><strong>Glowworm caves</strong><span>Take a boat along the underground river.</span></div>
-    </a>
   </div>
-  </div>
+  <section class="jobs" id="studios" aria-labelledby="jobs-h">
+    <div class="jobs-head"><h2 id="jobs-h">Put it to work</h2><p>Open one and use it. Nothing to install.</p></div>
+    <div class="jobs-grid">
+    <a class="job" style="--s:7" href="/health/mammograms/"><img src="/lab/ui/work/scan.webp" width="1224" height="800" loading="lazy" decoding="async" alt="A real 3D mammogram, opened at one depth"><span><small>Health</small><strong>Mammograms, year on year</strong>See what changed across seven years, and what to ask.</span></a>
+    <a class="job" style="--s:5" href="/worlds/ruaumoko-live.html"><img src="/lab/ui/work/quakes.webp" width="1152" height="720" loading="lazy" decoding="async" alt="New Zealand in relief with recent earthquakes beneath it"><span><small>Live data</small><strong><span lang="mi">Rūaumoko</span></strong>Every recent earthquake, live from GeoNet, at its recorded depth.</span></a>
+    <a class="job" style="--s:5" href="/showrooms/coastal-house/specification/"><img src="/lab/ui/work/rooms.webp" width="1440" height="828" loading="lazy" decoding="async" alt="Living room with a sofa, leather chair and a view of the bay"><span><small>Selling</small><strong>Specification Studio</strong>Two schemes in one room, priced side by side.</span></a>
+    <a class="job" style="--s:7" href="/architecture/house/?house=tent&amp;view=exterior"><img src="/lab/ui/work/tent.webp" width="1440" height="684" loading="lazy" decoding="async" alt="A tall A-frame house among tree ferns"><span><small>Architecture</small><strong>Waiheke Tent House</strong>Walk a home before it’s built. Design by Chris Tate, approximate reconstruction.</span></a>
+    <a class="job" style="--s:4" href="/manu/"><img src="/lab/ui/work/tui.webp" width="1296" height="810" loading="lazy" decoding="async" alt="Tūī on a mossy branch"><span><small>Nature</small><strong>New Zealand birds</strong>Eight birds at one scale. Turn one and look closely.</span></a>
+    <a class="job" style="--s:4" href="/waitemata-tides/"><img src="/lab/ui/work/tides.webp" width="1440" height="774" loading="lazy" decoding="async" alt="Tide gauge and moored boats"><span><small>Live data</small><strong><span lang="mi">Waitematā</span> tides</strong>Auckland highs and lows, set against the piles.</span></a>
+    <a class="job" style="--s:4" href="/nz-planting-studio/waitomo-glowworm-caves"><img src="/catalogue/media/waitomo-1280.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Glowworms reflected in the underground river"><span><small>Place</small><strong>Glowworm caves</strong>Drift along the underground river.</span></a>
+    <a class="job" style="--s:7" href="/nz-planting-studio/garden-pool/?view=garden"><img src="/lab/ui/work/swim.webp" width="1440" height="694" loading="lazy" decoding="async" alt="Pool beside a pavilion with white umbrellas"><span><small>Landscape</small><strong>Pool and garden designer</strong>Paint in native plants, change the coping, check the estimate.</span></a>
+    <a class="job" style="--s:5" href="/ocean/"><img src="/lab/ui/work/reef.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Moon jelly over kelp with a snapper"><span><small>Ocean</small><strong>Ocean Studio</strong>Follow a moon jelly across a simulated reef.</span></a>
+    </div>
+    <a class="jobs-all" href="/catalogue/">All tools</a>
+  </section>
   <section id="meadow" aria-labelledby="garden-heading">
     <div class="still-frame" id="preview-bloom">
       <img src="/bloom/walk-meadow.webp" width="1280" height="800" loading="lazy" alt="Wildflowers beside the lake in the interactive garden">
@@ -155,7 +164,7 @@
 <footer class="lib-close">
   <div class="lib-close__in">
 <section id="services" class="lab-contact">
-      <h2>What would you like to build?</h2>
+      <h2>What’s the job?</h2>
       <a class="lib-btn" href="/brief/">Start a project</a>
       <a href="/catalogue/">All tools</a>
     </section>

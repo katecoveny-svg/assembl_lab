@@ -492,3 +492,28 @@ html:has(.garden-live[open]){overflow:hidden}
 .lib-home #studios .feature:after{background:linear-gradient(0deg,#0a1918df,transparent 68%)}
 #preview-bloom canvas{z-index:1}
 #preview-bloom canvas[hidden]{display:none}
+
+/* what the lab is, then the tools that prove it */
+.hello{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:clamp(16px,4vw,80px);align-items:end;padding:clamp(22px,2.9vw,54px) var(--lib-gut) clamp(18px,2.2vw,40px)}
+.lib-home .hello h1{margin:0;font-size:clamp(2.5rem,5.7vw,7rem);line-height:.96;letter-spacing:-.062em;font-weight:500;text-wrap:balance}
+.hello p{margin:0 0 .35em;font-size:clamp(1.02rem,1.3vw,1.45rem);line-height:1.4;max-width:34ch;color:var(--lib-body)}
+.opening.solo{display:block}
+@media(min-width:851px){.opening.solo:not(.expanded) #boat-view{height:clamp(300px,calc(100svh - var(--lib-nav-h) - clamp(150px,13vw,250px)),56vw)}}
+.opening.solo #boat-view{width:100%}
+.lib-home #studios.jobs{background:none;max-width:none;margin:0;padding:clamp(48px,7vw,130px) var(--lib-gut) clamp(30px,4vw,70px);scroll-margin-top:calc(var(--lib-nav-h) - 20px)}
+.jobs-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(20px,2.6vw,46px)}
+.lib-home .jobs-head h2{color:var(--lib-ink);margin:0;font-size:clamp(2.2rem,4.6vw,5.6rem);letter-spacing:-.06em;line-height:.98;font-weight:500}
+.jobs-head p{margin:0 0 .4em;max-width:28ch;font-size:clamp(1rem,1.15vw,1.3rem);line-height:1.4;color:var(--lib-body)}
+.jobs-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(8px,.9vw,16px)}
+.lib .job{grid-column:span var(--s);position:relative;isolation:isolate;overflow:hidden;border-radius:14px;height:clamp(300px,40vw,720px);display:flex;align-items:flex-end;color:#fffdfb;text-decoration:none;background:#1b1420}
+.lib .job[style*="--s:4"]{height:clamp(280px,33vw,600px)}
+.job img{position:absolute;inset:-6% 0;width:100%;height:112%;object-fit:cover;z-index:-2;transition:scale 1.1s cubic-bezier(.2,.8,.2,1)}
+.job::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0b0911e6,#0b091180 26%,transparent 56%)}
+.job:hover img{scale:1.035}
+.job>span{padding:clamp(16px,1.9vw,36px);font-size:clamp(.95rem,1.05vw,1.2rem);line-height:1.4;max-width:42ch}
+.job small{display:block;font-size:.86em;opacity:.86;margin-bottom:6px}
+.job strong{display:block;font-weight:500;font-size:clamp(1.4rem,2.15vw,2.6rem);letter-spacing:-.045em;line-height:1.08;margin-bottom:8px}
+.lib .jobs-all{display:inline-flex;align-items:center;min-height:48px;margin-top:clamp(18px,2vw,34px);padding:0 22px;border-radius:99px;background:var(--lib-ink);color:var(--lib-paper);text-decoration:none}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.job img{animation:job-pan linear both;animation-timeline:view()}@keyframes job-pan{from{translate:0 -4.5%}to{translate:0 4.5%}}}}
+@media(max-width:850px){.hello{grid-template-columns:1fr;gap:12px}.jobs-head{display:block}.jobs-head p{margin-top:12px}
+ .lib .job,.lib .job[style*="--s:4"]{grid-column:1/-1;height:clamp(290px,82vw,560px)}}
