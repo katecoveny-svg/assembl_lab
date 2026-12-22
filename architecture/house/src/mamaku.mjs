@@ -24,24 +24,25 @@ function fernLeaf(ctx){
   ctx.moveTo(-10,0);ctx.lineTo(-1,-2036);ctx.lineTo(1,-2036);ctx.lineTo(10,0)
   ctx.fill()
   ctx.lineWidth=1.8
-  ctx.strokeStyle='#bcb975'
+  ctx.strokeStyle='#9b9f67'
   ctx.stroke()
   for(let j=0;j<39;j++)for(const sign of [-1,1]){
-    const u=(j+(sign>0?.48:0)+.17*rand())/39
-    const size=(174+48*rand())*sin((.09+.905*u)*PI)**.79*(1.13-.31*u)
-    const bend=.14+.67*u+.27*rand()
+    const u=(j+(sign>0?.46:0)+.36*rand())/39
+    const size=(164+55*rand())*sin((.078+.914*u)*PI)**.76*(1.13-.26*u)
+    const bend=.17+.48*u+.24*rand()+.08*sin(15*u+sign)
     const n=Math.ceil(size/8.25)+3
     ctx.save()
     ctx.translate(0,-221-1803*u)
     ctx.scale(sign,1)
-    const mid=t=>-size*t*(bend+.18*t)
-    const hue=73+rand()*23
+    const curl=.19+.106*sin(9*u+sign)
+    const mid=t=>-size*t*(bend+curl*t)
+    const hue=77+rand()*23+3*sin(15*u)
     for(let i=0;i<n;i++)for(const dir of [-1,1]){
       const t=(i+.2*dir+.6)/n,x=t*size,y=mid(t)
-      const len=(13+rand()*8.3)*(1-.57*t*t)*Math.min(1,size/93)
+      const len=(13+rand()*9.5)*(1-.65*t*t)*Math.min(1,size/88)
       const w=3.23+rand()*1.71,end=x+len*(.45+.19*t)
       const tip=y+dir*len-.33*len*bend
-      ctx.fillStyle='hsl('+hue+' 39% '+(36+13*t+12*rand()+5*dir)+'%)'
+      ctx.fillStyle='hsl('+hue+' 34% '+(37+7*t+10*rand()+4*dir+2*sin(3*u))+'%)'
       ctx.beginPath()
       ctx.moveTo(x-w,y+1)
       ctx.quadraticCurveTo(x-1,y+dir*len*.81,end,tip)
@@ -78,6 +79,28 @@ function fibres(ctx){
     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+11*rnd()-6,y+26,x+17*rnd()-8,y+33+150*rnd());ctx.stroke()
   }
 }
+// Tilt and compress each individual crown relative to its trunk. The same
+// transform on the croziers keeps every emerging frond in its own centre.
+function placeCrowns(add,geometry,material,sites,seed){
+  const mesh=instances(add,geometry,material,sites,random(seed))
+  const m=new T.Matrix4(),pose=new T.Object3D(),tone=new T.Color()
+  for(let i=0;i<sites.length;i++){
+    const [x,,z]=sites[i],shape=random(seed^Math.round(x*9769)^Math.round(z*7523))
+    mesh.getMatrixAt(i,m)
+    m.decompose(pose.position,pose.quaternion,pose.scale)
+    pose.rotateX((shape()-.5)*.18)
+    pose.rotateZ((shape()-.5)*.14)
+    pose.scale.z*=.79+.21*shape()
+    pose.updateMatrix()
+    mesh.setMatrixAt(i,pose.matrix)
+    mesh.getColorAt(i,tone)
+    const warmth=shape()-.5
+    tone.r*=1+.22*warmth
+    tone.b*=1-.26*warmth
+    mesh.setColorAt(i,tone)
+  }
+}
+
 export function treeFerns(add,sites,seed=11){
   blade??=texture(512,2048,fernLeaf)
   bole??=texture(512,1024,fibres)
@@ -89,16 +112,15 @@ export function treeFerns(add,sites,seed=11){
       .replace('#include <map_fragment>',`
         #include <map_fragment>
         // Limit dark fringing as the thin pinnae narrow to a single pixel.
-        diffuseColor.rgb*=1.+.86*(1.-diffuseColor.a);`)
+        diffuseColor.rgb*=1.+.61*(1.-diffuseColor.a);`)
       .replace('#include <opaque_fragment>',`
         float skyFill=clamp(length(irradiance)*.8,.09,1.);
-        float vein=smoothstep(.12,.43,diffuseColor.g);
-        float transmission=.0;
+        vec3 filtered=skyFill*vec3(.35,.40,.29);
         #if NUM_DIR_LIGHTS > 0
-          transmission=.21*max(0.,-dot(normal,directionalLights[0].direction));
+          float backlight=max(0.,-dot(normal,directionalLights[0].direction));
+          filtered+=directionalLights[0].color*vec3(.045,.052,.026)*backlight;
         #endif
-        vec3 filtered=vec3(.39,.47,.26)*(.81+.34*vein+transmission);
-        outgoingLight+=skyFill*diffuseColor.rgb*filtered;
+        outgoingLight+=diffuseColor.rgb*filtered;
         #include <opaque_fragment>`)
   }
   const bark=new T.MeshLambertMaterial({map:bole})
@@ -131,28 +153,31 @@ export function treeFerns(add,sites,seed=11){
     const pos=[],uv=[],tint=[],idx=[],ribs=strips()
     const count=[22,17,12][form],rows=form===2?10:16
     for(let j=0;j<count;j++){
-      // Older tiers fall away from the centre, with breaks where a frond
-      // has shed. Offset each emerging tier towards the brighter side.
-      const age=j/(count-1),az=j*2.39996+.65*rand()+.32*sin(j*3.35)
-      const lean=(rand()-.5)*.56+.14*sin(az),exposure=.5+.5*cos(az+.8*form)
-      const spread=.67+.23*rand()+.14*exposure
-      const length=spread*(1-.48*age**5-.19*(1-age)**6)
-      const rise=.14+.38*age+.25*rand()+.12*exposure
-      const fall=(form===2?.39:.81)*(1-.78*age)+.28*rand()-.08*exposure
-      const c=new T.Color(age<.075&&form!==2?0x906c4a:[0xc3c687,0xbfd194,0x9dbc86,0xc9d48b][j%4])
-      c.multiplyScalar(.645+.68*age+.09*rand())
-      const breadth=(.119+.064*rand())*(.82+.28*length)
+      // Mature fronds reach furthest. The old outer tier hangs below
+      // them and the small inner leaves are still folded along the rib.
+      const age=j/(count-1),az=j*2.39996+.79*rand()+.36*sin(j*3.35)
+      const opening=Math.max(0,(age-.66)/.34),old=Math.max(0,1-age/.31)
+      const lean=(rand()-.5)*.72+.16*sin(az),exposure=.5+.5*cos(az+.8*form)
+      const length=(.71+.17*rand()+.098*exposure)*(1-.59*opening**2-.24*old)
+      const rise=.14+.26*age+.178*rand()+.068*exposure
+      const fall=(form===2?.31:.64)*(1-.76*age)+.175*rand()+.21*old+.07*(1-exposure)
+      const c=new T.Color([0xc0cb9b,0xb4c698,0xa2be91,0xc3cd93][j%4])
+      c.lerp(new T.Color(0x91724c),old**1.7*(form===2?.34:.89))
+      c.multiplyScalar(.81+.18*age+.13*rand()-.29*old)
+      const breadth=(.137+.066*rand())*(.8+.25*length)*(1-.36*opening)
+      const sweep=.1*sin(az*1.76),twist=.16*cos(az*1.41)
       for(let k=0;k<=rows;k++){
-        const t=k/rows,r=length*(1.42*t-.42*t*t),a=az+lean*t
-        const y=rise*(1-(1-t)**2.46)-fall*t**2.48+.027*t*sin(8*t+j*5.3)
-        const roll=.45*sin(4*t+j)+.43*lean+.13*cos(11*t+j)
+        const t=k/rows,arch=4*t*(1-t)
+        const r=length*t*(1+.31*(1-t)),a=az+lean*t+sweep*arch
+        const y=rise*(1-(1-t)**2.55)-fall*t**2.32+.023*t*sin(7*t+j*5.3)
+        const roll=.37*sin(4*t+j)+.48*lean+twist*sin(8*t)
+        const fold=.21+.21*t+.26*opening+.095*cos(6*t+az)
         for(let w=-1;w<=1;w++){
-          const dx=w*breadth*(.37+.63*Math.min(1,4*t))*(1-.35*t*t)
-          pos.push(r*cos(a)-dx*sin(a),y+dx*roll-Math.abs(dx)*(.22+.22*t),r*sin(a)+dx*cos(a))
-          // The stem starts at the bottom of the canvas. CanvasTexture
-          // flips it on upload, so V=0 is the crown and V=1 the fine tip.
-          uv.push(.5+.5*w,t)
-          const b=(.91+.16*t+.145*rand())*(w===0?1.04:.96)
+          const dx=w*breadth*(.3+.7*Math.min(1,4*t))*(1-.42*t*t)
+          pos.push(r*cos(a)-dx*sin(a),y+dx*roll-Math.abs(dx)*fold,r*sin(a)+dx*cos(a))
+          // Mirror alternating pinnae and keep the stem at V = 0.
+          uv.push(.5+.5*w*(j%2?1:-1),t)
+          const b=(.88+.12*arch+.115*rand()-.085*t**4)*(w===0?1.06:.97)
           tint.push(b*c.r,b*c.g,b*c.b)
           const f=pos.length/3-1
           if(k&&w>-1)idx.push(f-4,f-1,f,f-4,f,f-3)
@@ -165,15 +190,16 @@ export function treeFerns(add,sites,seed=11){
     g.computeVertexNormals()
     // Use the same orientation for the emerging croziers and the crown.
     const spin=seed+83*form
-    instances(add,g,green,clump,random(spin))
+    placeCrowns(add,g,green,clump,spin)
     if(form===2)continue
     for(let j=0;j<3;j++){
-      const a=j*2.4,h=.32+.37*rand()
+      const a=j*2.4+rand()*.65,h=.17+.25*rand()
+      const radius=.022+.013*rand(),reach=.068+.085*rand()
       ribs.ribbon((t,w)=>{
-        const turn=Math.max(0,t-.6)*21,r=.044*(1-turn/10)
-        const d=.14*Math.min(t,.6)+.044-r*cos(turn)
-        return [d*cos(a)-w*sin(a),h*Math.min(1,t/.6)+r*sin(turn),d*sin(a)+w*cos(a)]
-      },37,.009,new T.Color(0xa4a75d),0)
+        const stem=Math.min(1,t/.59),turn=Math.max(0,t-.59)*20.9
+        const r=radius*(1-turn/9.7),d=reach*stem**1.72+radius-r*cos(turn)
+        return [d*cos(a)-w*sin(a),h*stem+r*sin(turn),d*sin(a)+w*cos(a)]
+      },32,.0068,new T.Color([0x798750,0x889553,0x748351][j]),0)
     }
     for(let j=0;j<39;j++){
       const a=j*2.4,h=.086+.47*rand()**1.55,extent=.041+.145*rand()
@@ -183,6 +209,6 @@ export function treeFerns(add,sites,seed=11){
         return [r*cos(turn)-edge*sin(turn),-.005-h*t**1.55,r*sin(turn)+edge*cos(turn)]
       },6,.007+rand()*.017,new T.Color([0x796243,0x926d46,0x5e5034][j%3]),0)
     }
-    instances(add,ribs.geometry(),fibre,clump,random(spin))
+    placeCrowns(add,ribs.geometry(),fibre,clump,spin)
   }
 }

@@ -1,3 +1,4 @@
+import {RectAreaLightUniformsLib as fixtureTables} from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import {startTextures} from './light-linen.mjs'
 import {arrival} from './arrival.mjs?v=forest10'
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
@@ -17,7 +18,7 @@ import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=arrival3'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=forest10'
+import {createHouse,views} from './scene.mjs?v=light12'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold2'
@@ -54,7 +55,30 @@ function panel(tab,s,{field,action,note,update,view}){
   if(tab==='Site')return parcel(siteShapes(s))
   if(tab==='Specify')return specifyPanel(s,geometry(s).deckWidth,{field,note,action,update,view})
   if(tab==='House'){
-    field('type','House',Object.keys(types),type=>update({...house(type),fabric:type==='Waiheke Tent House'?'Espresso leather':s.fabric==='Espresso leather'?'Ivory wool':s.fabric,terrace:type==='Waiheke Tent House'?'Clear':'Loungers',stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})}))
+    // A new state enters history only after all dependencies are ready.
+    // Undo, redo, comparison and later switches remain synchronous.
+    field('type','House',Object.keys(types),type=>{
+      const commit=()=>update({...house(type),fabric:type==='Waiheke Tent House'?'Espresso leather':s.fabric==='Espresso leather'?'Ivory wool':s.fabric,terrace:type==='Waiheke Tent House'?'Clear':'Loungers',stone:type==='Waiheke Tent House'?'Basalt':'Travertine',cut:false,...(type==='Coastal house'?{cladding:'Charred timber'}:{})})
+      const pending=type!=='Waiheke Tent House'&&fixtureTables.prepare?.()
+      if(!pending)return commit()
+      const select=document.querySelector('#tools select')
+      const current=()=>select.isConnected&&select.value===type
+      let feedback=document.getElementById('fixture-status')
+      if(!feedback){
+        feedback=document.createElement('p')
+        feedback.id='fixture-status'
+        feedback.setAttribute('role','status')
+        select.parentElement.after(feedback)
+      }
+      feedback.textContent='Loading room lighting…'
+      pending.then(()=>{
+        if(current())commit()
+      },()=>{
+        if(!current())return
+        select.value=s.type
+        feedback.textContent='Lighting unavailable. Select the house again to retry.'
+      })
+    })
     field('width','Width · m',[coastal(s)?12:tent(s)?6.7:7.6,16,.1])
     field('length',tent(s)?'Enclosed length · m':'Length · m',[7,tent(s)?20:13,.1])
     field('height',tent(s)?'Ridge · m':'Wall · m',tent(s)?[7,10,.1]:[2.7,4,.05])
@@ -162,6 +186,7 @@ const firstState=opening()
 const mobileOpening=tent(firstState)&&order[0]==='Exterior'&&firstState.time==='Daylight'&&
   matchMedia('(pointer:coarse)').matches&&query.get('lighting')!=='direct'
 if(tent(firstState))startTextures()
+else if(fixtureTables.prepare)await fixtureTables.prepare()
 const {warmLight}=await import('./summer-light.mjs?v=linen5')
 // The first diffuse pass consumes the bark maps. Only the full light
 // pass requires the HDR environment, which also handles late arrivals.
