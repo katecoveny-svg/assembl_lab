@@ -15,7 +15,7 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
-import {run} from '../../../shared/design/studio.mjs?v=arrival2'
+import {run} from '../../../shared/design/studio.mjs?v=arrival3'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
 import {createHouse,views} from './scene.mjs?v=forest10'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'

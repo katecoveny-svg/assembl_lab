@@ -176,16 +176,34 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
      if(type!=='pointermove'||event.buttons||event.pointerType==='touch')queue()
    },{signal:input.signal,passive:true})
  }
+ // A refresh callback alone does not mean the GPU has finished a large
+ // draw. Never queue a second animated bank while the first is in flight.
+ let firstFence=null
+ function releaseFirst(){
+   if(firstFence&&!context.isContextLost())context.deleteSync(firstFence)
+   firstFence=null
+ }
+ function present(){
+   if(firstFence&&context.clientWaitSync(firstFence,0,0)===context.TIMEOUT_EXPIRED){
+     frame=requestAnimationFrame(present)
+     return
+   }
+   releaseFirst()
+   frame=requestAnimationFrame(()=>{frame=null;queue()})
+ }
  function schedule(afterPaint=false){
    cancelAnimationFrame(frame);frame=null;previous=0
+   releaseFirst()
    if(sound){
      if(running&&!loss&&!document.hidden&&listening)sound.start().catch(()=>{})
      else sound.stop().catch(()=>{})
    }
    // show() already drew the complete garden. Let that frame reach the
    // screen before submitting another sunlit bank on animated entrances.
-   if(afterPaint===true&&running&&!loss&&!document.hidden){
-     frame=requestAnimationFrame(()=>{frame=null;queue()})
+   if(afterPaint===true&&running&&!loss&&!document.hidden&&playing){
+     firstFence=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0)
+     context.flush()
+     frame=requestAnimationFrame(present)
    }else queue()
  }
  // Seed the actual bed and submit its sun pass while the bank and
