@@ -1,79 +1,22 @@
-import {sprays} from './src/sprays.mjs'
 // The LiDAR gives canopy location, radius and height, not species. These lightweight
-// procedural broadleaf forms are illustrative only; they never feed the shade model.
+// procedural broadleaf crowns are illustrative only; they never feed the shade model.
 import * as T from "three";
 
 export const seed01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
+// One spray of leaves seen face on: dark leaves behind, lit ones in front. Near neutral, so each tree's own green tints it.
 function atlas(seed) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 512;
-  const a = c.getContext("2d");
-  a.translate(256, 468);
-  a.scale(.94, .96);
-
-  function stem(x, y, ex, ey, w, col = "#6a624a") {
-    a.beginPath();
-    a.moveTo(x, y);
-    a.quadraticCurveTo(x * 0.45 + ex * 0.55, y - 54, ex, ey);
-    a.strokeStyle = col;
-    a.lineWidth = w;
-    a.lineCap = "round";
-    a.stroke();
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const a = c.getContext("2d"); a.translate(128, 128);
+  for (let i = 0; i < 74; i++) {
+    const k = i * 37 + seed * 11, t = i / 73, r = Math.sqrt(seed01(k)) * 100 * (1 - t * .18), th = seed01(k + 1) * Math.PI * 2;
+    const len = 17 + 15 * seed01(k + 2), wide = len * (.34 + .16 * seed01(k + 3)), l = 34 + t * 40 + 13 * seed01(k + 4);
+    a.save(); a.translate(Math.cos(th) * r, Math.sin(th) * r); a.rotate(th + Math.PI / 2 + (seed01(k + 5) - .5) * 1.7);
+    a.beginPath(); a.moveTo(0, -len); a.bezierCurveTo(wide, -len * .5, wide, len * .35, 0, len); a.bezierCurveTo(-wide, len * .35, -wide, -len * .5, 0, -len);
+    const g = a.createLinearGradient(-wide, 0, wide, 0); g.addColorStop(0, `hsl(${76 + 14 * seed01(k + 6)} 16% ${l - 7}%)`); g.addColorStop(.49, `hsl(80 15% ${l}%)`); g.addColorStop(.52, `hsl(72 20% ${l + 12}%)`); g.addColorStop(1, `hsl(78 15% ${l + 3}%)`);
+    a.fillStyle = g; a.fill(); a.restore();
   }
-
-  stem(0, 0, -4, -290, 3.8, "#5d5540");
-
-  // Layered NZ broadleaf / pōhutukawa / kānuka foliage: dense bough silhouette calibrated for instanceColor multiplication
-  const darkShades = ["#526940", "#5d7449", "#667e51", "#6f8759"];
-  const litShades = ["#829861", "#8ea46b", "#9bb075", "#7d9566", "#a7b77d"];
-  const total = 420;
-
-  for (let pass = 0; pass < 2; pass++) {
-    const shades = pass === 0 ? darkShades : litShades;
-    const count = pass === 0 ? 180 : total - 180;
-    for (let idx = 0; idx < count; idx++) {
-      const i = pass === 0 ? idx * 2 : idx * 2 + 1;
-      const t = (idx + 1) / (count + 1);
-      const k = i * 199 + seed * 17 + pass * 41;
-      const cy = -54 - t * 360;
-      const side = idx % 2 ? -1 : 1;
-      const env = Math.sin(Math.pow(t, 0.85) * Math.PI);
-      const span = (0.28 + 0.72 * Math.pow(Math.max(0.05, env), 0.55)) * 224;
-      const ex = side * span * (0.04 + 0.96 * seed01(k));
-      const ey = cy - 4 - 32 * seed01(k + 2);
-      if (pass === 0 && idx % 5 === 0 && t < 0.72) stem(0, cy + 28, ex * 0.78, ey + 8, 1.5, "#6a6349");
-
-      const size = (t > 0.8 ? 13 : 15) + 17 * seed01(k + 7);
-      const width = size * (0.50 + 0.22 * seed01(k + 6));
-      a.save();
-      a.translate(ex, ey);
-      a.rotate(side * (-1.15 + 1.05 * seed01(k + 9)));
-
-      a.beginPath();
-      a.moveTo(0, -size);
-      a.bezierCurveTo(width, -size * 0.52, width, size * 0.28, 0, size);
-      a.bezierCurveTo(-width, size * 0.36, -width, -size * 0.55, 0, -size);
-      a.fillStyle = shades[Math.floor(seed01(k + 22) * shades.length)];
-      a.fill();
-
-      // Subtle midrib & leaf edge highlight for sunlit botanical crispness
-      if (pass === 1 && idx % 2 === 0) {
-        a.strokeStyle = "rgba(196, 214, 152, 0.24)";
-        a.lineWidth = 1;
-        a.beginPath();
-        a.moveTo(0, -size * 0.76);
-        a.lineTo(0, size * 0.72);
-        a.stroke();
-      }
-      a.restore();
-    }
-  }
-
-  const x = new T.CanvasTexture(c);
-  x.colorSpace = T.SRGBColorSpace;
-  x.anisotropy = 4;
-  return x;
+  const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x;
 }
 
 export function drawCanopy(trees, hi, centre, toScene) {
@@ -88,7 +31,7 @@ export function drawCanopy(trees, hi, centre, toScene) {
   root.userData.uniforms = uniforms;
 
   const WIND_VERTEX_GLSL = `
-    float swayH = clamp((position.y + 0.35) * 0.45, 0.0, 1.2);
+    float swayH = 0.8;
     float phase = 0.0;
     #ifdef USE_INSTANCING
       phase = dot(instanceMatrix[3].xz, vec2(0.37, 0.53));
@@ -101,26 +44,28 @@ export function drawCanopy(trees, hi, centre, toScene) {
   const leafMat = new T.MeshPhysicalMaterial({
     color: 0xffffff,
     map: tex,
-    alphaTest: 0.32,
+    alphaTest: 0.42,
     side: T.DoubleSide,
-    roughness: 0.58,
+    roughness: 0.52,
     metalness: 0.0,
     specularIntensity: 0.28,
     envMapIntensity: 0.75,
   });
-  leafMat.customProgramCacheKey = () => "nz-leaf-sss-v1";
+  leafMat.customProgramCacheKey = () => "nz-leaf-crown-v2";
   leafMat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uniforms.uTime;
     sh.uniforms.uWindStrength = uniforms.uWindStrength;
     sh.uniforms.uSunDir = uniforms.uSunDir;
     sh.uniforms.uSunWarmth = uniforms.uSunWarmth;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uWindStrength;\nvarying float vLeafY;\nvarying vec3 vLeafWorldPos;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvLeafY = clamp((position.y + 0.35) * 0.45, 0.0, 1.0);\n${WIND_VERTEX_GLSL}`)
+      .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uWindStrength;\nattribute vec4 aCrown;\nvarying float vLeafY;\nvarying vec3 vLeafWorldPos;")
+      .replace("#include <defaultnormal_vertex>", "vec3 transformedNormal = normalMatrix * normalize(aCrown.xyz);")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvLeafY = aCrown.w;\n${WIND_VERTEX_GLSL}`)
       .replace("#include <project_vertex>", `#include <project_vertex>\n{\n  vec4 wp = vec4(transformed, 1.0);\n  #ifdef USE_INSTANCING\n    wp = instanceMatrix * wp;\n  #endif\n  wp = modelMatrix * wp;\n  vLeafWorldPos = wp.xyz;\n}`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform vec3 uSunDir;\nuniform float uSunWarmth;\nvarying float vLeafY;\nvarying vec3 vLeafWorldPos;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.80, 1.08, vLeafY);")
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.16, 1.12, vLeafY);")
+      .replace("#include <normal_fragment_begin>", "float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;")
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
         {
           vec3 vDir = normalize(cameraPosition - vLeafWorldPos);
@@ -132,10 +77,10 @@ export function drawCanopy(trees, hi, centre, toScene) {
   const depth = new T.MeshDepthMaterial({
     depthPacking: T.RGBADepthPacking,
     map: tex,
-    alphaTest: 0.32,
+    alphaTest: 0.42,
     side: T.DoubleSide,
   });
-  depth.customProgramCacheKey = () => "nz-leaf-depth-v1";
+  depth.customProgramCacheKey = () => "nz-leaf-depth-v2";
   depth.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uniforms.uTime;
     sh.uniforms.uWindStrength = uniforms.uWindStrength;
@@ -181,13 +126,8 @@ export function drawCanopy(trees, hi, centre, toScene) {
   };
 
   const card = (() => {
-    // Limit the mesh density on larger sites. Retain the same tree positions.
-    const {pos, norm, uv, idx} = sprays(hi && trees.length < 120);
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-    g.setAttribute("normal", new T.Float32BufferAttribute(norm, 3));
-    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-    g.setIndex(idx);
+    const g = new T.PlaneGeometry(2, 2, 2, 1), p = g.attributes.position; // folded along its middle, so it never vanishes edge on
+    for (let i = 0; i < p.count; i++) p.setZ(i, -Math.abs(p.getX(i)) * .42);
     return g;
   })();
   const stem = new T.CylinderGeometry(0.40, 1, 1, hi ? 16 : 10, 5).translate(0, 0.5, 0);
@@ -200,9 +140,19 @@ export function drawCanopy(trees, hi, centre, toScene) {
   }
   stem.computeVertexNormals();
   const matrices = [], colours = [], sticks = [];
-  const p = new T.Vector3(), s = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), Y = new T.Vector3(0, 1, 0), v = new T.Vector3();
-  // soft New Zealand greens (olive, kānuka grey-green, deeper broadleaf), multiplied over the leaf atlas: calm, not neon
-  const hues = ["#a9b48f", "#b4bd98", "#9daa86", "#bcc3a0", "#a3ae8a", "#b0b894", "#98a582"].map((x) => new T.Color(x));
+  const p = new T.Vector3(), s = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), spin = new T.Quaternion(), v = new T.Vector3();
+  // New Zealand broadleaf greens: deep, a little olive, never neon
+  const hues = ["#7f9457", "#8a9a5c", "#6d8a52", "#94a068", "#768c58", "#7d8f4c", "#6a8058"].map((x) => new T.Color(x));
+  const crown = [];
+  const budget = hi ? 105000 : 30000;
+  // what every crown would like, then one common share so the total stays inside the budget
+  const plan = trees.map((t) => {
+    const R = Math.max(.5, t.radius), big = t.kind === "tree", bottom = t.height * (big ? .30 : .06), deep = (t.height - bottom) / 2;
+    const boughs = Math.round(Math.min(17, 6 + R * 1.5)), size = Math.min(.62, .20 + R * .085);
+    const away = Math.hypot(t.e - centre.e, t.n - centre.n), far = 1 / (1 + Math.max(0, away - 45) / 40);
+    return { R, bottom, deep, boughs, size: size / Math.sqrt(Math.max(.3, far)), want: Math.min(2600, 9.5 * R * (R + deep) * 2.2 / (size * size)) * far };
+  });
+  const share = Math.min(1, budget / Math.max(1, plan.reduce((n, q) => n + q.want, 0)));
 
   function branch(a, b, w) {
     v.copy(b).sub(a);
@@ -216,7 +166,6 @@ export function drawCanopy(trees, hi, centre, toScene) {
     const distance = Math.hypot(t.e - centre.e, t.n - centre.n), near = distance < 52;
     const big = t.kind === "tree";
     const fork = base.clone().add(new T.Vector3(0.06 * radius, height * (big ? 0.36 : 0.24), -0.05 * radius));
-    const cardCount = big ? (hi ? (near ? 60 : 48) : 28) : hi ? 20 : 14;
     const mainHue = hues[Math.floor(seed01(k + 12) * hues.length)];
     if (big) branch(base, fork, Math.max(0.065, Math.min(0.36, 0.014 * height ** 1.12)));
     const arms = big ? (hi && near ? 7 : 6) : 0;
@@ -229,39 +178,37 @@ export function drawCanopy(trees, hi, centre, toScene) {
         branch(fork.clone().lerp(end, 0.7), tip, Math.max(0.015, height * 0.0038));
       }
     }
-    for (let j = 0; j < cardCount; j++) {
-      const a = yaw + j * 2.39996, h0 = seed01(k + j * 17), h1 = seed01(k + j * 53 + 1), h2 = seed01(k + j * 13 + 20);
-      const tier = j / cardCount;
-      let fr, radFrac, shadeMul;
-      if (j === 0) {
-        fr = 0.84; radFrac = 0; shadeMul = 1.15;
-      } else if (tier < 0.26) {
-        // Inner core wrapping the trunk fork and branch origins
-        fr = 0.28 + 0.32 * h0;
-        radFrac = 0.04 + 0.34 * Math.sqrt(h1);
-        shadeMul = 0.64 + 0.28 * fr;
-      } else if (tier < 0.74) {
-        // Mid volumetric canopy dome
-        fr = 0.30 + 0.48 * h0;
-        radFrac = (0.28 + 0.54 * Math.sqrt(h1)) * Math.sqrt(Math.max(0.22, 1 - ((fr - 0.54) / 0.50) ** 2));
-        shadeMul = 0.72 + 0.46 * fr + 0.14 * h2;
-      } else {
-        // Sunlit upper crown cap
-        fr = 0.66 + 0.22 * h0;
-        radFrac = 0.12 + 0.46 * Math.sqrt(h1);
-        shadeMul = 0.88 + 0.34 * fr + 0.14 * h2;
-      }
-      const r = radFrac * radius;
-      const wx = Math.max(radius * (0.36 + 0.20 * h2), Math.min(3.4, height * 0.11));
-      const hy = Math.min(wx * 1.4, height * (0.15 + 0.06 * h1), Math.max(0.45, height * (1.02 - fr) / 1.55));
-      const yaw2 = a + (h0 - 0.5) * 1.45;
-      p.copy(base).add(new T.Vector3(Math.cos(a) * r, height * fr, Math.sin(a) * r));
-      q.setFromEuler(e.set((h2 - 0.5) * 0.85, yaw2, (h1 - 0.5) * 0.95, "YXZ"));
-      matrices.push(new T.Matrix4().compose(p, q, s.set(wx, hy, wx)));
-      colours.push(mainHue.clone().lerp(hues[(i + j * 3) % hues.length], 0.25).multiplyScalar(shadeMul));
+    const { R, bottom, deep, boughs, size, want } = plan[i], squash = deep / R;
+    // boughs: overlapping domes that fill the measured height and spread; the leaves sit on their outsides
+    const puffs = [];
+    for (let j = 0; j < boughs; j++) {
+      const a = yaw + j * 2.39996, up = j === 0 ? .52 : -.42 + 1.0 * ((j * .618 + seed01(k + j)) % 1), ring = j === 0 ? 0 : Math.sqrt(Math.max(.05, 1 - up * up)) * (.50 + .20 * seed01(k + j * 7));
+      puffs.push([Math.cos(a) * ring * R, up * R * .60, Math.sin(a) * ring * R, R * (.27 + .19 * seed01(k + j * 3 + 2))]);
+    }
+    const n = Math.max(40, Math.round(want * share)), sz = size * Math.min(1.7, 1 / Math.sqrt(Math.max(.34, share)));
+    for (let j = 0, made = 0; made < n && j < n * 4; j++) {
+      const u = puffs[j % boughs], y = 1 - 1.5 * seed01(k * 1.7 + j * 1.13), th = seed01(k * 2.3 + j * 2.71) * Math.PI * 2, rr = Math.sqrt(Math.max(0, 1 - y * y));
+      const dx = rr * Math.cos(th), dz = rr * Math.sin(th), lift = u[3] * (.86 + .20 * seed01(k + j * 3.1));
+      const x = u[0] + dx * lift, h = u[1] + y * lift * .92, z = u[2] + dz * lift;
+      let hidden = false;
+      for (const w of puffs) if (w !== u && (x - w[0]) ** 2 + (h - w[1]) ** 2 + (z - w[2]) ** 2 < (w[3] * .80) ** 2) { hidden = true; break; }
+      if (hidden) continue;
+      made++;
+      const out = Math.hypot(x, h, z) / R, top = (h / R + 1) / 2;
+      p.set(base.x + x, base.y + bottom + deep + h * squash, base.z + z);
+      if (p.y > base.y + height) p.y = base.y + height - .05;
+      v.set(dx + (seed01(j + k * 3) - .5) * 1.3, y + .25 + (seed01(j * 3 + k) - .5) * 1.1, dz + (seed01(j * 5 + k) - .5) * 1.3).normalize();
+      q.setFromUnitVectors(Z, v); spin.setFromAxisAngle(Z, seed01(j * 7 + k) * 6.283); q.multiply(spin);
+      const c = sz * (.72 + .55 * seed01(j * 11 + k));
+      matrices.push(new T.Matrix4().compose(p, q, s.set(c, c, c)));
+      const sky = Math.min(1, Math.max(0, .16 + .52 * top + .46 * (out - .45) + .20 * y + .16 * (seed01(j * 13 + k) - .5)));
+      const nl = Math.hypot(dx * .75 + x / R * .5, y * .75 + h / R * .5 + .12, dz * .75 + z / R * .5) || 1;
+      crown.push((dx * .75 + x / R * .5) / nl, (y * .75 + h / R * .5 + .12) / nl, (dz * .75 + z / R * .5) / nl, sky);
+      colours.push(mainHue.clone().lerp(hues[(i + j) % hues.length], .22).multiplyScalar(.86 + .34 * seed01(j * 17 + k)));
     }
   });
 
+  card.setAttribute("aCrown", new T.InstancedBufferAttribute(new Float32Array(crown), 4));
   const mesh = new T.InstancedMesh(card, leafMat, matrices.length);
   matrices.forEach((m, i) => {
     mesh.setMatrixAt(i, m);

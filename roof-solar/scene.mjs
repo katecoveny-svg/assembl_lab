@@ -17,7 +17,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sunPosition, sunVector, daySteps } from "./sun.mjs";
 import { heightAt, planeZ, inRings, cellIndex, PANEL } from "./roof.mjs";
-import { drawCanopy } from "./foliage.mjs";
+import { drawCanopy } from "./foliage.mjs?v=crown3";
 import { drawRoof, roofCap, nearestOnRings, ringsBox, canopyTrees } from "./look.mjs";
 
 const UP = 2; // measured-surface view: each LiDAR cell is drawn as UP x UP quads, smoothly between the heights
@@ -78,7 +78,7 @@ export class RoofScene {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96; r.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xe6ebec, 70, 520);
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xcfdce6, 60, 330);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 9000);
     this.controls = new OrbitControls(this.camera, canvas); this.controls.enableDamping = true; this.controls.dampingFactor = 0.08; this.controls.maxPolarAngle = Math.PI * 0.485; this.controls.minDistance = 6; this.controls.maxDistance = 320;
     this.root = new THREE.Group(); this.scene.add(this.root); this.look = new THREE.Group(); this.root.add(this.look);
@@ -638,16 +638,16 @@ export class RoofScene {
     this.sunPos = p; const dir = new THREE.Vector3(v[0], v[2], -v[1]);
     const c = this.controls.target; this.sun.position.copy(c).addScaledVector(dir, 400); this.sun.target.position.copy(c); this.sun.target.updateMatrixWorld();
     const k = Math.max(0, Math.min(1, p.elevation / 12)), warm = new THREE.Color(0xff9a52).lerp(new THREE.Color(0xfff4e6), Math.min(1, p.elevation / 30));
-    this.sun.color.copy(warm); this.sun.intensity = up ? 3.2 * Math.pow(k, 0.6) : 0; this.sun.castShadow = up && k > 0.01;
+    this.sun.color.copy(warm); this.sun.intensity = up ? 5.4 * Math.pow(k, 0.6) : 0; this.sun.castShadow = up && k > 0.01;
     for (const s of [this.sky, this.skySky]) { s.material.uniforms.sunPosition.value.copy(dir); s.material.uniforms.rayleigh.value = 1.45 + (p.elevation < 8 ? 1.2 : 0); s.material.uniforms.turbidity.value = 2.1; }
-    const dusk = Math.max(0, Math.min(1, (p.elevation + 6) / 12)); this.renderer.toneMappingExposure = 0.36 + 0.62 * dusk; this.hemi.intensity = 0.16 + 0.56 * dusk;
-    this.scene.fog.color.setRGB(0.86 * dusk + 0.04, 0.87 * dusk + 0.05, 0.86 * dusk + 0.08);
+    const dusk = Math.max(0, Math.min(1, (p.elevation + 6) / 12)); this.renderer.toneMappingExposure = 0.34 + 0.50 * dusk; this.hemi.intensity = 0.12 + 0.20 * dusk;
+    this.scene.fog.color.setRGB(0.52 * dusk + 0.03, 0.66 * dusk + 0.04, 0.78 * dusk + 0.07);
     if (this.foliageGroup?.userData?.uniforms) {
       this.foliageGroup.userData.uniforms.uSunDir.value.copy(dir);
       this.foliageGroup.userData.uniforms.uSunWarmth.value = up ? Math.min(1.1, 0.4 + 0.7 * k) : 0.08;
     }
     if (this.sunBall) this.sunBall.position.set(v[0] * 78, v[2] * 78, -v[1] * 78), (this.sunBall.visible = up);
-    clearTimeout(this._env); this._env = setTimeout(() => { const old = this.envRT; this.envRT = this.pmrem.fromScene(this.skyScene, 0.02); this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = 0.24 + 0.46 * dusk; old?.dispose(); this.needs = true; }, force ? 0 : 140);
+    clearTimeout(this._env); this._env = setTimeout(() => { const old = this.envRT; this.envRT = this.pmrem.fromScene(this.skyScene, 0.02); this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = 0.20 + 0.34 * dusk; old?.dispose(); this.needs = true; }, force ? 0 : 140);
     this.needs = true;
   }
   /** the point on the drawn place under a pointer, as east and north, or null */

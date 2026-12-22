@@ -311,7 +311,7 @@ body.aerial:not(.embed) {
   bottom: calc(max(68px, var(--stack-h)) + var(--safe-b) + 5dvh);
   color: white; text-shadow: 0 2px 10px #11091380;
 }
-#waterfront h2 { font: 400 clamp(45px, min(10vw, 10dvh), 112px)/.94 Georgia, serif; letter-spacing: -.055em; margin: 12px 0 24px; }
+#waterfront h2 { font: 500 clamp(45px, min(10vw, 10dvh), 112px)/.94 var(--font); letter-spacing: -.062em; margin: 12px 0 24px; }
 #open-city { display: inline-flex; gap: 26px; align-items:center; min-height: 46px; padding: 0 22px; background:#fff9f5; color:#240b21; text-shadow:none; font-size:16px; font-weight:600; border-radius:32px; text-decoration:none; }
 #open-city::after { content: ''; width: 9px; height: 9px; border-top: 2px solid; border-right: 2px solid; transform: rotate(45deg); }
 @media(max-height:570px) {
@@ -320,3 +320,6 @@ body.aerial:not(.embed) {
   #city-unavailable { margin: 0 0 5px; font-size:13px; }
   #waterfront { bottom: calc(max(68px, var(--stack-h)) + var(--safe-b) + 8px); }
 }
+
+/* leave the skyline clear: a smaller opening card */
+@media(min-width:900px){.harbour-feature{width:auto!important;max-width:300px!important;padding:18px 20px 20px!important}.harbour-feature .harbour-feature__title{font-size:clamp(30px,2.6vw,42px)!important;line-height:1!important}.harbour-feature .harbour-feature__summary{font-size:15px}}
