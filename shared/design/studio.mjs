@@ -392,12 +392,13 @@ export function stage(canvas,design){
         performance.mark('tent-first-draw')
         // Present the completed pose before submitting any heavy work.
         refineAfter=Infinity
-        requestAnimationFrame(()=>{refineAfter=performance.now()+240})
+        const delay=opening.refineDelay??240
+        requestAnimationFrame(()=>{refineAfter=performance.now()+delay})
       }
       // The animated Tent House was submitting the second orbit pose in
       // the same tick that the first one finished on the GPU. Give the
       // compositor a refresh first. A gesture, resize or capture wins.
-      if(refineAfter===Infinity&&glide&&!dirty&&!exporting&&!filming&&active===design.views[0])return
+      if((refineAfter===Infinity||opening.refineDelay!=null&&now<=refineAfter)&&glide&&!dirty&&!exporting&&!filming&&active===design.views[0])return
       if(exporting||filming||active!==design.views[0]||now>refineAfter&&(glide||now-moved>240))finishOpening()
     }
     if(filming)dirty=true

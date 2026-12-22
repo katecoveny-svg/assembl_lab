@@ -2,6 +2,7 @@
 // studio lighting warms. Same camera, UVs, foliage cutouts and controls.
 // Materials are swapped only within a synchronous render call.
 import * as T from 'three'
+import {installLight} from './summer-light.mjs?v=daylight13'
 // Compile just the cutout and solid programs. RawShaderMaterial shares
 // both across side, colour and instancing choices. In active WebGL 2
 // contexts these draws always resolve to the studio's sRGB canvas.
@@ -206,6 +207,8 @@ export function arrival({renderer,root,scene,camera,sky},state,label){
   const plots=openingPlots(items)
   const noop=()=>{},skyColour=new T.Color(0xdce5e7)
   return {
+    // Let the opening present, then give the GPU to the studio pass.
+    refineDelay:48,
     draw(){
       const background=scene.background,skyVisible=sky.visible,shadows=renderer.shadowMap.enabled
       try{
@@ -226,6 +229,7 @@ export function arrival({renderer,root,scene,camera,sky},state,label){
     dispose(){
       for(const mat of table.values())mat.dispose()
       white.dispose()
+      installLight(renderer,scene)
     }
   }
 }
