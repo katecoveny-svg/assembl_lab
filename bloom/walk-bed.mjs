@@ -1,8 +1,8 @@
 // Geometry is shared by a species and growth habit. Keep the lighting in
 // linear space until the last step, including when drawing into the pond.
 import {rng,tau} from './meadow.mjs?v=bed1'
-import {foliage} from './fronds.mjs?v=alpine2'
-import {blossom} from './petals.mjs?v=alpine2'
+import {foliage} from './fronds.mjs?v=forest2'
+import {blossom} from './petals.mjs?v=forest2'
 const {sin,cos,min,max,abs}=Math
 const heights={daisy:.94,hebe:.9,poppy:.91,flax:.86,lupin:.89,fern:.79,grass:.81,chatham:.81}
 const botanicalVertex=`
@@ -61,10 +61,13 @@ void main(){
     float phase=71.*(t-.157*u-.09*u*u)+.7*sin(17.*shape.x+8.*t);
     float secondary=pow(max(0.,cos(phase)),9.)*(1.-u*.48);
     float fibre=ridge*sin(6.*shape.x-63.*t)*(1.-smoothstep(.024,.12,line));
-    float channels=.33*vein-.12*u+.215*secondary-.076*sin(phase)+.078*fibre;
+    float channels=.27*vein-.11*u+.24*secondary-.071*sin(phase)+.12*fibre;
     channels+=fern*(.083*ridge+.106*secondary+.15*vein);
     float pollen=.105*cos(117.*t)*sin(81.*shape.x);
-    float pleat=.12*rib+.069*ridge-.052*vein+.055*fibre;
+    // Parallel, ivory fibres stay aligned with the local petal cup.
+    // Let the rim transmit light, and the scar at the base hold shadow.
+    float pleat=.094*rib+.078*ridge-.081*vein+.083*fibre+.12*u*u;
+    base+=ray*tissue*max(0.,ridge)*vec3(.037,.031,.023);
     float relief=leaf*channels+petal*mix(pleat,pollen,step(3.5,id)*(1.-step(4.5,id)));
     relief+=grass*(.17*vein+.135*ridge+.068*fibre-.115*u);
     n=normalize(n+vec3(.55,.43,.69)*tissue*(
@@ -75,19 +78,21 @@ void main(){
   }
   float nl=dot(n,sun);
   float up=.5+.5*n.y;
-  vec3 ambient=mix(vec3(.218,.242,.19),vec3(.48,.606,.78),up);
+  vec3 ambient=mix(vec3(.209,.224,.176),vec3(.47,.595,.784),up);
   vec3 key=vec3(1.77,1.46,1.01)*transmission;
   float back=max(0.,-nl);
   float glow=pow(max(0.,dot(-v,sun)),4.);
   vec3 through=mix(vec3(1.24,1.12,.64),vec3(1.),petal)*back*(.60+.91*glow+.19*grass);
-  float wax=mix(.075,.026,petal)*(1.-.55*grass);
+  float wax=mix(.066,.018,petal)*(1.-.68*grass);
   float shine=pow(max(0.,dot(n,normalize(sun+v))),30.)*wax;
   float edge=pow(max(0.,1.-max(0.,dot(v,n))),4.)*(1.-.56*grass);
   // The centre shades the base of each ray. Preserve the cool underside
   // and warm paper-thin edge without clipping the ivory in full sun.
   base*=1.-petal*(.056+.31*(1.-t)*(1.-t));
   base*=mix(vec3(1.),vec3(.85,.84,.87)*mix(vec3(1.02,.77,.45),vec3(1.),smoothstep(.0,.47,t)),ray);
-  base*=mix(vec3(1.),vec3(.84,.97,1.09),leaf);
+  base*=mix(vec3(1.),vec3(.80,.965,1.16),leaf);
+  // Reflected sky cools the waxy undersides. Older tips stay warm.
+  base*=1.+leaf*vec3(-.042,.007,.054)*(1.-t);
   vec3 lit=base*(ambient+key*(max(0.,nl)+through))+
      key*(shine+.026*edge)*smoothstep(-.1,.22,nl)+.009*edge*up;
   vec3 excess=max(lit-.54,vec3(0.));
@@ -119,6 +124,16 @@ function batch(){
  // Write directly to the attribute backing stores. Linear colours and small
  // bending weights keep their shadow detail in normalized 16-bit channels.
  let capacity=8192,vertices=0,indices=0
+ // Keep all blades on one material and one draw. Sort whole plants into
+ // narrow bands after generation so camera travel need only change the
+ // visible index range. Every blade keeps the original seeded vertices.
+ const bands=Array.from({length:24},()=>({runs:[]}))
+ let last
+ function begin(x){
+   if(last){last.end=indices;last.limit=vertices}
+   last={start:indices,base:vertices}
+   bands[max(0,min(bands.length-1,Math.floor(12+1.5*x)))].runs.push(last)
+ }
  let xyz=new Float32Array(capacity*3),rgb=new Uint16Array(capacity*3)
  let flex=new Uint16Array(capacity),faces=new Uint16Array(capacity*3)
  function grow(data,length,Type=data.constructor){
@@ -147,13 +162,41 @@ function batch(){
      faces[indices++]=a;faces[indices++]=b;faces[indices++]=c
      if(d!==undefined){faces[indices++]=d;faces[indices++]=e;faces[indices++]=f}
    },
+   begin,
    get count(){return indices},
+   frame(geo,planes){
+     let start=indices,end=0
+     for(const b of bands)if(b.end>b.start&&planes.intersectsBox(b.bounds)){
+       if(start===indices)start=b.start
+       end=b.end
+     }
+     geo.setDrawRange(start,max(0,end-start))
+   },
    build(T){
      const geo=new T.BufferGeometry()
      geo.setAttribute('position',new T.BufferAttribute(xyz.subarray(0,vertices*3),3))
      geo.setAttribute('tint',new T.BufferAttribute(rgb.subarray(0,vertices*3),3,true))
      geo.setAttribute('flex',new T.BufferAttribute(flex.subarray(0,vertices),1,true))
-     geo.setIndex(new T.BufferAttribute(faces.subarray(0,indices),1))
+     last.end=indices;last.limit=vertices
+     const sorted=new faces.constructor(indices)
+     const v=new T.Vector3()
+     let at=0
+     for(const b of bands){
+       b.start=at
+       b.bounds=new T.Box3()
+       for(const run of b.runs){
+         for(let i=run.base;i<run.limit;i++)b.bounds.expandByPoint(v.fromArray(xyz,i*3))
+         sorted.set(faces.subarray(run.start,run.end),at)
+         at+=run.end-run.start
+       }
+       b.end=at
+       // Sample the exact drawn surface, allowing for maximum gust
+       // displacement so the outer awns stay visible at screen edges.
+       b.bounds.expandByScalar(.19)
+       b.runs.length=0
+     }
+     geo.setIndex(new T.BufferAttribute(sorted,1))
+     faces=null
      return geo
    }
  }
@@ -194,9 +237,12 @@ export function plantBeds(T,scene,model,compact=false){
      const v=(dz*rock.c-dx*rock.s)/(rock.rz*1.13+margin)
      if(u*u+v*v<=1)return
    }
+   blades.begin(x)
    const count=(dense?(compact?12:16):(compact?6:9))
-   const bronze=r()*(1-.52*shore),sun=.79+.31*r()
-   const start=tau*r(),sweep=.18*(r()-.33),curl=.67+.26*r()
+   const drift=cover(x-.16,z+.32)
+   const bronze=(.45*r()+.55*drift)*(1-.52*shore),sun=.73+.34*r()
+   const seedHead=dense&&h>.174&&drift>.58
+   const start=tau*r(),sweep=.19*(r()-.33)+.16*(drift-.36),curl=.62+.33*r()
    const strength=.042+.028*r()
    for(let i=0;i<count;i++){
      const age=(i+r())/count,a=start+i*2.39996+.88*r()
@@ -205,12 +251,12 @@ export function plantBeds(T,scene,model,compact=false){
      const length=h*(.58+.57*r())*(1-.26*age*age)
      const run=length*(.099+.34*r()+.48*age)
      const bend=min(.91,.11+age*curl),twist=(r()-.5)*.88
-     const w=(.0009+.002*r())*(.62+min(.98,h))*(1-.23*age)
-     const dry=r()<.052+age*bronze*.34,light=sun*(.71+.51*r())
+     const w=(.00112+.0023*r())*(.66+min(.98,h))*(1-.24*age)
+     const dry=r()<.066+age*bronze*.37,light=sun*(.66+.53*r())
      const red=(dry?.30:.041+.098*bronze)*light
      const green=(dry?.218:.11+.061*bronze)*light
      const blue=(dry?.088:.026+.014*bronze)*light
-     const fade=.05+r()*(dry?.19:.41),roll=.4+.58*r(),glint=.09+.16*r()
+     const fade=.035+r()*(dry?.22:.47),roll=.46+.54*r(),glint=.095+.19*r()
      const n=(compact?3:4)+(age>.61?1:0)
      let prev
      // Stagger the curve in two directions. Leaves start almost upright,
@@ -221,11 +267,32 @@ export function plantBeds(T,scene,model,compact=false){
        const X=ox+nx*d-nz*bow+length*sweep*q,Z=oz+nz*d+nx*bow
        const Y=ground-.009+length*(t-bend*q)
        const f=length*q*strength
-       const gain=.26+.94*t*(1.63-.63*t),straw=fade*q*q
+       const gain=.22+.92*t*(1.53-.53*t),straw=fade*q*q
        const R=gain*(red+straw*.33),G=gain*(green+straw*.22),B=gain*(blue+straw*.094)
        if(j===n){
          const tip=blades.point(X,Y,Z,0,0,R,G,B,f)
          blades.face(prev,prev+1,tip)
+         // Ripening seed on only the most sheltered clumps. Each pair
+         // hangs off a narrow culm attached at the tip of the inner shoot.
+         if(seedHead&&i===0){
+           const L=h*(.21+.15*bronze),dx=nx*.43+sweep,dz=nz*.32
+           const W=.003+.022*L
+           const husk=(t,w,d,g)=>blades.point(X+L*dx*t+w*nz+nx*d,Y+L*t,
+             Z+L*dz*t-w*nx+nz*d,0,0,.43*g,.32*g,.14*g,f*(1+.22*t))
+           const a=husk(0,-W*.39,0,.71)
+           husk(0,W*.39,0,.81)
+           husk(1,0,0,1.24)
+           blades.face(a,a+1,a+2)
+           for(let k=0;k<5;k++){
+             const t=.12+.146*k,s=k%2?1:-1
+             const l=1.16-.094*k
+             const q=husk(t,0,0,.52)
+             husk(t+.09,W*s*1.1,W*.75,.78)
+             husk(t+.115,W*s*1.94,-W*.38,1.1)
+             husk(t+.27*l,W*s*2.42,-W*.59,1.27)
+             blades.face(q,q+1,q+2,q+2,q+1,q+3)
+           }
+         }
          break
        }
        const width=w*(1-t*(.41+.59*t))
@@ -241,6 +308,7 @@ export function plantBeds(T,scene,model,compact=false){
    }
  }
  function pad(p,h){
+   blades.begin(p.x)
    const r=min(.19,h*.35)
    const anchor=blades.point(p.x,.012,p.z,0,0,.034,.071,.019,0)
    for(let j=0;j<=14;j++){
@@ -251,7 +319,8 @@ export function plantBeds(T,scene,model,compact=false){
  }
  for(const p of model.planted){
    if(!Object.hasOwn(heights,p.kind))continue
-   const h=p.h*(p.painted?1:heights[p.kind])
+   const shelter=.45*sin(p.x*5.1+2.4*p.z)+.55*cos(6.13*p.z-p.x*2.38)
+   const h=p.h*(p.painted?1:heights[p.kind]*(1+.104*shelter))
    plant(p.kind,p.x,p.y,p.z,h,p.seed)
    if(p.afloat){pad(p,h);continue}
    const r=rng(p.seed)
@@ -262,7 +331,7 @@ export function plantBeds(T,scene,model,compact=false){
      if(y<.018)continue
      const group=cover(x,z)
      if(group<.31)continue
-     const size=h*(.16+.15*r()+.16*group)
+     const size=h*(.13+.17*r()+.21*group)
      tussock(x,z,size,r,group>.76)
    }
  }
@@ -298,6 +367,7 @@ export function plantBeds(T,scene,model,compact=false){
        const x=cx+radius*cos(theta),z=cz+radius*.58*sin(theta),ground=height(x,z)
        if(ground<-.36||ground>.48||z>-3.13)continue
        const swell=.37+.72*cover(x,z),h=size*swell*shelter*(.83+.36*drift())
+       blades.begin(x)
        const yaw=.071+.23*sin(1.7*z+x)
        for(let j=0;j<(compact?8:12);j++){
          const a=2.4*j+.71*drift(),s=(j+drift())/(compact?8:12)
@@ -351,7 +421,8 @@ export function plantBeds(T,scene,model,compact=false){
        matrix.makeRotationY(seed*2.399963)
        matrix.scale(stretch.set(width*(1+.19*sin(seed)),h,width*(1+.21*sin(7*seed))))
        mesh.setMatrixAt(i,matrix.setPosition(x,y,z))
-       const warmth=.085*sin(seed*1.19),tone=.95+.12*cos(seed*3.79)
+       const drift=sin(3.19*x+1.51*z)*cos(2.96*z-1.3*x)
+       const warmth=.063*sin(seed*1.19)+.084*drift,tone=.967+.104*cos(seed*3.79)+.058*drift
        mesh.setColorAt(i,tint.setRGB(tone+warmth,tone,tone-.8*warmth))
      }
      // The initial sun pass includes every plant, even behind the eye.
@@ -366,8 +437,10 @@ export function plantBeds(T,scene,model,compact=false){
      meshes.push(mesh);scene.add(mesh)
    }
  }
+ let grasses
  if(blades.count){
-   const mesh=new T.Mesh(blades.build(T),new T.ShaderMaterial({
+   grasses=blades.build(T)
+   const mesh=new T.Mesh(grasses,new T.ShaderMaterial({
      vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,uniforms:{seconds,plants:{value:true}}
    }))
    mesh.userData.noReflect=true
@@ -417,6 +490,7 @@ export function plantBeds(T,scene,model,compact=false){
  function frame(camera){
    const clip=projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
    planes.setFromProjectionMatrix(clip)
+   if(grasses)blades.frame(grasses,planes)
    for(const batch of batches){
      const {mesh,spheres,kind}=batch
      mesh.count=0
@@ -430,7 +504,7 @@ export function plantBeds(T,scene,model,compact=false){
          const d=s.center.distanceToSquared(camera.position)
          // Keep a little hysteresis at the transition. Only build the
          // extra template when a nearby specimen is actually visible.
-         const limit=kind==='fern'?3.5:kind==='hebe'?9:kind==='chatham'?22:18
+         const limit=kind==='fern'?10.5:kind==='hebe'?9:kind==='chatham'?22:18
          const close=fine&&d<limit*(batch.close[i]?1.18:1)*s.radius*s.radius
          batch.close[i]=+close
          if(close)batch.near??=companion(batch,false)

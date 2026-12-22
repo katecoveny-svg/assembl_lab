@@ -1,21 +1,21 @@
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs?v=brook3'
 import {wildlife} from './animals.mjs?v=brook3'
-import {walkCamera} from './walk-camera.mjs?v=relief1'
+import {walkCamera} from './walk-camera.mjs?v=forest2'
 import {createWater} from './walk-water.mjs?v=alpine2'
-import {plantBeds} from './walk-bed.mjs?v=relief1'
-import {makeBank} from './walk-bank.mjs?v=relief1'
-import {stillBank} from './walk-cache.mjs?v=relief1'
+import {plantBeds} from './walk-bed.mjs?v=forest2'
+import {makeBank} from './walk-bank.mjs?v=forest2'
+import {stillBank} from './walk-cache.mjs?v=forest2'
 import {canopy} from './walk-light.mjs?v=relief1'
-import {ranges,elevation} from './ranges.mjs?v=relief1'
-import {trees} from './canopy.mjs?v=relief1'
+import {ranges,elevation} from './ranges.mjs?v=forest2'
+import {trees} from './canopy.mjs?v=forest2'
 
 export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,opening=null}={}){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
  if(!context)throw Error('WebGL 2 unavailable')
  let sound,listening=false,wet=false
  const compact=matchMedia('(pointer:coarse), (max-width:720px)').matches
- const relief=await elevation()
+ const relief=elevation()
  const renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false})
  const loader=new T.TextureLoader()
  const ready=[]
@@ -44,7 +44,15 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
  const space=new T.Group()
  scene.add(space)
  const wind={value:0},plane=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster()
- const day=ranges(T,scene,relief,wind,compact,stone,ground)
+ let day
+ try{
+   day=ranges(T,scene,await relief,wind,compact,stone,ground)
+   day.prepare(renderer,camera)
+ }catch(error){
+   Promise.allSettled([...ready,springModule])
+   cache.dispose();day?.dispose();renderer.dispose()
+   throw error
+ }
  const woods=new T.Group()
  scene.add(woods)
  trees(T,woods,wind,compact)

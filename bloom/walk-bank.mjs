@@ -47,7 +47,6 @@ function bankMaterial(T,image,stone,rock,hour){
      vec2 p=samplePoint.xz;
      float h=samplePoint.y;
      vec3 normalDir=normalize(n);
-     float sun=max(dot(normalDir,keyDirection),0.);
      vec3 uvRock=samplePoint*vec3(1.23,1.81,1.37);
      vec3 chip=texture2D(schist,uvRock.xz).rgb;
      if(slate){
@@ -60,6 +59,15 @@ function bankMaterial(T,image,stone,rock,hour){
      vec3 grass=moss(p*.37+.053*sin(p.yx*3.));
      vec3 fibre=moss(mat2(.82,.55,-.55,.82)*(p+vec2(h*.17,h*.84))*1.72);
      float fleck=clamp(dot(fibre,lum)*6.2,.16,2.42);
+     // Recover relief from the existing material samples. Damp the
+     // slope below a pixel to avoid shimmering dry grass and wet gravel.
+     float fine=.0033*(grit-1.)+.0048*(fleck-1.);
+     vec3 dpdx=dFdx(samplePoint),dpdy=dFdy(samplePoint);
+     vec3 e=cross(dpdy,normalDir),f=cross(normalDir,dpdx);
+     float area=dot(dpdx,e);
+     vec3 slope=e*dFdx(fine)+f*dFdy(fine);
+     normalDir=normalize(normalDir-sign(area)*slope/max(abs(area),.00004));
+     float sun=max(dot(normalDir,keyDirection),0.);
      // The high pond sits above the lake. Drop the wet band only beyond
      // the brush limits so an edited pond keeps its own waterline.
      float coast=smoothstep(3.94,4.42,max(-p.y,abs(p.x)-4.));
@@ -81,9 +89,12 @@ function bankMaterial(T,image,stone,rock,hour){
        float sheen=pow(max(0.,dot(normalDir,halfWay)),39.);
        ground+=vec3(.074,.092,.112)*sheen*wet*grit;
      }else{
-       vec3 turf=mix(grass,fibre,.32)*vec3(.43,.72,.63)*(.79+.24*grit);
+       vec3 turf=mix(grass,fibre,.42)*vec3(.40,.689,.71)*(.73+.28*grit);
+       float tips=smoothstep(.78,1.58,fleck+.18*grit);
+       turf*=mix(vec3(.76,.80,.84),vec3(1.14,1.13,1.04),tips);
        vec3 loam=vec3(.098,.073,.045)*(.32+.44*grit+.29*fleck);
-       vec3 dry=mix(loam,turf,smoothstep(.032,.103,tide+.02*(fleck-.65)));
+       float tuft=smoothstep(.036,.127,tide+.034*(fleck-.69)+.029*(grit-.8));
+       vec3 dry=mix(loam,turf,tuft*(.86+.14*tips));
        float width=length(fwidth(p));
        float shore=1.-smoothstep(-.019,.047,tide);
        vec3 stream=vec3(.153,.148,.132);

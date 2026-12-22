@@ -91,6 +91,7 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
  function blade(base,a,length,width,lift,fall,tone,n,m,heart=false){
    const bend=random(-.26,.26),tilt=random(-.42,.42),phase=random(0,tau)
    if(close&&heart){n=14;m=8}
+   if(close&&kind==='daisy'){n=8;m=4}
    if(close&&kind==='hebe'){n=5;m=2}
    tapered(n,m,(v,s)=>{
      const t=heart?.5-.5*cos(v*PI):v
@@ -101,6 +102,11 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
      const wave=heart?.061*sin(17*t+phase+2*s):.039*sin(9*t+phase)
      const p=radial(az,length*t*(.78+.22*t)-notch,length*t*(lift-fall*t)-notch*.45)
      p.add(base).add(radial(az+PI/2,s*w*(1+wave),w*(s*tilt+s*s*(.26+wave))))
+     if(close&&kind==='daisy'){
+       // Hairy silver leaves roll along the margins around a raised midrib.
+       const lip=s*s*(.068*sin(t*17+phase)+.095)
+       p.y+=w*(lip+.047*cos(13*s+t)*t)
+     }
      if(close&&heart){
        // A softly rolled, uneven margin and raised lateral veins either
        // side of the sunken midrib of the large Chatham leaf.
@@ -135,7 +141,7 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
  function daisy(top,n,radius,small){
    const around=frame(n),count=small?lod(15,13):lod(21,18)
    const white=C([0xfffbed,0xfff6ef,0xfffdff][slot]),ivory=C(0xe8c882)
-   const age=random(.05,.27),phase=random(0,tau)
+   const age=random(.034,.244),phase=random(0,tau)
    const profile=close?(small?[0,.26,.6,.85,.959,1]:[0,.183,.38,.59,.783,.912,.97,1])
       :small?[0,.36,.895,1]:compact?[0,.31,.72,.94,1]:[0,.22,.54,.81,.957,1]
    for(let row=0;row<(small?1:2);row++){
@@ -143,10 +149,10 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
      for(let i=0;i<N;i++){
        const a=phase+tau*(i+row*.47)/N+random(-.049,.049)
        const d=around(a),side=around(a-PI/2)
-       const length=radius*(row?.836:1)*random(.875,1.075)
-       const width=radius*random(.089,.118)*(small?1.36:1)
-       const arch=random(.16,.34)+row*.105,drop=random(.145,.392)+age+.074*sin(a+phase)
-       const bend=random(-.57,.57),roll=random(-.46,.46),cup=random(.17,.52)
+       const length=radius*(row?.817:1)*random(.847,1.08)
+       const width=radius*random(.087,.124)*(small?1.34:1)
+       const arch=random(.165,.338)+row*.134,drop=random(.152,.407)+age+.116*sin(a+phase)
+       const bend=random(-.65,.65),roll=random(-.6,.53),cup=random(.22,.57)
        const value=random(.76,.98)*(row?1:.92),asym=random(-.032,.032)
        const tint=white.clone().lerp(ivory,random(0,.066))
        tapered(profile.length-2,close?4:2,(_,s,k)=>{
@@ -159,7 +165,7 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
            // A folded seam, slightly asymmetric scallops and a curled
            // terminal lip break up the otherwise uniform ray silhouette.
            const wave=sin(3*a+8*t+2*s),fold=cos(6*s+.52*sin(7*t+a))
-           const rim=(.012-.048*ss+.011*wave)*t**8
+           const rim=(.014-.043*ss+.021*wave-.014*fold)*t**8
            p.addScaledVector(d,length*rim)
            p.addScaledVector(n,w*(.081*fold+.092*wave*ss+.31*sin(4*a+1.6*s)*t**5))
            p.addScaledVector(side,w*(.066*s*wave+.145*sin(2*a+4*t)*t))
@@ -189,12 +195,22 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
      const w=radius*.287/sqrt(N)*(1+.18*sin(i*7.98)),q=along(p,n,radius*random(.038,.073)).addScaledVector(d,w*t*.91)
      const k=put(along(p,n,-.047*radius),ochre,.52,0,0,pollen)
      if(close){
-       const tip=put(along(q,n,.58*w),honey,1.11,.36,1,pollen)
+       // Separate the inner closed florets from the ring of mature ones.
+       const tip=put(along(q,n,w*(.29+.39*t)),honey,1.11,.36,1,pollen)
        for(let l=0;l<5;l++){
          const a=l*tau/5+.53*i
          put(along(q,d,w*cos(a)).addScaledVector(side,.88*w*sin(a)),tint,.94+.12*sin(a),cos(a),.83,pollen)
          const b=tip+l+1,c=tip+(l+1)%5+1
          index.push(k,c,b,tip,b,c)
+       }
+       if(t>.58&&i%3!==0){
+         // Split stigmas break the rim in profile at macro distances.
+         const stem=along(q,n,w*(.96+.14*sin(i*4.8))).addScaledVector(d,.31*w*t)
+         const u=put(along(q,side,-.164*w),amber,.81,0,.32,pollen)
+         put(along(q,side,.164*w),gold,.92,0,.47,pollen)
+         put(along(stem,side,-w*.37),honey,1.14,0,1,pollen)
+         put(along(stem,side,w*.35),gold,1.11,0,1,pollen)
+         index.push(u,u+1,u+2,u+1,u+3,u+2)
        }
        continue
      }
@@ -205,16 +221,16 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
    }
  }
  function mountain(){
-   const a=random(0,tau),top=radial(a,random(.058,.172),.91)
-   stalk(origin,top,.008,.0042,olive,7,lod(5,3),radial(a+1.5,.02,.076))
+   const a=random(0,tau),top=radial(a,random(.072,.204),.91)
+   stalk(origin,top,.008,.0042,olive,7,lod(5,3),radial(a+1.5,.041,.097))
    daisy(top,radial(a+.5,[.43,.68,.88][slot],1).normalize(),[.104,.096,.112][slot],false)
    if(slot!==1){
-     const q=a+2.31,off=radial(q,.22,.61+slot*.053)
-     stalk(origin,off,.006,.0039,olive,4,3,radial(q+1,0,.054))
+     const q=a+2.31,off=radial(q,.239,.59+slot*.071)
+     stalk(origin,off,.006,.0039,olive,4,3,radial(q+1,.029,.054))
      daisy(off,radial(q,.63,1).normalize(),.079,true)
    }
    for(let i=0;i<lod(13,9);i++){
-     const color=jade.clone().lerp(C(0x9eaa82),random(.09,.63))
+     const color=jade.clone().lerp(C(0xaeb39c),random(.12,.67))
      blade(origin,i*turn,random(.19,.36),random(.017,.039),random(1.05,1.83),.88,color,lod(5,3),2)
    }
  }
@@ -270,7 +286,7 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
        index.push(center,eye[i],rim,center,rim,eye[j],eye[i],b,rim,rim,b,seam,
           rim,seam,eye[j],seam,throat[j],eye[j],b,valley[i],seam,seam,valley[i],throat[j])
      }else index.push(center,eye[i],eye[j],eye[i],b,eye[j],b,throat[j],eye[j],b,valley[i],throat[j])
-     const curl=random(-.097,.077),roll=random(-.102,.127)
+     const curl=random(-.121,.09),roll=random(-.132,.152)
      const extension=random(.9,1.084),shade=random(.94,1.18)
      let last=valley[(i+4)%5]
      const points=close?[-.984,-.77,-.42,0,.42,.77,.984]
@@ -296,7 +312,7 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
      blade(foot,a,random(.19,.288),random(.102,.149),1.64,random(.86,1.43),
        jade.clone().lerp(sage,random(.013,.25)),lod(7,5),4,true)
    }
-   const tint=C([0x669ddf,0x5975cf,0x78afe6][slot])
+   const tint=C([0x7da9dc,0x6d83c6,0x84b1e3][slot])
    for(let j=0;j<2;j++){
      const top=radial(j*PI+random(-.33,.33),random(.091,.17)+j*.092,.834-j*.195)
      stalk(origin,top,.012,.0068,jade,4,lod(5,3),radial(2.5,.048))
@@ -364,8 +380,8 @@ export function blossom(T,kind,variant=0,compact=false,close=false){
    // The kōrari leans under the flower clusters. Young, closed buds sit
    // above the older, outward-curving tubes with projecting stamens.
    const a=slot*turn+.55
-   const main=stalk(origin,radial(a,[.16,.11,.24][slot],.926),.015,.004,bark,6,4,radial(a+1,.053,.018))
-   const red=C(0xd9381b),wine=C(0x731c1b),fire=C(0xf26c27)
+   const main=stalk(origin,radial(a,[.18,.095,.274][slot],.926),.015,.004,bark,6,4,radial(a+1,.079,.019))
+   const red=C(0xd64924),wine=C(0x661f1c),fire=C(0xed7b2e)
    const shoots=6
    for(let k=0;k<shoots;k++){
      const az=k*turn+a+random(-.34,.34),age=1-k/(shoots-1)
