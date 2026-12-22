@@ -1,5 +1,5 @@
 import {createSound} from './sound.js?v=1'
-import {contact} from './world/brief.js?v=work8'
+import {contact} from './world/brief.js?v=work9'
 const $=id=>document.getElementById(id)
 contact(()=>$('ask').scrollIntoView({block:'start'}))
 const offer=$('offer')
@@ -416,7 +416,7 @@ function frame(t){
  if(!still)clock+=dt
  const w=innerWidth,h=innerHeight,edge=intro.getBoundingClientRect().bottom
  const q=clamp(1-edge/intro.offsetHeight)
- const end=$('ask').getBoundingClientRect().top<Math.max(h*.14,110)
+ const end=$('useful').getBoundingClientRect().top<Math.max(h*.14,110)
  document.body.classList.toggle('contacting',end)
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
  releaseLaterChapters(q<.675)
@@ -492,7 +492,7 @@ function frame(t){
   if(index!==3){overhead=false;$('up').textContent='Look up'}
   if(index!==1){reverse=false;$('stripe').textContent='View from inside'}
   stage.dataset.stop=sections[index].id
-  stage.style.backgroundImage=index===0?'':index===3&&!noLand?'radial-gradient(#25424a,#031518)':'url(/showcase/stills/'+['','summer-pool','inside-wide','pavilion-dusk-wide'][index]+'.webp)'
+  stage.style.backgroundImage=index===0?'':'url(/showcase/stills/'+['','summer-pool','inside-wide',innerWidth<700?'terrace-night-tall':'terrace-night-wide'][index]+'.webp)'
  }
  if(name==='yacht'&&!models.has(name))load(name)
  if(active!==name){
