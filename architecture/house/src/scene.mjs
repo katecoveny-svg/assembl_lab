@@ -4,12 +4,12 @@ import {waiheke} from './waiheke.mjs'
 import {roomLight} from './daylight-depth.mjs'
 import {summerView} from './summer-views.mjs?v=linen1'
 import {hearth} from './hearth.mjs?v=tailor2'
-import {eased} from './tailoring.mjs'
+import {eased} from './tailoring.mjs?v=linen5'
 import {showerState} from '../../../shared/garden/wetness.mjs'
 import {summerPool} from './pool-walk.mjs?v=foliage7'
 import {coastalKitchen} from './coastal-kitchen.mjs?v=slab1'
 import {surfaces} from './coastal-surfaces.mjs'
-import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=pleat1'
+import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=linen5'
 import {breeze} from './breeze.mjs?v=take1'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs?v=fold2'
@@ -17,8 +17,8 @@ import {coastalFront} from './coastal.mjs?v=linen1'
 import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terrace12'
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
-import {interior} from './interior.mjs?v=grain3'
-import {drawTent} from './tent.mjs?v=sofa1'
+import {interior} from './interior.mjs?v=forest10'
+import {drawTent} from './tent.mjs?v=forest10'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -401,7 +401,7 @@ export function createHouse({previewPlanting}={}){
       return add(geo,m,x,y,z)
     }
     scene.environmentIntensity=summer?(day?.72:evening?.57:.24):day?.39:evening?.21:twilight?.155:.06
-    terraceLight(s,summer,{renderer,scene,sky,sun,ambient})
+    terraceLight(s,summer,{renderer,scene,sky,sun,ambient,invalidate})
     coastalLight(sun,ambient,day?'day':evening?'low':'dusk','timber')
     if(!a&&!coastal(s)){
       const lit=!day&&!evening&&s.outdoor!=='Off'

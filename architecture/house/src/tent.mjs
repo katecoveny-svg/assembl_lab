@@ -1,8 +1,8 @@
-import {rainforest,scrub} from './rainforest.mjs?v=sofa1'
-import {eased} from './tailoring.mjs'
+import {rainforest,scrub} from './rainforest.mjs?v=forest10'
+import {eased} from './tailoring.mjs?v=linen5'
 import {exterior} from './framing.mjs?v=fold1'
 import {fine} from './fine.mjs'
-import {cabbageTrees,flight} from './grove.mjs?v=grove9'
+import {cabbageTrees,flight} from './grove.mjs?v=forest10'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
 import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=linen4'
@@ -20,7 +20,7 @@ import {architecturalDetail} from '../../../shared/rendering/architecture.mjs?v=
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
-import {treeFerns} from './mamaku.mjs?v=sofa1'
+import {treeFerns} from './mamaku.mjs?v=forest10'
 
 // A repeating 2.8 m soil sample, packed once for every material edit.
 // Red carries relief, green roughness, blue the leaf / moss mix and

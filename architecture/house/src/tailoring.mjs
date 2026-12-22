@@ -73,6 +73,7 @@ export function eased(add,x,y,z,w,h,d,m,r=.003,offset=0){
 
 // Retain the yarn relief if the optional swatch cannot be decoded. The
 // source is monochromatised so that changing upholstery still dyes it.
+import {activeTextures} from './light-linen.mjs'
 let cloth,waiting=new Set()
 export function linenMap(fallback,invalidate){
   if(invalidate)waiting?.add(invalidate)
@@ -86,7 +87,22 @@ export function linenMap(fallback,invalidate){
   cloth.wrapS=cloth.wrapT=T.RepeatWrapping
   cloth.needsUpdate=true
   const end=()=>{waiting=null}
-  new T.ImageLoader().load(new URL('../../../shared/design/finishes.webp',import.meta.url).href,image=>{
+  const apply=swatch=>{
+    try{
+      let average=0
+      for(let i=0;i<swatch.length;i++)average+=swatch[i]/(width*height)
+      const pixels=cloth.image.data
+      for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+        const k=4*(j*width+i)
+        const blend=Math.min(1,Math.min(i,j,width-i-1,height-j-1)/16)
+        const lum=data[k]+blend*(swatch[k>>2]-average)*1.35
+        pixels[k]=pixels[k+1]=pixels[k+2]=Math.max(40,Math.min(255,lum))
+      }
+      cloth.needsUpdate=true
+      for(const draw of waiting)draw()
+    }finally{end()}
+  }
+  const original=()=>new T.ImageLoader().load(new URL('../../../shared/design/finishes.webp',import.meta.url).href,image=>{
     try{
       const canvas=document.createElement('canvas')
       canvas.width=width
@@ -97,18 +113,11 @@ export function linenMap(fallback,invalidate){
       const w=image.width/2,h=image.height/2
       ctx.drawImage(image,6,h+6,w-12,h-12,0,0,width,height)
       const swatch=ctx.getImageData(0,0,width,height).data
-      let average=0
-      for(let i=1;i<swatch.length;i+=4)average+=swatch[i]/(width*height)
-      const pixels=cloth.image.data
-      for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-        const k=4*(j*width+i)
-        const blend=Math.min(1,Math.min(i,j,width-i-1,height-j-1)/16)
-        const lum=data[k]+blend*(swatch[k+1]-average)*1.35
-        pixels[k]=pixels[k+1]=pixels[k+2]=Math.max(40,Math.min(255,lum))
-      }
-      cloth.needsUpdate=true
-      for(const draw of waiting)draw()
-    }finally{end()}
+      apply(Uint8Array.from({length:width*height},(_,i)=>swatch[4*i+1]))
+    }catch{end()}
   },undefined,end)
+  const pack=activeTextures()
+  if(pack&&width===512&&height===512)pack.then(src=>src?apply(src.cloth):original())
+  else original()
   return cloth
 }

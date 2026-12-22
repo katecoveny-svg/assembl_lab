@@ -1,4 +1,5 @@
-import {arrival} from './arrival.mjs?v=frustum1'
+import {startTextures} from './light-linen.mjs'
+import {arrival} from './arrival.mjs?v=forest10'
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
 import {siteView} from '../../../shared/design/parcel.mjs'
 import {readSite,siteHash,siteShapes} from './site.mjs?v=fold2'
@@ -16,7 +17,7 @@ import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
 import {run} from '../../../shared/design/studio.mjs?v=arrival2'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=sofa1'
+import {createHouse,views} from './scene.mjs?v=forest10'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold2'
@@ -157,8 +158,15 @@ function opening(){
 }
 // Begin lighting before drawing the first frame. Limit the delay on
 // uncached connections and use the procedural environment if unavailable.
-const {warmLight}=await import('./summer-light.mjs?v=pleat1')
-const preload=[warmLight(),warmBark()]
+const firstState=opening()
+const mobileOpening=tent(firstState)&&order[0]==='Exterior'&&firstState.time==='Daylight'&&
+  matchMedia('(pointer:coarse)').matches&&query.get('lighting')!=='direct'
+if(tent(firstState))startTextures()
+const {warmLight}=await import('./summer-light.mjs?v=linen5')
+// The first diffuse pass consumes the bark maps. Only the full light
+// pass requires the HDR environment, which also handles late arrivals.
+const lighting=warmLight()
+const preload=mobileOpening?[warmBark()]:[lighting,warmBark()]
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
 await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?750:480))])
 const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Dining','Kitchen','Inside','Outlook']
@@ -173,9 +181,6 @@ function orbitLimits(state,label,distance){
     enablePan:false
   }
 }
-const firstState=opening()
-const mobileOpening=tent(firstState)&&order[0]==='Exterior'&&firstState.time==='Daylight'&&
-  matchMedia('(pointer:coarse)').matches&&query.get('lighting')!=='direct'
 await run({arrival:mobileOpening?arrival:null,orbitLimits,film:true,studioLighting:true,guide,credit,initial:opening,draw:createHouse(),panel,views:order,measures,crossfade:true,look:label=>rooms.includes(label),cta:summer?'Configure terrace':'Edit house',tabs:summer?['Summer','House','Finishes','Light','Site','Specify','Costs']:incomingSite.point?['Site','House','Finishes','Specify','Light','Costs']:query.get('study')==='lighting'?['Light','Specify','House','Finishes','Site','Costs']:query.has('pendant')||query.has('mixer')||query.has('board')?['Specify','House','Finishes','Light','Site','Costs']:['House','Finishes','Specify','Light','Site','Costs']})
 
 if(summer&&document.getElementById('toggle').disabled)mountSummerFallback(opening().time)
