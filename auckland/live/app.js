@@ -56,7 +56,7 @@ function viewLink(view) {
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly && !aerial) try {
   const [city, mesh, intro] = await Promise.all([
-    import('./scene.js?v=channel5'),
+    import('./scene.js?v=dusk3'),
     import('./photomesh-tiles.mjs?v=20261209a'),
     // A motion-reduced city starts fully photographic. It never uses
     // the intro point grids unless the visitor requested an explicit mix.
@@ -67,6 +67,8 @@ if (!listOnly && !aerial) try {
   createLidarIntro = intro?.createLidarIntro;
   const { createWorld } = city;
   S.world = await createWorld(canvas, { phone, capture: qs.has('capture'), timeMs: skyMs });
+  // Open in low evening light, and say so. Light: Live follows the real sun and cloud.
+  if (!skyNote && !EMBED && !qs.has('live')) { skyNote = ' · sky preview set to Golden Hour'; S.world.setLightPreset('golden'); }
   window.liveWorld = S.world;
 } catch (e) {
   console.warn('3D city unavailable; using the Auckland aerial.', e);
@@ -516,7 +518,7 @@ function wireUi() {
   });
   const lightBtn = $('#light-mode');
   if (lightBtn) {
-    const modes = ['live', 'golden', 'day'];
+    const modes = qs.has('time') || qs.has('live') ? ['live', 'golden', 'day'] : ['golden', 'live', 'day'];
     let li = 0;
     lightBtn.onclick = () => {
       li = (li + 1) % modes.length;

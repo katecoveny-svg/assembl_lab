@@ -56,7 +56,7 @@ vec4 linzPhoto(vec2 xz) {
 }`;
 export async function createWorld(canvas, { phone = false, capture = false, timeMs = null } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 0.93;
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.93;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 
   const scene = new T.Scene();
@@ -104,7 +104,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     vec3 nzCerulean = mix(vec3(0.14, 0.42, 0.82), vec3(0.24, 0.32, 0.40), uCloud * 0.65);
     vec3 nzZenith = mix(vec3(0.05, 0.22, 0.66), vec3(0.18, 0.25, 0.33), uCloud * 0.65);
     vec3 nzCobalt = mix(nzCerulean, nzZenith, smoothstep(0.04, 0.38, skyElevation));
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, nzCobalt, gradient * 0.86 * (1.0 - uCloud * 0.35));
+    float lowSun = 1.0 - smoothstep(0.08, 0.36, max(vSunDirection.y, 0.0));
+    vec3 dusk = mix(vec3(1.0, 0.60, 0.34), mix(vec3(0.62, 0.44, 0.50), vec3(0.17, 0.24, 0.42), smoothstep(0.16, 0.60, skyElevation)), smoothstep(0.0, 0.22, skyElevation));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(nzCobalt, dusk, lowSun * 0.86), gradient * 0.86 * (1.0 - uCloud * 0.35));
     if (skyElevation > 0.008 && daySky > 0.01 && uNight < 0.98) {
       vec2 cloudPlane = skyViewDir.xz / max(0.05, skyElevation) * 1.05 + vec2(uTime * 0.0016, -uTime * 0.0007);
       vec2 streakUv = vec2(cloudPlane.x * 0.55 + cloudPlane.y * 0.22, cloudPlane.y * 2.1);
@@ -183,21 +185,21 @@ export async function createWorld(canvas, { phone = false, capture = false, time
     const twilight = Math.max(0, 1 - Math.abs(s.elevation + 3) / 7);
     night = 1 - T.MathUtils.smoothstep(s.elevation, -8, 1);
     nightSky.material.uniforms.uA.value = T.MathUtils.clamp((-s.elevation - 3) / 9, 0, 1);
-    sun.intensity = day * (2.75 - cloud * 1.42) + night * 0.42;
-    sun.color.set('#fff4e5').lerp(new T.Color('#ffb36b'), golden * 0.8).lerp(new T.Color('#8fb2e6'), night * 0.85);
-    hemi.intensity = 0.42 + twilight * 0.32 + day * (0.48 + cloud * 0.25);
+    sun.intensity = day * (4.6 - cloud * 2.1 + golden * 2.6) + night * 0.42;
+    sun.color.set('#fff4e5').lerp(new T.Color('#ffb36b'), golden * 0.95).lerp(new T.Color('#8fb2e6'), night * 0.85);
+    hemi.intensity = 0.24 + twilight * 0.30 + day * (0.10 + cloud * 0.22);
     hemi.color.set('#cfe0ff').lerp(new T.Color('#5a78a6'), night);
     hemi.groundColor.set('#5d5a4c').lerp(new T.Color('#242c38'), night);
-    scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e6c3a3'), golden * day * 0.6).lerp(new T.Color('#131e2c'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
-    renderer.toneMappingExposure = 1.04 - cloud * day * 0.14 + night * 0.24; haze.material.uniforms.uC.value.copy(scene.fog.color);
+    scene.fog.color.set('#bcc9d4').lerp(new T.Color('#e2a981'), golden * day * 0.82).lerp(new T.Color('#131e2c'), night).lerp(new T.Color('#b4bac0'), cloud * day * 0.4);
+    renderer.toneMappingExposure = 0.86 - cloud * day * 0.06 + night * 0.30; haze.material.uniforms.uC.value.copy(scene.fog.color);
     sky.visible = true; sun.userData.dir = dir;
     cloudDome.material.uniforms.uCloud.value = cloud;
     cloudDome.material.uniforms.uSunDir.value.copy(dir);
     cloudDome.material.uniforms.uDay.value = day;
     cloudDome.material.uniforms.uGolden.value = golden * day;
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene, 0, 1, 2000); scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.34 + twilight * 0.32 + day * 0.48;
-    fleet.setNight(night); bMat.userData.uNight.value = night; gMat.userData.uNight.value = night;
+    scene.environmentIntensity = 0.30 + twilight * 0.30 + day * 0.22;
+    fleet.setNight(night); bMat.userData.uNight.value = Math.max(night, golden * day * 0.13); gMat.userData.uNight.value = night;
     su.uCloud.value = cloud; su.uNight.value = night;
     wMat.userData.uSunDir.value.copy(dir); wMat.userData.uDay.value = day; wMat.userData.uCloud.value = cloud; wMat.userData.uNight.value = night;
     return s;
@@ -538,8 +540,8 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         // city reads as concrete, sandstone, brick and glass rather than one white; buildings outside the photos keep theirs
         vec4 rp = linzPhoto(roofXZ);
         float rl = dot(rp.rgb, vec3(.299,.587,.114));
-        vec3 wallTone = mix(vec3(rl), rp.rgb, .75) * .62 + vec3(.04,.034,.03);
-        diffuseColor.rgb = mix(diffuseColor.rgb, wallTone, isWall * rp.a * .9);
+        vec3 wallTone = mix(vec3(rl), rp.rgb, .85) * .40 + diffuseColor.rgb * .26;
+        diffuseColor.rgb = mix(diffuseColor.rgb, wallTone, isWall * rp.a * .8);
         float isFerry = step(300.0,vFac.z);
         float bH = floor(vFac.z) - 300.0 * isFerry, bSeed = fract(vFac.z);
         float ribbon = step(0.58, bSeed) * step(18.0, bH);
@@ -548,14 +550,16 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         vec2 cell = vec2(floor(bay), floor(fl)); vec2 f = vec2(fract(bay), fract(fl));
         // Smooth silhouettes and blend into facade colour as a window becomes subpixel.
         float fw = max(fwidth(bay), 0.001), fh = max(fwidth(fl), 0.001);
-        float margin = mix(0.13,0.065,ribbon);
+        float glassTower = smoothstep(26.0,62.0,bH);
+        float curtain = glassTower * step(.22, fract(bSeed*7.31));
+        float margin = mix(mix(0.15,0.05,ribbon),.022,curtain);
         float wx = smoothstep(margin-fw,margin+fw,f.x) * (1.0-smoothstep(1.0-margin-fw,1.0-margin+fw,f.x));
-        float wy = smoothstep(0.27-fh,0.27+fh,f.y) * (1.0-smoothstep(0.86-fh,0.86+fh,f.y));
+        float sill = mix(.30,.07,curtain), head = mix(.84,.965,curtain);
+        float wy = smoothstep(sill-fh,sill+fh,f.y) * (1.0-smoothstep(head-fh,head+fh,f.y));
         float aa = 1.0 - smoothstep(0.12,0.72,max(fw,fh));
         float glazing = mix(1.0, smoothstep(bH*0.44,bH*0.64,vFac.y), warehouse);
-        float win = isWall * smoothstep(0.55,1.2,vFac.y) * mix(0.39,wx*wy,aa) * glazing;
+        float win = isWall * smoothstep(0.55,1.2,vFac.y) * mix(mix(0.42,.86,curtain),wx*wy,aa) * glazing;
         float pane = hash12(cell + bSeed * 17.0);
-        float glassTower = smoothstep(22.0,58.0,bH);
         vec3 streetGlass = mix(vec3(0.045,0.065,0.075),vec3(0.15,0.19,0.20),glassTower);
         vec3 tint = mix(vec3(0.67,0.83,0.96),vec3(0.92,0.94,0.86),bSeed);
         // Different planes catch the sky differently; floors are not a repeated black sticker.
@@ -609,7 +613,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         diffuseColor.rgb *= mix(1.,.87,joint*isWall);
         diffuseColor.rgb *= mix(0.88 + 0.2 * grime, 0.9 + 0.18 * fbm(vFac.xy * 0.15), 1.0 - isWall);
         diffuseColor.rgb *= mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 4.0, vFac.y), isWall); // contact shade at the foot of walls
-        diffuseColor.rgb = mix(diffuseColor.rgb, paneColor + diffuseColor.rgb * 0.08, win * 0.92);
+        float canyon = mix(1.0, .42 + .58 * smoothstep(0.0, max(14.0, min(bH*.62, 58.0)), vFac.y), isWall); // light falls off towards the street
+        diffuseColor.rgb *= canyon;
+        diffuseColor.rgb = mix(diffuseColor.rgb, paneColor * mix(.62, .55, curtain) * canyon + diffuseColor.rgb * 0.08, win * 0.95);
         vec2 roofUV = (roofXZ + vec2(2336.,816.))/1440.;
         vec2 edge = min(roofUV,1.-roofUV);
         if (vUp > .5) diffuseColor.rgb = mix(diffuseColor.rgb, rp.rgb * 1.05, rp.a);
@@ -633,8 +639,9 @@ export async function createWorld(canvas, { phone = false, capture = false, time
         float tallB = smoothstep(8.0, 30.0, bH);
         float pLit = mix(0.04, 0.42, tallB);
         float lit = mix(pLit * 0.6, step(1.0 - pLit, hash12(cell + bSeed * 113.0)), aa) * win;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.12,0.27,pane), win);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.36 * glassTower + 0.10 * (1.0 - glassTower), win);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(mix(0.12,0.27,pane), mix(.05,.13,pane), curtain), win);')
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(0.36 * glassTower + 0.10 * (1.0 - glassTower), .82, curtain), win);
+        if (curtain > .5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.40,.50,.56), vec3(.56,.55,.50), bSeed) * (.72 + .28 * canyon), win * .8);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float bNormFade = 1.0 - smoothstep(320.0, 1250.0, length(vViewPosition));
         if (isWall > 0.5 && aa > 0.01 && bNormFade > 0.01) {

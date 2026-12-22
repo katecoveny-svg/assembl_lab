@@ -170,7 +170,7 @@ async function work(site, building, run) {
   render(site, plan); $("#roofs").hidden = false;
   try {
     const [{ RoofScene }, { siteStudy }] = await Promise.all([
-      import("./scene.mjs?v=module2"), import("./src/site-controls.mjs")
+      import("./scene.mjs?v=crown3"), import("./src/site-controls.mjs")
     ]);
     if (run !== S.run) return;
     study ??= siteStudy($("#siteStudy"),year);
