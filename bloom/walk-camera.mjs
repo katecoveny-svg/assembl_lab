@@ -1,6 +1,8 @@
 // Metres in the painting habitat. Look towards -Z, Euler pitch and yaw in radians.
+const lake=[.16,1.16,-4.9,-.082,-.058]
 const spring = {
-  overview: [0, 1.45, 4.6, -.128, 0],
+  lake,
+  overview: [0, 1.45, 4.6, -.098, 0],
   falls:    [-2.58, 1.05, 1.95, -.215, -.474],
   water:    [-.21, .705, 2.49, -.161, .148],
   meadow:   [2.76, 1.58, 2.07, -.331, .652]
@@ -8,7 +10,8 @@ const spring = {
 
 export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {}, embedded = false) {
   const brook={
-    overview:[-.64,1.65,4.44,-.138,-.091],
+    lake,
+    overview:[-.64,1.65,4.44,-.096,-.091],
     water:[-1.53,.91,2.03,-.115,-.112],
     falls:[-3.11,1.14,1.8,-.285,-.60],
     meadow:[.46,.765,2.34,-.298,.265]
@@ -37,7 +40,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
   function apply() {
     // Keep the camera above the near flax when looking from the right bank.
     const clearance = clamp((pose[0]-.63)*1.8,0,1)*clamp((3.52-pose[2])*1.55,0,1)
-    camera.position.set(pose[0], Math.max(pose[1], .64+.73*clearance), pose[2])
+    camera.position.set(pose[0], Math.max(pose[1], .64+.73*clearance, .64+1.45*clamp(1.24-pose[2],0,1)*clamp((pose[2]+4.85)*.97,0,1)), pose[2])
     camera.rotation.set(pose[3], pose[4], 0, 'YXZ')
     camera.updateMatrixWorld()
   }
@@ -47,7 +50,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     if(!first || reduce.matches)return
     pose.splice(0,5,...poses.overview)
     go('overview')
-    if(poses===brook)target.splice(0,5,-.94,1.39,3.68,-.128,-.097)
+    if(poses===brook)target.splice(0,5,-.94,1.39,3.68,-.084,-.097)
     else target.splice(0,5,-.44,1.32,3.97,-.118,-.071)
     flight.duration=3.6
     flight.arc=.06
@@ -61,7 +64,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     click = null
     const to = poses[name]
     const distance = Math.hypot(pose[0]-to[0], pose[1]-to[1], pose[2]-to[2])
-    flight = {from:pose.slice(), elapsed:0, duration:1.12+.56*distance, arc:Math.min(1.48,distance*.38)}
+    flight = {from:pose.slice(), elapsed:0, duration:1.12+Math.min(2.67,.56*distance), arc:Math.min(1.48,distance*.38)}
     for (let i=0; i<5; ++i) target[i] = to[i]
     selected = name
     notify(name)
@@ -77,11 +80,11 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
 
   function keepOnBank() {
     const x=target[0]=clamp(target[0],-3.23,3.23)
-    const near=clamp((Math.abs(x)-1.6)/1.4,0,1)
-    target[2]=clamp(target[2],(poses===brook?1.81-.61*near:2.19-.99*near),5.15)
+    // Rise over the planting on the way across the pond to the outer shore.
+    target[2]=clamp(target[2],-6.5,5.15)
     // At the outer ends of the path turn across the pool. A side step
     // carries the eye around the flowers rather than into a thicket.
-    const angle=Math.atan2(x,target[2])
+    const angle=Math.atan2(x,Math.max(2.,target[2]))*clamp((target[2]+2.8)/4.,0,1)
     target[4]=clamp(target[4],Math.max(-.91,angle-.66),Math.min(.91,angle+.66))
   }
   function dolly(metres) {
@@ -156,7 +159,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
       // Share lateral motion between translation and looking around, so close
       // stems slide past distant ones even on a small touch screen.
       const speed=2.34*px
-      const angle=Math.atan2(target[0],target[2])
+      const angle=Math.atan2(target[0],Math.max(2.,target[2]))*clamp((target[2]+2.8)/4.,0,1)
       target[0]-=dx*speed*Math.cos(angle)
       target[2]+=dx*speed*Math.sin(angle)
       target[4]-=dx*px*.34
@@ -219,7 +222,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     if (typeof entry.eye === 'string' && /^-?\d{1,4}(,-?\d{1,4}){4}$/.test(entry.eye)) {
       const v = entry.eye.split(',').map(n=>Number(n)/1000)
       const [x,y,z,pitch,yaw] = v
-      if (Math.abs(x)<=3.23 && y>=.64 && y<=2.15 && z>=1.2 && z<=5.15 &&
+      if (Math.abs(x)<=3.23 && y>=.64 && y<=2.15 && z>=-6.5 && z<=5.15 &&
           pitch>=-.57 && pitch<=.06 && Math.abs(yaw)<=.91) p=v
     }
     if (!p) return false

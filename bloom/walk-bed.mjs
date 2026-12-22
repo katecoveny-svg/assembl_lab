@@ -4,7 +4,7 @@ import {rng,tau} from './meadow.mjs?v=bed1'
 import {foliage} from './fronds.mjs?v=alpine2'
 import {blossom} from './petals.mjs?v=alpine2'
 const {sin,cos,min,max,abs}=Math
-const heights={daisy:.87,hebe:1,poppy:.91,flax:.94,lupin:.89,fern:.84,grass:.98,chatham:.75}
+const heights={daisy:.94,hebe:.9,poppy:.91,flax:.86,lupin:.89,fern:.79,grass:.81,chatham:.81}
 const botanicalVertex=`
 attribute vec3 detail;
 uniform float seconds;
@@ -26,7 +26,9 @@ void main(){
   axis=frame*(normal/vec3(dot(frame[0],frame[0]),dot(frame[1],frame[1]),dot(frame[2],frame[2])));
   eye=cameraPosition-p;
   shape=detail;
-  tone=color*instanceColor*(.43+.65*smoothstep(0.,.71,position.y));
+  float crest=smoothstep(.018,.68,position.y);
+  float crown=.93+.07*cos(root.x*3.9+root.z*1.37)+.06*sin(root.z*4.31-root.x);
+  tone=color*instanceColor*(.39+.74*crest)*crown;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
 const botanicalFragment=`
@@ -78,13 +80,14 @@ void main(){
   float back=max(0.,-nl);
   float glow=pow(max(0.,dot(-v,sun)),4.);
   vec3 through=mix(vec3(1.24,1.12,.64),vec3(1.),petal)*back*(.60+.91*glow+.19*grass);
-  float wax=mix(.10,.022,petal);
+  float wax=mix(.075,.026,petal)*(1.-.55*grass);
   float shine=pow(max(0.,dot(n,normalize(sun+v))),30.)*wax;
-  float edge=pow(max(0.,1.-max(0.,dot(v,n))),4.);
+  float edge=pow(max(0.,1.-max(0.,dot(v,n))),4.)*(1.-.56*grass);
   // The centre shades the base of each ray. Preserve the cool underside
   // and warm paper-thin edge without clipping the ivory in full sun.
   base*=1.-petal*(.056+.31*(1.-t)*(1.-t));
   base*=mix(vec3(1.),vec3(.85,.84,.87)*mix(vec3(1.02,.77,.45),vec3(1.),smoothstep(.0,.47,t)),ray);
+  base*=mix(vec3(1.),vec3(.84,.97,1.09),leaf);
   vec3 lit=base*(ambient+key*(max(0.,nl)+through))+
      key*(shine+.026*edge)*smoothstep(-.1,.22,nl)+.009*edge*up;
   vec3 excess=max(lit-.54,vec3(0.));
@@ -157,7 +160,14 @@ function batch(){
 }
 export function plantBeds(T,scene,model,compact=false){
  const blades=batch(),meshes=[],groups=new Map(),batches=[]
- const {height}=model
+ const height=model.bankHeight??model.height
+ // Damp meadow, exposed shoulder and shaded root zones share a
+ // continuous pattern. The planted or painted specimens keep every
+ // original root. Only the secondary grass recedes towards the pond.
+ function cover(x,z){
+   const roll=.22*sin(2.8*x-1.79*z)+.19*cos(3.1*z+x)+.105*sin(7.7*x+3.3*z)
+   return max(.04,min(.98,.49+roll))
+ }
  const seconds={value:0}
  function plant(kind,x,y,z,h,seed){
    const herb=kind==='fern'||kind==='grass'
@@ -184,8 +194,8 @@ export function plantBeds(T,scene,model,compact=false){
      const v=(dz*rock.c-dx*rock.s)/(rock.rz*1.13+margin)
      if(u*u+v*v<=1)return
    }
-   const count=(dense?(compact?13:18):(compact?7:10))
-   const bronze=r()*(1-.43*shore),sun=.78+.39*r()
+   const count=(dense?(compact?12:16):(compact?6:9))
+   const bronze=r()*(1-.52*shore),sun=.79+.31*r()
    const start=tau*r(),sweep=.18*(r()-.33),curl=.67+.26*r()
    const strength=.042+.028*r()
    for(let i=0;i<count;i++){
@@ -245,14 +255,15 @@ export function plantBeds(T,scene,model,compact=false){
    plant(p.kind,p.x,p.y,p.z,h,p.seed)
    if(p.afloat){pad(p,h);continue}
    const r=rng(p.seed)
-   if(r()<.69)tussock(p.x+.042,p.z+.033,h*(.24+.26*r()),r,false)
-   if(!p.painted)for(let j=0;j<3;j++){
+   if(r()<.34)tussock(p.x+.042,p.z+.033,h*(.18+.16*r()),r,false)
+   if(!p.painted)for(let j=0;j<2;j++){
      const a=r()*tau,reach=h*(.16+.54*r())
      const x=p.x+reach*cos(a),z=p.z+reach*sin(a),y=height(x,z)
-     if(y<.012)continue
-     const size=h*(.19+.39*r())
-     if(j===1&&r()<.24)plant('grass',x,y-.009,z,size,Math.floor(r()*100000))
-     else tussock(x,z,size,r,j===2)
+     if(y<.018)continue
+     const group=cover(x,z)
+     if(group<.31)continue
+     const size=h*(.16+.15*r()+.16*group)
+     tussock(x,z,size,r,group>.76)
    }
  }
  // No artificial plants on an empty canvas. Naturalise only the common
@@ -261,8 +272,8 @@ export function plantBeds(T,scene,model,compact=false){
    const r=rng(89103)
    for(let j=0;j<1250;j++){
      const x=r()*6-3,z=r()*4.45-2.18,y=height(x,z)
-     if(y<-.026||y>.082||sin(4*x-3*z)+cos(5*z)<-.51)continue
-     const h=(.078+.32*r())*(z>1.2?.58:1)
+     if(y<-.008||y>.087||cover(x,z)<.42)continue
+     const h=(.073+.24*r())*(z>1.2?.56:1)
      tussock(x,z,h,r,true)
    }
    const near=rng(4267)
@@ -270,45 +281,57 @@ export function plantBeds(T,scene,model,compact=false){
      const x=near()*8-4,z=near()*6.1-3.3,y=height(x,z)
      if(y<.054||abs(x)<1.24&&z>1.9)continue
      const h=.105+.29*near()**2
-     if(sin(2.7*x+.78*z)+cos(3.2*z-x)<-.33||z< -2.36&&abs(x)<1)continue
+     if(cover(x,z)<.35||z< -2.36&&abs(x)<1)continue
      if(j%8===0&&model.spring)plant(['daisy','grass','fern','chatham'][j%17%4],x,y-.016,z,h*1.47,Math.floor(1e5*near()))
      else tussock(x,z,h,near,false)
    }
-   // Wind-combed snow tussock on the high bank. The outermost metre
-   // breaks the soil silhouette where it meets the distant lake.
+   // Short snow tussock fans in distinct colonies. The central opening
+   // reveals the falling ground between the flower garden and the lake.
    const drift=rng(12346)
-   for(let i=0;i<258;i++){
-     const x=(drift()-.5)*16,z=-4.2-drift()*3.68,ground=height(x,z)
-     if(ground<.066)continue
-     const swell=.5+.27*cos(x*2.51-z)+.22*sin(5.3*x+2.4*z)
-     const h=(.17+.45*swell)*(.73+.54*drift())
-     const straw=.066+.28*swell+.23*drift()
-     const yaw=.14+.16*sin(1.7*z+x)
-     for(let j=0;j<(compact?12:17);j++){
-       const a=2.4*j+.65*drift()
-       const dx=h*cos(a),dz=h*sin(a),s=drift()
-       const rise=h*(.64+.63*drift()),run=.12+.46*s,w=h*(.009+.011*drift())
-       const red=straw*(.59+.39*drift()),green=.054+red*.72,blue=.018+.26*red
-       const b=blades.point(x+.16*dx-w,ground-.056,z+.16*dz,0,0,.031,.05,.008,0)
-       blades.point(x+.16*dx+w,ground-.056,z+.16*dz,0,0,.042,.067,.012,0)
-       const u=x+dx*run+yaw*h*.3,v=z+dz*run
-       blades.point(u-.62*w,ground+rise*.53,v,0,0,red*.69,green*.69,blue*.69,h*.014)
-       blades.point(u+.62*w,ground+rise*.53,v,0,0,red,green,blue,h*.014)
-       blades.point(x+dx*run*1.87+yaw*h,ground+rise*(1.-.58*s*s),z+dz*run*1.87,
-         0,0,red*1.39,green*1.4,blue*1.55,h*.069)
-       blades.face(b,b+1,b+3,b,b+3,b+2)
-       blades.face(b+2,b+3,b+4)
+   for(let patch=0;patch<58;patch++){
+     const cx=(drift()-.5)*16.6,cz=-3.55-drift()*2.81
+     const spread=.31+.68*drift()
+     const colour=.16+.21*drift(),size=.31+.37*drift()
+     const shelter=.43+.57*min(1,abs(cx-.44)*.53)
+     for(let i=0;i<6;i++){
+       const theta=i*2.4+drift(),radius=spread*Math.sqrt(i/6)
+       const x=cx+radius*cos(theta),z=cz+radius*.58*sin(theta),ground=height(x,z)
+       if(ground<-.36||ground>.48||z>-3.13)continue
+       const swell=.37+.72*cover(x,z),h=size*swell*shelter*(.83+.36*drift())
+       const yaw=.071+.23*sin(1.7*z+x)
+       for(let j=0;j<(compact?8:12);j++){
+         const a=2.4*j+.71*drift(),s=(j+drift())/(compact?8:12)
+         const dx=h*cos(a),dz=h*sin(a)
+         const rise=h*(.71+.41*drift()),run=.13+.57*s,w=h*(.006+.012*drift())
+         const red=colour*(.57+.42*drift()),green=.055+red*.72,blue=.017+.31*red
+         const ux=sin(a)*w,uz=cos(a)*w
+         const b=blades.point(x+.08*dx-ux,ground-.053,z+.08*dz+uz,0,0,.027,.046,.016,0)
+         blades.point(x+.08*dx+ux,ground-.053,z+.08*dz-uz,0,0,.047,.068,.019,0)
+         for(let n=1;n<=2;n++){
+           const t=n*.337,d=.087+run*t*t
+           const u=x+dx*d+yaw*h*t*t,v=z+dz*d
+           const y=ground+rise*(t-.75*t**3*s*s)
+           const thin=1.-t*.62,shade=.35+.76*t
+           const j=blades.point(u-ux*thin,y,v+uz*thin,0,0,red*.74*shade,green*.75*shade,blue*.71*shade,h*t*t*.053)
+           blades.point(u+ux*thin,y,v-uz*thin,0,0,red*shade,green*shade,blue*shade,h*t*t*.053)
+           blades.face(j-2,j-1,j+1,j-2,j+1,j)
+         }
+         blades.point(x+dx*(.087+run)+yaw*h,ground+rise*(1.-.75*s*s),z+dz*(.087+run),
+           0,0,red*1.32,green*1.28,blue*1.46,h*.053)
+         blades.face(b+4,b+5,b+6)
+       }
      }
    }
-   // Grass links the bed to the tree line.
+   // Low drifts continue across the outer banks. Keep tall flower stems
+   // in the specimen groups instead of scattering random flax at the edge.
    const far=rng(4758)
-   for(let j=0;j<304;j++){
+   for(let j=0;j<284;j++){
      const x=far()*16-8,z=far()*7.5-5.5
-     if(abs(x)<3.06&&z>-2.52||abs(x)<1.14&&z>-4.1)continue
-     const y=height(x,z)
-     if(y<.035)continue
-     const h=(.31+.64*far()+.17*sin(x*1.9+z*2))*(.56+.48*min(1,abs(x)*.32))
-     if(j%5===0)plant(j%15===0?'flax':'grass',x,y-.025,z,h,Math.floor(1e5*far()))
+     if(abs(x)<3.06&&z>-2.52||abs(x)<1.44&&z>-4.1)continue
+     const y=height(x,z),group=cover(x,z)
+     if(y<.012||group<.33)continue
+     const h=(.26+.48*far())*(.47+.48*min(1,abs(x)*.32))*(.34+.88*group)
+     if(j%8===0)plant('grass',x,y-.025,z,h,Math.floor(1e5*far()))
      else tussock(x,z,h,far,true)
    }
  }
@@ -324,11 +347,11 @@ export function plantBeds(T,scene,model,compact=false){
      mesh.name=kind+' · '+(form+1)
      for(let i=0;i<items.length;i++){
        const {x,y,z,h,seed}=items[i]
-       const width=h*(herb?.98:1.06)
+       const width=h*(herb?.91:kind==='flax'?.94:1.045)
        matrix.makeRotationY(seed*2.399963)
        matrix.scale(stretch.set(width*(1+.19*sin(seed)),h,width*(1+.21*sin(7*seed))))
        mesh.setMatrixAt(i,matrix.setPosition(x,y,z))
-       const warmth=.15*sin(seed*1.19),tone=.94+.11*cos(seed*3.79)
+       const warmth=.085*sin(seed*1.19),tone=.95+.12*cos(seed*3.79)
        mesh.setColorAt(i,tint.setRGB(tone+warmth,tone,tone-.8*warmth))
      }
      // The initial sun pass includes every plant, even behind the eye.

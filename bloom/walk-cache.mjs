@@ -1,7 +1,7 @@
 // When the device is struggling and the eye has settled, retain terrain
 // colour AND depth. Moving objects still intersect the actual garden.
 // Never resample the saved view for a different pose.
-export function stillBank(T,renderer,scene,camera){
+export function stillBank(T,renderer,scene,camera,compact=false){
  const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
  target.texture.colorSpace=T.SRGBColorSpace
  const screen=new T.Scene()
@@ -66,11 +66,12 @@ export function stillBank(T,renderer,scene,camera){
        const meadow=1-T.MathUtils.smoothstep(Math.abs(x-.46),.14,.69)
        const focus=T.MathUtils.lerp(3.2,1.85-.98*meadow,close)
        pond.substrate?.(target,close)
-       const aperture=close*Math.min(4.6,renderer.domElement.height*.0048)
+       const aperture=close*Math.min(1.12,renderer.domElement.height*.00115)
        // Linear in depth-buffer units. Fold the lens constants once per frame.
        material.uniforms.slope.value=aperture*(1/camera.near-1/camera.far)
        material.uniforms.offset.value=aperture*(1/focus-1/camera.far)
-       if(!hold&&close<=0){
+       // On phones share the reflection passes’ material programs.
+       if(!hold&&close<=0&&!compact){
          valid=false
          renderer.render(scene,camera)
          return

@@ -1,20 +1,21 @@
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs?v=brook3'
 import {wildlife} from './animals.mjs?v=brook3'
-import {walkCamera} from './walk-camera.mjs?v=alpine2'
+import {walkCamera} from './walk-camera.mjs?v=relief1'
 import {createWater} from './walk-water.mjs?v=alpine2'
-import {plantBeds} from './walk-bed.mjs?v=alpine2'
-import {makeBank} from './walk-bank.mjs?v=alpine2'
-import {stillBank} from './walk-cache.mjs?v=alpine2'
-import {canopy} from './walk-light.mjs?v=alpine2'
-import {ranges} from './ranges.mjs?v=alpine2'
-import {trees} from './canopy.mjs?v=alpine2'
+import {plantBeds} from './walk-bed.mjs?v=relief1'
+import {makeBank} from './walk-bank.mjs?v=relief1'
+import {stillBank} from './walk-cache.mjs?v=relief1'
+import {canopy} from './walk-light.mjs?v=relief1'
+import {ranges,elevation} from './ranges.mjs?v=relief1'
+import {trees} from './canopy.mjs?v=relief1'
 
 export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,opening=null}={}){
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false})
  if(!context)throw Error('WebGL 2 unavailable')
  let sound,listening=false,wet=false
  const compact=matchMedia('(pointer:coarse), (max-width:720px)').matches
+ const relief=await elevation()
  const renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false})
  const loader=new T.TextureLoader()
  const ready=[]
@@ -28,7 +29,6 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
    texture.anisotropy=Math.min(compact?2:4,renderer.capabilities.getMaxAnisotropy())
    return texture
  }
- const alpine=load('./alpine.jpg')
  const ground=load('../agency-home/pavilion/assets/aerial_grass_rock.webp',true)
  const stone=load('../agency-home/pavilion/assets/rock_face_03.webp',true)
  const falls=bed?null:load('./falls.webp')
@@ -39,12 +39,12 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
  const skyLight=new T.HemisphereLight(0xe8f1fc,0x787661,1.72)
  for(const o of [light,skyLight,camera])o.layers.enableAll()
  scene.add(light,skyLight)
- const cache=stillBank(T,renderer,scene,camera)
+ const cache=stillBank(T,renderer,scene,camera,compact)
 
  const space=new T.Group()
  scene.add(space)
  const wind={value:0},plane=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster()
- const day=ranges(T,scene,alpine,wind,compact)
+ const day=ranges(T,scene,relief,wind,compact,stone,ground)
  const woods=new T.Group()
  scene.add(woods)
  trees(T,woods,wind,compact)
@@ -133,6 +133,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
    }
    if(dirty||moved)plants.frame(camera)
    water.update(surfaceTime,moved,travelling)
+   day.update(renderer,camera)
    cache.draw(limited&&!moved,dirty,water)
    dirty=false
    if(playing&&elapsed>0&&elapsed<.55){
@@ -179,7 +180,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
      frame=requestAnimationFrame(()=>{frame=null;queue()})
    }else queue()
  }
- // Seed the actual bed and submit its sun pass while the mountain and
+ // Seed the actual bed and submit its sun pass while the bank and
  // ground textures finish loading. The first visible frame uses all maps.
  let cancelled=false
  try{
@@ -190,9 +191,9 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
    await Promise.all([prepare,...ready])
  }catch(error){
    cancelled=true
-   input.abort();rig.dispose();empty();cache.dispose()
+   input.abort();rig.dispose();empty();cache.dispose();day.dispose()
    scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-   for(const texture of [alpine,ground,stone,falls])texture?.dispose()
+   for(const texture of [ground,stone,falls])texture?.dispose()
    renderer.dispose()
    throw error
  }
@@ -201,7 +202,7 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
  document.addEventListener('visibilitychange',schedule)
  function lost(e){e.preventDefault();loss=true;schedule();onLoss(true)}
  function restored(){
-   loss=false;signature=null;dirty=true
+   day.reset();loss=false;signature=null;dirty=true
    if(latest&&running)rebuild(latest)
    onLoss(false);schedule()
  }
@@ -234,9 +235,9 @@ export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,openi
      document.removeEventListener('visibilitychange',schedule)
      canvas.removeEventListener('webglcontextlost',lost)
      canvas.removeEventListener('webglcontextrestored',restored)
-     input.abort();observer.disconnect();rig.dispose();empty();cache.dispose()
+     input.abort();observer.disconnect();rig.dispose();empty();cache.dispose();day.dispose()
      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-     for(const texture of [alpine,ground,stone,falls])texture?.dispose()
+     for(const texture of [ground,stone,falls])texture?.dispose()
      sound?.dispose();renderer.dispose()
      if(embedded)renderer.forceContextLoss()
    }
