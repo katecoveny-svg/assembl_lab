@@ -13,12 +13,16 @@ medical images with her name removed; they are not licensed for reuse.
 
 ## Written for this page
 
-- The breast model, ducts, lobules, the 2020 right breast, the light-table, the layer views, the comparer and the
+- The opening scan (`scan.js`) is the author's own left side-view 3D mammograms, 2022 to 2026, drawn by a ray caster
+  written for this page. `body/YYYY.webp` holds 40 depths of the real slices, lined up on the nipple and scaled to one width,
+  with local contrast raised so the strands show; `body/YYYY-t.png` is the thickness. The outline is the scan's own. The
+  depth is rounded in towards the skin, because the breast is held flat for the scan. `scripts/mammogram-body.py` makes them.
+
+- The light-table, the layer views, the comparer and the
   review are written for this tool.
-- The glowing lobule cells (`makeCells` in `index.html` and `explore.html`) are our own shader: a fresnel rim with a
+- The glowing lobule cells (`makeCells` in `explore.html`) are our own shader: a fresnel rim with a
   slow shimmer, a faint lit core and a soft halo shell. They replace an earlier version adapted from Akella's
   Codevember 2026 "09 Membrane", which is under the PolyForm Noncommercial licence and so cannot be used here.
-- The change "spikes" in the unused globe hero follow the idea of the GitHub globe (dots, halo, spikes); no code from it.
 
 ## Data sources quoted on the page
 
