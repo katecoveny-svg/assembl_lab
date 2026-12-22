@@ -1,6 +1,7 @@
 import {RectAreaLightUniformsLib as fixtureTables} from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import {startTextures} from './light-linen.mjs'
-import {arrival} from './arrival.mjs?v=forest10'
+import {prepareLight} from './filtered-light.mjs'
+import {arrival} from './arrival.mjs?v=daylight13'
 import {finishNotes} from '../../../shared/design/nz-finishes.mjs'
 import {siteView} from '../../../shared/design/parcel.mjs'
 import {readSite,siteHash,siteShapes} from './site.mjs?v=fold2'
@@ -16,9 +17,9 @@ const parcel=siteView({angle:incomingSite.point?180:0,...incomingSite,onParcel:s
 }})
 import {specifyPanel,productLink,pendants,choose} from './products.mjs'
 import {guide} from './journey.mjs?v=optics2'
-import {run} from '../../../shared/design/studio.mjs?v=arrival3'
+import {run} from '../../../shared/design/studio.mjs?v=daylight13'
 import {warmBark} from '../../../shared/garden/bark.mjs?v=plates2'
-import {createHouse,views} from './scene.mjs?v=light12'
+import {createHouse,views} from './scene.mjs?v=daylight13'
 import {lidOptions,louvreOptions,summerFits} from './summer.mjs?v=terrace12'
 import {mountSummerFallback} from './summer-fallback.mjs'
 import {initial,types,house,measures,presets,tent,coastal,geometry} from './model.mjs?v=fold2'
@@ -187,11 +188,13 @@ const mobileOpening=tent(firstState)&&order[0]==='Exterior'&&firstState.time==='
   matchMedia('(pointer:coarse)').matches&&query.get('lighting')!=='direct'
 if(tent(firstState))startTextures()
 else if(fixtureTables.prepare)await fixtureTables.prepare()
-const {warmLight}=await import('./summer-light.mjs?v=linen5')
+const {warmLight}=await import('./summer-light.mjs?v=daylight13')
 // The first diffuse pass consumes the bark maps. Only the full light
 // pass requires the HDR environment, which also handles late arrivals.
 const lighting=warmLight()
 const preload=mobileOpening?[warmBark()]:[lighting,warmBark()]
+// Only use spare bandwidth after both bark maps and the HDR pack arrive.
+if(mobileOpening)Promise.allSettled([...preload,startTextures()]).then(prepareLight)
 if(summer)preload.push(import('./summer-food.mjs').then(m=>m.loadFruit()))
 await Promise.race([Promise.allSettled(preload),new Promise(resolve=>setTimeout(resolve,summer?750:480))])
 const rooms=['Doorway','Pool','Shelf','Bloom','Shade','Threshold','Living','Loft','Dining','Kitchen','Inside','Outlook']

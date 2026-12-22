@@ -19,7 +19,7 @@
     const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=541e2cd05e4a' : 'src/app.mjs?v=light12'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=abf57b1f2457' : 'src/app.mjs?v=daylight13'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed
@@ -45,7 +45,7 @@
         'src/summer.mjs?v=terrace12',
         'src/interior.mjs?v=forest10',
         'src/summer-site.mjs?v=linen1',
-        'src/summer-light.mjs?v=linen5',
+        'src/summer-light.mjs?v=daylight13',
         'src/tailoring.mjs?v=linen5',
         'src/loft.mjs?v=linen4',
         'src/tent-exterior.mjs?v=fold2',
@@ -54,8 +54,8 @@
         '/shared/garden/bark.mjs?v=plates2',
         '/shared/garden/woodland.mjs?v=plates2',
         '/shared/design/nz-finishes.mjs',
-        '/shared/design/studio.mjs?v=arrival3',
-        'src/scene.mjs?v=light12',
+        '/shared/design/studio.mjs?v=daylight13',
+        'src/scene.mjs?v=daylight13',
         'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
       ]
     for (const href of dependencies) {

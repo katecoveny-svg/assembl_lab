@@ -8,7 +8,19 @@ import {oiledTeak,easedSlab} from './summer-furnishings.mjs?v=terrace12'
 // and blur progressively across roughness levels. The hot solar disc was
 // capped at 16 in scene-linear space; the shadow-casting sun is separate.
 // Source: Poly Haven, Sundowner Overlook (CC0), 2x2 linear box downsample.
+import {filteredLight} from './filtered-light.mjs'
 let panorama,loading
+export function installLight(renderer,scene){
+  const sky=panorama,filtered=filteredLight(renderer,scene.environment===sky?sky:null)
+  if(!filtered)return
+  scene.environment=panorama=filtered.texture
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    if(scene.environment===filtered.texture)scene.environment=sky
+    panorama=sky
+    filtered.dispose()
+  },{once:true})
+  performance.mark('tent-filtered-light')
+}
 const defaults=new WeakMap()
 export function warmLight(){return loading??=readLight()}
 async function readLight(){
