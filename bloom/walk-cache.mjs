@@ -75,7 +75,8 @@ export function stillBank(T,renderer,scene,camera,compact=false){
        // At close range, reuse the same colour and depth target for
        // optical focus. No second full-resolution buffer is necessary.
        const z=camera.position.z,x=camera.position.x
-       const close=T.MathUtils.smoothstep(3.65-z,0,1.4)
+       // Focus on the far bank once the eye has cleared the pond.
+       const close=T.MathUtils.smoothstep(3.65-z,0,1.4)*T.MathUtils.smoothstep(z,-4.75,-2.6)
        const meadow=1-T.MathUtils.smoothstep(Math.abs(x-.46),.14,.69)
        const focus=T.MathUtils.lerp(3.2,1.85-.98*meadow,close)
        pond.substrate?.(target,close)

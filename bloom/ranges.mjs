@@ -1,3 +1,4 @@
+import {inlet} from './inlet.mjs'
 // Elevations sampled around Aoraki from LINZ terrain via Mapzen. See terrain.html.
 // The viewpoint is composed, compressing depth in the high country to fit the
 // garden's metres and near/far ratio. The shore and lake are designed here.
@@ -41,15 +42,20 @@ void main(){
  vec2 uv=vec2(p.x+.43*p.z,p.y-.37*p.z);
  // Break up repetition with two independent projections on the slope.
  uv+=.54*sin(p.zy*.49+p.xx*.22)+.78*cos(p.xz*.22);
- vec3 mineral=texture2D(rock,uv*.082).rgb;
+ // Use slope-dependent projections. Steep faces otherwise smear in
+ // the direction of the depth axis, especially on the foreground ridge.
+ vec3 tr=pow(abs(N),vec3(3.));
+ tr/=max(.001,tr.x+tr.y+tr.z);
+ vec3 q=p*.152+.077*sin(.67*p.yzx+.47*p.zxy);
+ vec3 mineral=tr.x*texture2D(rock,q.zy).rgb+tr.y*texture2D(rock,q.xz).rgb+tr.z*texture2D(rock,q.xy).rgb;
  // Bands of fractured greywacke, snow in gullies and exposed bedrock.
  vec2 seam=vec2(p.x-.28*p.z-.26*p.y,p.y-.47*p.z+.27*p.x);
  seam+=.39*sin(p.yz*1.34+p.zx*.28)+.125*sin(p.xy*2.08);
  float fault=cloud(seam*vec2(1.28,.55)+mineral.gb*.82);
- vec3 grain=texture2D(rock,seam*vec2(.17,.32)).rgb;
+ vec3 grain=texture2D(rock,vec2(.53*p.x-.72*p.y,.55*p.z+.38*p.y+.14*p.x)).rgb;
  float detail=clamp(dot(mineral+grain,vec3(.86,1.25,.46))-.89,-.55,.55);
  float strata=n2(seam*vec2(1.3,5.3)+fault*2.)-.5;
- float cut=.35*(fault-.5)+.225*detail+.125*strata;
+ float cut=.215*(fault-.5)+.136*detail+.067*strata;
  float slope=clamp(N.y+cut,0.,1.);
  float height=field.x+570.*cut;
  float scatter=clamp(field.y,.08,1.);
@@ -60,7 +66,7 @@ void main(){
    float ice=smoothstep(1400.,2370.,height);
    float snow=smoothstep(.772,.86,slope*.46+ice*.67+cut*.53);
    float dust=smoothstep(.58,.82,slope*.48+ice*.56+.42*cut);
-   vec3 stone=mix(vec3(.105,.148,.212),vec3(.49,.45,.41),key);
+   vec3 stone=mix(vec3(.126,.167,.216),vec3(.443,.438,.42),key);
    stone+=.68*cut;
    vec3 glacier=mix(vec3(.422,.552,.715),vec3(1.047,1.028,1.009),smoothstep(.05,.79,key+.11*scatter));
    glacier+=.20*cut;
@@ -75,12 +81,12 @@ void main(){
    grove+=.34*(crowns-.52)+.21*leaf;
    vec3 grassland=mix(vec3(.214,.223,.14),vec3(.67,.55,.3),key)+.13*(fault-.5);
    colour=mix(grove,grassland,smoothstep(.53,1.,warm)*.83);
-   colour=mix(vec3(.265,.249,.198)+mineral*.59,colour,smoothstep(-.59,-.24,p.y));
+   colour=mix(vec3(.261,.278,.265)+mineral*.8,colour,smoothstep(-.613,-.44,p.y));
    colour*=.74+.26*smoothstep(-.62,.0,p.y);
  }
- float veil=1.-exp(-.00295*max(0.,depth-13.));
- veil+=.12*smoothstep(40.,150.,depth)*(1.-smoothstep(3.,19.,p.y));
- colour=mix(colour,vec3(.612,.73,.823),veil);
+ float veil=1.-exp(-.00338*max(0.,depth-13.));
+ veil+=.221*smoothstep(39.,144.,depth)*(1.-smoothstep(1.,21.,p.y));
+ colour=mix(colour,vec3(.659,.761,.829),veil);
  gl_FragColor=vec4(linearRGB(grade(colour,hour)),1.);
  #include <colorspace_fragment>
 }`
@@ -110,7 +116,7 @@ void main(){
  float c=n2(q*vec2(.18,.085)+vec2(.1,-.13)*t);
  float wind=.42+.72*c;
  float wave=wind*(a+.54*b);
- vec2 movement=vec2(a*.009,wave*.035)*(1.1-.36*smoothstep(16.,44.,depth));
+ vec2 movement=vec2(a*.009,wave*.017)*(1.1-.36*smoothstep(16.,44.,depth));
  vec3 reflected=texture2D(mirror,clamp(st+movement,.001,.999)).rgb;
  float grazing=.04+.76*pow(1.-clamp(abs(V.y+wave*.12),0.,1.),5.);
  vec3 lake=mix(vec3(.017,.116,.149),vec3(.060,.209,.307),smoothstep(10.,38.,depth));
@@ -159,6 +165,7 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
    mirrorScene.add(other)
    return o
  }
+ inlet(T,add,hour,wind,rock,grass,level)
  const sky=new T.ShaderMaterial({side:T.DoubleSide,depthWrite:false,uniforms:{hour,seconds:wind},
  vertexShader:`varying vec3 dir;void main(){
   dir=position;
@@ -251,17 +258,72 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
    const lean=r*.31*sin(phase*3.31)
    for(let tier=0;tier<2;tier++)for(let j=0;j<6;j++){
      const theta=phase+j*Math.PI/3+tier*.29,u=cos(theta),v=sin(theta)
-     const spread=r*(.82+.36*random())*(tier?.72:1)
-     const height=tier?.65+.36*random():-.29+.33*random()
+     const spread=r*(.78+.45*random())*(tier?.704:1)
+     const height=tier?.69+.4*random():-.29+.33*random()
      positions.push(x+spread*u+tier*lean*.54,y+aspect*r*height,z+spread*v)
      shade.push(hue,(tier?.53:.18)+.27*u+.14*v+.13*random())
      const a=start+j,b=start+(j+1)%6
      if(tier)triangles.push(a,a+6,b,b,a+6,b+6,a+6,start+12,b+6)
      else triangles.push(a,b,start+13)
    }
-   positions.push(x+lean,y+r*aspect*1.23,z+.09*r,x,y-r*.87,z)
+   positions.push(x+lean,y+r*aspect*1.108,z+.09*r,x,y-r*.87,z)
    shade.push(hue,.97,hue,.03)
  }
+ // A closer wooded point projects into the lake below the eastern ridge.
+ // Build it in world coordinates, with a separate crest and irregular
+ // waterline. Step around the inlet and the second cove opens behind it.
+ function headland(u,v){
+   const x=2.4+u*30+.32*sin(v*8+3*u)+.14*sin(v*38+u)
+   const crest=1.07+3.98*u+.49*sin(u*12)+.21*sin(34*u)+.12*sin(122*u+v*12)
+   const edge=-22.1+u*4.5-1.9*sin(u*6.41)-1.47*cos(14.8*u)+.48*sin(31*u)+.29*sin(106*u)
+   const z=edge-v*(6.6+12.47*u)
+   const dome=pow(max(0,sin(v*3.14159)),.83)*smooth(-.01,.27,u)
+   const y=level-.23+(crest+.4*sin(6*v+u*45)+.13*sin(73*v+u*117))*dome
+   return [x,y,z]
+ }
+ const promontory=[],attributes=[],indices=[]
+ const n=compact?97:152,m=compact?19:26
+ for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+   const u=i/n,v=j/m,k=promontory.length/3
+   promontory.push(...headland(u,v))
+   attributes.push(697+87*sin(27*u+v*17),.53+.29*sin(u*34+v*11))
+   if(i&&j)indices.push(k-n-2,k-n-1,k-1,k-1,k-n-1,k)
+ }
+ const shoulder=new T.BufferGeometry()
+ shoulder.setAttribute('position',new T.Float32BufferAttribute(promontory,3))
+ shoulder.setAttribute('terrain',new T.Float32BufferAttribute(attributes,2))
+ shoulder.setIndex(indices)
+ shoulder.computeVertexNormals()
+ add(shoulder,terrainMat,'Eastern point',4)
+ // Wind and shade break up the silhouette. Place the denser groups
+ // in the sheltered hollows and feather out the windward edge.
+ const near=compact?875:1480
+ for(let i=0;i<near;i++){
+   const u=random()**1.58,v=.067+.84*random()**1.6
+   const [x,y,z]=headland(u,v)
+   if(y<level+.057)continue
+   const shade=.64+.13*sin(x*1.2+z)+.16*random()
+   const R=(.127+.268*random()**2.3)*(.79+.34*shade)
+   const aspect=.74+random()**2*.76
+   crown(x,y,z,R,aspect,shade,i*.845)
+   if(R>.226){
+     const a=2.4*i
+     crown(x+.81*R*sin(a),y+.09*R,z+.69*R*cos(a),.63*R,aspect*.96,shade*.9,a)
+     for(let j=0;j<3;j++){
+       const angle=a+2.13*j
+       crown(x+.55*R*sin(angle),y+aspect*R*(.79+.11*sin(angle)),z+.5*R*cos(angle),R*(.22+.22*random()),1.1,shade+.078,angle)
+     }
+   }
+ }
+ function woodland(){
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+   g.setAttribute('shade',new T.Float32BufferAttribute(shade,2))
+   g.setIndex(triangles)
+   positions.length=shade.length=triangles.length=0
+   return g
+ }
+ const thicket=woodland()
  const groups=compact?1450:2510
  for(let i=0;i<groups;i++){
    const angle=4.62*((i+random())/groups-.5)
@@ -269,7 +331,7 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
    const [x,y,z]=bank(angle,t)
    if(y<level+.095)continue
    const cover=.65+.21*sin(8*angle+17*t)+.14*sin(38*angle+3*t)
-   const height=.72+random()**3*.72+.23*cover
+   const height=.64+random()**2.6*.92+.19*cover
    const r=(.25+.44*random()**1.7)*(.67+.54*cover)
    const hue=.24*random()+.4+.33*cover
    bearings.push(angle)
@@ -281,26 +343,26 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
    }
  }
  offsets.push(triangles.length)
- const leaves=new T.BufferGeometry()
- leaves.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- leaves.setAttribute('shade',new T.Float32BufferAttribute(shade,2))
- leaves.setIndex(triangles)
- add(leaves,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{hour},
+ const leaves=woodland()
+ const forest=add(leaves,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{hour},
   vertexShader:`attribute vec2 shade;varying vec2 l;varying vec3 p;void main(){
    l=shade;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }`,fragmentShader:`varying vec2 l;varying vec3 p;uniform float hour;
   ${noise}
   void main(){
    vec2 sampleAt=vec2(p.x+.66*p.z,p.y-.34*p.z);
-   float clump=n2(sampleAt*5.3);
-   float grain=n2(sampleAt*18.);
-   float light=clamp((l.y-.18)*1.29+clump*.64+grain*.32-.44,0.,1.);
-   vec3 tip=mix(vec3(.313,.397,.219),vec3(.61,.545,.295),smoothstep(.64,.98,l.x));
-   vec3 c=mix(vec3(.048,.085,.074),tip,light*l.x);
-   c=mix(c,vec3(.578,.671,.745),smoothstep(8.,106.,distance(p,cameraPosition))*.47);
+   float clump=n2(sampleAt*7.2);
+   float grain=n2(sampleAt*31.5);
+   float groups=n2(vec2(.71*p.x-.48*p.z,.56*p.y+.4*p.z));
+   float light=clamp((l.y-.17)*.82+clump*.83+grain*.58-.562+.31*(groups-.5),0.,1.);
+   light*=.64+.36*smoothstep(-.61,-.17,p.y);
+   vec3 tip=mix(vec3(.303,.379,.221),vec3(.521,.486,.28),smoothstep(.64,.98,l.x));
+   vec3 c=mix(vec3(.091,.143,.115),tip,light*(.16+.91*l.x));
+   c=mix(c,vec3(.555,.653,.714),smoothstep(9.,83.,distance(p,cameraPosition))*.44);
    gl_FragColor=vec4(linearRGB(grade(c,hour)),1.);
    #include <colorspace_fragment>
   }`}), 'Beech woodland',5)
+ add(thicket,forest.material,'Eastern beech woodland',5)
  const target=new T.WebGLRenderTarget(compact?320:512,compact?198:308)
  const plane=new T.PlaneGeometry(164,164).rotateX(-Math.PI/2)
  const lake=new T.Mesh(plane,new T.ShaderMaterial({uniforms:{mirror:{value:target.texture},seconds:wind,hour},
