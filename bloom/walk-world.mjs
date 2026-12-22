@@ -1,13 +1,13 @@
 import * as T from '../lab/v3/r187/three.mjs'
 import {habitat,lens} from './habitat.mjs?v=brook3'
 import {wildlife} from './animals.mjs?v=brook3'
-import {walkCamera} from './walk-camera.mjs?v=forest2'
+import {walkCamera} from './walk-camera.mjs?v=inlet1'
 import {createWater} from './walk-water.mjs?v=alpine2'
 import {plantBeds} from './walk-bed.mjs?v=forest2'
 import {makeBank} from './walk-bank.mjs?v=forest2'
-import {stillBank} from './walk-cache.mjs?v=forest2'
+import {stillBank} from './walk-cache.mjs?v=inlet1'
 import {canopy} from './walk-light.mjs?v=relief1'
-import {ranges,elevation} from './ranges.mjs?v=forest2'
+import {ranges,elevation} from './ranges.mjs?v=inlet1'
 import {trees} from './canopy.mjs?v=forest2'
 
 export async function visit(canvas,notify,onLoss,{embedded=false,bed=false,opening=null}={}){
