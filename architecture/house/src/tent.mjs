@@ -20,7 +20,7 @@ import {architecturalDetail} from '../../../shared/rendering/architecture.mjs?v=
 import {frontPane,coatedRoof} from '../../../shared/design/nz-finishes.mjs'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
-import {treeFerns} from './mamaku.mjs?v=forest10'
+import {treeFerns} from './mamaku.mjs?v=light12'
 
 // A repeating 2.8 m soil sample, packed once for every material edit.
 // Red carries relief, green roughness, blue the leaf / moss mix and

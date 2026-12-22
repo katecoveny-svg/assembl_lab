@@ -18,7 +18,7 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=forest10'
-import {drawTent} from './tent.mjs?v=forest10'
+import {drawTent} from './tent.mjs?v=light12'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -207,6 +207,7 @@ export function createHouse({previewPlanting}={}){
       }
     }
     grove.sway(0,s.wind)
+    if(tent(s)&&!previewPlanting)tentPrograms(kit.root)
     const terrace=result.terrace
     let tilt
     if(terrace){
@@ -801,4 +802,74 @@ export function createHouse({previewPlanting}={}){
       return [[w*.32,1.86,Math.max(deck+2.7,narrow?w*1.18:w*.82)],[0,1.43,-.89],narrow?59:42]
     }}
   }
+}
+
+// Keep the full physical response, shadow kernel and HDR environment.
+// r187 expands one copy of the BRDF per lamp into every fragment program.
+// The Tent House has several finite, non-shadow-casting lamps. Walk that
+// list once and reject out-of-range sources before evaluating the BRDF.
+const lights=T.ShaderChunk.lights_fragment_begin
+const start=lights.indexOf('#pragma unroll_loop_start',lights.indexOf('PointLight pointLight;'))
+const end=lights.indexOf('#pragma unroll_loop_end',start)
+const endAt=end+'#pragma unroll_loop_end'.length
+const localLights=start<0||end<0?lights:lights.slice(0,start)+`
+  #if NUM_POINT_LIGHT_SHADOWS == 0
+    for(int lamp=0;lamp<NUM_POINT_LIGHTS;lamp++){
+      pointLight=pointLights[lamp];
+      vec3 span=pointLight.position-geometryPosition;
+      float radius=pointLight.distance;
+      if(radius>0.&&dot(span,span)>=radius*radius)continue;
+      getPointLightInfo(pointLight,geometryPosition,directLight);
+      RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+    }
+  #else
+    ${lights.slice(start,endAt)}
+  #endif
+`+lights.slice(endAt)
+const prepared=new WeakSet()
+let neutral
+function tentPrograms(root){
+  const replacements=new Map()
+  root.traverse(mesh=>{
+    if(!mesh.isMesh)return
+    let m=mesh.material
+    if(!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial)return
+    // The plain house finishes can share a program despite different
+    // combinations of map, relief, roughness and per-vertex tint. Keep
+    // authored attributes, varying effects and foliage on their own paths.
+    if(!mesh.userData.retain&&!mesh.isInstancedMesh&&m.isMeshStandardMaterial&&
+       !m.isMeshPhysicalMaterial&&!m.transparent&&!m.alphaTest&&m.side===T.FrontSide&&
+       m.onBeforeCompile===T.Material.prototype.onBeforeCompile&&
+       (m.vertexColors||!mesh.geometry.attributes.color)){
+      if(!replacements.has(m)){
+        if(!neutral){
+          neutral=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1)
+          neutral.needsUpdate=true
+        }
+        const shared=m.clone()
+        shared.vertexColors=true
+        shared.defaultAttributeValues={color:[1,1,1],uv:[0,0]}
+        shared.map??=neutral
+        shared.roughnessMap??=neutral
+        if(!shared.bumpMap){
+          shared.bumpMap=neutral
+          shared.bumpScale=0
+        }
+        replacements.set(m,shared)
+      }
+      mesh.material=m=replacements.get(m)
+    }
+    if(prepared.has(m))return
+    prepared.add(m)
+    const key=m.customProgramCacheKey(),prior=m.onBeforeCompile
+    m.customProgramCacheKey=()=>'tent-lamps|'+key
+    m.onBeforeCompile=function(shader,renderer){
+      prior.call(this,shader,renderer)
+      shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',localLights)
+      if(m.bumpMap&&!m.normalMap){
+        shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
+          'if(bumpScale!=0.){\n#include <normal_fragment_maps>\n}')
+      }
+    }
+  })
 }

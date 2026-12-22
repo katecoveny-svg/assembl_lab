@@ -4,10 +4,86 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House studio · assembl</title>
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
 <script type="importmap">
 {"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","three/addons/controls/OrbitControls.js":"/lab/v3/r187/controls/OrbitControls.js","three/addons/objects/Reflector.js":"/lab/v3/r187/objects/Reflector.js","three/addons/geometries/RoundedBoxGeometry.js":"/lab/v3/r187/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/lab/v3/r187/utils/BufferGeometryUtils.js"}}
 </script>
+<link rel="modulepreload" href="/lab/v3/r187/three.mjs" fetchpriority="high">
+<link rel="modulepreload" href="/lab/v3/r187/controls/OrbitControls.js">
+<link rel="modulepreload" href="/lab/v3/r187/objects/Reflector.js">
+<link rel="modulepreload" href="/lab/v3/r187/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="/lab/v3/r187/utils/BufferGeometryUtils.js">
+<link id="studio-entry" rel="modulepreload" data-studio="house" fetchpriority="high">
+<script>
+  {
+    const params = new URLSearchParams(location.search)
+    const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
+    const entry = document.getElementById('studio-entry')
+    const packed = tent && !params.has('modules')
+    entry.href = packed ? 'src/tent-runtime.mjs?v=541e2cd05e4a' : 'src/app.mjs?v=light12'
+    // Preload direct imports in parallel with the packed scene. The other
+    // house routes continue to warm their individual source modules.
+    const dependencies = packed
+      ? ['src/summer-food.mjs','src/vendor/procthreetree/junction.js']
+      : [
+        '/shared/design/coastal-light.mjs?v=sky2',
+        '/shared/design/frame-study.mjs',
+        '/shared/garden/surface.mjs',
+        '/shared/garden/surface.mjs?v=studio5',
+        '/shared/garden/coast.mjs?v=studio5',
+        '/shared/design/take.mjs',
+        '/shared/design/optics.mjs?v=sea3',
+        '/shared/design/summer-orbit.mjs',
+        '/shared/design/comparison.mjs',
+        'src/rainforest.mjs?v=forest10',
+        'src/framing.mjs?v=fold1',
+        'src/tent-living.mjs?v=sofa1',
+        'src/site.mjs?v=fold2',
+        'src/model.mjs?v=fold2',
+        '/shared/rendering/architecture.mjs?v=1',
+        'src/tent.mjs?v=light12',
+        'src/coastal-kitchen.mjs?v=slab1',
+        'src/summer.mjs?v=terrace12',
+        'src/interior.mjs?v=forest10',
+        'src/summer-site.mjs?v=linen1',
+        'src/summer-light.mjs?v=linen5',
+        'src/tailoring.mjs?v=linen5',
+        'src/loft.mjs?v=linen4',
+        'src/tent-exterior.mjs?v=fold2',
+        'src/grove.mjs?v=forest10',
+        'src/hearth.mjs?v=tailor2',
+        '/shared/garden/bark.mjs?v=plates2',
+        '/shared/garden/woodland.mjs?v=plates2',
+        '/shared/design/nz-finishes.mjs',
+        '/shared/design/studio.mjs?v=arrival3',
+        'src/scene.mjs?v=light12',
+        'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
+      ]
+    for (const href of dependencies) {
+      const link=document.createElement('link')
+      Object.assign(link,{rel:'modulepreload',href})
+      document.head.append(link)
+    }
+    if (tent) {
+      const materials=typeof DecompressionStream==='function'
+        ? [['materials/light-linen-v1.bin','fetch',true]]
+        : [['materials/sundowner-512.hdr','fetch',true],['/shared/design/finishes.webp','image',true]]
+      for (const [href,as,cors] of [...materials,['/shared/garden/bark-col.webp','image'],['/shared/garden/bark-nrm.webp','image']]) {
+        const preload=document.createElement('link')
+        if(cors)preload.crossOrigin='anonymous'
+        // The exterior can orbit while the sky texture is still in transit.
+        if(as==='fetch'&&packed&&matchMedia('(pointer:coarse)').matches)
+          preload.fetchPriority='low'
+        Object.assign(preload,{rel:'preload',as,href})
+        document.head.append(preload)
+      }
+    } else {
+      const hdr=document.createElement('link')
+      Object.assign(hdr,{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'materials/sundowner-512.hdr'})
+      document.head.append(hdr)
+    }
+  }
+</script>
+<link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
 <style>
 #tent-site:not([hidden]){display:flex;align-items:center;gap:16px}
 #tent-site{margin:0;padding:0 16px}
@@ -57,82 +133,6 @@
 }
 </style>
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=folio8">
-<link rel="modulepreload" href="/lab/v3/r187/three.mjs">
-<link rel="modulepreload" href="/lab/v3/r187/controls/OrbitControls.js">
-<link rel="modulepreload" href="/lab/v3/r187/objects/Reflector.js">
-<link rel="modulepreload" href="/lab/v3/r187/geometries/RoundedBoxGeometry.js">
-<link rel="modulepreload" href="/lab/v3/r187/utils/BufferGeometryUtils.js">
-<link id="studio-entry" rel="modulepreload" data-studio="house">
-<script>
-  {
-    const params = new URLSearchParams(location.search)
-    const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
-    const entry = document.getElementById('studio-entry')
-    const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=0857e11f6563' : 'src/app.mjs?v=forest11'
-    // Preload direct imports in parallel with the packed scene. The other
-    // house routes continue to warm their individual source modules.
-    const dependencies = packed
-      ? ['src/summer-food.mjs','src/vendor/procthreetree/junction.js']
-      : [
-        '/shared/design/coastal-light.mjs?v=sky2',
-        '/shared/design/frame-study.mjs',
-        '/shared/garden/surface.mjs',
-        '/shared/garden/surface.mjs?v=studio5',
-        '/shared/garden/coast.mjs?v=studio5',
-        '/shared/design/take.mjs',
-        '/shared/design/optics.mjs?v=sea3',
-        '/shared/design/summer-orbit.mjs',
-        '/shared/design/comparison.mjs',
-        'src/rainforest.mjs?v=forest10',
-        'src/framing.mjs?v=fold1',
-        'src/tent-living.mjs?v=sofa1',
-        'src/site.mjs?v=fold2',
-        'src/model.mjs?v=fold2',
-        '/shared/rendering/architecture.mjs?v=1',
-        'src/tent.mjs?v=forest10',
-        'src/coastal-kitchen.mjs?v=slab1',
-        'src/summer.mjs?v=terrace12',
-        'src/interior.mjs?v=forest10',
-        'src/summer-site.mjs?v=linen1',
-        'src/summer-light.mjs?v=linen5',
-        'src/tailoring.mjs?v=linen5',
-        'src/loft.mjs?v=linen4',
-        'src/tent-exterior.mjs?v=fold2',
-        'src/grove.mjs?v=forest10',
-        'src/hearth.mjs?v=tailor2',
-        '/shared/garden/bark.mjs?v=plates2',
-        '/shared/garden/woodland.mjs?v=plates2',
-        '/shared/design/nz-finishes.mjs',
-        '/shared/design/studio.mjs?v=arrival3',
-        'src/scene.mjs?v=forest10',
-        'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
-      ]
-    for (const href of dependencies) {
-      const link=document.createElement('link')
-      Object.assign(link,{rel:'modulepreload',href})
-      document.head.append(link)
-    }
-    if (tent) {
-      const materials=typeof DecompressionStream==='function'
-        ? [['materials/light-linen-v1.bin','fetch',true]]
-        : [['materials/sundowner-512.hdr','fetch',true],['/shared/design/finishes.webp','image',true]]
-      for (const [href,as,cors] of [...materials,['/shared/garden/bark-col.webp','image'],['/shared/garden/bark-nrm.webp','image']]) {
-        const preload=document.createElement('link')
-        if(cors)preload.crossOrigin='anonymous'
-        // The exterior can orbit while the sky texture is still in transit.
-        if(as==='fetch'&&packed&&matchMedia('(pointer:coarse)').matches)
-          preload.fetchPriority='low'
-        Object.assign(preload,{rel:'preload',as,href})
-        document.head.append(preload)
-      }
-    } else {
-      const hdr=document.createElement('link')
-      Object.assign(hdr,{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:'materials/sundowner-512.hdr'})
-      document.head.append(hdr)
-    }
-  }
-</script>
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
