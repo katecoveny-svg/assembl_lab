@@ -517,3 +517,25 @@ html:has(.garden-live[open]){overflow:hidden}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.job img{animation:job-pan linear both;animation-timeline:view()}@keyframes job-pan{from{translate:0 -4.5%}to{translate:0 4.5%}}}}
 @media(max-width:850px){.hello{grid-template-columns:1fr;gap:12px}.jobs-head{display:block}.jobs-head p{margin-top:12px}
  .lib .job,.lib .job[style*="--s:4"]{grid-column:1/-1;height:clamp(290px,82vw,560px)}}
+
+/* lab-light12: pictures first, words underneath, everything moving at its own speed */
+.lib-home .jobs-head h2,.lib-home .hello h1{letter-spacing:-.055em}
+.lib-home .jobs-head h2{font-size:clamp(2.8rem,7vw,8.4rem)}
+.jobs-grid{gap:clamp(30px,5.4vw,96px) clamp(14px,2.2vw,40px);perspective:1500px}
+.lib .job,.lib .job[style*="--s:4"]{height:auto;display:block;overflow:visible;border-radius:0;background:none;color:var(--lib-ink)}
+.lib .job:nth-child(even){margin-top:clamp(20px,6vw,110px)}
+.job::after{content:none}
+.job img{position:static;inset:auto;display:block;width:100%;height:clamp(260px,37vw,700px);border-radius:20px;object-fit:cover;box-shadow:0 40px 70px -46px #1c2a3a80;background:#e6ebee}
+.job[style*="--s:4"] img{height:clamp(260px,29vw,560px)}
+.job>span{display:block;padding:16px 2px 0;color:#4d5058}
+.job strong{color:var(--lib-ink)}
+.job strong [lang=mi]{letter-spacing:.005em}
+.job:hover img{scale:1.012}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+ .job img{transform-origin:50% 100%;animation:job-in linear both,job-look linear both;animation-timeline:view(),view();animation-range:entry 0% cover 42%,cover 0% cover 100%}
+ .lib .job:nth-child(even){animation:job-drift linear both;animation-timeline:view()}
+ @keyframes job-in{from{transform:rotateX(15deg) scale(.91)}to{transform:none}}
+ @keyframes job-look{from{object-position:50% 12%}to{object-position:50% 88%}}
+ @keyframes job-drift{from{translate:0 64px}to{translate:0 -64px}}
+}}
+@media(max-width:850px){.lib .job:nth-child(even){margin-top:0}.job img,.job[style*="--s:4"] img{height:clamp(270px,76vw,560px);border-radius:16px}}
