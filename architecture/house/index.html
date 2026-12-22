@@ -69,7 +69,7 @@
     const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=3be6bb7fa61f' : 'src/app.mjs?v=grove9'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=2ccc9a9bf0b3' : 'src/app.mjs?v=sofa1'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed
@@ -84,28 +84,28 @@
         '/shared/design/optics.mjs?v=sea3',
         '/shared/design/summer-orbit.mjs',
         '/shared/design/comparison.mjs',
-        'src/rainforest.mjs?v=grove8',
+        'src/rainforest.mjs?v=sofa1',
         'src/framing.mjs?v=fold1',
-        'src/tent-living.mjs?v=grove8',
+        'src/tent-living.mjs?v=sofa1',
         'src/site.mjs?v=fold2',
         'src/model.mjs?v=fold2',
         '/shared/rendering/architecture.mjs?v=1',
-        'src/tent.mjs?v=grove8',
+        'src/tent.mjs?v=sofa1',
         'src/coastal-kitchen.mjs?v=slab1',
         'src/summer.mjs?v=terrace12',
         'src/interior.mjs?v=fern2',
         'src/summer-site.mjs?v=linen1',
         'src/summer-light.mjs?v=pleat1',
         'src/tailoring.mjs',
-        'src/loft.mjs?v=linen3',
+        'src/loft.mjs?v=linen4',
         'src/tent-exterior.mjs?v=fold2',
-        'src/grove.mjs?v=plates2',
+        'src/grove.mjs?v=grove9',
         'src/hearth.mjs?v=tailor2',
         '/shared/garden/bark.mjs?v=plates2',
         '/shared/garden/woodland.mjs?v=plates2',
         '/shared/design/nz-finishes.mjs',
         '/shared/design/studio.mjs?v=arrival2',
-        'src/scene.mjs?v=grove8',
+        'src/scene.mjs?v=sofa1',
         'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
       ]
     for (const href of dependencies) {

@@ -7,18 +7,20 @@ import {barkTubes,barkMaterial} from './bark.mjs?v=plates2'
 export function cabbageTrees(root,sites){
   const rng=random(417), vertices=[],colours=[],indices=[],uv=[]
   for(let i=0;i<136;i++){
-    const dry=i<32,a=i*2.39996+rng()*.13,s=Math.sin(a),c=Math.cos(a)
-    const rise=dry?-.48:.12+rng()*1.08
-    const bend=dry?.64+rng()*.45:.12+1.26*(1.3-rise)*rng()
+    const dry=i<26,a=i*2.39996+rng()*.39,twist=.51*rng()-.26
+    const rise=dry?-.23:.08+rng()*1.06
+    const bend=dry?.18+rng()*.61:.14+1.14*(1.3-rise)*rng()
     const reach=dry?.15+rng()*.2:(1.22-.66*rise)*(.64+.56*rng())
-    const colour=new T.Color(dry?0x866645:0x879c4e).multiplyScalar(.47+.75*rng())
+    const colour=new T.Color(dry?0x886b48:[0x829556,0x7d934e,0x809763][i%3]).multiplyScalar(.52+.69*rng())
+    const breadth=.021+.017*rng()
     for(let j=0;j<=9;j++){
       const t=j/9,r=reach*(dry?Math.sin(t*2.3):t*(1.46-.46*t))
-      const y=t*(rise-bend*t)
-      const width=(1-t**1.7)*.046
+      const turn=a+t*twist,s=Math.sin(turn),c=Math.cos(turn)
+      const y=t*(rise-bend*t)+.024*t*Math.sin(8*t+i)
+      const width=(1-t**1.9)*breadth
       const index=vertices.length/3
       for(let k=-1;k<=1;k++){
-        vertices.push(c*r-s*k*width,y+(k===0?width*.23:0),s*r+c*k*width)
+        vertices.push(c*r-s*k*width,y+width*(k===0?.43:k*Math.sin(i+t*3)),s*r+c*k*width)
         const lum=(.44+.56*t)*(k===0?1.23:1)
         colours.push(colour.r*lum,colour.g*lum,colour.b*lum)
         uv.push((k+1)*.5,t)
@@ -46,7 +48,7 @@ export function cabbageTrees(root,sites){
       chains.push([[fork.clone().lerp(end,-.06),elbow,end],[.088,.074,.062],10,5])
       tmp.position.copy(end)
       tmp.rotation.set(.1*rng(),i*2+j,.18-.36*rng())
-      tmp.scale.setScalar(.92+.35*rng())
+      tmp.scale.setScalar(.74+.41*rng())
       tmp.updateMatrix()
       crowns.setMatrixAt(i*2+j,tmp.matrix)
     }

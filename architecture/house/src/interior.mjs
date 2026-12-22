@@ -129,15 +129,25 @@ function tile(name,paint,repeats=1){
   return t
 }
 
+// The cloth's 128 repeats across 512 pixels give four distinct phases.
+// Reuse those and the separable slub terms, retaining the seeded grain.
+function linenTile(){
+  if(textures.has('linen'))return textures.get('linen')
+  const row=f=>Float64Array.from({length:512},(_,i)=>f(PI*i/256))
+  const phases=[0,PI/2,PI,PI*1.5]
+  const warp=phases.map(p=>row(t=>cos(p+.4*sin(t))))
+  const weft=phases.map(p=>row(t=>cos(p+.32*cos(t))))
+  const a=row(u=>cos(6*u)*cos(sin(u*13))),b=row(u=>cos(6*u)*sin(sin(u*13)))
+  const c=row(u=>cos(29*u)),d=row(v=>sin(3*v)),e=row(v=>sin(49*v)),f=row(v=>cos(49*v))
+  return tile('linen',(x,y,r)=>{
+    const slub=a[x]*e[y]+b[x]*f[y]+c[x]*d[y]
+    return 192+19*warp[x&3][(x+5*y)&511]+17*weft[y&3][(2*x+y)&511]+13*slub+52*(r-.5)
+  })
+}
+
 export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
   const rng=random(971)
-  // Warp/weft floats, unevenly spaced slubs, and a separate linen albedo.
-  const flax=tile('linen',(x,y,r)=>{
-    const u=PI*x/256,v=PI*y/256
-    const warp=cos(128*u+.4*sin(5*v+u)),weft=cos(128*v+.32*cos(2*u+v))
-    const slub=sin(49*v+sin(u*13))*cos(6*u)+cos(u*29)*sin(v*3)
-    return 192+19*warp+17*weft+13*slub+52*(r-.5)
-  })
+  const flax=linenTile()
   const cloth=color=>new T.MeshPhysicalMaterial({color,map:linenMap(flax,invalidate),bumpMap:flax,bumpScale:.00046,
     sheen:.39,sheenColor:new T.Color(color).lerp(new T.Color(0xfff5e6),.27),sheenRoughness:.81,roughness:.91})
   const fabric=cloth(s.fabric==='Ivory wool'?0xf5ede1:0x92aaa0)
@@ -147,19 +157,27 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
   const ochre=cloth(0xb98a45),rust=cloth(0x9a4a2c),oat=cloth(0xd9ccb2),warm=s.type==='Coastal house'
   const metal=new T.MeshStandardMaterial({color:0xb7986c,metalness:.75,roughness:.28})
   const dark=finish('#242423'),paper=finish('#f4ecdb')
-  const mineral=tile('mineral',(x,y,r)=>{
+  const mineral=()=>tile('mineral',(x,y,r)=>{
     const u=x*PI/256,v=y*PI/256
     const f=sin(4*v+2*sin(u+v)+.4*cos(5*u)+.16*sin(11*u+14*v)+.09*sin(24*u+15*v))
     return 222+15*f-68*pow(abs(f),37)+32*(r-.5)-(r>.983?57:0)
   })
+  // Tent House installs its own basalt surface. The generic stone tile is
+  // still available for other selections and separate ceramic objects.
+  const stoneTile=s.type==='Waiheke Tent House'&&s.stone==='Basalt'?null:mineral()
   const stone=new T.MeshStandardMaterial({color:{Travertine:0xe5d8c6,Basalt:0x555e61,Marble:0xf3f2ec}[s.stone],
-    map:mineral,bumpMap:mineral,bumpScale:.00035,roughness:.34})
-  const grain=tile('boards',(x,y,r)=>{
-    const u=x*PI/256,v=y*PI/256
-    const n=y+.88*sin(u+3*v)+.48*cos(u*3+v)
-    return 211+12*sin(n*PI*.5)+16*sin(.7854*n+.9*sin(2*u))+13*sin(n*PI/16)+29*(r-.5)
-  })
-  const boards=new T.MeshStandardMaterial({color:s.timber==='Oak'?0xe3ceb0:0x865f4b,map:grain,bumpMap:grain,bumpScale:.00032,roughness:.54})
+    map:stoneTile,bumpMap:stoneTile,bumpScale:.00035,roughness:.34})
+  // Only make the fallback boards if a room actually uses them.
+  let timberBoards
+  function boards(){
+    if(timberBoards)return timberBoards
+    const grain=tile('boards',(x,y,r)=>{
+      const u=x*PI/256,v=y*PI/256
+      const n=y+.88*sin(u+3*v)+.48*cos(u*3+v)
+      return 211+12*sin(n*PI*.5)+16*sin(.7854*n+.9*sin(2*u))+13*sin(n*PI/16)+29*(r-.5)
+    })
+    return timberBoards=new T.MeshStandardMaterial({color:s.timber==='Oak'?0xe3ceb0:0x865f4b,map:grain,bumpMap:grain,bumpScale:.00032,roughness:.54})
+  }
   let root,palette
   const generous=warm && s.width>=12.6 && s.length>=6.75
   // Keep the original meshes as direct children, including the loose throw fringe,
@@ -207,7 +225,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
     root=box(0,-.072,-d/2,w,.096,d,dark).parent
     palette=finishes
     for(let j=0;j<n;j++){
-      const plank=box(-w/2+(j+.5)*b,-.012,-d/2,d,.024,b-.0019,finishes?.veneer??boards)
+      const plank=box(-w/2+(j+.5)*b,-.012,-d/2,d,.024,b-.0019,finishes?.veneer??boards())
       plank.rotation.y=PI/2
       const uv=plank.geometry.attributes.uv,offset=rng()
       for(let k=0;k<uv.count;k++){
@@ -311,7 +329,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
     add(g,m).parent.add(new T.LineSegments(strands,thread))
   }
   function lounge(x,z,b,tx,tz,r){
-    const layout=generous&&root?bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,part,veneer:palette?.veneer??boards,stone:palette?.slab??stone,metal}):null
+    const layout=generous&&root?bay(s,{add,box,rod,line,pad,pillow,shade,turn,cuttings,local,finish,cloth,part,veneer:palette?.veneer??boards(),stone:palette?.slab??stone,metal}):null
     if(layout){
       tx=layout.tx;tz=layout.tz;x=z=0
     }else rug(tx,tz,r)
@@ -505,7 +523,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
   }
   // Tapered thrown stoneware, a rolled lip, rounded handle, crema and foot.
   function coffee(x,y,z,side){
-    const glaze=new T.MeshPhysicalMaterial({color:0xd6c7ae,map:mineral,bumpMap:mineral,bumpScale:.00029,roughness:.38,clearcoat:.32})
+    const glaze=new T.MeshPhysicalMaterial({color:0xd6c7ae,map:mineral(),bumpMap:mineral(),bumpScale:.00029,roughness:.38,clearcoat:.32})
     shade(x,y,z,.205,.205,.58)
     turn(x,y,z,[[0,.002],[.035,.001],[.062,.003],[.078,.009],[.08,.013],[.069,.012],[.047,.008],[0,.007]],glaze)
     turn(x,y+.008,z,[[.026,0],[.032,.006],[.043,.031],[.046,.068],[.042,.068],[.039,.043],[.031,.018],[0,.013]],glaze)
@@ -561,7 +579,7 @@ export function interior(s,{invalidate,add,box,rod,finish,oak,part}){
     shade(x,0,z,b*1.6,.92)
     box(x,.37,z,b,.605,.341,oak)
     box(x,.063,z,b-.16,.125,.29,dark)
-    for(let i=-1;i<=1;i++)box(x+i*b/3,.376,z+.185,b/3-.008,.569,.034,boards)
+    for(let i=-1;i<=1;i++)box(x+i*b/3,.376,z+.185,b/3-.008,.569,.034,boards())
     box(x,.704,z,b+.024,.063,.391,stone)
     const pot=x-b*.236
     turn(pot,.736,z,[[.05,0],[.09,.01],[.124,.139],[.087,.207],[.042,.257],[.047,.31],[.035,.31],[.031,.245]],olive)
