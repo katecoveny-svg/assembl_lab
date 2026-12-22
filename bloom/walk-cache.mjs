@@ -52,6 +52,19 @@ export function stillBank(T,renderer,scene,camera,compact=false){
  // along the full diagonal of the image.
  const triangle=new T.BufferGeometry()
  triangle.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
+ // The stopped-down overview has zero blur. Give it an exact colour
+ // and depth transfer so the lens shader only compiles for close-ups.
+ const transfer=new T.ShaderMaterial({
+   uniforms:material.uniforms,vertexShader:material.vertexShader,depthFunc:T.AlwaysDepth,
+   fragmentShader:`uniform sampler2D garden;
+     uniform highp sampler2D surface;
+     void main(){
+       ivec2 pixel=ivec2(gl_FragCoord.xy);
+       gl_FragDepth=texelFetch(surface,pixel,0).r;
+       gl_FragColor=vec4(texelFetch(garden,pixel,0).rgb,1.);
+       #include <colorspace_fragment>
+     }`
+ })
  const copy=new T.Mesh(triangle,material)
  copy.frustumCulled=false
  screen.add(copy)
@@ -88,6 +101,7 @@ export function stillBank(T,renderer,scene,camera,compact=false){
        camera.layers.enableAll()
        // The copy covers colour and depth at every pixel. No clear needed.
        renderer.autoClear=false
+       copy.material=close>0?material:transfer
        renderer.render(screen,camera)
        camera.layers.set(1)
        renderer.render(scene,camera)
@@ -98,7 +112,7 @@ export function stillBank(T,renderer,scene,camera,compact=false){
      }
    },
    dispose(){
-     copy.geometry.dispose();material.dispose();target.dispose()
+     copy.geometry.dispose();material.dispose();transfer.dispose();target.dispose()
    }
  }
 }

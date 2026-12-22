@@ -56,7 +56,7 @@ export function foliage(T,kind,variant=0,compact=false,close=false){
     const sweep=r(-.32,.32)
     const spread=[.93,1.14,.89,1.06][habit],breadth=[.94,1.07,.81,1.18][habit]
     const old=colour([0x295232,0x41552b,0x214a38,0x355435][habit])
-    const young=colour([0x93b653,0xb6b956,0x75a25f,0x86a848][habit])
+    const young=colour([0x85ab53,0xaeba5a,0x6f9e61,0x86ac50][habit])
     const petiole=colour(0x8c9146),dry=colour(0x9b6938)
     for(let k=0;k<count;k++){
       const age=(k+r(.06,.94))/count
@@ -98,7 +98,7 @@ export function foliage(T,kind,variant=0,compact=false,close=false){
         const profile=sin(PI*(.048+.952*u))**.71
         const damaged=r()<.018+.17*ageSpots
         const length=frondWidth*profile*(1.21-.52*u)*(damaged?r(.31,.69):r(.84,1.14))
-        const w=min(space*(.49-.18*u)*r(.81,1.12),length*.225)
+        const w=min(space*(.454-.167*u)*r(.81,1.12),length*.225)
         const tilt=lift+r(.07,.42)-.44*age+.11*sin(j*1.7+phase)
         const forward=arch+.52*u+r(-.13,.08)
         const fade=gain*r(.81,1.17)*(.77+.26*u)
@@ -118,7 +118,7 @@ export function foliage(T,kind,variant=0,compact=false,close=false){
         const tip=damaged||ageSpots>r()?dye.clone().lerp(dry,r(.16,.72)):dye
         const root=point(origin,dye,.59*fade,0,0,9)
         let last
-        const split=close&&length>.053
+        const split=close&&length>.043
         // A gently folded lance with a rolled margin at distance. Near
         // the eye, the same path forms the slender rib and terminal blade.
         const rings=split?4:sections
@@ -143,32 +143,32 @@ export function foliage(T,kind,variant=0,compact=false,close=false){
         if(!split)continue
         // True second-order divisions. The small blades part at their
         // bases and arch away from the rib in staggered opposite ranks.
-        const ranks=compact?(length>.122?3:2):(length>.125?4:length>.081?3:2)
+        const ranks=length>.125?6:length>.081?5:length>.062?4:3
         for(let i=0;i<ranks;i++)for(let edge=-1;edge<=1;edge+=2){
-          const h=variation[2*i+(edge+1)/2]
+          const h=variation[(2*i+(edge+1)/2)%variation.length]
           const f=.045+.68*(i+(edge>0?.26:.62)+h*.064)/ranks
           const along=cross.clone().multiplyScalar(side)
             .addScaledVector(dir,forward+2*hook*f)
             .addScaledVector(up,tilt+curl*(.53-2*f)).normalize()
           const out=dir.clone().addScaledVector(along,-along.dot(dir))
             .addScaledVector(up,fold+.48-.83*f).normalize().multiplyScalar(edge)
-          const spread=w*(1.22-.53*f)*(1+.112*h)
-          const extension=length*(.098+.115*f+.024*h)
-          const half=min(.36*length/ranks,.58*spread)*(1-.16*f)
+          const spread=w*(1.32-.66*f)*(1+.112*h)
+          const extension=length*(.065+.106*f+.024*h)
+          const half=min(.33*length/ranks,.43*spread)*(1-.16*f)
           // Attach to the rendered rib, not to its mathematical curve.
           const lo=f<.074?0:f<.37?.074:.37,hi=f<.074?.074:f<.37?.37:.67
           const base=centre(lo).lerp(centre(hi),(f-lo)/(hi-lo))
           const gain=fade*(.79+.24*f+.08*h)
           const start=point(base,dye,.74*gain,0,0,9)
           for(let m=0;m<2;m++){
-            const t=m?.74:.32
+            const t=m?.78:.306
             const p=base.clone().addScaledVector(out,spread*t)
               .addScaledVector(along,extension*t*(.79+.21*t))
               .addScaledVector(up,spread*t*(.3+.19*h-.46*t))
-            const width=half*(m?.74:1)
+            const width=half*(m?.61:1)
             for(let side=-1;side<=1;side+=2){
               const q=p.clone().addScaledVector(along,side*width)
-                .addScaledVector(out,-side*width*.31)
+                .addScaledVector(out,-side*width*(.142+.19*t))
                 .addScaledVector(up,width*(side*(.19-.37*t+.15*h)-cup))
               point(q,dye,gain*(.89+.22*t+.07*side),side,t,9)
             }

@@ -13,7 +13,7 @@ export function walkCamera(T, camera, canvas, notify = () => {}, tap = () => {},
     lake,
     overview:[-.64,1.65,4.44,-.096,-.091],
     water:[-1.53,.91,2.03,-.115,-.112],
-    falls:[-3.11,1.14,1.8,-.285,-.60],
+    falls:[-1.14,.787,3.10,-.262,-.164],
     meadow:[.46,.765,2.34,-.298,.265]
   }
   let poses=spring

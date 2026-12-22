@@ -71,11 +71,11 @@ void main(){
    vec3 leaf=texture2D(grass,p.xz*.19+uv*.23).rgb;
    float crowns=cloud(uv*3.+p.xz*.57);
    float warm=clamp((height-730.)/380.+fault-.3,0.,1.);
-   vec3 grove=mix(vec3(.091,.151,.127),vec3(.39,.44,.227),key*(.43+crowns));
-   grove+=.29*(crowns-.49)+.2*leaf;
+   vec3 grove=mix(vec3(.072,.131,.112),vec3(.33,.369,.191),key*(.43+crowns));
+   grove+=.34*(crowns-.52)+.21*leaf;
    vec3 grassland=mix(vec3(.214,.223,.14),vec3(.67,.55,.3),key)+.13*(fault-.5);
    colour=mix(grove,grassland,smoothstep(.53,1.,warm)*.83);
-   colour=mix(vec3(.22,.227,.188)+mineral*.46,colour,smoothstep(-.59,-.24,p.y));
+   colour=mix(vec3(.265,.249,.198)+mineral*.59,colour,smoothstep(-.59,-.24,p.y));
    colour*=.74+.26*smoothstep(-.62,.0,p.y);
  }
  float veil=1.-exp(-.00295*max(0.,depth-13.));
@@ -123,6 +123,22 @@ void main(){
 }`
 
 export async function elevation(){
+ if(typeof DecompressionStream==='function'){
+   try{
+     const compressed=await fetch(new URL('./relief-v2.bin',import.meta.url))
+     if(!compressed.ok)throw Error('Terrain '+compressed.status)
+     const stream=compressed.body.pipeThrough(new DecompressionStream('gzip'))
+     const planes=new Uint8Array(await new Response(stream).arrayBuffer())
+     const n=cols*rows,grid=new Uint16Array(n)
+     if(planes.length!==n*3)throw Error('Invalid height count')
+     let h=0
+     for(let i=0;i<n;i++){
+       h=(h+planes[i]+(planes[n+i]<<8))&2047
+       grid[i]=h|(planes[2*n+i]<<11)
+     }
+     return grid
+   }catch{ /* Retry with the original uncompressed elevation grid. */ }
+ }
  const r=await fetch(new URL('./tiritiri-v1.bin',import.meta.url))
  if(!r.ok)throw Error('Terrain '+r.status)
  const data=await r.arrayBuffer()
@@ -226,33 +242,62 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
    }
  }
  surface('Beech headlands')
- const crowns=[],leaf=[],base=new T.IcosahedronGeometry(1,0),p=base.attributes.position
- for(let i=0;i<(compact?880:1650);i++){
-   const a=(random()-.5)*4.02,t=.04+.59*random()
-   const [x,y,z]=bank(a,t)
-   if(y<level+.05)continue
-   const scale=.23+random()**2*.47
-   const hue=.62+.37*random()
-   for(let k=0;k<p.count;k++){
-     const u=p.getX(k),v=p.getY(k),w=p.getZ(k)
-     const r=scale*(.9+.18*sin(8*u+7*v+33*w+i))
-     crowns.push(x+u*r,y+scale*.24+v*r*(1.03+.48*sin(i)),z+w*r)
-     leaf.push(hue,.36+.42*v+.16*u+.11*w)
+ // Clusters of wind-swept beech follow the coves. Each tier carries the
+ // illumination of the upper crown down to the shaded edge of its skirt.
+ // Keep clusters contiguous by bearing so the mirrors omit off-camera trees.
+ const positions=[],shade=[],triangles=[],bearings=[],offsets=[]
+ function crown(x,y,z,r,aspect,hue,phase){
+   const start=positions.length/3
+   const lean=r*.31*sin(phase*3.31)
+   for(let tier=0;tier<2;tier++)for(let j=0;j<6;j++){
+     const theta=phase+j*Math.PI/3+tier*.29,u=cos(theta),v=sin(theta)
+     const spread=r*(.82+.36*random())*(tier?.72:1)
+     const height=tier?.65+.36*random():-.29+.33*random()
+     positions.push(x+spread*u+tier*lean*.54,y+aspect*r*height,z+spread*v)
+     shade.push(hue,(tier?.53:.18)+.27*u+.14*v+.13*random())
+     const a=start+j,b=start+(j+1)%6
+     if(tier)triangles.push(a,a+6,b,b,a+6,b+6,a+6,start+12,b+6)
+     else triangles.push(a,b,start+13)
+   }
+   positions.push(x+lean,y+r*aspect*1.23,z+.09*r,x,y-r*.87,z)
+   shade.push(hue,.97,hue,.03)
+ }
+ const groups=compact?1450:2510
+ for(let i=0;i<groups;i++){
+   const angle=4.62*((i+random())/groups-.5)
+   const t=.03+.56*random()**1.41
+   const [x,y,z]=bank(angle,t)
+   if(y<level+.095)continue
+   const cover=.65+.21*sin(8*angle+17*t)+.14*sin(38*angle+3*t)
+   const height=.72+random()**3*.72+.23*cover
+   const r=(.25+.44*random()**1.7)*(.67+.54*cover)
+   const hue=.24*random()+.4+.33*cover
+   bearings.push(angle)
+   offsets.push(triangles.length)
+   crown(x,y,z,r,height,hue,i*.21)
+   if(r>.41){
+     const turn=i*2.39996
+     crown(x+r*.66*sin(turn),y-r*.095,z+r*.66*cos(turn),r*.78,height*.92,hue+.06,i)
    }
  }
- base.dispose()
+ offsets.push(triangles.length)
  const leaves=new T.BufferGeometry()
- leaves.setAttribute('position',new T.Float32BufferAttribute(crowns,3))
- leaves.setAttribute('shade',new T.Float32BufferAttribute(leaf,2))
+ leaves.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ leaves.setAttribute('shade',new T.Float32BufferAttribute(shade,2))
+ leaves.setIndex(triangles)
  add(leaves,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{hour},
   vertexShader:`attribute vec2 shade;varying vec2 l;varying vec3 p;void main(){
    l=shade;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }`,fragmentShader:`varying vec2 l;varying vec3 p;uniform float hour;
   ${noise}
   void main(){
-   float grain=n2(vec2(p.x+p.z,p.y)*9.);
-   vec3 c=mix(vec3(.068,.104,.082),vec3(.49,.476,.246),clamp(l.y*l.x+grain*.48-.29,0.,1.));
-   c=mix(c,vec3(.645,.722,.806),smoothstep(8.,102.,distance(p,cameraPosition))*.44);
+   vec2 sampleAt=vec2(p.x+.66*p.z,p.y-.34*p.z);
+   float clump=n2(sampleAt*5.3);
+   float grain=n2(sampleAt*18.);
+   float light=clamp((l.y-.18)*1.29+clump*.64+grain*.32-.44,0.,1.);
+   vec3 tip=mix(vec3(.313,.397,.219),vec3(.61,.545,.295),smoothstep(.64,.98,l.x));
+   vec3 c=mix(vec3(.048,.085,.074),tip,light*l.x);
+   c=mix(c,vec3(.578,.671,.745),smoothstep(8.,106.,distance(p,cameraPosition))*.47);
    gl_FragColor=vec4(linearRGB(grade(c,hour)),1.);
    #include <colorspace_fragment>
   }`}), 'Beech woodland',5)
@@ -268,6 +313,15 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
  scene.add(lake)
  const view=new T.Matrix4(),proj=new T.Matrix4()
  let old=-1
+ // Queue program links while the CPU grows the trees and understorey.
+ hour.prepare=(renderer,camera)=>{
+   const previous=renderer.getRenderTarget()
+   try{
+     renderer.setRenderTarget(target)
+     renderer.compile(mirrorScene,camera)
+     renderer.getContext().flush()
+   }finally{renderer.setRenderTarget(previous)}
+ }
  hour.update=(renderer,camera)=>{
    if(hour.value===old&&view.equals(camera.matrixWorld)&&proj.equals(camera.projectionMatrix))return
    // The rig has no roll. Project its two widest corner rays to the
@@ -285,6 +339,17 @@ export function ranges(T,scene,data,wind,compact,rock,grass){
      }
      g.setDrawRange(left*perColumn,(right-left)*perColumn)
    }
+   let start=0,end=bearings.length
+   if(abs(yaw)+half<Math.PI){
+     while(start<end&&bearings[start]<yaw-half-.075)start++
+     while(end>start&&bearings[end-1]>yaw+half+.075)end--
+   }
+   leaves.setDrawRange(offsets[start],offsets[end]-offsets[start])
+   // Water is below the horizon in this roll-free camera. Leave a
+   // generous UV margin for wind displacement and bilinear filtering.
+   const horizon=m[5]>.01?.5+.5*lens[5]*m[9]/m[5]:1
+   target.scissorTest=true
+   target.scissor.set(0,0,target.width,Math.max(1,min(target.height,Math.ceil((horizon+.04)*target.height)+2)))
    const previous=renderer.getRenderTarget()
    try{
      renderer.setRenderTarget(target)

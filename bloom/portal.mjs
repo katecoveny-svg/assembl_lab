@@ -155,7 +155,7 @@ async function stream(version){
    }
    const opening=editor?.project.state??(location.hash?null:bedLink?
      {bed:true,seed:2718281,marks:[],empty:false,hour:0}:{seed:742,marks:[],empty:false,hour:0})
-   landscape??=import('./walk-world.mjs?v=relief1').then(({visit})=>
+   landscape??=import('./garden-runtime.mjs?v=12b093977636').then(({visit})=>
      visit(canvas,selection,availability,{bed:!!opening?.bed,opening}))
    const [scene]=await Promise.all([landscape,/^#b[12]\./.test(location.hash)?edit():null])
    world=scene

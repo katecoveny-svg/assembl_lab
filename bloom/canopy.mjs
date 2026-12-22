@@ -9,7 +9,7 @@ export function trees(T,scene,wind,compact,hour=0){
  const up=V(0,1,0), forward=V(0,0,1)
  // Write straight into GPU-ready arrays. This avoids repeatedly growing
  // large JS arrays and then copying every blade during mobile start-up.
- const batch=(v,t)=>({v:0,t:0,p:new Float32Array(3*v),c:new Uint8Array(3*v),
+ const batch=(v,t)=>({v:0,t:0,pieces:[],p:new Float32Array(3*v),c:new Uint8Array(3*v),
    uv:new Float32Array(2*v),i:new Uint16Array(3*t)})
  const wood=batch(9000,13500),green=compact?batch(47000,35500):batch(59000,59000)
  function point(buf,p,c,u,v,shade=1){
@@ -22,13 +22,16 @@ export function trees(T,scene,wind,compact,hour=0){
    buf.i[buf.t++]=i;buf.i[buf.t++]=j;buf.i[buf.t++]=k
  }
  const bark=new T.Color(0x584d43),silver=new T.Color(0xada38b),twig=new T.Color(0x5d4330)
- const emerald=new T.Color(0x24492c),olive=new T.Color(0x82923f),lemon=new T.Color(0xb3a152)
+ const emerald=new T.Color(0x1c452e),olive=new T.Color(0x81983e),lemon=new T.Color(0xc8a04c)
  // Project the previous ring's axis onto the tangent plane so even sharp
  // crooks stay joined. Small twigs run to a common bud at the apex.
  function stem(path,radii,n){
    let axis,arc=0
    const stride=n+1,rough=n>5
-   const tone=rough?bark.clone().lerp(silver,r(.02,.37)):twig
+   const tone=rough?bark.clone().lerp(silver,r(.04,.39)):twig
+   // The twist of the cambium follows the axis even where the branch
+   // narrows. Fixed grain coordinates prevent a fan of stripes at forks.
+   const girth=2*PI*(.67*radii[0]+.33*radii[radii.length>>1])
    for(let j=0;j<path.length;j++){
      const p=path[j],base=wood.v
      if(j)arc+=p.distanceTo(path[j-1])
@@ -47,7 +50,7 @@ export function trees(T,scene,wind,compact,hour=0){
        const a=k*2*PI/n
        const bulge=rough?1+.085*sin(4*a+arc*2.2)+.055*cos(3*a-arc*3.4):1
        v.copy(p).addScaledVector(axis,bulge*radius*cos(a)).addScaledVector(across,bulge*radius*sin(a))
-       point(wood,v,tone,k/n*4*radius,arc,.75+.22*bulge)
+       point(wood,v,tone,k/n*girth,arc,.48+.47*bulge+.08*sin(7*a+arc))
        if(j&&k<n){
          const l=base+k
          tri(wood,l-stride,l-stride+1,l);tri(wood,l,l-stride+1,l+1)
@@ -59,7 +62,7 @@ export function trees(T,scene,wind,compact,hour=0){
    const side=V().crossVectors(dir,Math.abs(dir.y)>.95?forward:up).normalize()
    side.applyAxisAngle(dir,r(-1.45,1.45))
    const normal=V().crossVectors(side,dir)
-   const bend=r(-.23,.14)
+   const bend=r(-.39,.24)
    const mid=start.clone().addScaledVector(dir,length*.53).addScaledVector(normal,bend*length*.18)
    const tip=start.clone().addScaledVector(dir,length).addScaledVector(normal,bend*length)
    stem([start,mid,tip],[.006,.003,0],3)
@@ -67,25 +70,26 @@ export function trees(T,scene,wind,compact,hour=0){
    if(r()<.105)hue.lerp(lemon,.68)
    const count=Math.round(15+length*6)
    const base=V(),blade=V(),cross=V(),fold=V(),v=V(),tone=new T.Color()
-   const scale=r(.84,1.13),twist=r(-.75,.75)
+   const scale=r(.81,1.21),twist=r(-.91,.91)
    for(let k=0;k<count;k++){
      const f=(k+.6+r(-.26,.26))/count,s=k%2?1:-1
      if(f<.53)base.lerpVectors(start,mid,f/.53)
      else base.lerpVectors(mid,tip,(f-.53)/.47)
-     const size=scale*r(.045,.093)*(1-.42*f**4)
-     blade.copy(dir).multiplyScalar(r(.29,.91)+.55*f**4).addScaledVector(side,s)
-       .addScaledVector(normal,r(-.32,.42)+twist*f*s).normalize()
+     const size=scale*r(.044,.099)*(1-.36*f**4)
+     blade.copy(dir).multiplyScalar(r(.15,.96)+.72*f**4).addScaledVector(side,s)
+       .addScaledVector(normal,r(-.38,.49)+twist*f*s).addScaledVector(up,.21*f-.14).normalize()
      cross.crossVectors(blade,normal).normalize().applyAxisAngle(blade,r(-.65,.65))
      fold.crossVectors(cross,blade)
-     tone.copy(hue).lerp(olive,.29*f*f).multiplyScalar((.29+exposure*.51+f*.46)*r(.59,1.21))
-     const w=r(.266,.372),curl=r(-.27,.16)
+     tone.copy(hue).lerp(olive,.36*f*f).multiplyScalar((.28+exposure*.58+f*.52)*r(.61,1.24))
+     const w=r(.28,.386),curl=r(-.32,.19)
      // An oval leaf with two folded margins, a rolled tip and a keel.
      // Keep the same shoot, attachment point and terminal bud on mobile.
      const j=green.v
      function sample(t,u,width,light){
-       const arch=curl*t*t+.095*t*(1-t)
-       const turn=twist*(t-.36)*.54
-       v.copy(base).addScaledVector(blade,size*(t+.018*u))
+       const arch=curl*t*t+.18*t*(1-t)
+       const turn=twist*(t-.36)*.64
+       width*=1.+u*(.082*twist+.13*curl)*(1.-1.73*t)
+       v.copy(base).addScaledVector(blade,size*(t+u*(.017+.12*curl)))
          .addScaledVector(cross,size*u*w*width)
          .addScaledVector(fold,size*(arch+w*width*(.245*Math.abs(u)+u*turn)))
        point(green,v,tone,u,t,light)
@@ -95,8 +99,8 @@ export function trees(T,scene,wind,compact,hour=0){
      sample(.235,1,.76,.84)
      sample(.53,-1,1,.93)
      sample(.53,1,1,1.07)
-     sample(.807,-1,.74,1.01)
-     sample(.807,1,.74,1.12)
+     sample(.798,-1,.80,1.01)
+     sample(.833,1,.72,1.12)
      sample(1,0,0,1.17)
      if(!compact){
        sample(.31,0,.87,.86)
@@ -113,6 +117,16 @@ export function trees(T,scene,wind,compact,hour=0){
      }
    }
  }
+ // Store an exact bound for each branch and attached spray. The two
+ // main meshes share their material across the sun, pond and eye passes.
+ function closePiece(buf){
+   const last=buf.pieces.at(-1)
+   const first=last?.v??0
+   if(buf.v===first)return
+   const attr=new T.BufferAttribute(buf.p.subarray(first*3,buf.v*3),3)
+   const box=new T.Box3().setFromBufferAttribute(attr).expandByScalar(.036)
+   buf.pieces.push({box,start:last?.end??0,end:buf.t,v:buf.v})
+ }
  function fan(start,axis,reach,exposure){
    const perp=V().crossVectors(axis,up).normalize()
    const joint=start.clone().addScaledVector(axis,reach*.54).addScaledVector(perp,r(-.08,.08))
@@ -128,6 +142,7 @@ export function trees(T,scene,wind,compact,hour=0){
      spray(bud,dir,r(.24,.44),exposure)
    }
    spray(end,axis,r(.24,.43),exposure+.12)
+   closePiece(green)
  }
  // Limb coordinates are in garden metres. Alternate exposed ends with
  // shorter, darker sprays at the branch collars, leaving windows of sky.
@@ -146,6 +161,7 @@ export function trees(T,scene,wind,compact,hour=0){
      }
      stem([...rings,path.at(-1)],[...size,radius.at(-1)],sides)
    }else stem(path,radius,sides)
+   closePiece(wood)
    for(let k=0;k<fans;k++){
      const f=k/(fans-1)
      const t=(.38+f*.62)*(path.length-1)
@@ -156,6 +172,7 @@ export function trees(T,scene,wind,compact,hour=0){
      dir.multiplyScalar(k===fans-1?1.4:r(.25,.93))
        .addScaledVector(lateral,(k%2?-1:1)*r(.56,1.2)).addScaledVector(up,r(-.91,.48)).normalize()
      fan(bud,dir,r(.74,1.23)*span,.35+f*.45)
+     closePiece(wood)
    }
  }
  function roots(x,z,width){
@@ -220,15 +237,17 @@ export function trees(T,scene,wind,compact,hour=0){
      float l=dot(n,sun);
      float through=max(0.,-l)*(.66+.78*pow(max(0.,-dot(eye,sun)),3.));
      float sheen=pow(max(0.,dot(n,normalize(sun+eye))),37.)*.083;
-     float lens=smoothstep(.03,.26,fwidth(st.x));
+     float lens=smoothstep(.05,.51,fwidth(st.x));
      float angle=st.y-.21*abs(st.x)-.082*st.x*st.x;
      float veins=pow(max(0.,cos(38.*angle)),7.)*(1.-lens);
      float margin=smoothstep(.66,1.,abs(st.x));
-     float shade=.79+.17*sin(world.x*8.46+world.z*5.7)+.083*cos(world.y*13.);
+     float shade=.82+.17*sin(world.x*8.46+world.z*5.7)+.083*cos(world.y*13.);
      float rib=1.-smoothstep(.02,.17,abs(st.x));
-     vec3 light=vec3(.26,.32,.35)+.89*max(l,0.)+through*vec3(1.32,1.,.58);
+     vec3 light=vec3(.26,.34,.41)+.91*max(l,0.)+through*vec3(1.41,1.13,.49);
      vec3 col=tone*light*shade*(1.+.28*rib+.15*veins+.24*margin);
-     col+=vec3(1.,.94,.78)*sheen*shade + vec3(.004,.007,.003)*margin;
+     col+=vec3(1.,.94,.78)*sheen*shade + vec3(.007,.009,.004)*margin;
+     // Diffuse skylight along the thin upper margin of a backlit blade.
+     col+=vec3(.028,.035,.012)*through*margin*st.y;
      gl_FragColor=vec4(col*day,1.);
      #include <colorspace_fragment>
    }`
@@ -249,18 +268,27 @@ export function trees(T,scene,wind,compact,hour=0){
      float l=dot(n,sun);
      // Follow the sweep of the branch for the checks, using bark-space
      // coordinates to anchor the smaller fissures and lichen.
-     vec2 q=st*vec2(64.,8.9);
+     vec2 q=st*vec2(41.,6.7);
      float knot=grain(st*13.);
      float seam=grain(q+2.4*knot+.74*grain(q*.56));
      float fleck=grain(st*86.);
-     float split=grain(q*vec2(2.64,1.88)+4.*seam+fleck);
+     float split=grain(q*vec2(3.13,1.76)+1.91*seam+.7*fleck);
+     // Bump the illumination along bark furrows. The surface gradient
+     // follows the tangent plane through bends and across the root flare.
+     vec3 dx=dFdx(world),dy=dFdy(world);
+     vec3 ax=cross(dy,n),ay=cross(n,dx);
+     float relief=.0062*seam+.0027*split+.0014*fleck;
+     float det=dot(dx,ax);
+     vec3 gradient=ax*dFdx(relief)+ay*dFdy(relief);
+     n=normalize(n-sign(det)*gradient/max(abs(det),.000016));
+     l=dot(n,sun);
      float moss=smoothstep(.51,.9,grain(st*5.)+.29*(fleck-.5)+.25*n.y-.18*l);
      float crust=smoothstep(.69,.82,grain(st*24.)+.33*(split-.5)+.18*fleck);
-     vec3 col=mix(tone,vec3(.072,.126,.033),moss);
-     col=mix(col,vec3(.286,.308,.223),.58*crust);
+     vec3 col=mix(tone,vec3(.054,.099,.024),moss);
+     col=mix(col,vec3(.303,.332,.269),.47*crust);
      col*=(.26+.61*seam+.53*fleck)*(.51+.49*smoothstep(.18,.44,seam));
      col*=.46+.86*split;
-     col*=vec3(.27,.31,.36)+.91*max(l,0.)+.096*n.y;
+     col*=vec3(.34,.38,.435)+.94*max(l,0.)+.14*n.y;
      gl_FragColor=vec4(col*day,1.);
      #include <colorspace_fragment>
    }`
@@ -278,6 +306,19 @@ export function trees(T,scene,wind,compact,hour=0){
    })
    const mesh=new T.Mesh(g,material)
    mesh.name=foliage?'Tāwhai · leaves':'Tāwhai · limbs'
+   const planes=new T.Frustum(),projection=new T.Matrix4()
+   mesh.onBeforeRender=(_renderer,_scene,camera)=>{
+     // Keep the full extent in the initial solar capture, including
+     // branches behind the eye that cast dappled shadows on the path.
+     if(camera.isOrthographicCamera){g.setDrawRange(0,buf.t);return}
+     planes.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+     let first=buf.t,end=0
+     for(const piece of buf.pieces)if(planes.intersectsBox(piece.box)){
+       if(first===buf.t)first=piece.start
+       end=piece.end
+     }
+     g.setDrawRange(first,Math.max(0,end-first))
+   }
    scene.add(mesh)
  }
 }
