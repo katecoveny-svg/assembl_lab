@@ -7,16 +7,14 @@ import {unpack as readSpec,pack as writeSpec,ledger,money,lightNames,brief as sp
 
 const $=id=>document.getElementById(id)
 const servicesByName={
-  '3D showroom':'an interactive 3D showroom',
-  'Architecture':'an architectural walkthrough and selections schedule',
-  'Product design':'product design',
   'AI agents':'AI agents',
-  'Campaign':'a campaign',
-  'Strategy':'strategy',
-  'Service design':'service design',
-  'Software':'custom software',
-  'Architectural film':'an architectural film',
-  'Proposal or pitch':'a proposal or pitch'
+  'Enquiries and quotes':'help with enquiries and quotes',
+  'Customer tools':'a tool for our customers',
+  '3D showroom':'an interactive 3D showroom',
+  'Plans and property':'plans and property',
+  'Live data':'live data people can use',
+  'AI strategy':'AI strategy',
+  'Campaign':'a campaign'
 }
 const joinServices=values=>typeof Intl.ListFormat==='function'?
   new Intl.ListFormat('en-NZ',{style:'long',type:'conjunction'}).format(values):values.join(' and ')
