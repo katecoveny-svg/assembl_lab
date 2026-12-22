@@ -60,7 +60,10 @@ function bankMaterial(T,image,stone,rock,hour){
      vec3 grass=moss(p*.37+.053*sin(p.yx*3.));
      vec3 fibre=moss(mat2(.82,.55,-.55,.82)*(p+vec2(h*.17,h*.84))*1.72);
      float fleck=clamp(dot(fibre,lum)*6.2,.16,2.42);
-     float tide=h+.009*(grit-1.)+.013*(fleck-.86);
+     // The high pond sits above the lake. Drop the wet band only beyond
+     // the brush limits so an edited pond keeps its own waterline.
+     float coast=smoothstep(3.94,4.42,max(-p.y,abs(p.x)-4.));
+     float tide=h+.62*coast+.009*(grit-1.)+.013*(fleck-.86);
      float wet=1.-smoothstep(.003,.035,tide);
      vec3 ground;
      if(slate){
@@ -93,7 +96,10 @@ function bankMaterial(T,image,stone,rock,hour){
        stream*=mix(.79,1.15,smoothstep(-.3,-.016,h))*(.63+.26*grit+.14*fleck);
        ground=mix(dry,stream,shore)*(.60+.62*sun)*base.r;
        ground*=1.-.36*wet*smoothstep(-.073,-.003,h);
-       ground=mix(ground,vec3(.075,.104,.042),.47*smoothstep(3.4,8.,-p.y));
+       vec3 shingle=mix(vec3(.118,.107,.084),vec3(.187,.183,.171),fleck*.37);
+       shingle*=(.29+.57*grit+.21*fleck)*(.61+.52*sun)*(1.-.43*wet);
+       vec3 bank=mix(shingle,ground,smoothstep(.026,.189,tide+.054*fleck-.044*grit));
+       ground=mix(ground,bank,coast);
      }
      gl_FragColor=vec4(ground,1.);
      #include <colorspace_fragment>
@@ -105,6 +111,20 @@ function bankMaterial(T,image,stone,rock,hour){
 // in the upload buffers, without creating a throwaway flat plane or UVs.
 export function makeBank(T,scene,model,image,compact,stoneTexture=image){
  model.ledges=[]
+ // The brush reaches x=±7.75 and z=−3.64. Only the margin beyond it
+ // grades down to the alpine lake. Blend the sides and the back with a
+ // rounded corner. Height ranges across the slope from turf to gravel.
+ const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)}
+ function profile(x,z){
+   const edge=max(0,abs(x)-8.06),back=max(0,-z-4.16)
+   if(!edge&&!back)return model.height(x,z)
+   const length=Math.hypot(edge,back)
+   const u=Math.sign(x)*(min(abs(x),8.06)+max(0,z+4.16))
+   const run=3.2+.362*cos(1.36*u)+.224*sin(2.78*u)+.095*sin(6.3*u)
+   const slope=ease(length/run)
+   const dry=model.height(x,z)
+   return dry+(-.91-dry)*slope
+ }
  const nx=compact?176:248,nz=compact?105:155,stride=nx+1,count=stride*(nz+1)
  const bank=new T.BufferGeometry(),coords=new Float32Array(count*3)
  const indices=new Uint16Array(6*nx*nz),shade=new Uint8Array(count*3).fill(255)
@@ -119,7 +139,7 @@ export function makeBank(T,scene,model,image,compact,stoneTexture=image){
    const z=zAxis[j]=-4.95*v-(v>0?3.2:1.2)*v**3
    for(let i=0;i<=nx;i++){
      const x=xAxis[i],a=j*stride+i,b=a+stride
-     coords[a*3]=x;coords[a*3+1]=model.height(x,z);coords[a*3+2]=z
+     coords[a*3]=x;coords[a*3+1]=profile(x,z);coords[a*3+2]=z
      if(i===nx||j===nz)continue
      indices[k++]=a;indices[k++]=b;indices[k++]=a+1
      indices[k++]=b;indices[k++]=b+1;indices[k++]=a+1
@@ -130,7 +150,7 @@ export function makeBank(T,scene,model,image,compact,stoneTexture=image){
  bank.setAttribute('tint',new T.BufferAttribute(shade,3,true))
  bank.computeVertexNormals()
  const soil=new T.Mesh(bank,bankMaterial(T,image,stoneTexture,false,model.hour))
- soil.renderOrder=8
+ soil.renderOrder=3
  soil.name='Moss and shingle';soil.userData.noReflect=true
  scene.add(soil)
  function cell(axis,p){
@@ -141,6 +161,17 @@ export function makeBank(T,scene,model,image,compact,stoneTexture=image){
      else a=mid
    }
    return a
+ }
+ // Seat the outer tussocks and outcrops on the tessellated surface.
+ // The coarser edge of the phone grid can cut across the analytic slope.
+ model.bankHeight=(x,z)=>{
+   if(abs(x)<8.06&&z>-4.16)return model.height(x,z)
+   const i=cell(xAxis,x),j=cell(zAxis,z)
+   const a=j*stride+i,b=a+stride
+   const u=(x-xAxis[i])/(xAxis[i+1]-xAxis[i]),v=(z-zAxis[j])/(zAxis[j+1]-zAxis[j])
+   return u+v<=1?
+     coords[a*3+1]*(1-u-v)+coords[a*3+4]*u+coords[b*3+1]*v:
+     coords[b*3+4]*(u+v-1)+coords[b*3+1]*(1-u)+coords[a*3+4]*(1-v)
  }
  // Bake soft contact at the roots and beneath the heavier stones. Use
  // the darkest neighbour so clumped planting never crushes the shadows.
@@ -164,6 +195,8 @@ export function makeBank(T,scene,model,image,compact,stoneTexture=image){
  const cells=[]
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
    const a=j*stride+i,b=a+stride
+   // Keep the original pool sampling and seed sequence independent of the lake.
+   if(abs(xAxis[i])>8.12||zAxis[j]<-4.16)continue
    if(min(coords[a*3+1],coords[b*3+1],coords[a*3+4],coords[b*3+4])<.021)
      cells.push(a)
  }
@@ -223,6 +256,19 @@ export function makeBank(T,scene,model,image,compact,stoneTexture=image){
    if(rand()>.61+.29*drift-(y<-.23?.23:0))continue
    const ledge=y>-.083&&drift>.42&&rand()<.12
    stone(x,y,z,ledge?.067+.127*rand()**2:.012+rand()**2*.051)
+ }
+ // Small outcrops anchor the outer tussock roots on the sloping bank.
+ // The same mesh carries flat shore chips and exposed schist shoulders.
+ const ledge=rng(92907)
+ for(let i=0;i<48;i++){
+   const centre=ledge()*19-9.5,depth=-5.2-1.62*ledge()
+   if(sin(1.7*centre)+cos(.72*centre+depth)<-.47)continue
+   const scale=.07+.212*ledge()
+   for(let j=0;j<4;j++){
+     const x=centre+(ledge()-.5)*1.17,z=depth+(ledge()-.5)*.48
+     const y=model.bankHeight(x,z),r=scale*(1-.19*j)
+     if(y>-.77&&y<.04)stone(x,y-.12*r,z,r)
+   }
  }
  if(!xyz.length)return
  const stones=new T.BufferGeometry()

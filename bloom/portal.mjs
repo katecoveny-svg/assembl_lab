@@ -1,12 +1,13 @@
 const $=id=>document.getElementById(id)
 const tabs=[...$('tabs').children]
 const params=new URLSearchParams(location.search)
-const bedLink=params.get('bed')==='1'&&!params.has('render')&&params.get('mode')!=='light'
+const bedLink=params.get('bed')==='1'&&!params.has('render')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const photo=$('vista'),frame=$('firstFrame')
 const portrait=matchMedia('(max-aspect-ratio: 3/4)')
 const captions={overview:'Alpine pond from the garden',falls:'Waterfall among the ferns',water:'Looking across the pond',meadow:'Meadow above the pond'}
 function cover(name='overview'){
+ if(!Object.hasOwn(captions,name))name='overview'
  const src='./walk-'+(name==='overview'?(portrait.matches?'phone':'open'):name)+'.webp'
  frame.dataset.stop=name
  frame.alt=captions[name]
@@ -17,7 +18,7 @@ portrait.addEventListener('change',()=>{
  if(!frame.hidden&&frame.dataset.stop==='overview')cover()
 })
 let editor,current,world,landscape,plan,serial=0,still=reduce.matches||!!navigator.connection?.saveData
-let light=new URLSearchParams(location.search).get('mode')==='light'||!!navigator.connection?.saveData
+let light=new URLSearchParams(location.search).get('mode')==='light'
 let surface,soft,unsupported=false
 const toggle=$('quality'),listen=$('listen')
 listen.onclick=async()=>{
@@ -49,6 +50,7 @@ toggle.onclick=()=>{
  show('explore')
 }
 function lite(version,failed=false){
+ stops.find(b=>b.dataset.view==='lake').hidden=true
  canvas.hidden=$('paths').hidden=hide.hidden=listen.hidden=true
  world?.hide()
  arrival.classList.remove('roaming','ready')
@@ -108,7 +110,7 @@ function availability(unavailable){
  canvas.hidden=$('paths').hidden=$('pondControls').hidden=hide.hidden=unavailable
  toggle.hidden=unavailable
  listen.hidden=unavailable||!window.AudioContext
- toggle.textContent='Light view'
+ toggle.textContent='View photo'
  message.hidden=!unavailable
  message.classList.toggle('interrupted',unavailable)
  if(!unavailable)frame.hidden=true
@@ -137,7 +139,7 @@ async function edit(){
 async function stream(version){
  if(light){lite(version,unsupported);return}
  // The still camera images belong only to the fallback. The live walk
- // loads the alpine backdrop and any rock texture needed by this bed.
+ // uses a relief mesh, a separate lake and the rock textures for this bed.
  photo.hidden=frame.hidden=true
  message.classList.remove('interrupted')
  progress.textContent='assembling'
@@ -153,13 +155,14 @@ async function stream(version){
    }
    const opening=editor?.project.state??(location.hash?null:bedLink?
      {bed:true,seed:2718281,marks:[],empty:false,hour:0}:{seed:742,marks:[],empty:false,hour:0})
-   landscape??=import('./walk-world.mjs?v=alpine2').then(({visit})=>
+   landscape??=import('./walk-world.mjs?v=relief1').then(({visit})=>
      visit(canvas,selection,availability,{bed:!!opening?.bed,opening}))
    const [scene]=await Promise.all([landscape,/^#b[12]\./.test(location.hash)?edit():null])
    world=scene
    if(version!==serial)return
    if(lost){availability(true);return}
    canvas.hidden=false
+   stops.find(b=>b.dataset.view==='lake').hidden=false
    const state=editor?.project.state??opening??undefined
    $('paths').querySelector('[data-view=falls]').textContent=state?.bed?'Ferns':'Falls'
    world.show(state,!still,entry)
@@ -221,7 +224,7 @@ $('tabs').onkeydown=e=>{
 }
 const route=new URLSearchParams(location.search).get('view')
 // Shared planting plans and editor deep links retain their own entry state.
-let entry=!/^#b[12]\./.test(location.hash)&&(!route||Object.hasOwn(captions,route))?
+let entry=!/^#b[12]\./.test(location.hash)&&(!route||route==='lake'||Object.hasOwn(captions,route))?
  {view:route,eye:new URLSearchParams(location.search).get('eye')}:null
 show(tabs.some(t=>t.dataset.page===route)?route:/^#b[12]\./.test(location.hash)||(!route&&!light)?'paint':'explore')
 // On a tall screen, frame either bank without stretching the landscape.

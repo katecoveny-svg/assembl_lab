@@ -12,7 +12,7 @@ export function canopy(T,renderer,scene,compact,hour){
  scene.traverse(mesh=>{
    const m=mesh.material
    if(!m)return
-   if(mesh.visible&&(m.transparent||mesh.name==='Southern Alps')){
+   if(mesh.visible&&(m.transparent||mesh.userData.landscape)){
      mesh.visible=false;hidden.push(mesh)
    }
    if(m.isShaderMaterial&&(m.uniforms.plants||m.uniforms.forest||m.uniforms.botanical))receivers.add(m)

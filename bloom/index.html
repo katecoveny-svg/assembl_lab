@@ -16,7 +16,7 @@
 {
  const q=new URLSearchParams(location.search),v=q.get('view')
  const paint=!v||v==='paint'
- const walk=['explore','overview','water','falls','meadow'].includes(v)
+ const walk=['explore','overview','water','falls','meadow','lake'].includes(v)
  if((paint||walk)&&!location.hash&&!q.has('render')&&q.get('mode')!=='light'&&!navigator.connection?.saveData){
    const warm=(href,image=false)=>{
      const link=document.createElement('link')
@@ -30,16 +30,21 @@
    warm('./habitat.mjs?v=brook3')
    warm('./animals.mjs?v=brook3')
    if(walk){
-     warm('./walk-world.mjs?v=alpine2')
-     warm('./alpine.jpg',true)
+     warm('./walk-world.mjs?v=relief1')
+     const dem=document.createElement('link')
+     Object.assign(dem,{rel:'preload',as:'fetch',href:'./tiritiri-v1.bin',crossOrigin:'anonymous'})
+     document.head.append(dem)
      for(const name of ['aerial_grass_rock','rock_face_03'])warm('/agency-home/pavilion/assets/'+name+'.webp',true)
      warm('./reflector.mjs')
      if(q.get('bed')!=='1'){
        warm('./walk-spring.mjs?v=alpine2')
        warm('./falls.webp',true)
      }
-     for(const name of ['bank','bed','light','water','camera','cache'])warm('./walk-'+name+'.mjs?v=alpine2')
-     for(const name of ['fronds','petals','canopy','ranges'])warm('./'+name+'.mjs?v=alpine2')
+     for(const name of ['bank','bed','light','camera','cache'])warm('./walk-'+name+'.mjs?v=relief1')
+     warm('./walk-water.mjs?v=alpine2')
+     warm('./ranges.mjs?v=relief1')
+     warm('./canopy.mjs?v=relief1')
+     for(const name of ['fronds','petals'])warm('./'+name+'.mjs?v=alpine2')
    }else{
      warm('./paint.mjs?v=alpine2')
      warm('./bed.mjs?v=alpine2')
@@ -56,7 +61,7 @@
 </script>
 <link rel="stylesheet" href="garden.css?v=spring">
 <template id="assets">
-<link rel="preload" as="image" href="./alpine.jpg" crossorigin fetchpriority="high">
+<!-- Legacy renderer appends this fragment. Explore streams only elevation. -->
 </template>
 <link rel="stylesheet" href="./spring.css?v=bank2">
 <style>
@@ -83,8 +88,21 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
   18%{opacity:.92}
   100%{transform:scale(1.17);opacity:0}
 }
+#terrain{display:none}
+body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{
+ display:block;position:absolute;left:var(--pad);bottom:max(var(--low),6.5svh);z-index:3;
+ font-size:12px;line-height:1.2;padding:10px 4px;color:white;text-decoration:none;
+ text-shadow:0 1px 4px #09130c,0 0 10px #09130c;background:#0b1c164d;border-radius:4px}
+@media(min-width:786px) and (min-height:481px){body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames):not(.roaming) #terrain{top:calc(var(--top) + 120px);bottom:auto}}
+#arrival.frames #walkTip{font-size:clamp(11px,3vw,14px)}
+#terrain:is(:hover,:focus-visible){text-decoration:underline}
+@media(max-width:785px),(max-height:480px){
+ body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{bottom:calc(var(--low) + 60px)}
+ #viewpoints button{font-size:clamp(12px,3.5vw,14px);padding:0 clamp(3px,1.2vw,6px);min-width:0}
+ #arrival.ready:not(.frames) #walkTip{visibility:hidden}
+}
 </style>
-<script type="module" src="./portal.mjs?v=alpine2"></script>
+<script type="module" src="./portal.mjs?v=relief1"></script>
 <link rel="stylesheet" href="./bed.css?v=bed1">
 <link rel="stylesheet" href="./palette.css?v=brook3">
 <script type="module" src="./palette.mjs?v=brook3"></script>
@@ -124,9 +142,11 @@ body[data-page="explore"] #walkStatus:not([hidden]) ~ #intro {visibility:hidden}
       <button data-view="falls" aria-pressed="false">Falls</button>
       <button data-view="water" aria-pressed="false">Waterline</button>
       <button data-view="meadow" aria-pressed="false">Meadow</button>
+      <button data-view="lake" aria-pressed="false">Lake</button>
     </div>
   </div>
-  <button id="quality" hidden>Light view</button>
+  <button id="quality" hidden>View photo</button>
+  <a id="terrain" href="./terrain.html" target="_blank" rel="noopener">Terrain credits ↗</a>
   <button id="listen" hidden aria-label="Listen to the garden" aria-pressed="false" title="Listen to the garden"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 9l5 6m-5 0 5-6"/></svg></button>
   <button id="hideTools" aria-label="Hide controls" title="Hide controls" hidden><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
   <div id="intro">

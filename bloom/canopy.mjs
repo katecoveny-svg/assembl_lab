@@ -11,7 +11,7 @@ export function trees(T,scene,wind,compact,hour=0){
  // large JS arrays and then copying every blade during mobile start-up.
  const batch=(v,t)=>({v:0,t:0,p:new Float32Array(3*v),c:new Uint8Array(3*v),
    uv:new Float32Array(2*v),i:new Uint16Array(3*t)})
- const wood=batch(5600,6400),green=batch(38000,25500)
+ const wood=batch(9000,13500),green=compact?batch(47000,35500):batch(59000,59000)
  function point(buf,p,c,u,v,shade=1){
    const j=buf.v++,k=j*3
    buf.p[k]=p.x;buf.p[k+1]=p.y;buf.p[k+2]=p.z
@@ -21,8 +21,8 @@ export function trees(T,scene,wind,compact,hour=0){
  function tri(buf,i,j,k){
    buf.i[buf.t++]=i;buf.i[buf.t++]=j;buf.i[buf.t++]=k
  }
- const bark=new T.Color(0x615344),silver=new T.Color(0x978e78),twig=new T.Color(0x5d4330)
- const emerald=new T.Color(0x3a591e),olive=new T.Color(0x969631),lemon=new T.Color(0xb29436)
+ const bark=new T.Color(0x584d43),silver=new T.Color(0xada38b),twig=new T.Color(0x5d4330)
+ const emerald=new T.Color(0x24492c),olive=new T.Color(0x82923f),lemon=new T.Color(0xb3a152)
  // Project the previous ring's axis onto the tangent plane so even sharp
  // crooks stay joined. Small twigs run to a common bud at the apex.
  function stem(path,radii,n){
@@ -72,25 +72,45 @@ export function trees(T,scene,wind,compact,hour=0){
      const f=(k+.6+r(-.26,.26))/count,s=k%2?1:-1
      if(f<.53)base.lerpVectors(start,mid,f/.53)
      else base.lerpVectors(mid,tip,(f-.53)/.47)
-     const size=scale*r(.07,.115)*(1-.32*f**6)
+     const size=scale*r(.045,.093)*(1-.42*f**4)
      blade.copy(dir).multiplyScalar(r(.29,.91)+.55*f**4).addScaledVector(side,s)
        .addScaledVector(normal,r(-.32,.42)+twist*f*s).normalize()
      cross.crossVectors(blade,normal).normalize().applyAxisAngle(blade,r(-.65,.65))
      fold.crossVectors(cross,blade)
-     tone.copy(hue).lerp(olive,.39*f*f).multiplyScalar((.38+exposure*.51+f*.32)*r(.64,1.25))
-     const j=green.v,w=r(.25,.42),curl=r(-.12,.13)
-     point(green,base,tone,0,0,.49)
-     for(const sign of [-1,1]) {
-       v.copy(base).addScaledVector(blade,size*.29).addScaledVector(cross,sign*size*w*.87)
-         .addScaledVector(fold,size*.07)
-       point(green,v,tone,sign,.29,.92)
-       v.copy(base).addScaledVector(blade,size*.72).addScaledVector(cross,sign*size*w)
-         .addScaledVector(fold,(.084+curl*.48)*size)
-       point(green,v,tone,sign,.72,1.1)
+     tone.copy(hue).lerp(olive,.29*f*f).multiplyScalar((.29+exposure*.51+f*.46)*r(.59,1.21))
+     const w=r(.266,.372),curl=r(-.27,.16)
+     // An oval leaf with two folded margins, a rolled tip and a keel.
+     // Keep the same shoot, attachment point and terminal bud on mobile.
+     const j=green.v
+     function sample(t,u,width,light){
+       const arch=curl*t*t+.095*t*(1-t)
+       const turn=twist*(t-.36)*.54
+       v.copy(base).addScaledVector(blade,size*(t+.018*u))
+         .addScaledVector(cross,size*u*w*width)
+         .addScaledVector(fold,size*(arch+w*width*(.245*Math.abs(u)+u*turn)))
+       point(green,v,tone,u,t,light)
      }
-     point(green,v.copy(base).addScaledVector(blade,size).addScaledVector(fold,curl*size),tone,0,1,1.18)
-     tri(green,j,j+1,j+5);tri(green,j+1,j+2,j+5)
-     tri(green,j,j+5,j+3);tri(green,j+3,j+5,j+4)
+     sample(0,0,0,.43)
+     sample(.235,-1,.76,.76)
+     sample(.235,1,.76,.84)
+     sample(.53,-1,1,.93)
+     sample(.53,1,1,1.07)
+     sample(.807,-1,.74,1.01)
+     sample(.807,1,.74,1.12)
+     sample(1,0,0,1.17)
+     if(!compact){
+       sample(.31,0,.87,.86)
+       sample(.69,0,.92,1.1)
+     }
+     for(const side of [1,2]){
+       const a=j+side,b=a+2,c=b+2
+       if(compact){
+         tri(green,j,a,b);tri(green,j,b,c);tri(green,j,c,j+7)
+       }else{
+         tri(green,j,a,j+8);tri(green,j+8,a,b);tri(green,j+8,b,j+9)
+         tri(green,j+9,b,c);tri(green,j+9,c,j+7)
+       }
+     }
    }
  }
  function fan(start,axis,reach,exposure){
@@ -114,7 +134,18 @@ export function trees(T,scene,wind,compact,hour=0){
  function limb(data,fans=0,span=.56){
    const path=data.map(([x,y,z])=>V(x,y,z))
    const radius=data.map(p=>p[3])
-   stem(path,radius,radius[0]>.21?(compact?11:14):radius[0]>.076?8:5)
+   const sides=radius[0]>.21?(compact?13:18):radius[0]>.076?10:6
+   if(radius[0]>.04){
+     // Round the bends through the original limb junctions, keeping all
+     // secondary growth attached at the same wood coordinates.
+     const curve=new T.CatmullRomCurve3(path)
+     const rings=[],size=[]
+     for(let i=0;i<path.length-1;i++){
+       rings.push(path[i],curve.getPoint((i+.5)/(path.length-1)))
+       size.push(radius[i],.5*(radius[i]+radius[i+1]))
+     }
+     stem([...rings,path.at(-1)],[...size,radius.at(-1)],sides)
+   }else stem(path,radius,sides)
    for(let k=0;k<fans;k++){
      const f=k/(fans-1)
      const t=(.38+f*.62)*(path.length-1)
@@ -187,11 +218,17 @@ export function trees(T,scene,wind,compact,hour=0){
      vec3 n=normalize(cross(dFdx(world),dFdy(world)));
      vec3 eye=normalize(cameraPosition-world);
      float l=dot(n,sun);
-     float through=max(0.,-l)*(.74+.68*pow(max(0.,-dot(eye,sun)),3.));
-     float sheen=pow(max(0.,dot(n,normalize(sun+eye))),24.)*.16;
+     float through=max(0.,-l)*(.66+.78*pow(max(0.,-dot(eye,sun)),3.));
+     float sheen=pow(max(0.,dot(n,normalize(sun+eye))),37.)*.083;
+     float lens=smoothstep(.03,.26,fwidth(st.x));
+     float angle=st.y-.21*abs(st.x)-.082*st.x*st.x;
+     float veins=pow(max(0.,cos(38.*angle)),7.)*(1.-lens);
+     float margin=smoothstep(.66,1.,abs(st.x));
+     float shade=.79+.17*sin(world.x*8.46+world.z*5.7)+.083*cos(world.y*13.);
      float rib=1.-smoothstep(.02,.17,abs(st.x));
      vec3 light=vec3(.26,.32,.35)+.89*max(l,0.)+through*vec3(1.32,1.,.58);
-     vec3 col=tone*light*(1.+.23*rib+.16*abs(st.x))+vec3(1.,.94,.78)*sheen;
+     vec3 col=tone*light*shade*(1.+.28*rib+.15*veins+.24*margin);
+     col+=vec3(1.,.94,.78)*sheen*shade + vec3(.004,.007,.003)*margin;
      gl_FragColor=vec4(col*day,1.);
      #include <colorspace_fragment>
    }`
@@ -208,14 +245,22 @@ export function trees(T,scene,wind,compact,hour=0){
                 mix(hash(i+vec2(0.,1.)),hash(i+1.),t.x),t.y);
    }
    void main(){
-     float l=dot(normalize(N),sun);
-     vec2 q=st*vec2(53.,5.9);
-     float seam=grain(q+2.*grain(st*13.));
-     float fleck=grain(st*72.);
-     float moss=smoothstep(.62,.89,grain(st*5.)+.21*(fleck-.5)+.18*N.y);
-     vec3 col=mix(tone,vec3(.13,.16,.045),moss);
-     col*=(.42+.67*seam+.62*fleck)*(.67+.33*smoothstep(.18,.34,seam));
-     col*=vec3(.29,.33,.36)+.81*max(l,0.)+.11*N.y;
+     vec3 n=normalize(N);
+     float l=dot(n,sun);
+     // Follow the sweep of the branch for the checks, using bark-space
+     // coordinates to anchor the smaller fissures and lichen.
+     vec2 q=st*vec2(64.,8.9);
+     float knot=grain(st*13.);
+     float seam=grain(q+2.4*knot+.74*grain(q*.56));
+     float fleck=grain(st*86.);
+     float split=grain(q*vec2(2.64,1.88)+4.*seam+fleck);
+     float moss=smoothstep(.51,.9,grain(st*5.)+.29*(fleck-.5)+.25*n.y-.18*l);
+     float crust=smoothstep(.69,.82,grain(st*24.)+.33*(split-.5)+.18*fleck);
+     vec3 col=mix(tone,vec3(.072,.126,.033),moss);
+     col=mix(col,vec3(.286,.308,.223),.58*crust);
+     col*=(.26+.61*seam+.53*fleck)*(.51+.49*smoothstep(.18,.44,seam));
+     col*=.46+.86*split;
+     col*=vec3(.27,.31,.36)+.91*max(l,0.)+.096*n.y;
      gl_FragColor=vec4(col*day,1.);
      #include <colorspace_fragment>
    }`
