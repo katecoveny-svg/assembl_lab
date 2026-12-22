@@ -12,39 +12,55 @@ function branchMap(){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=512
   const ctx=canvas.getContext('2d'),rnd=random(3175)
+  // Tapered terminal leaves grow from alternating sides of each twig.
+  // Reuse a small pigment ramp instead of constructing a CSS string per leaf.
+  const pigment=Array.from({length:96},(_,i)=>{
+    const k=.39+1.17*i/95
+    return 'rgb('+[165,186,123].map(n=>Math.min(255,Math.round(n*k))).join(',')+')'
+  })
   function draw(x,y,a,len,n){
     const u=x+len*sin(a),v=y-len*cos(a)
-    ctx.lineWidth=.72+n*n*.23
-    ctx.strokeStyle=n>2?'#4a4034':'#77734e'
+    ctx.lineWidth=1.45+n*n*.28
+    ctx.strokeStyle=n>2?'#615343':'#858254'
     ctx.beginPath()
     ctx.moveTo(x,y)
-    ctx.quadraticCurveTo(x+.52*len*sin(a),y-.29*len*cos(a),u,v)
+    ctx.lineTo(u,v)
     ctx.stroke()
-    if(n>0){
-      draw(u,v,.79*a+rnd()*.55-.24,len*(.58+.19*rnd()),n-1)
+    if(n){
+      draw(u,v,.74*a+rnd()*.71-.345,len*(.615+.19*rnd()),n-1)
       for(const side of [-1,1]){
-        const t=.46+.49*rnd()
-        draw(x+(u-x)*t,y+(v-y)*t,a*.69+side*(.33+.93*rnd()),len*(.55+.29*rnd()),n-1)
+        const t=.45+.48*rnd()
+        draw(x+(u-x)*t,y+(v-y)*t,(a*.77)+side*(.28+1.08*rnd()),len*(.55+.26*rnd()),n-1)
       }
-    }else{
-      const base=.45+.44*rnd()+.21*(1-v/512)
-      for(let i=0;i<10;i++){
-        const az=i*2.4+rnd(),r=3+34*rnd(),m=base*(.61+1.08*rnd())
-        ctx.fillStyle='rgb('+[168*m,184*m,102*m].map(k=>Math.min(255,k|0)).join(',')+')'
+      return
+    }
+    const base=25+29*rnd()+21*(1-v/512)
+    for(let i=0;i<12;i++){
+      const t=(i+.65*rnd())/12,az=a+(i%2?1:-1)*(.24+1.15*rnd())
+      const reach=2+rnd()*17,ox=x+t*(u-x)+reach*sin(az),oy=y+t*(v-y)-reach*cos(az),r=4.8+11.4*rnd(),w=r*(.23+.17*rnd())
+      const dx=sin(az),dy=-cos(az),mx=ox+.55*r*dx,my=oy+.55*r*dy
+      if(i%3===0){
+        ctx.lineWidth=.88
         ctx.beginPath()
-        ctx.ellipse(u+r*sin(az),v-r*cos(az),1.45+rnd()*1.95,3.7+rnd()*6.6,az+rnd()*.65,0,PI*2)
-        ctx.fill()
+        ctx.moveTo(x+t*(u-x),y+t*(v-y))
+        ctx.lineTo(ox+.45*r*dx,oy+.45*r*dy)
+        ctx.stroke()
       }
+      ctx.fillStyle=pigment[Math.max(0,Math.min(95,Math.floor(base*(.56+.92*rnd()))))]
+      ctx.beginPath();ctx.moveTo(ox,oy)
+      ctx.quadraticCurveTo(mx-w*dy,my+w*dx,ox+r*dx,oy+r*dy)
+      ctx.quadraticCurveTo(mx+.82*w*dy,my-.82*w*dx,ox,oy)
+      ctx.fill()
     }
   }
-  draw(261,509,-.04,125,5)
-  draw(277,445,.69,113,4)
-  draw(252,466,-.89,127,4)
+  draw(256,512,-.065,127,5)
+  draw(253,451,.92,107,4)
+  draw(252,427,-.88,104,4)
   // Fade any leaf tips crossing the tile boundary before mip generation.
   ctx.globalCompositeOperation='destination-in'
   for(const axis of [[512,0],[0,512]]){
     const g=ctx.createLinearGradient(0,0,...axis)
-    for(const [u,c] of [[0,0],[.067,1],[.931,1],[1,0]])g.addColorStop(u,'rgba(0,0,0,'+c+')')
+    for(const [u,c] of [[0,0],[.091,1],[.91,1],[1,0]])g.addColorStop(u,'rgba(0,0,0,'+c+')')
     ctx.fillStyle=g
     ctx.fillRect(0,0,512,512)
   }
@@ -54,6 +70,33 @@ function branchMap(){
   return spray
 }
 
+// Three offshoots radiate from each node. A folded middle row gives each
+// twig its own depth and roll. Six triangles per twig, including the fold.
+function leafCluster(){
+  const xyz=[],uv=[],tones=[],idx=[]
+  for(const [i,[rise,reach,half]] of [[.779,.36,.558],[.54,.63,.492],[.645,.63,.54]].entries()){
+    const n=xyz.length/3
+    for(let row=0;row<3;row++){
+      const t=row*.5,turn=2.19*i+.50*t*sin(i+1),c=cos(turn),s=sin(turn)
+      for(const side of row===1?[-1,0,1]:[-1,1]){
+        const lateral=half*side*(row===0?.55:row===1?1:1.19)
+        const radial=reach*t*(1.42-.42*t)+.104*(1-Math.abs(side))
+        const y=rise*t*(1.38-.38*t)+lateral*(.36*cos(i*2.4)+.13*t)
+        xyz.push(radial*c-lateral*s,y,radial*s+lateral*c)
+        uv.push(.5+.5*side,t)
+        const light=(.64+.52*t)*(1-.06*i+.044*side)
+        tones.push(light,light,light*(1.08-.13*t))
+      }
+    }
+    for(const k of [0,1,3,0,3,2,3,1,4,2,3,5,3,6,5,3,4,6])idx.push(n+k)
+  }
+  const g=new T.BufferGeometry()
+  for(const [key,values,n] of [['position',xyz,3],['uv',uv,2],['color',tones,3]])g.setAttribute(key,new T.Float32BufferAttribute(values,n))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+
 export function rainforest(root,add,s,soil){
   const rand=random(683),chains=[],buds=[],pi2=2*PI
   const v=(...p)=>new T.Vector3(...p)
@@ -61,27 +104,43 @@ export function rainforest(root,add,s,soil){
     const base=v(x,ground-.32,z)
     const lean=rand()*pi2
     const at=(t,r=0,a=0)=>v(x+t*size*.57*sin(lean)+r*cos(a),ground+h*t,z+t*size*.57*cos(lean)+r*sin(a))
-    const foot=at(.12,.09,lean),knee=at(.34,.25,lean+.6),crotch=at(.54,.35,lean+1.4),leader=at(.77,.21,lean+1.8)
-    const d=.017*h+.019*size
-    chains.push([[base,foot,knee,crotch,leader],[1.78*d,d,.83*d,.68*d,.42*d],8,2,'trunk'])
+    const sweep=cos(lean*3.7),bow=sin(lean*2.6)
+    const foot=at(.063,.062,lean),knee=at(.278+.061*sweep,.13*size,lean+.56)
+    const crotch=at(.483+.039*bow,.17*size,lean+1.53)
+    const shoulder=at(.614+.055*sweep,.108*size,lean+2.17)
+    const leader=at(.754,.09*size,lean+2.8)
+    const d=(.015*h+.018*size)*(1+.145*bow)
+    chains.push([[base,foot,knee,crotch,shoulder,leader],[1.83*d,1.12*d,.84*d,.64*d,.5*d,.33*d],10,2,'trunk'])
     for(let j=0;j<7;j++){
       const a=j*2.4+lean+.35*rand()
-      const start=j<2?knee:j<5?crotch:leader
-      const point=at(.46+.076*j+rand()*.13,j===6?.24:size*(.52+.52*rand()),a)
-      const mid=start.clone().lerp(point,.54)
-      mid.y-=.038*h
-      mid.x+=.33*cos(a+2.1)
-      chains.push([[start,mid,point],[d*.57,d*.32,.026],6,2,'limb'])
-      // A lower lateral fork supports an irregular skirt below the crown.
-      const fork=mid.clone().add(v(size*.43*cos(a+1.1),.12*size,size*.43*sin(a+1.1)))
-      if(j%2===0)chains.push([[mid,fork],[d*.24,.019],5,2,'limb'])
+      const start=j<2?knee:j<4?crotch:j<6?shoulder:leader
+      const point=at(.42+.079*j+rand()*.109,j===6?.47:size*(.5+.47*rand()),a)
+      // A flared collar follows the parent before the branch reaches
+      // sideways. A second bend turns the outer fork back into the light.
+      const girth=d*(.52-j*.042)
+      const collar=start.clone().lerp(point,.14)
+      collar.y+=.61*girth
+      const mid=start.clone().lerp(point,.5)
+      mid.y-=.024*h
+      mid.x+=.39*cos(a+1.57)
+      mid.z+=.39*sin(a+1.57)
+      const elbow=mid.clone().lerp(point,.6)
+      elbow.y-=.033*size
+      elbow.z+=.12*cos(a)
+      chains.push([[start,collar,mid,elbow,point],[girth*1.46,girth,girth*.71,girth*.44,.019],6,1,'limb'])
+      const fork=mid.clone().add(v(size*.45*cos(a+1.33),.215*size,size*.45*sin(a+1.33)))
+      const spur=mid.clone().lerp(fork,.57)
+      spur.y-=.115*size
+      if(j%2===0)chains.push([[mid,spur,fork],[girth*.57,girth*.31,.015],5,1,'limb'])
       for(let i=0;i<4;i++){
-        const r=size*(.65+.48*rand()),az=a+i*2.4
-        const place=i===3?(j%2===0?fork:mid):point
-        const turn=new T.Euler(i===3?.65+rand()*.64:rand()*1.1-.44,az,(rand()-.5)*1.65,'YXZ')
+        const r=size*(.62+.43*rand()),az=a+i*2.4
+        const place=i===3?(j%2===0?fork:mid):i===1?elbow:point
+        const turn=new T.Euler(i===3?.29+rand()*.58:rand()*.86-.41,az,(rand()-.5)*1.44,'YXZ')
         const tint=new T.Color([0xc1d397,0xc9cb90,0x99ba78,0x9db596,0xdada99][(rand()*5)|0])
         tint.multiplyScalar((.56+.81*rand())*(.79+.051*j))
-        buds.push([place,turn,r,tint])
+        // Avoid stacking identical fans at a tip. Only the illuminated
+        // leader and the wide bottom forks need a second terminal cluster.
+        if(i!==2||j%3===0)buds.push([place,turn,r,tint])
       }
     }
   }
@@ -166,7 +225,18 @@ export function rainforest(root,add,s,soil){
     const x=-10.2-rand()*6,z=-north+rand()*(north+5)
     thicket(x,-.77,z,.83+1.86*rand(),5)
   }
-  const boles=add(barkTubes(chains,{seed:33,tint:[.28,.24,.183]}),barkMaterial())
+  const bark=barkTubes(chains,{seed:33,tint:[.163,.143,.112]})
+  // Fixed patches of moss follow the shaded side of each stem and the
+  // upper surfaces of limbs. Keep the existing bark and normal samples.
+  const {position:wood,normal:face,color:stain}=bark.attributes
+  for(let i=0;i<wood.count;i++){
+    const x=wood.getX(i),y=wood.getY(i),z=wood.getZ(i)
+    const patch=sin(2.1*x+1.9*y-.8*z)*cos(3.8*z+.83*y)
+    const damp=Math.max(0,.29+.39*patch+.44*face.getY(i)-.21*face.getX(i))
+    const shade=.88+.22*patch+.08*sin(x*5.9+y*3.2)
+    stain.setXYZ(i,stain.getX(i)*shade*(1-.23*damp),stain.getY(i)*shade*(1+.28*damp),stain.getZ(i)*shade*(1-.31*damp))
+  }
+  const boles=add(bark,barkMaterial({furrow:46,stretch:6}))
   boles.castShadow=false
   // Under the two side stands the stems stay visible through broken,
   // interlocking fans. Their outer tips pick up the clearing light.
@@ -176,21 +246,24 @@ export function rainforest(root,add,s,soil){
     const height=z>1?1.24+2.18*bank():2.04+3.22*bank()
     thicket(x,-.77,z,height,7)
   }
-  const g=new T.PlaneGeometry(1,1,3,3),p=g.attributes.position
-  for(let i=0;i<p.count;i++){
-    const x=p.getX(i),t=p.getY(i)+.5
-    p.setXYZ(i,x,t,.28*t*t+.19*sin(x*3)*t-.3*x*x)
-  }
-  g.computeVertexNormals()
-  const leaves=new T.MeshLambertMaterial({side:T.DoubleSide,map:branchMap(),alphaTest:.26})
-  // A broadleaf crown has hundreds of differently inclined leaves.
-  // Use a diffuse wrap in shade, with small sunlit runs along each shoot.
+  const g=leafCluster()
+  const leaves=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,map:branchMap(),alphaTest:.246})
+  // Transmitted sky light varies with the actual daylight and the angle
+  // of the sun. Undo the dark edge left by averaging leaf texels with
+  // transparent black in the smaller mip levels.
   leaves.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      float sprayKey=smoothstep(.09,.51,dot(diffuseColor.rgb,vec3(.28,.64,.08)));
-      outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.45,.52,.39),.32);
-      outgoingLight+=diffuseColor.rgb*(.18+.62*sprayKey)*vec3(1.,.93,.67);
-      #include <opaque_fragment>`)
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <map_fragment>',`
+        #include <map_fragment>
+        diffuseColor.rgb*=1.+.50*(1.-diffuseColor.a);`)
+      .replace('#include <opaque_fragment>',`
+        float canopyLight=clamp(length(irradiance)*.76,.085,1.);
+        float through=.235;
+        #if NUM_DIR_LIGHTS > 0
+          through+=.20*max(0.,-dot(normal,directionalLights[0].direction));
+        #endif
+        outgoingLight=outgoingLight*.78+diffuseColor.rgb*vec3(.92,1.,.8)*canopyLight*through;
+        #include <opaque_fragment>`)
   }
   const crowns=new T.InstancedMesh(g,leaves,buds.length),pose=new T.Object3D()
   crowns.name='Waiheke · upper canopy'
@@ -200,7 +273,7 @@ export function rainforest(root,add,s,soil){
   for(const [i,[xyz,turn,r,tint]] of buds.entries()){
     pose.position.copy(xyz)
     pose.rotation.copy(turn)
-    pose.scale.set(r*1.23,r,r)
+    pose.scale.set(r*1.1,r,r)
     pose.updateMatrix()
     crowns.setMatrixAt(i,pose.matrix)
     crowns.setColorAt(i,tint)

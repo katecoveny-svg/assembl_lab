@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {activeTextures} from './light-linen.mjs'
 import {pleatPlan} from '../../../shared/design/nz-finishes.mjs'
 import {windowBed} from './terrace-bed.mjs'
 import {oiledTeak,easedSlab} from './summer-furnishings.mjs?v=terrace12'
@@ -7,23 +8,42 @@ import {oiledTeak,easedSlab} from './summer-furnishings.mjs?v=terrace12'
 // and blur progressively across roughness levels. The hot solar disc was
 // capped at 16 in scene-linear space; the shadow-casting sun is separate.
 // Source: Poly Haven, Sundowner Overlook (CC0), 2x2 linear box downsample.
-let panorama
+let panorama,loading
 const defaults=new WeakMap()
-export async function warmLight(){
+export function warmLight(){return loading??=readLight()}
+async function readLight(){
   try{
     const {HDRLoader}=await import('three/addons/loaders/HDRLoader.js')
-    const map=await new HDRLoader().loadAsync(new URL('../materials/sundowner-512.hdr',import.meta.url).href)
+    const source=await activeTextures()
+    let map
+    if(source){
+      const {data,width,height,type,colorSpace,magFilter,minFilter,flipY}=new HDRLoader().parse(source.sky)
+      map=new T.DataTexture(data,width,height,T.RGBAFormat,type)
+      Object.assign(map,{colorSpace,magFilter,minFilter,flipY,needsUpdate:true})
+    }else map=await new HDRLoader().loadAsync(new URL('../materials/sundowner-512.hdr',import.meta.url).href)
     map.mapping=T.EquirectangularReflectionMapping
     panorama=map
   }catch{ /* Keep the studio's procedural radiance if offline. */ }
 }
-export function terraceLight(s,summer,{renderer,scene,sky,sun,ambient}){
+export function terraceLight(s,summer,{renderer,scene,sky,sun,ambient,invalidate}){
   let d=defaults.get(scene)
   if(!d){
     d={map:scene.environment,hemi:ambient.color.clone(),ground:ambient.groundColor.clone()}
     defaults.set(scene,d)
   }
   const day=s.time==='Daylight',gold=s.time==='Golden hour'
+  // A slow download can finish after the first orbital frame. Only the
+  // most recent build of this scene may apply its sky and light levels.
+  const current=d.build={}
+  if(!panorama&&loading&&!summer&&s.type==='Waiheke Tent House'){
+    loading.then(()=>{
+      if(!panorama||current!==d.build)return
+      scene.environment=panorama
+      scene.environmentIntensity=day?1.08:gold?.83:.31
+      ambient.intensity*=.77
+      invalidate?.()
+    })
+  }
   if(!summer){
     // Reuse the local HDR across the house variants. The key remains
     // directional, with noticeably cooler skylight and warm floor bounce.

@@ -1,5 +1,5 @@
 import {bay} from './living-bay.mjs?v=bay1'
-import {tailored,eased,linenMap} from './tailoring.mjs'
+import {tailored,eased,linenMap} from './tailoring.mjs?v=linen5'
 import {taper} from './platform.mjs'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
