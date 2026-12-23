@@ -508,9 +508,9 @@ body:not(.still) .act a:hover{scale:1;text-shadow:none}
 /* On a phone the picture keeps its own space and the words sit under it. */
 @media(max-aspect-ratio:1/1){
  .useful-head{grid-template-columns:1fr}
- .act picture{bottom:33%}.act img{object-position:50% 50%}
- .act a:after{inset:auto 0 33%;height:26%;background:linear-gradient(0deg,#040d0c,transparent)}
- .act span{top:67%;bottom:auto;padding-top:22px;grid-template-columns:1fr;gap:0 0}
+ .act picture{bottom:39%}.act img{object-position:50% 50%}
+ .act a:after{inset:auto 0 39%;height:24%;background:linear-gradient(0deg,#040d0c,transparent)}
+ .act span{top:61%;bottom:auto;padding-top:16px;grid-template-columns:1fr;gap:0 0}
  .act b{font-size:min(10vw,5.6svh)}.act i{justify-self:start;margin-top:16px}
 }
 /* The enquiry closes the evening: the same sea, with the last of the lights. */
