@@ -11,7 +11,7 @@ const js = read('lab/ui/home.js');
 const data = JSON.parse(read('catalogue/tools.json'));
 const hrefs = markup => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m => m[1]);
 
-test('home opens in the grotto, shows five tools a screen each, then lists the rest', () => {
+test('home opens on the night sea, shows five tools a screen each, then lists the rest', () => {
   assert.equal(html, homePage(data));
   assert.deepEqual(check(root.pathname), []);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
@@ -22,7 +22,7 @@ test('home opens in the grotto, shows five tools a screen each, then lists the r
   assert.match(html, /<a class="lib-skip" href="\/catalogue\/"/);
   assert.match(html, /href="\/catalogue\/">All tools/);
   assert.match(html, /Pause motion/);
-  assert.match(js, /agency-home\/showcase\/grotto\.js/);
+  assert.match(js, /agency-home\/showcase\/night\.js/);
   assert.match(js, /prefers-reduced-motion: reduce/);
   assert.match(js, /saveData/);
   for (const t of data.tools) {

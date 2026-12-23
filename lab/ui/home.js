@@ -4,10 +4,13 @@ const arrival=document.querySelector('.arrival'),hold=arrival.querySelector('.ho
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion')
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
-let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.matches
+let scene=null,job=0,last=0,clock=0,entry=0,spelt=0,written=-1,writing=null,size='',scale=1,slow=0,paused=calm.matches
 let dx=0,dy=0,px=0,py=0,glow=0,target=0,before=scrollY
 
 const put=(k,v)=>hold.style.setProperty('--'+k,v)
+// The line of the word is uncovered just behind the lights that set it. If the scene is late or missing the word shows anyway.
+function write(x){if(x>written){written=x;put('set',x.toFixed(4));hold.classList.toggle('set',x>=1)}}
+setTimeout(()=>{if(!spelt)write(1)},6500)
 function progress(){return clamp(-arrival.getBoundingClientRect().top/Math.max(1,arrival.offsetHeight-innerHeight*2))}
 function frame(t){
  job=0
@@ -21,7 +24,7 @@ function frame(t){
  put('word',1-ease((q-.03)/.15));put('fade',1-ease((q-.14)/.24));put('rise',(-innerHeight*.05*ease(q/.45))+'px')
  put('cross',ease((q-.46)/.2))
  if(scene&&!paused){
-  clock+=dt;entry=Math.min(5,entry+dt)
+  clock+=dt;entry=Math.min(5,entry+dt);if(scene.settled)spelt=Math.min(9,spelt+dt)
   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
   if(took<400){slow=took>34?slow+1:Math.max(0,slow-.5);if(slow>30){scale=Math.max(.7,scale-.1);slow=0}}
  }
@@ -29,17 +32,18 @@ function frame(t){
   const w=innerWidth,h=hold.clientHeight,key=w+'x'+h+'@'+scale
   if(key!==size){scene.resize(w,h,scale);size=key}
   const k=1-Math.exp(-dt*6.8);px+=(dx-px)*k;py+=(dy-py)*k;glow+=(target-glow)*k
+  const [set,line]=writing(paused?9:spelt);write(line)
   const p=q*.47,settle=paused?0:(1-ease(entry/4.3))*(1-ease(p/.32))
-  try{scene.draw(clock,p,paused?0:px+.18*Math.sin(clock*.48)+settle*.54,paused?0:py-settle*.52,glow,-1,0,0,0,settle);if(scene.settled)hold.classList.add('live')}
-  catch(e){console.warn('Opening shown as a still',e);scene.dispose();scene=null;hold.classList.remove('live')}
+  try{scene.draw(clock,p,paused?0:px+.18*Math.sin(clock*.48)+settle*.54,paused?0:py-settle*.52,glow,-1,0,0,0,settle,set);if(scene.settled)hold.classList.add('live')}
+  catch(e){console.warn('Opening shown as a still',e);scene.dispose();scene=null;write(1);hold.classList.remove('live')}
  }
  if(!paused||!scene?.settled&&scene)wake()
 }
 function wake(){if(!job)job=requestAnimationFrame(frame)}
 async function open(){
- if(navigator.connection?.saveData)return
- try{const{grotto}=await import('/agency-home/showcase/grotto.js?v=4');scene=grotto(canvas,low);wake()}
- catch(e){console.warn('Opening shown as a still',e)}
+ if(navigator.connection?.saveData){write(1);return}
+ try{const m=await import('/agency-home/showcase/night.js?v=1');writing=m.writing;scene=m.opening(canvas,low);wake()}
+ catch(e){console.warn('Opening shown as a still',e);write(1)}
 }
 function setMotion(value){
  paused=value;document.body.classList.toggle('quiet',value)
