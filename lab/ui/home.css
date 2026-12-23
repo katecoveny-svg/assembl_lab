@@ -92,9 +92,9 @@ body.lib-home{background:#040d0c;color:#f4f8f5;--lib-paper:#040d0c;--lib-ink:#f4
  .title p{max-width:32ch}
  .hold:after{background:linear-gradient(0deg,#030d0cf2 0,#030d0cb0 26%,transparent 50%)}
  .crossing{font-size:min(9.8vw,6.6svh)}
- .act picture{bottom:33%}.act img{object-position:50% 50%}
- .act a:after{inset:auto 0 33%;height:26%;background:linear-gradient(0deg,#040d0c,transparent)}
- .act span{top:67%;bottom:auto;padding-top:22px;grid-template-columns:1fr;gap:0}
+ .act picture{bottom:39%}.act img{object-position:50% 50%}
+ .act a:after{inset:auto 0 39%;height:24%;background:linear-gradient(0deg,#040d0c,transparent)}
+ .act span{top:61%;bottom:auto;padding-top:16px;grid-template-columns:1fr;gap:0}
  .act b{font-size:min(10vw,5.6svh)}.act i{justify-self:start;margin-top:16px}
 }
 @media(max-width:620px){.lib-home .motion,.lib-home .home-link{display:none!important}}
