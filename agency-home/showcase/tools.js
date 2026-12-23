@@ -237,9 +237,10 @@ opening.onpointerdown=e=>{if(e.target.closest('a,button'))return;glow=1.4;water(
 opening.addEventListener('pointermove',e=>{
  if(paused)return
  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
+ if(land&&e.pointerType!=='touch')land.point?.(e.clientX/innerWidth,e.clientY/innerHeight)
  if(e.target===opening&&e.timeStamp-ripple>160&&dy>.08){water(e,.52);ripple=e.timeStamp}
 },{passive:true})
-opening.onpointerleave=()=>{dx=dy=target=0}
+opening.onpointerleave=()=>{dx=dy=target=0;land?.point?.()}
 opening.onpointerup=e=>{if(e.pointerType==='touch')dx=dy=target=0}
 opening.onpointercancel=()=>{dx=dy=target=0}
 // Use native scrolling for wheel, touch, keyboard and deep links.
@@ -260,8 +261,8 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {cove}=await import('./cove.js?v=1')
-  land=cove(lens,low);size=''
+  const {grotto}=await import('./grotto.js?v=1')
+  land=grotto(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
   if(active==='yacht')load('yacht')
