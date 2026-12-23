@@ -1,6 +1,6 @@
 // The night sky, once, for the dome, the water and anything polished.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,acos,dot,max,min,pow,fwidth,normalize,cross,clamp,length} from 'three/tsl'
+import {Fn,atan,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,acos,dot,max,min,pow,fwidth,normalize,cross,clamp,length} from 'three/tsl'
 
 const lerp=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 // Tiling noise in two channels, for the cloud and the pearl.
@@ -29,17 +29,19 @@ function grain(size=512){
  return map
 }
 
-export function heavens(clouds){
+export function heavens(clouds,front=false){
  const noise=grain(),disc=new T.DataTexture(new Uint8Array([210,214,222,255]),1,1);disc.colorSpace=T.SRGBColorSpace;disc.needsUpdate=true
- const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),lunar=texture(disc)
+ const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),blue=uniform(0),lunar=texture(disc)
  // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
  const air=Fn(([d])=>{
   const y=max(d.y,0),m=clamp(dot(d,moon),-1,1),a=acos(m)
   const c=mix(vec3(.0050,.0245,.092),vec3(.0011,.0036,.026),smoothstep(0,.62,pow(y.add(.0001),.72))).toVar()
+  // The blue hour: no moon, a clear sky that is lightest where it meets the hills.
+  const even=mix(vec3(.050,.132,.222),vec3(.0060,.0240,.070),smoothstep(0,.62,pow(y.add(.0001),.66))).add(vec3(.330,.240,.118).mul(exp(y.mul(-15))).mul(smoothstep(-1.0,.6,d.x.negate()).mul(.75).add(.25)))
   c.addAssign(vec3(.002,.036,.060).mul(exp(y.mul(-10))))
   c.addAssign(vec3(.15,.29,.56).mul(exp(a.mul(-8.5))).mul(.62))
   c.addAssign(vec3(.036,.095,.235).mul(exp(a.mul(-2.5))).mul(.50))
-  return c
+  return mix(c,even,blue)
  })
  const cloud=Fn(([d,c])=>{
   const y=max(d.y,.0),k=float(1).div(y.add(.10)),p=d.xz.mul(k).mul(vec2(.115,.20)).add(vec2(clock.mul(.0011),0))
@@ -61,14 +63,21 @@ export function heavens(clouds){
   const air2=exp(max(d.y,0).mul(-9)).mul(soft).mul(.72)
   return mix(c,mix(lit,c.mul(1.5).add(vec3(.03,.10,.17)),air2),edge.mul(float(1).sub(cover.mul(.42))).mul(show))
  })
+ // Two lines of hills across the bay, a long way off, with bush along the top.
+ const land=Fn(([d,c])=>{
+  const az=atan(d.x,d.z.negate()),n=(k,o)=>texture(noise,vec2(az.mul(k).add(o),o)).level(0)
+  const far=float(.031).add(n(.38,.31).r.sub(.5).mul(.125)).add(n(.61,.77).g.sub(.5).mul(.020)).add(n(4.1,.11).g.sub(.5).mul(.0036)),near=float(.0115).add(n(.47,.63).r.sub(.52).mul(.088)).add(n(1.1,.19).g.sub(.5).mul(.016)).add(n(7.3,.43).g.sub(.5).mul(.0040))
+  const e=fwidth(d.y).mul(.7).add(.00012),a=smoothstep(far.add(e),far.sub(e),d.y),b=smoothstep(near.add(e),near.sub(e),d.y),mist=exp(max(d.y,0).mul(-42))
+  return mix(mix(c,mix(vec3(.020,.045,.088),vec3(.060,.100,.138),mist),a),mix(vec3(.0062,.0140,.0290),vec3(.020,.038,.064),mist.mul(mist)),b)
+ })
  // Where the graphics card can build them, real cloud volumes stand in for the painted ones.
  const real=clouds?.(moon,noise),veil=Fn(([d,c])=>{const q=real.seen(d);return vec4(c.mul(q.a.oneMinus()).add(q.rgb),q.a)}),over=real?veil:cloud
  // What a surface sees: the air and the glow, without the hard disc.
- const seen=Fn(([d])=>{if(!real)return cloud(d,air(d)).rgb;const q=real.calm(d);return air(d).mul(q.a.oneMinus()).add(q.rgb)})
- const whole=Fn(([d])=>{const c=over(d,air(d));return moonlight(d,c.rgb,c.a)})
+ const seen=Fn(([d])=>{if(front)return land(d,air(d));if(!real)return cloud(d,air(d)).rgb;const q=real.calm(d);return air(d).mul(q.a.oneMinus()).add(q.rgb)})
+ const whole=Fn(([d])=>{if(front)return land(d,air(d));const c=over(d,air(d));return moonlight(d,c.rgb,c.a)})
  // The disc is only fetched where the moon itself is in the picture.
  const face=()=>new T.TextureLoader().load(new URL('./moon.webp',import.meta.url).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;lunar.value=t})
- return {face,moon,size,soft,show,clock,air,seen,whole,noise,lunar,real}
+ return {face,moon,size,soft,show,clock,air,seen,whole,noise,lunar,real,blue}
 }
 
 // The same light as a picture for the pearl and the paint, with two long soft windows a photographer would add.

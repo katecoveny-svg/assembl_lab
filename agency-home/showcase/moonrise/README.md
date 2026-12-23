@@ -1,7 +1,8 @@
 # Moonrise: the opening of assembl.co.nz and the lab
 
-One real-time scene in three.js 0.188 on WebGPU. The word stands on open water at night and breaks into dust. The dust draws
-a house, the house is built from the deck up with its lamps on, and the camera goes along it and over the water to a yacht.
+One real-time scene in three.js 0.188 on WebGPU. The homepage (`front:true`) lands on a finished house on still water at dusk.
+A still of exactly that view (`home-wide.webp`, `home-tall.webp`) shows at once, and the live scene fades in over it only when
+everything has loaded. Scrolling turns the house into its drawing and back, walks along the deck, and crosses to a yacht.
 
 | File | What it does |
 |---|---|

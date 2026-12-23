@@ -49,7 +49,7 @@ export function dust(renderer,sky,count){
  const hidden=p.y.lessThan(0).and(u.below.greaterThan(.5)).select(float(0),float(1))
  // On the water they are part of the moon's path and barely there.
  const floor=mix(float(.22),float(1),smoothstep(0,.22,p.w))
- m.colorNode=mix(hue.mul(form).mul(flash),plan.mul(.62).mul(flash),g).mul(u.bright).mul(floor).mul(hidden).mul(u.fade)
+ m.colorNode=mix(hue.mul(form).mul(flash),plan.mul(.62).mul(flash),g).mul(u.bright).mul(floor).mul(hidden).mul(u.fade).mul(smoothstep(u.front.sub(.12),u.front.add(.30),p.y))
  m.opacityNode=smoothstep(.5,.0,length(uv().sub(.5)))
  const o=new T.Sprite(m);o.count=count;o.frustumCulled=false;o.renderOrder=6
  return {o,u,count,step(){renderer.compute(step);u.reset.value=0},
