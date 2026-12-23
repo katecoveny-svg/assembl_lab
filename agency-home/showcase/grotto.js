@@ -92,7 +92,7 @@ const islands=`
  varying vec3 P;varying vec2 st;uniform sampler2D map;uniform float air,sunward;
  void main(){
   if(P.y<-.4)discard;
-  vec4 c=texture2D(map,st);if(c.a<.02)discard;
+  vec4 c=texture2D(map,st);c.a*=1.-smoothstep(.95,.985,st.y);if(c.a<.02)discard;
   vec3 r=normalize(P-cameraPosition);
   vec3 haze=mix(vec3(.70,.87,.94),vec3(1.,.94,.84),exp(-abs(r.x/max(-r.z,.1)-sunward)*3.4));
   float foot=1.-smoothstep(0.,60.,P.y);

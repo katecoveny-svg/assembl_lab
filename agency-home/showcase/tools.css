@@ -536,3 +536,5 @@ header{background:linear-gradient(#03202866,transparent)}
 #stage:after{background:linear-gradient(68deg,#04303bc4,transparent 50%),linear-gradient(0deg,#04303b3d,transparent 30%)}
 @media(max-width:1000px),(orientation:portrait){#stage:after{background:linear-gradient(0deg,#032a34eb 4%,#032a3499 32%,transparent 60%)}}
 @media(max-aspect-ratio:1/1){.crossing{font-size:min(7.7vw,5.4svh)}}
+/* On a phone the boat rides just above the words, so its hint shares the last line. */
+@media(max-aspect-ratio:1/1){#daylight>div{position:relative}#daylight .over{position:absolute;right:0;bottom:0;margin:0;min-height:44px;display:flex;align-items:center}}
