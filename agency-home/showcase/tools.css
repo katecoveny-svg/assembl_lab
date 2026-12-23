@@ -372,18 +372,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  from{transform:translateX(-101%)}
  to{transform:translateX(105%)}
 }
-.crossing{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--wake,0);
- background:linear-gradient(transparent 46%,#140c1b63 78%,#110d1b22);color:#fffaf4;
- font:300 min(8.1vw,12svh)/1.12 Inlet,Instrument,sans-serif;letter-spacing:-.056em}
-.crossing>div{position:absolute;top:71%;left:50%;white-space:nowrap;
- transform:translate(-50%,-50%) scale(var(--distance,1));text-shadow:0 2px 32px #2410175c}
-.crossing i{display:inline-block;font:inherit;transform:translateY(var(--word1,0));}
-.crossing i+i{transform:translateY(var(--word2,0))}
-.crossing i:last-child{transform:translateY(var(--word3,0))}
-@media(max-aspect-ratio:1/1){
- .crossing{font-size:min(10.9vw,7.2svh);background:linear-gradient(transparent 44%,#180e205c 68%,#100c1b24)}
- .crossing>div{top:65%}
-}
+
 @media(prefers-reduced-motion:no-preference){
  body:not(.still) #intro h1 b{animation:lift 1.15s cubic-bezier(.17,.8,.24,1) backwards}
  body:not(.still) #intro h1 span+span b{animation-delay:.16s}
@@ -398,7 +387,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  body:not(.still) #services span{transition:transform .35s}
  body:not(.still) #services:hover span{transform:translate(3px,-3px)}
 }
-.still .crossing{display:none}
 @media(forced-colors:active){#intro h1 b{color:CanvasText!important}}
 
 /* A small sample of the upholstery, paired with the current colour name. */
@@ -531,9 +519,9 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 /* The opening: moonlight on open water, drawn live on WebGPU (moonrise/). The word is the logo's own drawing. It shows as a
    plain line first, and the same line is then built as a solid object where it stands. */
 .opening{background:#0b1d40}
-.afterglow{background:url(/showcase/moonrise/still-wide.webp?v=2) center/cover no-repeat #0b1d40}
+.afterglow{background:url(/showcase/moonrise/still-wide.webp?v=3) center/cover no-repeat #0b1d40}
 .afterglow:after{content:none}
-@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/moonrise/still-tall.webp?v=2)}}
+@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/moonrise/still-tall.webp?v=3)}}
 #stage{isolation:isolate}#stage #deep{z-index:1}#stage:after{z-index:2}#stage.assembling:before{z-index:3}
 #stage canvas#deep{transition:none}
 #intro .intro-copy{inset:0;right:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:59.5svh var(--edge) max(84px,11.5svh);font-size:clamp(16px,1.2vw,20px)}
@@ -558,12 +546,20 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
  .opening:after,.opening.ready:after{background:linear-gradient(0deg,#050f25e6 0,#050f25a8 30%,transparent 54%)}
 }
 @supports (background-clip:text){body:not(.still) #intro .opening.ready h1 span+span b+b{background-image:none;color:inherit;-webkit-text-fill-color:currentColor}}
-.crossing{background:none}
-.crossing>div{text-shadow:0 2px 44px #02050cb0}
 header{background:linear-gradient(#03060d73,transparent)}
 @media(hover:hover){body:not(.still) :is(a,button):hover{text-shadow:none}body:not(.still) :is(button,.pill):hover{box-shadow:0 10px 30px -12px #02050cb0}}
 #stage:after{background:linear-gradient(68deg,#04080fd1,transparent 52%),linear-gradient(0deg,#04080f4d,transparent 30%)}
 @media(max-width:1000px),(orientation:portrait){#stage:after{background:linear-gradient(0deg,#04080ff2 4%,#04080fa8 32%,transparent 60%)}}
-@media(max-aspect-ratio:1/1){.crossing{font-size:min(9.6vw,6.4svh)}}
 /* On a phone the boat rides just above the words, so its hint shares the last line. */
 @media(max-aspect-ratio:1/1){#daylight>div{position:relative}#daylight .over{position:absolute;right:0;bottom:0;margin:0;min-height:44px;display:flex;align-items:center}}
+
+/* The way in is longer now: the dust draws a house, and you go along it before you reach the boat. */
+#intro{height:350svh;position:relative}
+#coast{position:absolute;top:104svh}
+.opening>#house{position:absolute;inset:0;z-index:2;pointer-events:none}
+.opening>#house a{pointer-events:auto}
+.opening>#house.offstage a{pointer-events:none}
+.opening>#house p{max-width:37ch}
+/* Where the scene can't run, the house is a still of the same view. */
+.opening.built .afterglow{background-image:url(/showcase/moonrise/house-wide.webp?v=1)}
+@media(max-aspect-ratio:1/1){.opening.built .afterglow{background-image:url(/showcase/moonrise/house-tall.webp?v=1)}}

@@ -19,7 +19,7 @@ export function water(renderer,sky,mirror,low){
  const real=!!renderer.backend.isWebGPUBackend
  let ocean=null
  if(real){ocean=new Ocean(renderer,{...wind,N:low?128:256,cascades:low?2:3,lengthScales:low?[90,11]:wind.lengthScales})}
- const eye=uniform(new T.Vector2()),clock=uniform(0),heft=uniform(1),glint=uniform(1),dive=uniform(0),spill=uniform(new T.Color(0,0,0)),shown=uniform(1)
+ const eye=uniform(new T.Vector2()),clock=uniform(0),heft=uniform(1),glint=uniform(1),dive=uniform(0),spill=uniform(new T.Color(0,0,0)),shown=uniform(1),calm=uniform(0),limit=uniform(1e4)
  const taps=uniformArray(Array.from({length:5},()=>new T.Vector4(0,0,-99,0)),'vec4')
  // A hand on the water: rings that run out from where it was touched.
  const rings=Fn(([p])=>{
@@ -65,10 +65,12 @@ export function water(renderer,sky,mirror,low){
   const r=reflect(v.negate(),n).toVar();r.y.assign(abs(r.y).add(sqrt(rough).mul(.55)))
   const above=sky.seen(normalize(r))
   // Whatever stands on the water, broken up by the waves in front of it.
-  const push=sl.mul(vec2(.20,.80)).mul(clamp(float(12).div(far),.10,.85)),base=vec2(screenUV.x,screenUV.y.oneMinus()),reach=sqrt(rough).mul(.35)
-  const soft=clamp(float(5.2).sub(far.mul(.105)),1.6,4.6),image=vec3(0).toVar(),cover=float(0).toVar()
-  for(const[o,w]of[[-1,.18],[-.35,.32],[.35,.32],[1,.18]]){const t=texture(mirror,base.add(push).add(vec2(0,reach.mul(o)))).level(soft).toVar();image.addAssign(t.rgb.mul(w));cover.addAssign(t.a.mul(w))}
-  const calmer=smoothstep(4,22,far).mul(.45).add(.42),mirrored=above.mul(cover.mul(calmer).oneMinus()).add(image.mul(calmer))
+  const push=sl.mul(vec2(.20,.80)).mul(clamp(float(12).div(far),.10,.85)),base=vec2(screenUV.x,screenUV.y.oneMinus()),reach=max(sqrt(rough).mul(.35),real?0:.006)
+  const soft=clamp(float(5.2).sub(far.mul(.105)),1.6,4.6).mul(calm.mul(-.62).add(1)),image=vec3(0).toVar(),cover=float(0).toVar()
+  for(const[o,w]of[[-1,.18],[-.35,.32],[.35,.32],[1,.18]]){const t=texture(mirror,base.add(push).add(vec2(0,reach.mul(o)))).level(real?soft:0).toVar();image.addAssign(t.rgb.mul(w));cover.addAssign(t.a.mul(w))}
+  // Water beyond everything that stands on it has only the sky to show.
+  const open_=smoothstep(limit,limit.add(9),far).oneMinus();image.mulAssign(open_);cover.mulAssign(open_)
+  const calmer=mix(smoothstep(4,22,far).mul(.45).add(.42),float(.97),calm),mirrored=above.mul(cover.mul(calmer).oneMinus()).add(image.mul(calmer))
   // Moonlight on every facet that happens to face it.
   const l=sky.moon,h=normalize(v.add(l)),want=h.xz.negate().div(h.y),gap=want.sub(sl),disc=sky.size.mul(.5).mul(sky.size.mul(.5)),wide=rough.add(disc)
   const spark=disc.div(wide).mul(exp(dot(gap,gap).div(wide.mul(-2)))).mul(float(.02).add(float(.98).mul(pow(float(1).sub(max(dot(v,h),0)),5))))
@@ -84,7 +86,7 @@ export function water(renderer,sky,mirror,low){
  m.normalNode=Fn(()=>{const view=cameraPosition.sub(positionWorld),far=length(view),q=slope(rest,far.mul(pixel).div(sqrt(max(view.y.div(far),.004)))).s.mul(heft);return transformNormalToView(normalize(vec3(q.x.negate(),1,q.y.negate())))})()
  const mesh=new T.Mesh(grid(low?150:260,low?110:240,1.06),m);mesh.frustumCulled=false
  let cursor=0
- return {mesh,dive,eye,clock,pixel,heft,glint,taps,real,
+ return {mesh,dive,eye,clock,pixel,heft,calm,limit,glint,taps,real,
   async start(){if(ocean)for(const c of ocean.cascades){renderer.compute(c.kInitial);renderer.compute(c.kConjugate)}},
   step(t,dt){clock.value=t;if(ocean)ocean.evolve(t,dt)},
   touch(x,z,amount){taps.array[cursor++%5].set(x,z,clock.value,amount)}}

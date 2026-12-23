@@ -29,7 +29,7 @@ function grain(size=512){
  return map
 }
 
-export function heavens(){
+export function heavens(clouds){
  const noise=grain(),disc=new T.DataTexture(new Uint8Array([210,214,222,255]),1,1);disc.colorSpace=T.SRGBColorSpace;disc.needsUpdate=true
  const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),lunar=texture(disc)
  // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
@@ -61,12 +61,14 @@ export function heavens(){
   const air2=exp(max(d.y,0).mul(-9)).mul(soft).mul(.72)
   return mix(c,mix(lit,c.mul(1.5).add(vec3(.03,.10,.17)),air2),edge.mul(float(1).sub(cover.mul(.42))).mul(show))
  })
+ // Where the graphics card can build them, real cloud volumes stand in for the painted ones.
+ const real=clouds?.(moon,noise),veil=Fn(([d,c])=>{const q=real.seen(d);return vec4(c.mul(q.a.oneMinus()).add(q.rgb),q.a)}),over=real?veil:cloud
  // What a surface sees: the air and the glow, without the hard disc.
- const seen=Fn(([d])=>cloud(d,air(d)).rgb)
- const whole=Fn(([d])=>{const c=cloud(d,air(d));return moonlight(d,c.rgb,c.a)})
+ const seen=Fn(([d])=>{if(!real)return cloud(d,air(d)).rgb;const q=real.calm(d);return air(d).mul(q.a.oneMinus()).add(q.rgb)})
+ const whole=Fn(([d])=>{const c=over(d,air(d));return moonlight(d,c.rgb,c.a)})
  // The disc is only fetched where the moon itself is in the picture.
  const face=()=>new T.TextureLoader().load(new URL('./moon.webp',import.meta.url).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;lunar.value=t})
- return {face,moon,size,soft,show,clock,air,seen,whole,noise,lunar}
+ return {face,moon,size,soft,show,clock,air,seen,whole,noise,lunar,real}
 }
 
 // The same light as a picture for the pearl and the paint, with two long soft windows a photographer would add.

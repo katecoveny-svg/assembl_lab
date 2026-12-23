@@ -197,10 +197,10 @@ async function load(name){
   dirty=true;schedule()
  }catch(e){failed.add(name);console.warn('3D preview unavailable',name,e);schedule()}
 }
-const intro=$('intro'),opening=intro.querySelector('.opening'),lens=$('threshold')
+const intro=$('intro'),chapter=$('house'),opening=intro.querySelector('.opening'),lens=$('threshold')
 const motion=$('motion'),audio=$('audio'),sound=createSound()
 let paused=settings.matches,on=false,clock=0,lastTick=0
-let land=null,starting=false,noLand=false,size='',glow=0,target=0
+let land=null,starting=false,housed=false,noLand=false,size='',glow=0,target=0
 let px=0,py=0,dx=0,dy=0,ripple=0,entryTime=0,lastCaption=-1,writing=null,spelt=0,written=-1
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 function preference(value){
@@ -263,16 +263,25 @@ function reefRoute(enabled){
  const next=$('next-sea')
  next.href=enabled?'#inlet':'#architecture'
 }
+// The way in, measured in screens: the word and its dust, a held stretch along the house, then over the water to the boat.
+const swell=1.73,arrives=1
+let tour=0
+function road(edge,h){
+ const all=intro.offsetHeight/h,s=all-edge/h,held=Math.max(0,all-swell)
+ return s<arrives||!held?{q:clamp(s/swell),tour:0,s}:s<arrives+held?{q:arrives/swell,tour:(s-arrives)/held,s}:{q:clamp((s-held)/swell),tour:1,s}
+}
 async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=2')
+  const m=await import('./moonrise/moonrise.min.js?v=3')
   const scene=await m.opening(lens,low)
   writing=m.writing;land=scene;size=''
   scene.lost=()=>{fallback();schedule()}
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
+  // The house first, then the boat that waits beyond it.
+  scene.settle().catch(e=>console.warn('House unavailable',e)).finally(()=>{housed=true;schedule()})
   if(active==='yacht')load('yacht')
  }catch(err){console.warn('Opening shown as a still',err);fallback()}
  starting=false;schedule()
@@ -307,9 +316,10 @@ function submerge(w,h,amount,quality=1,paint){
  if(on){sea.fit(w,h,quality);paint()}
  if(deep.classList.contains('live')!==on)deep.classList.toggle('live',on)
 }
-function fly(q,w,h,still,dt){
+function fly(q,w,h,still,dt,s=0){
  submerge(w,h,0)
- const p=still?(q<.675?0:q):q
+ // Without motion, the word gives way to the finished house in one step.
+ const seat=still&&s>.62&&q<.675,p=still?(q<.675?(seat?.6:0):q):q,stroll=still?(q<.675?0:1):tour
  if(!land)init()
  if(land){
   try{
@@ -328,16 +338,16 @@ function fly(q,w,h,still,dt){
    pace(dt,still)
    const arrival=(1-ease(entryTime/4.3))*(1-ease(p/.32))
    const drift=still?0:.10*Math.sin(clock*.31)
-   land.draw(clock,p,px+drift,py+(still?0:.10*Math.sin(clock*.37)),glow,-1,0,0,0,arrival,set,skin)
+   land.draw(clock,p,px+drift,py+(still?0:.10*Math.sin(clock*.37)),glow,-1,0,0,trim,arrival,set,skin,stroll)
   }catch(err){console.warn('Landscape unavailable',err);fallback()}
  }
  // Scrub the two title lines and the reflected caption in either direction.
- const pos=still?-2-q:q
+ const pos=still?-2-q-(seat?.5:0):q+stroll*10
  if(lastCaption!==pos){
   lastCaption=pos
-  const fade=still?1-ease((q-.57)/.105):1-ease((q-.055)/.10)
+  const fade=still?+!seat*(1-ease((q-.57)/.105)):1-ease((q-.055)/.10)
   const lift=still?0:ease(q/.32)
-  const enter=still?0:ease((q-.261)/.119),leave=ease((q-.535)/.137)
+  const enter=still?+seat:ease((q-.44)/.11),leave=still?ease((q-.57)/.105):ease((stroll-.25)/.1),read=enter*(1-leave)
   const put=(key,value)=>opening.style.setProperty('--'+key,value)
   put('opacity',fade)
   put('word',still?fade:1-ease((q-.02)/.1))
@@ -346,12 +356,11 @@ function fly(q,w,h,still,dt){
   put('row',(-lift*.52)+'em')
   put('second',(-lift*.16)+'em')
   put('pitch',(-lift*24)+'deg')
-  put('wake',enter*(1-leave))
-  put('distance',.84+.16*ease((q-.28)/.29)+.21*leave)
-  for(let i=0;i<3;i++){
-   const lag=.011*i
-   put('word'+(1+i),(.86*(1-ease((q-.265-lag)/.138))-.74*ease((q-.51-lag)/.169))+'em')
-  }
+  chapter.style.setProperty('--show',read)
+  chapter.style.setProperty('--float',(still?0:(1-enter)*26-leave*26)+'px')
+  chapter.classList.toggle('offstage',read<.06)
+  opening.classList.toggle('built',!land&&(still?seat:q>.3))
+  if(chapter.inert!==(read<.15))chapter.inert=read<.15
   for(const block of opening.querySelectorAll('.intro-copy,.intro-foot')){
    if(block.inert!==(fade<.08))block.inert=fade<.08
   }
@@ -401,7 +410,7 @@ for(const section of sections){
 
 // Do not evict a scene actively being warmed for the next scroll stop.
 let warming='',openingTimer=0,openingSettled=false
-const atOpening=()=>intro.getBoundingClientRect().bottom>intro.offsetHeight*.325
+const atOpening=()=>road(intro.getBoundingClientRect().bottom,innerHeight).q<.675
 function releaseLaterChapters(inIntro){
  if(!inIntro){
   if(openingTimer)clearTimeout(openingTimer)
@@ -444,7 +453,8 @@ function frame(t){
  lastTick=t
  if(!still)clock+=dt
  const w=innerWidth,h=innerHeight,edge=intro.getBoundingClientRect().bottom
- const q=clamp(1-edge/intro.offsetHeight)
+ const place=road(edge,h),q=place.q
+ tour=place.tour
  const end=$('useful').getBoundingClientRect().top<Math.max(h*.14,110)
  document.body.classList.toggle('contacting',end)
  const step=scrollY-tuckY
@@ -489,10 +499,10 @@ function frame(t){
  stage.style.setProperty('--shade',below?.17:(paused?1:ease((q-.73)/.27)*(1-dive)))
  if(edge>0){
   warming=''
-  if(q<.675)fly(q,w,h,paused,dt)
+  if(q<.675)fly(q,w,h,paused,dt,place.s)
   else{opening.style.opacity=0;opening.inert=true}
   if(q<.675&&!still&&!noLand)schedule()
-  if((q>.02||spelt>5.2)&&(!navigator.connection?.saveData||q>.48))load('yacht')
+  if(housed&&(q>.02||spelt>5.2)&&(!navigator.connection?.saveData||q>.48))load('yacht')
   if(q<.675){sound.shift(q*.26);return}
  }
  const positions=stops
@@ -578,7 +588,7 @@ function frame(t){
   if(below&&reef&&sea){
    try{submerge(w,h,1,Math.max(.85,scale),()=>reef.render(sea,clock,paused?.5:u,subject,still,paused?1:scale))}
    catch(e){console.warn('Reef unavailable',e);reefFailed=true;reef.dispose();reef=null;schedule()}
-  }else{fitBay(w,h,Math.min(ease2,scale));pace(dt,still);view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(.5,fromBoat),turn,tilt,trim)}
+  }else{fitBay(w,h,Math.min(ease2,scale));pace(dt,still);view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(.5,fromBoat),turn,tilt,trim,0,1,1,1)}
  }
  else if(name==='roof')view.draw(progress,turn,tilt)
  else{

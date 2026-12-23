@@ -10,6 +10,9 @@ import {water} from './sea.js'
 import {strokes,tubes,specks,pearl} from './letters.js'
 import {dust} from './dust.js'
 import {moored} from './yacht.js'
+import {survey,dwelling} from './house.js'
+import {hearth} from './fire.js'
+import {cumulus} from './clouds.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 let seed=41;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
@@ -26,7 +29,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
  const real=!!renderer.backend.isWebGPUBackend
  renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=!low;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
- const sky=heavens(),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const sky=heavens(real&&globalThis.CLOUDS!==0?(moon)=>cumulus(renderer,moon,low||globalThis.CLOUDS===1):null),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const sea=water(renderer,sky,mirror.texture,low||!real)
  scene.add(sea.mesh);const air=studio();scene.environment=air
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
@@ -69,18 +72,42 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   const k=low?.5:.6;mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
   stars.u.size.value=Math.max(1.5,dpr*1.18)
  }
- const berth=new T.Vector3(0,0,-30)
- let line=.5
- // One move: from the word, through its dust, to the boat, round it, and down under the surface.
- function pose(t,p,dx,dy,arrival,progress,orbit,elevation){
-  const aspect=w/h,tall=aspect<=1,travel=smooth((p-.03)/.56),near=figure?0:travel,pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
+ // The house stands at the water's edge, turned a little so you see along it. The yacht lies past the end of its deck.
+ const site=new T.Vector3(0,0,-38),turned=.375,berth=new T.Vector3(0,0,-30)
+ const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
+ let line=.5,home=null
+ // Where the camera goes once the house is built: [how far, eye, what it faces, field of view, height of the horizon].
+ const walk=tall=>tall
+  ?[[0,local(-15,2.1,42),local(1.2,0,0),50,.40],[.36,local(-9.5,2.35,21),local(-1.5,0,0),50,.50],[.62,local(-1.5,2.5,15),local(1.6,0,0),52,.50],[.80,[20,2.9,-13],[24,0,-60],49,.46]]
+  :[[0,local(-13.6,2.0,35.5),local(.4,0,0),36,.475],[.34,local(-8.6,2.3,17.5),local(-1.4,0,0),40,.53],[.60,local(-1.2,2.45,12.5),local(1.4,0,0),42,.52],[.80,[19,2.8,-14],[22,0,-60],38,.47]]
+ const cubic=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t)
+ function along(keys,u){
+  let i=0;while(i<keys.length-2&&u>keys[i+1][0])i++
+  const A=keys[Math.max(0,i-1)],B=keys[i],C=keys[i+1],D=keys[Math.min(keys.length-1,i+2)],t=clamp((u-B[0])/(C[0]-B[0]))
+  const mix3=k=>B[k].map((_,n)=>cubic(A[k][n],B[k][n],C[k][n],D[k][n],t)),one=k=>cubic(A[k],B[k],C[k],D[k],t)
+  return {eye:mix3(1),to:mix3(2),fov:one(3),line:one(4)}
+ }
+ // One move: from the word, through its dust, to the house, along its deck, over the water to the boat, round it, and under.
+ function pose(t,p,dx,dy,arrival,progress,orbit,elevation,tour=0){
+  const aspect=w/h,tall=aspect<=1,travel=smooth((p-.03)/.5),near=figure?0:travel,pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
   const reach=tall?Math.max(36,26/aspect):Math.max(33,57/aspect)
-  cam.fov=lerp(tall?50:38,tall?46:36,near);cam.aspect=aspect
   const high=lerp(lerp(2.15+dy*.5,2.5,travel),3.2+dy*.4+pass*2.6+elevation*12,near)
-  cam.position.set(dx*lerp(2.4,1.2,near),lerp(high,1.05,skim)+Math.sin(t*.6)*.03,figure?lerp(27,21,travel)+arrival*5:lerp(27+arrival*5,berth.z+reach-7*pass-6*skim,near))
-  cam.rotation.order='YXZ';cam.rotation.set(-1.488*skim,dx*lerp(.075,.03,near),0)
-  line=lerp(tall?.46:.475,tall?(figure?.36:.275+.10*(1-api.pan)):.44,near)
-  const off=(.5-line)*(1-skim),pan=tall||figure?0:-.15*near*(1-skim)*api.pan
+  cam.aspect=aspect
+  let eye=[berth.x+dx*lerp(2.4,1.2,near),lerp(high,1.05,skim)+Math.sin(t*.6)*.03,figure?lerp(27,21,travel)+arrival*5:lerp(27+arrival*5,berth.z+reach-7*pass-6*skim,near)],yaw=dx*lerp(.075,.03,near)
+  let fov=lerp(tall?50:38,tall?46:36,near),hor=lerp(tall?.46:.475,tall?(figure?.36:.275+.10*(1-api.pan)):.44,near),pan=tall||figure?0:-.15*near*(1-skim)*api.pan
+  if(home){
+   const keys=walk(tall),e=smooth((tour-.72)/.28),last=keys[keys.length-1];keys.push([1,[berth.x,3.2+pass*2.6,berth.z+reach],[berth.x,0,berth.z-20],tall?46:36,hor])
+   const k=along(keys,tour),away=tour<1?1:0
+   const face=Math.atan2(k.eye[0]-k.to[0],k.eye[2]-k.to[2])
+   if(away){
+    const start=[dx*2.4,2.15+dy*.5+Math.sin(t*.6)*.03,27+arrival*5],wide=[k.eye[0]+dx*1.1,k.eye[1]+dy*.35+Math.sin(t*.6)*.02,k.eye[2]]
+    eye=start.map((x,i)=>lerp(x,wide[i],near));yaw=lerp(dx*.075,face+dx*.03,near)+orbit*.12*near*(1-e)
+    fov=lerp(tall?50:38,k.fov,near);hor=lerp(tall?.46:.475,k.line,near);pan=pan*e-(tall?0:.115*near*(1-smooth((tour-.16)/.24)))
+   }
+  }
+  cam.fov=fov;cam.position.set(...eye);cam.rotation.order='YXZ';cam.rotation.set(-1.488*skim,yaw,0)
+  line=hor
+  const off=(.5-line)*(1-skim)
   cam.setViewOffset(w,h,pan*w,off*h,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(w,h,pan*w,-off*h,w,h);under.updateMatrixWorld()
   return {tall,near,pass,skim}
@@ -101,7 +128,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   const s=specks(stars.count,lines,place,R,rand);stars.shape(s.at,s.nor);stars.u.reset.value=1
   // The moon stands above the word.
   const M=globalThis.MOON||[w>h?.77:.72,w>h?.2:.2,.088,1,0],c=on(w*M[0],h*M[1]).sub(cam.position).normalize()
-  sky.moon.value.copy(c);sky.size.value=M[2];sky.soft.value=M[3];if(M[4]&&!lit){lit=true;sky.face()}sky.show.value=M[4];back.position.copy(c).multiplyScalar(50)
+  sky.moon.value.copy(c);sky.real?.relight();sky.size.value=M[2];sky.soft.value=M[3];if(M[4]&&!lit){lit=true;sky.face()}sky.show.value=M[4];back.position.copy(c).multiplyScalar(50)
   stars.u.path.value.set(c.x,0,c.z).normalize()
  }
  function point(a,b){
@@ -113,8 +140,17 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   ray.setFromCamera(new T.Vector2(2*a-1,1-2*b),cam);const d=ray.ray.direction,o=ray.ray.origin;if(d.y>-.01)return
   const k=-o.y/d.y;if(k<90)sea.touch(o.x+d.x*k,o.z+d.z*k,amount)
  }
- let vessel=null,shown=-1
- function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low);stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
+ let vessel=null,shown=-1,built=0
+ function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low);if(!home)stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
+ // Bring in the house: its rooms, the light traced through them, and the drawing the dust follows.
+ async function settle(base=new URL('./house/',import.meta.url).href){
+  if(home)return
+  const plan=await survey(base,low),flame=hearth(renderer,sky,real&&!low);flame.warm?.(150)
+  const made=dwelling(scene,sky,plan,flame,low);made.flame=flame;made.root.position.copy(site);made.root.rotation.y=turned
+  berth.set(39,0,-42);vessel?.at.value.copy(berth);stars.hull(made.lines(stars.count,rand))
+  made.root.visible=true;try{await frame.compileAsync?.(renderer)}catch{}made.root.visible=false
+  home=made;return made
+ }
  // A shape made ahead of time: metres across, up and towards you, and a colour for each speck.
  function trace(points,scale=8.8/16000){
   const from=new Int16Array(points),n=from.length/4,out=new Float32Array(stars.count*4),j=()=>(rand()+rand()+rand()-1.5)*.05
@@ -122,42 +158,49 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   stars.hull(out)
  }
  if(figure)trace(figure)
- function draw(t,p,dx,dy,glow=0,progress=-1,orbit=0,elevation=0,paint=0,arrival=0,set=1,skin=1){
+ function draw(t,p,dx,dy,glow=0,progress=-1,orbit=0,elevation=0,paint=0,arrival=0,set=1,skin=1,tour=0){
   spell()
-  const {tall,near,pass,skim}=pose(t,p,dx,dy,arrival,progress,orbit,elevation)
+  const {tall,near,pass,skim}=pose(t,p,dx,dy,arrival,progress,orbit,elevation,tour)
   const dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   sea.dive.value=skim;sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z)
   const lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr);sea.pixel.value=lens
-  const u=stars.u,gone=smooth((p-.012)/.17),solid=clamp((p-.37)/.17),angle=.52-.10*near-.50*pass+orbit+.012*Math.sin(t*.29)
-  u.clock.value=t;u.dt.value=dt;u.gather.value=set;u.flow.value=clamp((p-.03)/.34);u.fade.value=figure?1:1-smooth((p-.50)/.11)
+  const u=stars.u,gone=smooth((p-.012)/.17),solid=clamp((p-.37)/.17),angle=.52-.10*(home?1:near)-.50*pass+(home&&tour<1?0:orbit)+.012*Math.sin(t*.29)
+  u.clock.value=t;u.dt.value=dt;u.gather.value=set;built=home?(api.instant?1:Math.min(1,built+dt*.9)):0;u.flow.value=(home||vessel||figure)?clamp((p-.03)/.34):0;u.fade.value=figure?1:1-smooth((p-(home?.44:.50))/.11)
   if(figure){u.yaw.value=.05*Math.sin(t*.35);u.mooring.value.set(tall?.3:.6,tall?5.4:5.0,tall?-14:-12)}
+  else if(home){u.yaw.value=turned;u.mooring.value.copy(site)}
   else{u.yaw.value=-angle;u.mooring.value.set(berth.x,berth.y+.03*Math.sin(t*1.1),berth.z)}
-  stars.o.visible=!api.bare&&!!wordFor&&(!!figure||p<.62)
+  stars.o.visible=!api.bare&&!!wordFor&&(!!figure||p<(home?.55:.62))
   u.calm.value=smooth((skin-.35)/.6)*(1-gone);body.front.value=lerp(-.2,1.3,skin);body.gone.value=lerp(-.3,1.35,gone);body.glow.value=1+glow*.5;letters.visible=!api.bare&&skin>0&&gone<1
   if(vessel){
-   vessel.root.visible=!figure&&solid>0&&skim<.94
+   vessel.root.visible=!figure&&(home?tour>.4:solid>0)&&skim<.94
    vessel.lamp.visible=vessel.root.visible;vessel.lamp.position.copy(berth).add(v.set(-15,17,17));vessel.spot.position.copy(berth)
-   vessel.root.position.copy(u.mooring.value);vessel.root.rotation.set(.004*Math.sin(t*.81),-angle,.003*Math.sin(t*.63+1));vessel.at.value.copy(u.mooring.value);vessel.turn.value=-angle
-   vessel.hide.value=solid<1?-13+27*solid:1e4
+   vessel.root.position.set(berth.x,berth.y+.03*Math.sin(t*1.1),berth.z);vessel.root.rotation.set(.004*Math.sin(t*.81),-angle,.003*Math.sin(t*.63+1));vessel.at.value.copy(vessel.root.position);vessel.turn.value=-angle
+   vessel.hide.value=solid<1&&!home?-13+27*solid:1e4
    if(paint!==shown){vessel.colour([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][paint]);shown=paint}
   }
+  if(home){
+   const up=Math.min(solid,built);home.root.visible=!figure&&up>0&&skim<.6;home.hide.value=up<1?-.5+10.5*up:1e4
+   if(home.root.visible){home.face(cam);if(up>.3&&tour<.9)home.flame.step(dt)}
+  }
   halo.strength.value=lerp(.22,.16,near);back.intensity=lerp(4.2,1.7,near);key.intensity=lerp(1.15,.35,near)
-  if(skim<1)sea.step(t,dt)
+  if(skim<1){sea.step(t,dt);if(lit||t>0)sky.real?.step(dt,!!api.instant)}
   // Moving the dust needs compute. Without WebGPU the letters and the boat close over on their own.
   if(!real)stars.o.visible=false
-  sea.glint.value=tall?lerp(1,.42,near):lerp(1,.8,near)
+  // The house stands in a sheltered bay, so the water settles as you come in.
+  if(home){const quiet=near*(1-.55*smooth((tour-.66)/.3));sea.calm.value=quiet;sea.limit.value=Math.max(cam.position.distanceTo(site)+7,tour>.4?cam.position.distanceTo(berth)+10:0);sea.heft.value=lerp(1,.26,quiet)}
+  sea.glint.value=home?lerp(.8,tour<1?.15:.4,near):tall?lerp(1,.42,near):lerp(1,.8,near)
   if(stars.o.visible)stars.step()
   if(skim<.96){
-   dome.visible=sea.mesh.visible=false;body.below.value=u.below.value=1;if(vessel)vessel.below.value=1
+   dome.visible=sea.mesh.visible=false;body.below.value=u.below.value=1;if(vessel)vessel.below.value=1;if(home)home.below.value=1
    u.lens.value=lens/(low?.5:.6)*.8
    renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)
-   dome.visible=sea.mesh.visible=true;body.below.value=u.below.value=0;if(vessel)vessel.below.value=0
+   dome.visible=sea.mesh.visible=true;body.below.value=u.below.value=0;if(vessel)vessel.below.value=0;if(home)home.below.value=0
   }
   u.lens.value=lens
   pipe.render()
  }
- function dispose(){vessel?.dispose();vessel=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
- api={draw,resize,aboard,trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false,pan:1}
+ function dispose(){vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
+ api={draw,resize,aboard,settle,get home(){return home},trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false,pan:1}
  canvas.opening=api
  renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
  return api

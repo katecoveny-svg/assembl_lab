@@ -17,5 +17,5 @@ DEALINGS IN THE SOFTWARE.
 
 moon.webp: NASA's Scientific Visualization Studio, CGI Moon Kit (public domain).
 
-Thin-film colour in letters.js after Phenomena by pradeepxkapoor (https://github.com/pradeepxkapoor/phenomena) - MIT License -
+Thin-film colour in letters.js, cloud growth and lighting in clouds.js and the fire model in fire.js after Phenomena by pradeepxkapoor (https://github.com/pradeepxkapoor/phenomena) - MIT License -
 Copyright (c) 2026 pradeepxkapoor. The MIT permission notice above applies.

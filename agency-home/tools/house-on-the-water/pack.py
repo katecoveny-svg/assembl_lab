@@ -1,0 +1,106 @@
+# writes the house for the browser: quantised geometry per finish, and the light as an 8-bit picture with a wide range
+import os;HERE=os.path.dirname(os.path.abspath(__file__))
+import numpy as np,json,sys,cv2
+sys.path.insert(0,HERE)
+SIZE=int(sys.argv[1]);D=HERE+'/../../showcase/moonrise/house/';import os;os.makedirs(D,exist_ok=True)
+import house
+from kit import parts
+from scene import FIN,GLOW
+g=np.load(HERE+f'/geo{SIZE}.npz');tl,tm,lv,co,no,tone,uv,slots,gap,tp=[g[k] for k in('tl','tm','lv','co','no','tone','uv','slots','gap','tp')]
+three=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1)
+buf=bytearray();meta={'scale':1/1000,'finishes':[]}
+def put(a):
+    while len(buf)%4:buf.append(0)
+    o=len(buf);buf.extend(a.tobytes());return o
+def add(name,P,N,T,U,idx):
+    key=np.concatenate([np.round(P*1000),np.round(N*100),np.round(T*200),np.round(U*16000)],1).astype(np.int32)
+    _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel()
+    order=np.argsort(first);rank=np.empty_like(order);rank[order]=np.arange(len(order));first=first[order];idx=rank[inv][idx]
+    P,N,T,U=P[first],N[first],T[first],U[first];n=len(P)
+    e={'name':name,'count':int(n),'index':int(len(idx))}
+    e['pos']=put(np.concatenate([np.round(P*1000),np.zeros((n,1))],1).astype(np.int16));e['nor']=put(np.concatenate([np.round(N*127),np.zeros((n,1))],1).astype(np.int8))
+    e['tone']=put(np.concatenate([np.clip(np.round(T*128),0,255),np.full((n,1),255)],1).astype(np.uint8));e['uv']=put(np.clip(np.round(U*65535),0,65535).astype(np.uint16))
+    e['wide']=bool(n>65535);e['idx']=put(idx.astype(np.uint32 if n>65535 else np.uint16));meta['finishes'].append(e)
+names_=slots.tolist();TL=tl.reshape(-1,3);cv=np.nonzero(tm==names_.index('canvas'))[0];best=max(cv,key=lambda t:np.linalg.norm(np.cross(*(co[lv[TL[t]]][1:]-co[lv[TL[t]]][0]))));mid=uv[TL[best]].mean(0);big=co[lv[TL[cv].ravel()]]
+for k in('linen_blue','linen_rust','walnut_flat'):
+    for t in np.nonzero(tm==names_.index(k))[0]:
+        c=co[lv[TL[t]]].mean(0)
+        if 5.6<c[0]<8.4 and c[1]>4.2:co[lv[TL[t]],1]=4.244 if k=='linen_blue' else 4.240 if k=='linen_rust' else 4.236;uv[TL[t]]=mid;no[TL[t]]=(0,-1,0);gap[tp[t]]=0
+kind={'oak_floor':'oak','oak_up':'oak','cedar_up':'cedar','cedar_soffit':'cedar','cedar_front':'cedar','cedar_side':'cedar','walnut_wall':'walnut','walnut_flat':'walnut'}
+names=[kind.get(s,s) for s in slots]
+for name in dict.fromkeys(names):
+    sel=np.isin(tm,[i for i,s in enumerate(names) if s==name]);t=tl.reshape(-1,3)[sel].ravel()
+    if not len(t):continue
+    dark=np.repeat(gap[tp[sel]],3)[:,None]
+    T=tone[lv[t]]*np.where(dark==1,.42,1.0);U=uv[t].copy();U[:,1]=1-U[:,1]
+    add(name,three(co[lv[t]]),three(no[t]),T,U,np.arange(len(t)))
+P=[];Nn=[]
+def quads(V,faces):
+    for q in faces:
+        a=V[list(q)];n=np.cross(a[1]-a[0],a[2]-a[0]);l=np.linalg.norm(n)
+        if l<1e-9 or .5*l<.02:continue
+        n/=l
+        for i in range(1,len(q)-1):P.extend(a[[0,i,i+1]]-n*.004);Nn.extend([n]*3)
+for k in('render','bronze','concrete'):
+    p=parts[k];quads(np.concatenate(p.v),[q for a in p.f for q in a])
+def wall(ax,at,u0,u1,z0,z1,s):
+    c=[(u0,z0),(u1,z0),(u1,z1),(u0,z1)];V=np.array([[at,u,z] if ax==0 else [u,at,z] for u,z in c],float);quads(V,[(0,1,2,3) if s>0 else (3,2,1,0)])
+wall(1,-1.66,-4.46,-2.74,1.1,8.36,1);wall(0,-4.46,-1.66,2.66,1.1,8.36,-1);wall(0,.40,-4.94,3.76,4.55,7.86,-1);wall(0,11.0,-4.94,3.76,4.55,7.86,1);wall(0,-2.74,-1.66,2.66,4.2,8.36,1)
+P=np.array(P);Nn=np.array(Nn);add('core',three(P),three(Nn),np.ones_like(P),np.zeros((len(P),2)),np.arange(len(P)))
+for name in list(GLOW)+['glass']:
+    p=parts[name];V=np.concatenate(p.v);tri=[(q[0],q[i],q[i+1]) for a in p.f for q in a for i in range(1,len(q)-1)];t=np.array(tri).ravel();a=V[np.array(tri)];n=np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+    add(name,three(V[t]),three(np.repeat(n,3,0)),np.ones((len(t),3)),np.zeros((len(t),2)),np.arange(len(t)))
+import gzip;open(D+'house.pack','wb').write(gzip.compress(bytes(buf),9))
+for e in meta['finishes']:
+    k=e['name']
+    if k in GLOW:e['glow']=[*GLOW[k][0],GLOW[k][1]]
+    elif k not in('glass','core'):c,r,m=FIN[k];e['color'],e['rough'],e['metal']=list(c),r,m
+# a drawing of the house for the dust: long edges first, then finer ones
+E=[]
+W={'concrete':1.6,'render':1.5,'bronze':1.3,'boardmark':.5,'walnut':.5,'stone':.9,'leather':.4,'boucle':.12,'oak':.6,'cedar_front':.10,'cedar_side':.10,'deck':.06,'oak_floor':.05,'cedar_soffit':.07,'curtain':.10,'black':.4,'brass':1.0,'log':.6,'concrete_dark':.9,'linen_white':.06}
+rng=np.random.default_rng(5)
+for k,w in W.items():
+    p=parts[k]
+    if p is None:continue
+    V=np.concatenate(p.v);cnt={}
+    for a in p.f:
+        for q in a:
+            u=V[list(q)];n=np.cross(u[1]-u[0],u[2]-u[0]);l=np.linalg.norm(n)
+            if l<1e-12:continue
+            n/=l
+            for i in range(len(q)):
+                a_,b_=q[i],q[(i+1)%len(q)];ka=tuple(np.round(V[a_],3));kb=tuple(np.round(V[b_],3));kk=(ka,kb) if ka<kb else (kb,ka);cnt.setdefault(kk,[]).append(n)
+    for (a_,b_),ns in cnt.items():
+        L=np.linalg.norm(np.subtract(a_,b_))
+        if L<.05 and k not in('leather','brass','log'):continue
+        if len(ns)>1 and min(float(np.dot(ns[0],m)) for m in ns[1:])>.8:continue
+        E.append((*a_,*b_,L*w,1 if k in('walnut','oak','cedar_front','cedar_side','cedar_soffit','leather','brass','log','deck','oak_floor') else 0))
+E=np.array(E);cum=np.cumsum(E[:,6]);N=60000;at=np.searchsorted(cum,(np.arange(N)+rng.random(N))/N*cum[-1]);at=np.minimum(at,len(E)-1);t=rng.random((N,1));pts=E[at,:3]*(1-t)+E[at,3:6]*t+rng.normal(0,.006,(N,3));rng.shuffle(o:=np.arange(N))
+q=np.concatenate([np.round(three(pts)*1000),E[at,7:8]],1)[o].astype(np.int16);q.tofile(D+'lines.bin')
+L=np.load(HERE+f'/light{SIZE}.npy').astype(np.float32);M=16.
+from pyoidn.denoise import denoise
+# Fill between the pieces first, so nothing dark creeps in at an edge, then clean the light with Intel's Open Image Denoise.
+def used():
+    q=uv[tl.ravel()].copy();q[:,1]=1-q[:,1];K=3;m=np.zeros((SIZE*K,SIZE*K),np.uint8);tri=((q.reshape(-1,3,2)*SIZE*K-.5)*16).round().astype(np.int32)
+    for t in tri:cv2.fillConvexPoly(m,t,255,cv2.LINE_8,4)
+    m=cv2.erode(m,cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3)));f=cv2.resize(m,(SIZE,SIZE),interpolation=cv2.INTER_AREA)
+    # texels that straddle the edge of a piece caught some of the darkness between pieces, so they copy the one beside them
+    from collections import Counter
+    qi=np.round(q*SIZE*8).astype(np.int64);kk=qi[:,0]*1000003+qi[:,1];A=kk;B=kk.reshape(-1,3)[:,[1,2,0]].ravel();lo_=np.minimum(A,B);hi_=np.maximum(A,B);_,inv,cnt=np.unique(np.stack([lo_,hi_],1),axis=0,return_inverse=True,return_counts=True)
+    lone=cnt[inv.ravel()]==1;P0=((q*SIZE*K-.5)*16).round().astype(np.int32);P1=P0.reshape(-1,3,2)[:,[1,2,0]].reshape(-1,2);e=np.zeros_like(m);cv2.polylines(e,np.stack([P0[lone],P1[lone]],1),False,255,7,cv2.LINE_8,4);e=cv2.resize(e,(SIZE,SIZE),interpolation=cv2.INTER_AREA)
+    full=f>245;core=full&(e<40);near=cv2.dilate(core.astype(np.uint8),np.ones((7,7),np.uint8));keep=core|(full&(near==0));near=cv2.dilate(keep.astype(np.uint8),np.ones((5,5),np.uint8));return (keep|((f>60)&(near==0))).astype(np.uint8),(full|(f>150)).astype(np.uint8)
+def fill(a,m):
+    _,lab=cv2.distanceTransformWithLabels((m==0).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
+    ys,xs=np.nonzero(m);look=np.zeros((lab.max()+1,2),np.int32);look[lab[ys,xs]]=np.stack([ys,xs],1);p=look[lab];return a[p[...,0],p[...,1]]
+mask,whole=used();print('used',(mask>0).mean());L=np.minimum(L,40)
+# the light first, exactly as it was traced; empty space is filled with a soft average so the cleaner has no edge to trip on
+w=whole.astype(np.float32);soft=None
+for sg in(1.6,4,12,40):
+    d=cv2.GaussianBlur(w,(0,0),sg);v=cv2.GaussianBlur(L*w[...,None],(0,0),sg)/np.maximum(d,1e-6)[...,None]
+    soft=v if soft is None else np.where((have>1e-2)[...,None],soft,v);have=d if soft is v else np.maximum(have,d)
+L=np.where(whole[...,None]>0,L,soft);L=np.maximum(denoise(np.ascontiguousarray(L.astype(np.float32)),filter_type='RTLightmap'),0);L=fill(L,mask)
+for name,s,qv in(('light',SIZE,93),('light-s',min(1536,SIZE),86)):
+    a=L if s==SIZE else cv2.resize(L,(s,s),interpolation=cv2.INTER_AREA);v=np.clip(np.sqrt(np.clip(a/M,0,1)),0,1)**.75
+    cv2.imwrite(HERE+f'/{name}.jpg',np.round(v*255).astype(np.uint8)[:,:,::-1]) if s==SIZE else None;cv2.imwrite(D+name+'.webp',np.round(v*255).astype(np.uint8)[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,qv])
+meta['range']=M;json.dump(meta,open(D+'house.json','w'),separators=(',',':'))
+print({f:round(os.path.getsize(D+f)/1024) for f in os.listdir(D)},'KB', sum(e['index'] for e in meta['finishes'])//3,'tris',len(E),'edges')

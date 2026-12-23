@@ -1,0 +1,82 @@
+// The house on the water. Modelled in code at real sizes, lit once by tracing light through every room (direct light, bounce
+// light, colour bleeding), and drawn here with that light, live reflections and moving air.
+import * as T from 'three/webgpu'
+import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,equirectUV,abs,sin,cos,step,varying,exp,length} from 'three/tsl'
+import {evening} from './sky.js'
+
+const read=async(base,name)=>{const r=await fetch(base+name);if(!r.ok)throw new Error(name);return r}
+export async function survey(base,low){
+ const [meta,bytes,lines]=await Promise.all([
+  read(base,'house.json').then(r=>r.json()),
+  read(base,'house.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
+  read(base,'lines.bin').then(r=>r.arrayBuffer())])
+ const light=await new T.TextureLoader().loadAsync(base+(low?'light-s.webp':'light.webp'))
+ return {meta,bytes,lines:new Int16Array(lines),light}
+}
+export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
+ const root=new T.Group(),air=evening(),used=[air,light],hide=uniform(-1),below=uniform(0),glow=uniform(1),clock=sky.clock
+ light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
+ const p=positionLocal,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
+ const lit=pow(texture(light,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(meta.range*1.3)
+ const noise=(at)=>texture(sky.noise,at)
+ // Drawn from the floor plan up.
+ const ragged=noise(p.xz.mul(.05)).g.sub(.5).mul(.22),mask=p.y.add(ragged).lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
+ const seam=smoothstep(.16,0,hide.sub(p.y.add(ragged))).mul(vec3(.50,.85,1.3)).mul(.8)
+ const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.15))
+ // A floor under the roof mirrors the room beside it, not the sky behind the house.
+ const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(smoothstep(.4,.8,normalLocal.y)),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
+ const night=texture(air,equirectUV(reflect(v.negate(),normalWorld))).rgb
+ const tone=attribute('tone','vec4').rgb.mul(255/128)
+ const grainAlong=(a,b)=>noise(vec2(a.mul(.11).add(tone.r.mul(7.3)),b.mul(1.9))).r.mul(.6).add(noise(vec2(a.mul(.31).add(tone.g.mul(3.1)),b.mul(6.1))).g.mul(.4))
+ const flicker=float(1).add(sin(clock.mul(11.3)).mul(.05)).add(sin(clock.mul(7.1).add(1.3)).mul(.07)).add(sin(clock.mul(23.7)).mul(.03))
+ for(const f of meta.finishes){
+  const at=(o,C,n)=>new C(bytes,o,n),g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(Float32Array.from(at(f.pos,Int16Array,f.count*4).filter((_,i)=>i%4<3),x=>x*meta.scale),3))
+  g.setAttribute('normal',new T.BufferAttribute(at(f.nor,Int8Array,f.count*4),4,true))
+  g.setAttribute('tone',new T.BufferAttribute(at(f.tone,Uint8Array,f.count*4),4,true))
+  g.setAttribute('uv',new T.BufferAttribute(at(f.uv,Uint16Array,f.count*2),2,true))
+  g.setIndex(new T.BufferAttribute(at(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
+  const m=new T.MeshBasicNodeMaterial({side:f.name==='curtain'?T.DoubleSide:T.FrontSide});m.fog=false;m.maskNode=mask
+  if(f.name==='glass'){
+   const F=float(.045).add(float(.955).mul(pow(float(1).sub(abs(dot(normalWorld,v))),5)))
+   m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.colorNode=night.mul(1.15).add(seam);m.opacityNode=F.add(.012)
+  }else if(f.name==='core')m.colorNode=vec3(.0022,.0024,.0030)
+  else if(f.glow){
+   const[r,gr,b,e]=f.glow;m.colorNode=vec3(r,gr,b).mul(Math.min(9,e**.62)).mul(glow).add(seam);m.side=T.DoubleSide
+  }else{
+   const base=vec3(...f.color),k=f.name
+   let c=base.mul(tone)
+   if(k==='oak'||k==='deck'||k==='cedar'||k==='walnut'){
+    const flat=abs(normalLocal.y),across=mix(p.y,p.x,flat),n=k==='walnut'||k==='cedar'?mix(grainAlong(p.y,p.x.add(p.z)),grainAlong(p.x,p.z),smoothstep(.5,.9,flat)):grainAlong(p.x,p.z)
+    c=c.mul(n.sub(.5).mul(1.15).add(1))
+   }else if(k==='concrete'||k==='boardmark'||k==='concrete_dark'||k==='render'){
+    const n=noise(vec2(p.x.add(p.z.mul(.7)),p.y.add(p.z.mul(.3))).mul(.33)).r.mul(.6).add(noise(vec2(p.x.sub(p.z),p.y.add(p.x.mul(.2))).mul(1.7)).g.mul(.4));c=c.mul(n.sub(.5).mul(k==='render'?.25:.7).add(1))
+   }else if(k==='stone')c=c.mul(noise(p.xz.add(p.y).mul(.5)).b.sub(.5).mul(.5).add(1))
+   const F=pow(float(1).sub(facing),5),shine=1-f.rough
+   // What a surface mirrors: warm rooms indoors, the night sea outdoors.
+   const mirror=mix(night,lit.mul(.55).add(night.mul(.12)),max(inside,roofed))
+   let out=c.mul(1-f.metal*.8).mul(lit).add(mirror.mul(f.metal?mix(base.mul(1.4),vec3(1),F):float(.04).add(F.mul(.9))).mul((shine*shine*1.5+.08)*(k==='cedar'||k==='oak'||k==='deck'||k==='walnut'?.35:.8)).mul(open_).mul(k==='cedar'||k==='deck'||k==='oak'?smoothstep(.3,.6,tone.r):1))
+   // The fire on the deck, breathing on everything near it.
+   const d=length(p.sub(vec3(-9.4,1.9,5.05)));out=out.add(c.mul(vec3(1,.36,.09)).mul(flicker.sub(.9)).mul(exp(d.mul(-.55))).mul(2.2))
+   if(k==='curtain'){
+    // Linen lets some light through and goes darker down in the folds.
+    const turn=abs(normalWorld.x.mul(.38).add(normalWorld.z.mul(.92)));out=out.mul(mix(float(.60),float(1.12),smoothstep(.15,.95,turn)))
+    const hang=smoothstep(4.13,1.1,p.y).mul(p.y.lessThan(4.4).select(1,.5)),breath=sin(clock.mul(.55).add(p.x.mul(.9)).add(p.z)).mul(.5).add(sin(clock.mul(.91).add(p.x.mul(2.3))).mul(.3)).add(.3)
+    m.positionNode=p.add(vec3(sin(clock.mul(.7).add(p.y.mul(1.6)).add(p.x)).mul(.018),0,breath.mul(.085)).mul(hang))
+   }
+   m.colorNode=out.mul(glow).add(seam)
+  }
+  const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:0;root.add(o);used.push(g,m)
+ }
+ for(const[x,y,z,s]of[[-9.4,1.44,5.05,1.15],[-3.12,1.60,-.45,.86]]){
+  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});m.fog=false;m.maskNode=mask
+  const q=new T.Mesh(new T.PlaneGeometry(1.0*s,1.5*s).translate(0,.75*s-.04,0),m);m.colorNode=fire.colour(x*.31).mul(glow)
+  q.position.set(x,y,z);q.renderOrder=5;q.userData.flame=true;root.add(q);used.push(q.geometry,m)
+ }
+ root.visible=false;scene.add(root)
+ return {root,hide,below,glow,
+  // Where the dust draws it: x, y, z in metres, and a warm or a cool speck.
+  lines(count,rand){const n=lines.length/4,out=new Float32Array(count*4),j=()=>(rand()+rand()+rand()-1.5)*.012;for(let i=0;i<count;i++){const k=i%n*4;out.set([lines[k]/1000+j(),lines[k+1]/1000+j(),lines[k+2]/1000+j(),lines[k+3]],i*4)}return out},
+  face(camera){const a=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z)-root.rotation.y;for(const o of root.children)if(o.userData.flame)o.rotation.y=a},
+  dispose(){scene.remove(root);for(const x of used)x.dispose()}}
+}
