@@ -1,0 +1,159 @@
+// assembl's opening: moonrise over open water, drawn with three.js on WebGPU (WebGL 2 where a browser has no WebGPU yet).
+import * as T from 'three/webgpu'
+import {pass,vec3,vec4,float,uniform,renderOutput,screenUV,mix,smoothstep,length,positionWorld,cameraPosition,normalize,Fn,uv,attribute,vec2,max,dot,pow,hash,instanceIndex,mrt,normalView,velocity,velocityViewZ,packNormalToRGB,unpackRGBToNormal,sample,rtt,builtinIndirectDiffuseContext} from 'three/tsl'
+import {bloom} from 'three/addons/tsl/display/BloomNode.js'
+import {ssgi} from 'three/addons/tsl/display/SSGINode.js'
+import {temporalDenoise} from 'three/addons/tsl/display/DenoiseNode.js'
+import {reprojectedBeauty} from 'three/addons/tsl/display/ReprojectedBeautyNode.js'
+import {heavens,studio} from './sky.js'
+import {water} from './sea.js'
+import {strokes,tubes,specks,pearl} from './letters.js'
+import {dust} from './dust.js'
+import {moored} from './yacht.js'
+
+const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
+let seed=41;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
+const R=2.35
+// How far the dust and the skin have come, t seconds after the scene is ready.
+export function writing(t){return [clamp(t/3.6),clamp(t/3.6)>0?1:0,clamp((t-2.5)/2.3)]}
+
+export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={}){
+ // On a screen that can show it, highlights are sent brighter than white: the moon's path really does shine.
+ const vivid=!webgl&&!!navigator.gpu&&matchMedia('(dynamic-range: high)').matches
+ const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
+ await renderer.init()
+ const real=!!renderer.backend.isWebGPUBackend
+ renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=!low;renderer.setClearColor(0,0)
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
+ const sky=heavens(),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const sea=water(renderer,sky,mirror.texture,low||!real)
+ scene.add(sea.mesh);scene.environment=studio()
+ const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
+ dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
+ const key=new T.DirectionalLight(0xe4edff,1.15),back=new T.DirectionalLight(0xcfe0ff,4.2);key.position.set(-9,12,10);scene.add(key,back)
+ const body=pearl(sky,sky.clock),letters=new T.Mesh(new T.BufferGeometry(),body.m);letters.frustumCulled=false;scene.add(letters);letters.visible=false
+ const stars=dust(renderer,sky,real?(low?70000:210000):(low?26000:80000));scene.add(stars.o)
+ await sea.start()
+
+ // Light that is brighter than the screen spills a little, the way it does in a lens.
+ const frame=pass(scene,cam,{samples:4})
+ // Global illumination. Every frame, light leaving the sea, the lamps, the pearl and the paint is gathered again from what the
+ // camera can see (SSGI, in high dynamic range), cleaned up over time, and fed back into each surface as indirect light, so
+ // colour bounces between things and corners go dark on their own.
+ let indirect=null
+ if(real&&bounce){
+  const guide=pass(scene,cam,{type:T.UnsignedByteType});guide.transparent=false
+  guide.setMRT(mrt({output:packNormalToRGB(normalView),velocity:vec3(velocity,velocityViewZ)}));guide.getTexture('velocity').type=T.HalfFloatType
+  const depth=guide.getTextureNode('depth'),packed=guide.getTextureNode(),normal=sample(at=>unpackRGBToNormal(packed.sample(at)))
+  const gather=ssgi(rtt(reprojectedBeauty(frame,guide)),depth,normal,cam)
+  gather.resolutionScale=.5;gather.sliceCount.value=2;gather.stepCount.value=8;gather.radius.value=7;gather.thickness.value=.8;gather.giIntensity.value=9;gather.aoIntensity.value=1.15
+  const clean=temporalDenoise(vec4(gather.getGINode().rgb,gather.getAONode().r),{depth,normal,camera:cam,velocity:guide.getTextureNode('velocity'),alpha:true}).getTextureNode().sample(screenUV)
+  indirect=builtinIndirectDiffuseContext(vec4(clean.rgb.mul(Math.PI),clean.a.oneMinus()));frame.contextNode=indirect
+ }
+ const light=frame.getTextureNode('output'),halo=bloom(light,.30,.55,.86),expose=uniform(1.12),room=uniform(vivid?1.9:1)
+ const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
+ const tone=Fn(([c])=>{
+  // Keep a highlight's own colour as it rolls off.
+  const x=c.mul(expose).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
+  const y=x.mul(to.div(max(peak,.0001)))
+  return mix(y,vec3(to),smoothstep(1.4,7,peak).mul(.55))
+ })
+ pipe.outputNode=renderOutput(vec4(tone(light.rgb.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true)
+
+ let w=1,h=1,dpr=1,lit=false,wordFor='',lines=null,last=-1
+ function resize(width,height,quality=1){
+  w=width;h=height
+  dpr=Math.min(devicePixelRatio*quality,low?2.25:2,Math.sqrt((low?2600000:8400000)/(w*h)))
+  renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
+  const k=low?.5:.6;mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
+  stars.u.size.value=Math.max(1.5,dpr*1.18)
+ }
+ const berth=new T.Vector3(0,0,-30)
+ let line=.5
+ // One move: from the word, through its dust, to the boat, round it, and down under the surface.
+ function pose(t,p,dx,dy,arrival,progress,orbit,elevation){
+  const aspect=w/h,tall=aspect<=1,travel=smooth((p-.03)/.56),near=figure?0:travel,pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
+  const reach=tall?Math.max(36,26/aspect):Math.max(31,53/aspect)
+  cam.fov=lerp(tall?50:38,tall?46:36,near);cam.aspect=aspect
+  const high=lerp(lerp(2.15+dy*.5,2.5,travel),3.2+dy*.4+pass*2.6+elevation*12,near)
+  cam.position.set(dx*lerp(2.4,1.2,near),lerp(high,1.05,skim)+Math.sin(t*.6)*.03,figure?lerp(27,21,travel)+arrival*5:lerp(27+arrival*5,berth.z+reach-7*pass-6*skim,near))
+  cam.rotation.order='YXZ';cam.rotation.set(-1.488*skim,dx*lerp(.075,.03,near),0)
+  line=lerp(tall?.46:.475,tall?.36:.44,near)
+  const off=(.5-line)*(1-skim),pan=tall||figure?0:-.085*near*(1-skim)
+  cam.setViewOffset(w,h,pan*w,off*h,w,h);cam.updateMatrixWorld()
+  under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(w,h,pan*w,-off*h,w,h);under.updateMatrixWorld()
+  return {tall,near,pass,skim}
+ }
+ const v=new T.Vector3(),ray=new T.Raycaster()
+ // Build the word where the page has set it, so the picture and the layout agree at every size.
+ function spell(){
+  const el=document.querySelector('[data-wordmark]'),svg=el?.querySelector('svg');if(!svg)return
+  let x=0,y=0;for(let e=el;e&&e!==document.body;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
+  const now=[x,y,el.offsetWidth,w,h].join();if(now===wordFor)return
+  wordFor=now;lines??=strokes(svg)
+  pose(0,0,0,0,0,-1,0,0)
+  const on=(X,Y)=>{v.set(X/w*2-1,1-Y/h*2,.5).unproject(cam).sub(cam.position);return v.multiplyScalar(-cam.position.z/v.z).add(cam.position).clone()}
+  const unit=el.offsetWidth/209,a=on(x,y+unit),b=on(x+el.offsetWidth,y+unit),U=(b.x-a.x)/209
+  const place=(px,py,pz)=>[a.x+px*U,a.y-py*U,pz*U]
+  letters.geometry.dispose();letters.geometry=tubes(lines,place,R,low?16:26)
+  const s=specks(stars.count,lines,place,R,rand);stars.shape(s.at,s.nor);stars.u.reset.value=1
+  // The moon stands above the word.
+  const M=globalThis.MOON||[.5,.2,.088,1,0],c=on(w*M[0],h*M[1]).sub(cam.position).normalize()
+  sky.moon.value.copy(c);sky.size.value=M[2];sky.soft.value=M[3];if(M[4]&&!lit){lit=true;sky.face()}sky.show.value=M[4];back.position.copy(c).multiplyScalar(50)
+  stars.u.path.value.set(c.x,0,c.z).normalize()
+ }
+ function point(a,b){
+  if(a==null){stars.u.hand.value.w=0;return}
+  ray.setFromCamera(new T.Vector2(2*a-1,1-2*b),cam);const d=ray.ray.direction,o=ray.ray.origin,k=-o.z/d.z
+  stars.u.hand.value.set(o.x+d.x*k,o.y+d.y*k,.2,1)
+ }
+ function disturb(a,b,amount){
+  ray.setFromCamera(new T.Vector2(2*a-1,1-2*b),cam);const d=ray.ray.direction,o=ray.ray.origin;if(d.y>-.01)return
+  const k=-o.y/d.y;if(k<90)sea.touch(o.x+d.x*k,o.z+d.z*k,amount)
+ }
+ let vessel=null,shown=-1
+ function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low);stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
+ // A shape made ahead of time: metres across, up and towards you, and a colour for each speck.
+ function trace(points,scale=8.8/16000){
+  const from=new Int16Array(points),n=from.length/4,out=new Float32Array(stars.count*4),j=()=>(rand()+rand()+rand()-1.5)*.05
+  for(let i=0;i<stars.count;i++){const k=i%n*4;out.set([from[k]*scale+j(),from[k+1]*scale+j(),-from[k+2]*scale+j(),from[k+3]],i*4)}
+  stars.hull(out)
+ }
+ if(figure)trace(figure)
+ function draw(t,p,dx,dy,glow=0,progress=-1,orbit=0,elevation=0,paint=0,arrival=0,set=1,skin=1){
+  spell()
+  const {tall,near,pass,skim}=pose(t,p,dx,dy,arrival,progress,orbit,elevation)
+  const dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
+  sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z)
+  const lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr);sea.pixel.value=lens
+  const u=stars.u,gone=smooth((p-.012)/.17),solid=clamp((p-.37)/.17),angle=.52-.10*near-.50*pass+orbit+.012*Math.sin(t*.29)
+  u.clock.value=t;u.dt.value=dt;u.gather.value=set;u.flow.value=clamp((p-.03)/.34);u.fade.value=figure?1:1-smooth((p-.50)/.11)
+  if(figure){u.yaw.value=.05*Math.sin(t*.35);u.mooring.value.set(tall?.3:.6,tall?5.4:5.0,tall?-14:-12)}
+  else{u.yaw.value=-angle;u.mooring.value.set(berth.x,berth.y+.03*Math.sin(t*1.1),berth.z)}
+  stars.o.visible=!api.bare&&!!wordFor&&(!!figure||p<.62)
+  body.front.value=lerp(-.2,1.3,skin);body.gone.value=lerp(-.3,1.35,gone);body.glow.value=1+glow*.5;letters.visible=!api.bare&&skin>0&&gone<1
+  if(vessel){
+   vessel.root.visible=!figure&&solid>0&&skim<.94
+   vessel.lamp.visible=vessel.root.visible;vessel.lamp.position.copy(berth).add(v.set(-15,17,17));vessel.spot.position.copy(berth)
+   vessel.root.position.copy(u.mooring.value);vessel.root.rotation.set(.004*Math.sin(t*.81),-angle,.003*Math.sin(t*.63+1));vessel.at.value.copy(u.mooring.value);vessel.turn.value=-angle
+   vessel.hide.value=solid<1?-13+27*solid:1e4
+   if(paint!==shown){vessel.colour([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][paint]);shown=paint}
+  }
+  halo.strength.value=lerp(.30,.18,near);back.intensity=lerp(4.2,1.7,near);key.intensity=lerp(1.15,.35,near)
+  if(skim<1)sea.step(t,dt)
+  if(stars.o.visible)stars.step()
+  if(skim<.96){
+   dome.visible=sea.mesh.visible=false;body.below.value=u.below.value=1;if(vessel)vessel.below.value=1
+   u.lens.value=lens/(low?.5:.6)*.8
+   renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)
+   dome.visible=sea.mesh.visible=true;body.below.value=u.below.value=0;if(vessel)vessel.below.value=0
+  }
+  u.lens.value=lens
+  pipe.render()
+ }
+ function dispose(){vessel?.dispose();vessel=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
+ const api={draw,resize,aboard,trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false}
+ canvas.opening=api
+ renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
+ return api
+}

@@ -130,7 +130,9 @@ const dustVertex=`
   // Ice at one end of the word, pearl in the middle, a little rose at the other. The yacht is ice with its lamps in gold.
   vec3 hue=mix(vec3(.38,.80,1.),vec3(.84,.94,1.),smoothstep(0.,.42,along+.22*(seed.w-.5)));
   hue=mix(hue,vec3(1.,.72,.80),smoothstep(.55,1.05,along+.3*(seed.w-.5))*.75);
-  vec3 lines=mix(vec3(.45,.80,1.),vec3(1.,.74,.42),step(.5,ship.w));
+  // 0 ice, 1 lamp gold, 2 teal, 3 blue, 4 plum, 5 white, 6 the faint bark of the branch.
+  float n6=ship.w;
+  vec3 lines=n6<.5?vec3(.45,.80,1.):n6<1.5?vec3(1.,.74,.42):n6<2.5?vec3(.08,.92,.80):n6<3.5?vec3(.16,.50,1.):n6<4.5?vec3(.66,.42,1.):n6<5.5?vec3(1.25,1.28,1.35):vec3(.10,.15,.22);
   float gem=step(.972,seed.w)*core;
   float inWord=mix(mix(.42,.34,wide)*(.55+.45*beat),.40,core)*(1.+landed*1.5+energy*2.)+gem*1.5;
   float ahead=ship.x-front,burn=exp(-abs(ahead)*1.1);
@@ -239,10 +241,10 @@ const water=night+`
   // Hull contact, bow wave and wake.
   float lace=texture2D(grain,p*.031+vec2(0.,t*.012)).r*.6+texture2D(grain,p*.09).g*.4,foam=0.;
   float ringed=length(hull/vec2(10.35,2.8))+.05*(b.x+c.y)*.4;
-  foam+=bell((ringed-1.01)*24.)*(.10+.2*lace);
+  float afloat=min(1.,lit*2.);foam+=afloat*bell((ringed-1.01)*24.)*(.10+.2*lace);
   float aft=-hull.x-7.5,along=smoothstep(-1.,3.,aft)*(1.-smoothstep(4.,46.,aft));
   float edge=abs(hull.y)-2.1-.19*aft+.5*b.x;
-  foam+=min(underway,1.)*along*(bell(edge/(.42+.045*max(aft,0.)))*(.35+.9*lace)+.42*bell(hull.y/(1.9+.07*max(aft,0.)))*smoothstep(.36,.6,lace));
+  foam+=afloat*min(underway,1.)*along*(bell(edge/(.42+.045*max(aft,0.)))*(.35+.9*lace)+.42*bell(hull.y/(1.9+.07*max(aft,0.)))*smoothstep(.36,.6,lace));
   foam+=ring*.06;
   col=mix(col,vec3(.030,.055,.085)+vec3(.02,.20,.30)*glow*lit,clamp(foam,0.,.9));
   col=mix(col,night(0.),1.-exp(-.0009*max(0.,dist-90.)));
@@ -297,7 +299,8 @@ function optics(renderer,low){
   dispose(){main.dispose();for(const c of chain)c.dispose();for(const m of [down,up,last])m.dispose();tri.geometry.dispose()}
  }
 }
-export function opening(canvas,low){
+// On the homepage the dust draws the yacht once it is loaded. On the lab, `figure` names what it draws instead.
+export function opening(canvas,low,figure){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})
  let failed=false,h=1,w=1
  renderer.debug.onShaderError=(gl,program,vert,frag)=>{
@@ -325,7 +328,7 @@ export function opening(canvas,low){
  lake.renderOrder=1;scene.add(lake)
  const size=low?'-m':'',rock={value:flat()}
  const read=async name=>{const r=await fetch(base+name+stamp);if(!r.ok)throw new Error(name);return r.arrayBuffer()}
- const ready=Promise.all([read('grotto/cave.json').then(b=>JSON.parse(new TextDecoder().decode(b))),read('grotto/cave'+size+'.bin'),read('night/night.bin'),read('night/dust.bin'),relief(base+'grotto/rock'+size+'.webp'+stamp).catch(e=>console.warn('Plain stone',e))]).then(([info,shell,sky,specks,map])=>{
+ const ready=Promise.all([read('grotto/cave.json').then(b=>JSON.parse(new TextDecoder().decode(b))),read('grotto/cave'+size+'.bin'),read('night/night.bin'),read('night/dust.bin'),figure?read('night/'+figure+'.bin').catch(()=>null):null,relief(base+'grotto/rock'+size+'.webp'+stamp).catch(e=>console.warn('Plain stone',e))]).then(([info,shell,sky,specks,shape,map])=>{
   if(map)rock.value=map
   const {cols,rows}=info[low?'phone':'desk'],n=cols*rows,xyz=new Int16Array(shell,0,n*3),pos=new Float32Array(n*3),faces=[]
   for(let i=0;i<n*3;i++)pos[i]=xyz[i]/800
@@ -354,7 +357,7 @@ export function opening(canvas,low){
   const d=new T.BufferGeometry();d.setAttribute('position',new T.BufferAttribute(rest,3));d.setAttribute('seed',new T.BufferAttribute(mix,4))
   for(const[name,n]of[['word',4],['ship',4],['mark',2]])d.setAttribute(name,new T.BufferAttribute(new Float32Array(total*n),n))
   dust=new T.Points(d,new T.ShaderMaterial({uniforms,vertexShader:dustVertex,fragmentShader:starShader,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
-  dust.frustumCulled=false;dust.renderOrder=6;scene.add(dust);wordFor='';draught();arrive()
+  dust.frustumCulled=false;dust.renderOrder=6;scene.add(dust);wordFor='';if(shape)trace(shape);else draught();arrive()
  }).catch(e=>{console.error(e);failed=true})
  // The word, from the same drawing as the logo in the header. The stars that make it come from the sky around it.
  function spell(){
@@ -388,6 +391,12 @@ export function opening(canvas,low){
   uniforms.beam.value.set((x+el.offsetWidth/2)/w*2-1,1-(y+el.offsetHeight/2)/h*2,.5).unproject(cam).sub(cam.position).normalize()
   word.needsUpdate=mark.needsUpdate=true
  }
+ // A shape made ahead of time: metres across, up and towards you, and a colour for each speck.
+ function trace(shape){
+  const from=new Int16Array(shape),n=from.length/4,{ship}=dust.geometry.attributes,scale=8.8/16000
+  for(let i=0;i<ship.count;i++){const j=i%n*4;ship.array.set([from[j]*scale,from[j+1]*scale,-from[j+2]*scale,from[j+3]],i*4)}
+  ship.needsUpdate=true;uniforms.built.value=1
+ }
  // The yacht's own lines, as a naval architect would draw them, for the dust to settle on.
  function draught(){
   if(!vessel?.lines||!dust)return
@@ -414,14 +423,14 @@ export function opening(canvas,low){
  let line=.5
  function pose(t,p,dx,dy,arrival,progress,orbit,elevation){
   const aspect=w/h,portrait=aspect<=1
-  const travel=smooth(p/.34),approach=smooth((p-.32)/.60),pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
+  const travel=smooth(p/.34),approach=figure?0:smooth((p-.32)/.60),pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
   cam.fov=portrait?lerp(64,54,smooth(p/.6)):lerp(54,46,approach)
   const ratio=2*Math.tan(cam.fov*Math.PI/360),start=portrait?19:9.6,side=portrait?-.6:-.2
   const distance=portrait?Math.max(24,22/aspect):Math.max(17,31/aspect)
   const z=lerp(lerp(start+arrival*2.2+.08*Math.sin(t*.44),berth.z+(portrait?60:31),travel),berth.z+distance+7-9*pass-8*skim,approach)
   const height=lerp(lerp(2.5+dy*.6,1.9,smooth(p*3.)),3.5+pass*3.3+elevation*12,approach)
   const slide=lerp(side+dx*1.7,portrait?berth.x-9.5:.4,smooth(p*3.2))
-  cam.position.set(lerp(slide,berth.x,smooth((p-.30)/.5)),lerp(height,1.05,skim)+Math.sin(t*.7)*.03,z)
+  cam.position.set(lerp(slide,berth.x,figure?0:smooth((p-.30)/.5)),lerp(height,1.05,skim)+Math.sin(t*.7)*.03,z)
   cam.aspect=aspect
   const horizon=lerp(.40,portrait?.40:.47,smooth(p*3.))
   line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
@@ -441,14 +450,15 @@ export function opening(canvas,low){
   if(dust)dust.visible=!!wordFor&&p<.56
   uniforms.gather.value=set
   uniforms.flow.value=clamp((p-.035)/.25)
-  const reach2=-12.5+25*solid;uniforms.front.value=vessel?reach2:1e3
+  const reach2=-12.5+25*solid;uniforms.front.value=vessel?reach2:-1e3
   uniforms.lamp.value=Math.min(1,set)**1.6*(1-smooth((p-.02)/.16))
   uniforms.energy.value=glow*.5
   uniforms.lit.value=vessel?smooth((solid-.3)/.7):0
-  uniforms.yaw.value=angle
+  uniforms.yaw.value=figure?.05*Math.sin(t*.35):angle
   const away=1-run,anchor=uniforms.mooring.value.copy(berth),reach=portrait?9:13
   anchor.x-=away*reach;anchor.z-=reach*away*.2
   uniforms.underway.value=4*run*away
+  if(figure)anchor.set(portrait?.6:1.4,portrait?13.4:10.4,portrait?-66:-62)
   vessel?.update(t,angle,paint,anchor,solid>0&&skim<.93)
   // The real boat appears behind the dust, stern to bow.
   const cx=Math.cos(angle),sx=Math.sin(angle);sweep.normal.set(-cx,0,-sx);sweep.constant=solid<1?cx*anchor.x+sx*anchor.z+reach2:1e4

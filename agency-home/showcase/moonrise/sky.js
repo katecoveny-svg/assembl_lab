@@ -1,0 +1,109 @@
+// The night sky, once, for the dome, the water and anything polished.
+import * as T from 'three/webgpu'
+import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,acos,dot,max,min,pow,fwidth,normalize,cross,clamp,length} from 'three/tsl'
+
+const lerp=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+// Tiling noise in two channels, for the cloud and the pearl.
+function grain(size=512){
+ const out=new Uint8Array(size*size*4)
+ let seed=9;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
+ const field=(first,octaves,fall)=>{
+  const sum=new Float32Array(size*size);let amp=1,total=0
+  for(let o=0,f=first;o<octaves;o++,f*=2,amp*=fall){
+   const g=new Float32Array(f*f);for(let i=0;i<g.length;i++)g[i]=rand()
+   for(let y=0;y<size;y++){
+    const v=y/size*f,j=Math.floor(v),b=v-j,s=b*b*(3-2*b)
+    for(let x=0;x<size;x++){
+     const u=x/size*f,i=Math.floor(u),a=u-i,r=a*a*(3-2*a),i2=(i+1)%f,j2=(j+1)%f
+     sum[y*size+x]+=amp*lerp(lerp(g[j*f+i],g[j*f+i2],r),lerp(g[j2*f+i],g[j2*f+i2],r),s)
+    }
+   }
+   total+=amp
+  }
+  return sum.map(x=>x/total)
+ }
+ const a=field(4,7,.55),b=field(8,6,.5),c=field(5,5,.6)
+ for(let i=0;i<size*size;i++){out[i*4]=a[i]*255;out[i*4+1]=b[i]*255;out[i*4+2]=c[i]*255;out[i*4+3]=255}
+ const map=new T.DataTexture(out,size,size);map.wrapS=map.wrapT=T.RepeatWrapping
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true
+ return map
+}
+
+export function heavens(){
+ const noise=grain(),disc=new T.DataTexture(new Uint8Array([210,214,222,255]),1,1);disc.colorSpace=T.SRGBColorSpace;disc.needsUpdate=true
+ const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),lunar=texture(disc)
+ // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
+ const air=Fn(([d])=>{
+  const y=max(d.y,0),m=clamp(dot(d,moon),-1,1),a=acos(m)
+  const c=mix(vec3(.0062,.036,.128),vec3(.0016,.0052,.037),smoothstep(0,.62,pow(y.add(.0001),.72))).toVar()
+  c.addAssign(vec3(.002,.036,.060).mul(exp(y.mul(-10))))
+  c.addAssign(vec3(.15,.29,.56).mul(exp(a.mul(-8.5))).mul(.62))
+  c.addAssign(vec3(.036,.095,.235).mul(exp(a.mul(-2.5))).mul(.50))
+  return c
+ })
+ const cloud=Fn(([d,c])=>{
+  const y=max(d.y,.0),k=float(1).div(y.add(.10)),p=d.xz.mul(k).mul(vec2(.115,.20)).add(vec2(clock.mul(.0011),0))
+  const n=texture(noise,p).r.mul(.62).add(texture(noise,p.mul(2.3).add(vec2(clock.mul(.0016),.31))).g.mul(.38))
+  const body=smoothstep(.49,.70,n).mul(smoothstep(.012,.10,y)).mul(smoothstep(.62,.30,y)).toVar()
+  const a=acos(clamp(dot(d,moon),-1,1))
+  const lit=vec3(.40,.58,.92).mul(exp(a.mul(-5.4))).mul(1.05).add(vec3(.010,.030,.085))
+  // Thin edges near the moon glow. The thick of the cloud stays blue.
+  const edge=body.mul(float(1).sub(body.mul(.62)))
+  return vec4(mix(c,lit,edge.mul(.86)),body)
+ })
+ const moonlight=Fn(([d,c,cover])=>{
+  const right=normalize(cross(vec3(0,1,0),moon)),up=cross(moon,right)
+  const q=vec2(dot(d,right).negate(),dot(d,up)).div(size),r=length(q),front=smoothstep(0,.2,dot(d,moon))
+  const edge=smoothstep(float(1).add(fwidth(r)),float(1).sub(fwidth(r)),r).mul(front)
+  const face=lunar.sample(q.mul(.495).add(.5)).rgb
+  // Glowing, not photographed: the dark seas are lifted, and the air near the horizon washes over it.
+  const lit=mix(pow(face,vec3(.86)).mul(vec3(1.86,1.96,2.06)),vec3(1.02,1.22,1.52).mul(face.g.mul(1.15).add(.52)),soft)
+  const air2=exp(max(d.y,0).mul(-9)).mul(soft).mul(.72)
+  return mix(c,mix(lit,c.mul(1.5).add(vec3(.03,.10,.17)),air2),edge.mul(float(1).sub(cover.mul(.42))).mul(show))
+ })
+ // What a surface sees: the air and the glow, without the hard disc.
+ const seen=Fn(([d])=>cloud(d,air(d)).rgb)
+ const whole=Fn(([d])=>{const c=cloud(d,air(d));return moonlight(d,c.rgb,c.a)})
+ // The disc is only fetched where the moon itself is in the picture.
+ const face=()=>new T.TextureLoader().load(new URL('./moon.webp',import.meta.url).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;lunar.value=t})
+ return {face,moon,size,soft,show,clock,air,seen,whole,noise,lunar}
+}
+
+// The same light as a picture for the pearl and the paint, with two long soft windows a photographer would add.
+export function studio(){
+ const w=256,h=128,v=new Uint16Array(w*h*4),half=T.DataUtils.toHalfFloat
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const a=((i+.5)/w-.5)*Math.PI*2,b=((j+.5)/h-.5)*Math.PI
+  const x=Math.cos(a)*Math.cos(b),y=Math.sin(b),z=Math.sin(a)*Math.cos(b),up=Math.max(0,y)
+  const moon=Math.max(0,x*.10+y*.30-z*.95)**60,band=smooth((y-.40)/.06)*smooth((.74-y)/.06)*smooth((z+.05)/.25),side=smooth((-.66-x)/.06)*smooth((x+.97)/.05)*smooth((.55-Math.abs(y-.05))/.12),rose=smooth((x-.72)/.06)*smooth((.97-x)/.05)*smooth((.42-Math.abs(y+.02))/.1)
+  const n=(j*w+i)*4
+  for(let k=0;k<3;k++){
+   const sky=lerp([.035,.15,.33][k],[.008,.028,.12][k],Math.min(1,up*1.6))
+   const sea=[.004,.030,.075][k]+Math.exp(y*8)*[.020,.085,.14][k]
+   v[n+k]=half((y>0?sky:sea)+moon*[7,8.4,10][k]+band*[2.6,3.0,3.6][k]+side*[.6,2.0,2.7][k]+rose*[2.3,1.05,1.9][k])
+  }
+  v[n+3]=half(1)
+ }
+ const map=new T.DataTexture(v,w,h,T.RGBAFormat,T.HalfFloatType);map.mapping=T.EquirectangularReflectionMapping
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ return map
+}
+
+// Open water by moonlight, for the boat: a bright horizon to run along the topsides, a dark sea below it, no studio lamps.
+export function evening(){
+ const w=512,h=256,v=new Uint16Array(w*h*4),half=T.DataUtils.toHalfFloat
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const a=((i+.5)/w-.5)*Math.PI*2,b=((j+.5)/h-.5)*Math.PI
+  const x=Math.cos(a)*Math.cos(b),y=Math.sin(b),z=Math.sin(a)*Math.cos(b),up=Math.max(0,y),n=(j*w+i)*4
+  const moon=Math.max(0,y*.24-z*.97),glow=moon**9*.9+moon**90*9,low=Math.exp(-up*7),behind=Math.max(0,z)**1.4*Math.exp(-(((up-.30)/.20)**2))
+  for(let k=0;k<3;k++){
+   const sky=lerp([.020,.040,.105][k],[.006,.015,.05][k],Math.min(1,up*1.4))+low*[.17,.25,.38][k]+glow*[.62,.78,1][k]+behind*[.30,.37,.52][k]
+   const sea=[.0025,.009,.022][k]+Math.exp(y*13)*[.035,.075,.12][k]*(1+moon**6*3)
+   v[n+k]=half(y>0?sky:sea)
+  }
+  v[n+3]=half(1)
+ }
+ const map=new T.DataTexture(v,w,h,T.RGBAFormat,T.HalfFloatType);map.mapping=T.EquirectangularReflectionMapping
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ return map
+}

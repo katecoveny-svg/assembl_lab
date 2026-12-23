@@ -21,7 +21,7 @@ function frame(t){
  if(document.hidden||past||box.bottom<0)return
  const dt=last?Math.min(.09,(t-last)*.001):.016,took=t-last;last=t
  const q=paused?0:progress()
- put('word',1-ease((q-.03)/.15));put('fade',1-ease((q-.14)/.24));put('rise',(-innerHeight*.05*ease(q/.45))+'px')
+ put('word',1-ease((q-.03)/.15));put('fade',1-ease((q-.07)/.17));put('rise',(-innerHeight*.05*ease(q/.45))+'px')
  put('cross',ease((q-.46)/.2))
  if(scene&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt);if(scene.settled)spelt=Math.min(9,spelt+dt)
@@ -42,7 +42,7 @@ function frame(t){
 function wake(){if(!job)job=requestAnimationFrame(frame)}
 async function open(){
  if(navigator.connection?.saveData){write(1);return}
- try{const m=await import('/agency-home/showcase/night.js?v=1');writing=m.writing;scene=m.opening(canvas,low);wake()}
+ try{const m=await import('/agency-home/showcase/night.js?v=2');writing=m.writing;scene=m.opening(canvas,low,'tui');wake()}
  catch(e){console.warn('Opening shown as a still',e);write(1)}
 }
 function setMotion(value){
