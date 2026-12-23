@@ -64,7 +64,9 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
     const hang=smoothstep(4.13,1.1,p.y).mul(p.y.lessThan(4.4).select(1,.5)),breath=sin(clock.mul(.55).add(p.x.mul(.9)).add(p.z)).mul(.5).add(sin(clock.mul(.91).add(p.x.mul(2.3))).mul(.3)).add(.3)
     m.positionNode=p.add(vec3(sin(clock.mul(.7).add(p.y.mul(1.6)).add(p.x)).mul(.018),0,breath.mul(.085)).mul(hang))
    }
-   m.colorNode=out.mul(glow).add(seam)
+   // In the lighter hour the sky lights the outside of the house as well.
+   const open=mix(vec3(.15,.18,.25),vec3(.42,.34,.32),smoothstep(-.3,.7,normalWorld.y.mul(.6).sub(normalWorld.x.mul(.4)))).mul(mix(float(1),float(.10),max(inside,roofed)))
+   m.colorNode=out.mul(glow).add(c.mul(open).mul(sky.dawn)).add(seam)
   }
   const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:0;root.add(o);used.push(g,m)
  }

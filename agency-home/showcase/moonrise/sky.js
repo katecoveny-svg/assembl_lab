@@ -31,7 +31,7 @@ function grain(size=512){
 
 export function heavens(clouds,front=false){
  const noise=grain(),disc=new T.DataTexture(new Uint8Array([210,214,222,255]),1,1);disc.colorSpace=T.SRGBColorSpace;disc.needsUpdate=true
- const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),blue=uniform(0),lunar=texture(disc)
+ const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),blue=uniform(0),dawn=uniform(0),lunar=texture(disc)
  // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
  const air=Fn(([d])=>{
   const y=max(d.y,0),m=clamp(dot(d,moon),-1,1),a=acos(m)
@@ -41,7 +41,9 @@ export function heavens(clouds,front=false){
   c.addAssign(vec3(.002,.036,.060).mul(exp(y.mul(-10))))
   c.addAssign(vec3(.15,.29,.56).mul(exp(a.mul(-8.5))).mul(.62))
   c.addAssign(vec3(.036,.095,.235).mul(exp(a.mul(-2.5))).mul(.50))
-  return mix(c,even,blue)
+  // A lighter hour: rose where the sky meets the hills, soft blue above.
+  const pale=mix(vec3(.74,.50,.44),vec3(.17,.27,.44),smoothstep(0,.55,pow(y.add(.0001),.6))).add(vec3(.30,.16,.08).mul(exp(y.mul(-9))).mul(smoothstep(-1.0,.6,d.x.negate()).mul(.7).add(.3)))
+  return mix(mix(c,even,blue),pale,dawn)
  })
  const cloud=Fn(([d,c])=>{
   const y=max(d.y,.0),k=float(1).div(y.add(.10)),p=d.xz.mul(k).mul(vec2(.115,.20)).add(vec2(clock.mul(.0011),0))
@@ -68,16 +70,18 @@ export function heavens(clouds,front=false){
   const az=atan(d.x,d.z.negate()),n=(k,o)=>texture(noise,vec2(az.mul(k).add(o),o)).level(0)
   const far=float(.031).add(n(.38,.31).r.sub(.5).mul(.125)).add(n(.61,.77).g.sub(.5).mul(.020)).add(n(4.1,.11).g.sub(.5).mul(.0036)),near=float(.0115).add(n(.47,.63).r.sub(.52).mul(.088)).add(n(1.1,.19).g.sub(.5).mul(.016)).add(n(7.3,.43).g.sub(.5).mul(.0040))
   const e=fwidth(d.y).mul(.7).add(.00012),a=smoothstep(far.add(e),far.sub(e),d.y),b=smoothstep(near.add(e),near.sub(e),d.y),mist=exp(max(d.y,0).mul(-42))
-  return mix(mix(c,mix(vec3(.020,.045,.088),vec3(.060,.100,.138),mist),a),mix(vec3(.0062,.0140,.0290),vec3(.020,.038,.064),mist.mul(mist)),b)
+  return mix(mix(c,mix(mix(vec3(.020,.045,.088),vec3(.20,.22,.27),dawn),mix(vec3(.060,.100,.138),vec3(.50,.40,.40),dawn),mist),a),mix(mix(vec3(.0062,.0140,.0290),vec3(.045,.065,.06),dawn),mix(vec3(.020,.038,.064),vec3(.22,.21,.22),dawn),mist.mul(mist)),b)
  })
  // Where the graphics card can build them, real cloud volumes stand in for the painted ones.
  const real=clouds?.(moon,noise),veil=Fn(([d,c])=>{const q=real.seen(d);return vec4(c.mul(q.a.oneMinus()).add(q.rgb),q.a)}),over=real?veil:cloud
  // What a surface sees: the air and the glow, without the hard disc.
- const seen=Fn(([d])=>{if(front)return land(d,air(d));if(!real)return cloud(d,air(d)).rgb;const q=real.calm(d);return air(d).mul(q.a.oneMinus()).add(q.rgb)})
- const whole=Fn(([d])=>{if(front)return land(d,air(d));const c=over(d,air(d));return moonlight(d,c.rgb,c.a)})
+ // Anything else in the sky (the galaxy) is added behind the hills.
+ const api={extra:null},more=d=>api.extra?api.extra(d):vec3(0)
+ const seen=Fn(([d])=>{if(front)return land(d,air(d).add(more(d).mul(.5)));if(!real)return cloud(d,air(d)).rgb;const q=real.calm(d);return air(d).mul(q.a.oneMinus()).add(q.rgb)})
+ const whole=Fn(([d])=>{if(front)return land(d,air(d).add(more(d)));const c=over(d,air(d));return moonlight(d,c.rgb,c.a)})
  // The disc is only fetched where the moon itself is in the picture.
  const face=()=>new T.TextureLoader().load(new URL('./moon.webp',import.meta.url).href,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;lunar.value=t})
- return {face,moon,size,soft,show,clock,air,seen,whole,noise,lunar,real,blue}
+ return Object.assign(api,{face,moon,size,soft,show,clock,air,seen,whole,noise,lunar,real,blue,dawn})
 }
 
 // The same light as a picture for the pearl and the paint, with two long soft windows a photographer would add.

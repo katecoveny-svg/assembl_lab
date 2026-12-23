@@ -13,6 +13,8 @@ import {moored} from './yacht.js'
 import {survey,dwelling} from './house.js'
 import {hearth} from './fire.js'
 import {cumulus} from './clouds.js'
+import {shore} from './shore.js'
+import {starfield,auckland} from './starfield.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 let seed=41;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
@@ -31,6 +33,9 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  const sky=heavens(real&&!front&&globalThis.CLOUDS!==0?(moon)=>cumulus(renderer,moon,low||globalThis.CLOUDS===1):null,front),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  if(front){sky.blue.value=1;sky.show.value=0;sky.moon.value.set(.3,.35,-1).normalize()}
+ // The homepage's world: the real sky over Auckland, and the land the house stands on.
+ const night=front===true?starfield(await fetch(new URL('./sky/stars.bin',import.meta.url)).then(r=>r.arrayBuffer()),sky.noise,{low}):null
+ if(night){sky.extra=night.galaxy;scene.add(night.o)}
  const sea=water(renderer,sky,mirror.texture,low||!real)
  scene.add(sea.mesh);const air=studio();scene.environment=air
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
@@ -46,7 +51,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  // camera can see (SSGI, in high dynamic range), cleaned up over time, and fed back into each surface as indirect light, so
  // colour bounces between things and corners go dark on their own.
  let indirect=null
- if(real&&bounce){
+ if(real&&bounce&&front!==true){
   const guide=pass(scene,cam,{type:T.UnsignedByteType});guide.transparent=false
   guide.setMRT(mrt({output:packNormalToRGB(normalView),velocity:vec3(velocity,velocityViewZ)}));guide.getTexture('velocity').type=T.HalfFloatType
   const depth=guide.getTextureNode('depth'),packed=guide.getTextureNode(),normal=sample(at=>unpackRGBToNormal(packed.sample(at)))
@@ -71,18 +76,23 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   dpr=Math.min(devicePixelRatio*quality,low?2.25:2,Math.sqrt((low?2600000:8400000)/(w*h)))
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   const k=low?.5:.6;mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
-  stars.u.size.value=Math.max(1.5,dpr*1.18)
+  stars.u.size.value=Math.max(1.5,dpr*1.18);if(night)night.size.value=Math.max(1.7,dpr*1.3)
  }
  // The house stands at the water's edge, turned a little so you see along it. The yacht lies past the end of its deck.
  const site=new T.Vector3(0,0,-38),turned=.375,berth=new T.Vector3(0,0,-30)
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
- let line=.5,home=null
+ let line=.5,home=null,since=0
+ const place=front===true?shore(scene,sky,{low}):null
+ if(place){place.place(site,turned);place.root.visible=true
+  // Face the scene so the Southern Cross stands over the house's right shoulder.
+  sky.dawn.value=globalThis.LIGHT??0
+  const a=local(-14.4,2,39),b=local(-.6,0,0),view=Math.atan2(b[0]-a[0],-(b[2]-a[2]))*180/Math.PI;night.point(auckland(),(globalThis.BEARING??150)-view)}
  // Where the camera goes once the house is built: [how far, eye, what it faces, field of view, height of the horizon].
  // The first frame is also a still (home-wide, home-tall), so its shape is fixed and it fills the screen the way that picture does.
  const LAND={wide:1.6,tall:.46,at:.36}
  const walk=tall=>front?(tall
-  ?[[0,local(-14.5,2.0,42),local(1.0,0,0),50,.565],[.36,local(-14.5,2.1,38),local(1.2,0,0),50,.40],[.60,local(-9.0,2.35,21),local(-1.5,0,0),50,.50],[.76,local(-1.5,2.5,15),local(1.6,0,0),52,.50],[.89,[20,2.9,-13],[24,0,-60],49,.46]]
-  :[[0,local(-14.4,2.0,39),local(-.6,0,0),36,.672],[.36,local(-13.2,2.05,34),local(.2,0,0),36,.475],[.60,local(-8.6,2.3,17.5),local(-1.4,0,0),40,.53],[.76,local(-1.2,2.45,12.5),local(1.4,0,0),42,.52],[.89,[19,2.8,-14],[22,0,-60],38,.47]])
+  ?[[0,local(-14.5,2.0,42),local(1.0,0,0),50,.565],[.36,local(-14.5,2.1,38),local(1.2,0,0),50,.40],[.50,local(-9.6,2.35,19),local(-4,1.6,0),50,.5],[.60,local(-9.2,2.75,9.6),local(-2,2.2,1),52,.5],[.68,local(-3.6,2.75,6.1),local(2.5,2.4,-1),56,.5],[.75,local(1.2,2.7,3.9),local(-2,2.3,-4),60,.5],[.82,local(1.7,2.65,.9),local(8,2.3,-1.2),60,.5],[.89,local(7.4,2.65,.7),local(14,2.4,1.6),58,.5],[.95,local(13.2,2.7,1.6),local(37.8,1.5,10.6),50,.48]]
+  :[[0,local(-14.4,2.0,39),local(-.6,0,0),36,.672],[.36,local(-13.2,2.05,34),local(.2,0,0),36,.475],[.50,local(-9.6,2.3,17),local(-4,1.6,0),40,.53],[.60,local(-9.2,2.75,9.4),local(-2,2.2,1),44,.5],[.68,local(-3.6,2.75,6.1),local(2.5,2.4,-1),48,.5],[.75,local(1.2,2.7,3.9),local(-2,2.3,-4),52,.5],[.82,local(1.7,2.65,.9),local(8,2.3,-1.2),52,.5],[.89,local(7.4,2.65,.7),local(14,2.4,1.6),50,.5],[.95,local(13.2,2.7,1.6),local(37.8,1.5,10.6),44,.48]])
  :tall
   ?[[0,local(-15,2.1,42),local(1.2,0,0),50,.40],[.36,local(-9.5,2.35,21),local(-1.5,0,0),50,.50],[.62,local(-1.5,2.5,15),local(1.6,0,0),52,.50],[.80,[20,2.9,-13],[24,0,-60],49,.46]]
   :[[0,local(-13.6,2.0,35.5),local(.4,0,0),36,.475],[.34,local(-8.6,2.3,17.5),local(-1.4,0,0),40,.53],[.60,local(-1.2,2.45,12.5),local(1.4,0,0),42,.52],[.80,[19,2.8,-14],[22,0,-60],38,.47]]
@@ -178,7 +188,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   const {tall,near,pass,skim}=pose(t,p,dx,dy,arrival,progress,orbit,elevation,tour)
   const dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   sea.dive.value=skim;sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z)
-  const lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr);sea.pixel.value=lens
+  const lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr);sea.pixel.value=lens;if(night){night.lens.value=lens;night.clock.value=t}
   const u=stars.u,gone=smooth((p-.012)/.17),solid=clamp((p-.37)/.17),angle=.52-.10*(home?1:near)-.50*pass+(home&&tour<1?0:orbit)+.012*Math.sin(t*.29)
   u.clock.value=t;u.dt.value=dt;u.gather.value=set;built=home?(api.instant?1:Math.min(1,built+dt*.9)):0;u.flow.value=(home||vessel||figure)?clamp((p-.03)/.34):0;u.fade.value=figure||front?1:1-smooth((p-(home?.44:.50))/.11)
   if(figure){u.yaw.value=.05*Math.sin(t*.35);u.mooring.value.set(tall?.3:.6,tall?5.4:5.0,tall?-14:-12)}
@@ -194,6 +204,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
    vessel.hide.value=solid<1&&!home&&!front?-13+27*solid:1e4
    if(paint!==shown){vessel.colour([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][paint]);shown=paint}
   }
+  if(place){since+=home?dt:0;const on=api.instant?1:smooth((since-.5)/1.5);home&&(home.glow.value=lerp(.025,1,globalThis.LAMPS??on));place.lamps.value=globalThis.LAMPS??(api.instant?1:smooth((since-1.3)/1.6));night.shown.value=1-.92*sky.dawn.value}
   if(home){
    const up=front?1-draft:Math.min(solid,built);home.root.visible=!figure&&up>0&&skim<.6;home.hide.value=up<1?-.5+9.6*up:1e4;if(front)u.front.value=home.hide.value
    if(home.root.visible){home.face(cam);if(up>.3&&tour<.9)home.flame.step(dt)}
@@ -204,20 +215,20 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   if(!real)stars.o.visible=false
   if(front==='boat'){sea.calm.value=.62;sea.heft.value=.5;sea.limit.value=cam.position.distanceTo(berth)+12}
   // The house stands in a sheltered bay, so the water settles as you come in.
-  if(home){const quiet=near*(1-.55*smooth((tour-.66)/.3));sea.calm.value=quiet;sea.limit.value=Math.max(cam.position.distanceTo(site)+7,tour>.4?cam.position.distanceTo(berth)+10:0);sea.heft.value=lerp(1,.26,quiet)}
+  if(home){const quiet=near*(1-.55*smooth((tour-.66)/.3));sea.calm.value=quiet;sea.limit.value=place?400:Math.max(cam.position.distanceTo(site)+7,tour>.4?cam.position.distanceTo(berth)+10:0);sea.heft.value=lerp(1,.26,quiet)}
   sea.glint.value=front?0:home?lerp(.8,tour<1?.15:.4,near):tall?lerp(1,.42,near):lerp(1,.8,near)
   if(stars.o.visible)stars.step()
   if(skim<.96){
-   dome.visible=sea.mesh.visible=false;body.below.value=u.below.value=1;if(vessel)vessel.below.value=1;if(home)home.below.value=1
+   dome.visible=sea.mesh.visible=false;body.below.value=u.below.value=1;if(vessel)vessel.below.value=1;if(home)home.below.value=1;if(place){place.below.value=1;night.o.visible=false}
    u.lens.value=lens/(low?.5:.6)*.8
    renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)
-   dome.visible=sea.mesh.visible=true;body.below.value=u.below.value=0;if(vessel)vessel.below.value=0;if(home)home.below.value=0
+   dome.visible=sea.mesh.visible=true;body.below.value=u.below.value=0;if(vessel)vessel.below.value=0;if(home)home.below.value=0;if(place){place.below.value=0;night.o.visible=true}
   }
   u.lens.value=lens
   pipe.render()
  }
  function dispose(){vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
- api={draw,resize,aboard,settle,get home(){return home},trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false,pan:1}
+ api={draw,resize,aboard,settle,place,night,get home(){return home},trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false,pan:1}
  canvas.opening=api
  renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
  return api

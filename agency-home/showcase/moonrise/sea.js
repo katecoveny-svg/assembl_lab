@@ -77,7 +77,7 @@ export function water(renderer,sky,mirror,low){
   const path=vec3(1,1.03,1.08).mul(spark).mul(17).mul(glint)
   // Light through the backs of the waves.
   const back=pow(max(dot(normalize(l.xz),normalize(v.xz).negate()),0),4),swell=smoothstep(-.12,.26,tall)
-  const deep=vec3(.0016,.0100,.036).add(vec3(.003,.070,.105).mul(swell).mul(back.mul(.75).add(.25)).mul(.5))
+  const deep=vec3(.0016,.0100,.036).add(vec3(.012,.030,.040).mul(sky.dawn)).add(vec3(.003,.070,.105).mul(swell).mul(back.mul(.75).add(.25)).mul(.5))
   const c=mix(deep.add(vec3(.004,.115,.175).mul(dive).mul(clamp(sl.x.mul(1.6).add(sl.y.mul(1.2)).add(.8),.35,1.7))),mirrored,f).add(path).add(spill.mul(.02)).toVar()
   const horizon=sky.air(normalize(vec3(v.x.negate(),.012,v.z.negate())))
   return mix(c,horizon,float(1).sub(exp(far.mul(-.00052))).mul(.9)).mul(shown)
