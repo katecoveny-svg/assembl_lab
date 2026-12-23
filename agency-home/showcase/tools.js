@@ -177,7 +177,7 @@ async function load(name){
  try{
   let view
   if(name==='yacht'){
-   const {moor}=await import('./marine.js?v=7')
+   const {moor}=await import('./marine.js?v=8')
    land.moor(moor)
    view=land
   }else{
@@ -194,7 +194,7 @@ const intro=$('intro'),opening=intro.querySelector('.opening'),lens=$('threshold
 const motion=$('motion'),audio=$('audio'),sound=createSound()
 let paused=settings.matches,on=false,clock=0,lastTick=0
 let land=null,starting=false,noLand=false,size='',glow=0,target=0
-let px=0,py=0,dx=0,dy=0,ripple=0,entryTime=0,lastCaption=-1
+let px=0,py=0,dx=0,dy=0,ripple=0,entryTime=0,lastCaption=-1,writing=null,spelt=0,written=-1
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 function preference(value){
  paused=value
@@ -257,12 +257,18 @@ function reefRoute(enabled){
  const next=$('next-sea')
  next.href=enabled?'#inlet':'#architecture'
 }
+// The line of the word is uncovered just behind the lights that set it. If the scene is late or missing the word shows anyway.
+function write(x){
+ if(x===written||x<written)return
+ written=x;opening.style.setProperty('--set',x.toFixed(4));opening.classList.toggle('set',x>=1)
+}
+setTimeout(()=>{if(!spelt)write(1)},6500)
 async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {grotto}=await import('./grotto.js?v=4')
-  land=grotto(lens,low);size=''
+  const m=await import('./night.js?v=1')
+  writing=m.writing;land=m.opening(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
   if(active==='yacht')load('yacht')
@@ -270,7 +276,7 @@ async function init(){
  starting=false;schedule()
 }
 function fallback(){
- noLand=true;lens.hidden=true;reefRoute(false);reef?.dispose();reef=null
+ noLand=true;write(1);lens.hidden=true;reefRoute(false);reef?.dispose();reef=null
  opening.classList.remove('ready')
  models.delete('yacht');failed.add('yacht')
  land?.dispose();land=null
@@ -299,16 +305,19 @@ function fly(q,w,h,still,dt){
    glow+=((still?0:target)-glow)*k
    // Start the dolly only when the WebGL scene is available.
    entryTime=still?5:Math.min(5,entryTime+dt)
+   if(land.settled)spelt=still?9:Math.min(9,spelt+dt)
+   const [set,line]=writing(still?9:spelt)
+   write(line)
    const arrival=(1-ease(entryTime/4.3))*(1-ease(p/.32))
    const drift=still?0:(.18*Math.sin(clock*.48)+arrival*.54)
-   land.draw(clock,p,px+drift,py-arrival*.52+(still?0:.135*Math.sin(clock*.57)),glow,-1,0,0,0,arrival)
+   land.draw(clock,p,px+drift,py-arrival*.52+(still?0:.135*Math.sin(clock*.57)),glow,-1,0,0,0,arrival,set)
   }catch(err){console.warn('Landscape unavailable',err);fallback()}
  }
  // Scrub the two title lines and the reflected caption in either direction.
  const pos=still?-2-q:q
  if(lastCaption!==pos){
   lastCaption=pos
-  const fade=still?1-ease((q-.57)/.105):1-ease((q-.1)/.165)
+  const fade=still?1-ease((q-.57)/.105):1-ease((q-.055)/.10)
   const lift=still?0:ease(q/.32)
   const enter=still?0:ease((q-.261)/.119),leave=ease((q-.535)/.137)
   const put=(key,value)=>opening.style.setProperty('--'+key,value)
@@ -465,7 +474,7 @@ function frame(t){
   if(q<.675)fly(q,w,h,paused,dt)
   else{opening.style.opacity=0;opening.inert=true}
   if(q<.675&&!still&&!noLand)schedule()
-  if(q>.09&&(!navigator.connection?.saveData||q>.48))load('yacht')
+  if((q>.02||spelt>4.4)&&(!navigator.connection?.saveData||q>.48))load('yacht')
   if(q<.675){sound.shift(q*.26);return}
  }
  const positions=stops

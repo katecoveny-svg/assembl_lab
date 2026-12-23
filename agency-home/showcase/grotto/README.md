@@ -1,11 +1,9 @@
-# The grotto
+# The night opening
 
-The homepage opening, at dusk. You start inside a sea cave, glow-worm lights gather into the word assembl, and as you scroll they stream out under the lip and lead you over dark water to the yacht. The cave is imagined, and the page says so.
+The homepage and lab opening. You look out from inside a sea cave at a clear night. Star dust leaves the Milky Way and writes the word assembl. As you scroll it flows out over the sea, draws the lines of the yacht, and the real yacht appears behind it. All of it is drawn live in `../night.js`; the yacht and its lamps are in `../marine.js`.
 
-- `cave.bin`, `cave.json`: the cave as real geometry, plus how brightly glow-worms light each point. `cave.webp`: its scanned stone with traced light (Blender Cycles), graded dark green.
-- `worms.bin`: where the lights rest on the roof. The word is the header logo's own drawing: a vector line in `tools.html` keeps it sharp, and `grotto.js` strings the lights along it.
-- `sky`, `isles`, `sand`: evening sky, islands and sea floor. `still-*`: what shows before the 3D starts (no word in them).
-- `-m` files are for phones.
-- Live in `../grotto.js`: water, reflections, glow and lights. The yacht and its lamps are in `../marine.js`.
-
-Stone and sky from [Poly Haven](https://polyhaven.com/), CC0: marble_cliff_03 and 05, rock_boulder_dry, coast_sand_05, syferfontein_0d_clear_puresky. Scripts are in `agency-home/tools/grotto/` and need `bpy`. `dusk_assets.py` makes the evening sky and stone.
+- `cave.bin`, `cave-m.bin`, `cave.json`: the cave mouth as real geometry (Blender, `agency-home/tools/grotto/`). The cave is imagined.
+- `rock.webp`, `rock-m.webp`: scanned stone, height above brightness, from [Poly Haven](https://polyhaven.com/), CC0 (marble_cliff_03, rock_boulder_dry).
+- `../night/night.bin`: real stars, looking east from Auckland at local sidereal time 13 h, made by `agency-home/tools/night/sky.mjs` from the lab's Matariki sky data (HYG v4.4, CC BY-SA 4.0; see `matariki-sky/SOURCE.md`). No star is named or labelled.
+- `../night/dust.bin`, `../night/band.webp`: specks and soft light of the Milky Way, from the density model in `matariki-sky/milkyway.js`. Drawn, not catalogued.
+- `still-*`: what shows before the 3D starts (no word in them). `-m` files are for phones.
