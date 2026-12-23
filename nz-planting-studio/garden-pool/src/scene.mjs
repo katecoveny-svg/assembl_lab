@@ -12,11 +12,11 @@ import {areaUnder,timber,timberTrim} from './strokes.mjs'
 import {poolCoping,poolLinerWalls} from './edge.mjs?v=basin6'
 import {floorHeight,cutaway} from './clearance.mjs?v=atelier1'
 import {pavilion} from './pavilion.mjs?v=atelier4'
-import {terrain,surrounds} from './terrain.mjs?v=canopy2'
+import {terrain,surrounds} from './terrain.mjs?v=dusk2'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {daylight,material,poolSurface,glazing,cacheMirror} from '../../../shared/garden/surface.mjs?v=basin6'
-import {nursery,sprouting} from './specimens.mjs?v=twig1'
+import {nursery,sprouting} from './specimens.mjs?v=dusk2'
 import {outline,species,wideDeck} from './model.mjs'
 
 export function garden(canvas) {
@@ -67,9 +67,9 @@ export function garden(canvas) {
       float rim=exp(-9.*abs(ray.y-.015));
       // A cooler horizon on the side opposite the evening light.
       vec3 low=mix(vec3(.78,.869,.91),vec3(.79,.697,.611),gold);
-      low=mix(low,vec3(.124,.165,.259),dusk);
+      low=mix(low,vec3(.255,.335,.500),dusk);
       vec3 highSky=mix(vec3(.075,.298,.628),vec3(.104,.243,.476),gold);
-      highSky=mix(highSky,vec3(.009,.027,.077),dusk);
+      highSky=mix(highSky,vec3(.020,.066,.180),dusk);
       vec3 radiance=mix(low,highSky,pow(high,.67));
       radiance+=vec3(.64,.244,.096)*(gold*.64+dusk*.79)*rim*(.16+.84*towards*towards);
       // Light the cloud bank from the same direction as shadows and pool glints.
@@ -448,8 +448,8 @@ export function garden(canvas) {
     const dusk=s.light==='Dusk'
     const late=s.light==='Late sun'||dusk
     // Keep shadow-side foliage cool while warm light rakes the timber.
-    ambient.intensity=dusk?.64:late?.92:1.10
-    scene.fog.color.setHex(dusk?0x677695:late?0xe7cbb4:0xcbe1ee)
+    ambient.intensity=dusk?1.35:late?.92:1.10
+    scene.fog.color.setHex(dusk?0x8296bb:late?0xe7cbb4:0xcbe1ee)
     scene.fog.density=dusk?.016:late?.014:.012
     sun.shadow.radius=dusk?2.65:late?2.15:1.65
     if(dusk){
@@ -464,12 +464,22 @@ export function garden(canvas) {
         box(x,s.height-.078,-4.52,.188,.023,.188,strip)
       }
       layer()
+      // Garden lights at the foot of the taller plants, the way a landscaper would light them.
+      const tall=s.items.filter(p=>['Mamaku','Pōhutukawa','Tī kōuka','Kōhūhū'].includes(p.type))
+        .sort((a,b)=>Math.hypot(a.x-1,a.z)-Math.hypot(b.x-1,b.z)).slice(0,mobile?3:5)
+      for(const p of tall){
+        const lamp=new T.SpotLight(0xffc285,p.type==='Mamaku'?64:26,7.5,p.type==='Mamaku'?.62:.74,.85,1.7)
+        const toPool=Math.hypot(p.x,p.z)||1
+        lamp.position.set(p.x-p.x/toPool*.72+.25,.10,p.z-p.z/toPool*.72+.3)
+        lamp.target.position.set(p.x,p.type==='Mamaku'?2.6:2.1,p.z)
+        part.add(lamp,lamp.target)
+      }
     }
     water.material.uniforms.daylightFactor.value=dusk?.085:1
     water.material.uniforms.poolLights.value=dusk?1:0
     lightStudy.value=dusk?2:late?1:0
-    sun.intensity=dusk?.31:late?3.86:3.22
-    environment=dusk?.11:late?.29:.38
+    sun.intensity=dusk?.62:late?3.86:3.22
+    environment=dusk?.27:late?.29:.38
     seasonLight(s)
     for(const g of [group,...Object.values(sections)])batchTrim(g)
     // Same floor datum and dimensions as the sofa, table and island in pavilion().
@@ -598,7 +608,7 @@ export function garden(canvas) {
       const poolBounce=design.light==='Dusk'&&!close&&(current==='Planting'||current==='Garden')
       const terraceFill=design.light!=='Dusk'&&!close&&current!=='Pavilion'
       bounce.color.setHex(poolBounce?0xa9e0e5:terraceFill?0xe2f3ee:0xfff2de)
-      bounce.intensity=poolBounce?.43:close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
+      bounce.intensity=poolBounce?.70:close?(design.light==='Dusk'?.86:1.92):current==='Pavilion'?(design.light==='Dusk'?.21:1.14):0
       if(poolBounce)bounce.position.set(0,.56,-1)
       if(terraceFill){
         // Indirect skylight reaches the shadow side of the tree ferns,

@@ -76,11 +76,11 @@ function bushland(light,onReady){
       // One picture, relit: clear midday, warm raking light from the west, then the last of the glow behind the trees.
       float west=.5-.5*bearing.x;
       vec3 late=mix(vec3(.80,.78,.80),vec3(1.32,1.04,.74),1.-west);
-      vec3 dusk=mix(vec3(.050,.068,.088),vec3(.078,.078,.082),west);
+      vec3 dusk=mix(vec3(.17,.23,.33),vec3(.24,.27,.33),west);
       vec3 tone=mix(vec3(1.22,1.24,1.16),late,min(lightStudy,1.));
       tone=mix(tone,dusk,clamp(lightStudy-1.,0.,1.));
       // The foot of the bush stays in its own shade.
-      diffuseColor.rgb*=tone*mix(.30,1.,smoothstep(.10,.46,vMapUv.y));
+      diffuseColor.rgb*=tone*mix(mix(.30,.62,clamp(lightStudy-1.,0.,1.)),1.,smoothstep(.10,.46,vMapUv.y));
     `)
   }
   return m
