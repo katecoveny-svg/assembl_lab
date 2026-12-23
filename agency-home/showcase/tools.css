@@ -515,3 +515,17 @@ header{transition:color .3s}
 /* Scene captions: clear sea-dark shade, no purple */
 #stage:after{background:linear-gradient(65deg,#08202ad9,transparent 56%),linear-gradient(0deg,#08202a4d,transparent 36%)}
 @media(max-width:1000px),(orientation:portrait){#stage:after{background:linear-gradient(0deg,#08202af0 4%,#08202aa8 32%,transparent 64%)}}
+/* The opening, in full daylight */
+.opening{background:#2f9fb0}
+.afterglow{background:url(/showcase/cove/still-wide.webp) center/cover no-repeat #2f9fb0}
+.afterglow:after{content:none}
+@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/cove/still-tall.webp)}}
+.opening:after,.opening.ready:after{background:radial-gradient(ellipse 62% 66% at 10% 82%,#053945c7,#05394566 46%,transparent 74%),linear-gradient(0deg,#0539456b,transparent 26%)}
+@media(max-aspect-ratio:1/1){.opening:after,.opening.ready:after{background:linear-gradient(0deg,#043541e6 0,#04354199 34%,transparent 62%)}}
+.crossing{background:linear-gradient(transparent 40%,#05394566 74%,transparent);text-shadow:none}
+.crossing>div{text-shadow:0 2px 40px #04303b8c}
+header{background:linear-gradient(#0b3c5466,transparent)}
+@media(prefers-reduced-motion:no-preference){@supports (background-clip:text){
+ body:not(.still) #intro .opening.ready h1 span+span b+b{background-image:linear-gradient(108deg,#fff 34%,#bdf6f2 46%,#fff 54%,#fff)}
+}}
+@media(hover:hover){body:not(.still) :is(a,button):hover{text-shadow:none}body:not(.still) :is(button,.pill):hover{box-shadow:0 10px 30px -12px #04303b80}}
