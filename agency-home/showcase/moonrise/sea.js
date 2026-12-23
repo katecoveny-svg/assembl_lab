@@ -65,10 +65,10 @@ export function water(renderer,sky,mirror,low){
   const r=reflect(v.negate(),n).toVar();r.y.assign(abs(r.y).add(sqrt(rough).mul(.55)))
   const above=sky.seen(normalize(r))
   // Whatever stands on the water, broken up by the waves in front of it.
-  const push=sl.mul(vec2(.30,.95)).mul(clamp(float(14).div(far),.12,1.3)),base=vec2(screenUV.x,screenUV.y.oneMinus()),reach=sqrt(rough).mul(.35)
-  const soft=clamp(float(2.3).sub(far.mul(.022)),1,2.2),image=vec3(0).toVar(),cover=float(0).toVar()
+  const push=sl.mul(vec2(.20,.80)).mul(clamp(float(12).div(far),.10,.85)),base=vec2(screenUV.x,screenUV.y.oneMinus()),reach=sqrt(rough).mul(.35)
+  const soft=clamp(float(5.2).sub(far.mul(.105)),1.6,4.6),image=vec3(0).toVar(),cover=float(0).toVar()
   for(const[o,w]of[[-1,.18],[-.35,.32],[.35,.32],[1,.18]]){const t=texture(mirror,base.add(push).add(vec2(0,reach.mul(o)))).level(soft).toVar();image.addAssign(t.rgb.mul(w));cover.addAssign(t.a.mul(w))}
-  const mirrored=above.mul(cover.oneMinus()).add(image)
+  const calmer=smoothstep(4,22,far).mul(.45).add(.42),mirrored=above.mul(cover.mul(calmer).oneMinus()).add(image.mul(calmer))
   // Moonlight on every facet that happens to face it.
   const l=sky.moon,h=normalize(v.add(l)),want=h.xz.negate().div(h.y),gap=want.sub(sl),disc=sky.size.mul(.5).mul(sky.size.mul(.5)),wide=rough.add(disc)
   const spark=disc.div(wide).mul(exp(dot(gap,gap).div(wide.mul(-2)))).mul(float(.02).add(float(.98).mul(pow(float(1).sub(max(dot(v,h),0)),5))))

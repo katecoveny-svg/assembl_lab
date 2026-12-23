@@ -35,7 +35,7 @@ export function heavens(){
  // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
  const air=Fn(([d])=>{
   const y=max(d.y,0),m=clamp(dot(d,moon),-1,1),a=acos(m)
-  const c=mix(vec3(.0062,.036,.128),vec3(.0016,.0052,.037),smoothstep(0,.62,pow(y.add(.0001),.72))).toVar()
+  const c=mix(vec3(.0050,.0245,.092),vec3(.0011,.0036,.026),smoothstep(0,.62,pow(y.add(.0001),.72))).toVar()
   c.addAssign(vec3(.002,.036,.060).mul(exp(y.mul(-10))))
   c.addAssign(vec3(.15,.29,.56).mul(exp(a.mul(-8.5))).mul(.62))
   c.addAssign(vec3(.036,.095,.235).mul(exp(a.mul(-2.5))).mul(.50))

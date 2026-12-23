@@ -13,7 +13,8 @@ import {moored} from './yacht.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 let seed=41;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
-const R=2.35
+// Half the width of a stroke, in the logo's own units: the same weight as the logo in the header.
+const R=1.42
 // How far the dust and the skin have come, t seconds after the scene is ready.
 export function writing(t){return [clamp(t/3.6),clamp(t/3.6)>0?1:0,clamp((t-2.5)/2.3)]}
 
@@ -27,11 +28,11 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  const sky=heavens(),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const sea=water(renderer,sky,mirror.texture,low||!real)
- scene.add(sea.mesh);scene.environment=studio()
+ scene.add(sea.mesh);const air=studio();scene.environment=air
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
  dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
  const key=new T.DirectionalLight(0xe4edff,1.15),back=new T.DirectionalLight(0xcfe0ff,4.2);key.position.set(-9,12,10);scene.add(key,back)
- const body=pearl(sky,sky.clock),letters=new T.Mesh(new T.BufferGeometry(),body.m);letters.frustumCulled=false;scene.add(letters);letters.visible=false
+ const body=pearl(sky,sky.clock,air),letters=new T.Mesh(new T.BufferGeometry(),body.m);letters.frustumCulled=false;scene.add(letters);letters.visible=false
  const stars=dust(renderer,sky,real?(low?70000:210000):(low?26000:80000));scene.add(stars.o)
  await sea.start()
 
@@ -50,7 +51,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   const clean=temporalDenoise(vec4(gather.getGINode().rgb,gather.getAONode().r),{depth,normal,camera:cam,velocity:guide.getTextureNode('velocity'),alpha:true}).getTextureNode().sample(screenUV)
   indirect=builtinIndirectDiffuseContext(vec4(clean.rgb.mul(Math.PI),clean.a.oneMinus()));frame.contextNode=indirect
  }
- const light=frame.getTextureNode('output'),halo=bloom(light,.30,.55,.86),expose=uniform(1.12),room=uniform(vivid?1.9:1)
+ const light=frame.getTextureNode('output'),halo=bloom(light,.22,.42,.95),expose=uniform(1.12),room=uniform(vivid?1.9:1)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
  const tone=Fn(([c])=>{
   // Keep a highlight's own colour as it rolls off.
@@ -99,7 +100,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   letters.geometry.dispose();letters.geometry=tubes(lines,place,R,low?16:26)
   const s=specks(stars.count,lines,place,R,rand);stars.shape(s.at,s.nor);stars.u.reset.value=1
   // The moon stands above the word.
-  const M=globalThis.MOON||[.5,.2,.088,1,0],c=on(w*M[0],h*M[1]).sub(cam.position).normalize()
+  const M=globalThis.MOON||[w>h?.77:.72,w>h?.2:.2,.088,1,0],c=on(w*M[0],h*M[1]).sub(cam.position).normalize()
   sky.moon.value.copy(c);sky.size.value=M[2];sky.soft.value=M[3];if(M[4]&&!lit){lit=true;sky.face()}sky.show.value=M[4];back.position.copy(c).multiplyScalar(50)
   stars.u.path.value.set(c.x,0,c.z).normalize()
  }
@@ -132,7 +133,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   if(figure){u.yaw.value=.05*Math.sin(t*.35);u.mooring.value.set(tall?.3:.6,tall?5.4:5.0,tall?-14:-12)}
   else{u.yaw.value=-angle;u.mooring.value.set(berth.x,berth.y+.03*Math.sin(t*1.1),berth.z)}
   stars.o.visible=!api.bare&&!!wordFor&&(!!figure||p<.62)
-  body.front.value=lerp(-.2,1.3,skin);body.gone.value=lerp(-.3,1.35,gone);body.glow.value=1+glow*.5;letters.visible=!api.bare&&skin>0&&gone<1
+  u.calm.value=smooth((skin-.35)/.6)*(1-gone);body.front.value=lerp(-.2,1.3,skin);body.gone.value=lerp(-.3,1.35,gone);body.glow.value=1+glow*.5;letters.visible=!api.bare&&skin>0&&gone<1
   if(vessel){
    vessel.root.visible=!figure&&solid>0&&skim<.94
    vessel.lamp.visible=vessel.root.visible;vessel.lamp.position.copy(berth).add(v.set(-15,17,17));vessel.spot.position.copy(berth)
@@ -140,7 +141,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
    vessel.hide.value=solid<1?-13+27*solid:1e4
    if(paint!==shown){vessel.colour([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][paint]);shown=paint}
   }
-  halo.strength.value=lerp(.30,.18,near);back.intensity=lerp(4.2,1.7,near);key.intensity=lerp(1.15,.35,near)
+  halo.strength.value=lerp(.22,.16,near);back.intensity=lerp(4.2,1.7,near);key.intensity=lerp(1.15,.35,near)
   if(skim<1)sea.step(t,dt)
   // Moving the dust needs compute. Without WebGPU the letters and the boat close over on their own.
   if(!real)stars.o.visible=false

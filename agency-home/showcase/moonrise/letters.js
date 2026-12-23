@@ -1,6 +1,6 @@
 // The word as an object. The logo's own drawing is the centre line; the letters are round tubes built along it.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,float,uniform,attribute,texture,mix,smoothstep,exp,dot,max,pow,positionWorld,normalWorld,cameraPosition,normalize,positionGeometry,sin} from 'three/tsl'
+import {Fn,vec2,vec3,float,uniform,attribute,texture,mix,smoothstep,exp,dot,max,pow,positionWorld,normalWorld,cameraPosition,normalize,sin,reflect,equirectUV} from 'three/tsl'
 
 const NS='http://www.w3.org/2000/svg'
 // Every stroke of the logo, as evenly spaced points in the logo's own units.
@@ -13,7 +13,10 @@ export function strokes(svg){
    const one=document.createElementNS(NS,'path');one.setAttribute('d',d)
    const length=one.getTotalLength(),n=Math.max(8,Math.round(length/.62)),pts=[]
    for(let i=0;i<=n;i++){const q=one.getPointAtLength(length*i/n);pts.push([q.x+shift,q.y])}
-   out.push({pts,length,closed:Math.hypot(pts[0][0]-pts[n][0],pts[0][1]-pts[n][1])<.4})
+   // A sharp turn becomes two strokes meeting on a round joint, the way a pen would draw it.
+   const turn=[0];for(let i=1;i<n;i++){const a=[pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]],b=[pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]];if((a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b))<.86&&i-turn.at(-1)>2)turn.push(i)}
+   turn.push(n)
+   for(let k=1;k<turn.length;k++){const part=pts.slice(turn[k-1],turn[k]+1);out.push({pts:part,length:length*(part.length-1)/n,closed:turn.length===2&&Math.hypot(pts[0][0]-pts[n][0],pts[0][1]-pts[n][1])<.4})}
   }
  }
  return out
@@ -66,22 +69,40 @@ export function specks(count,lines,place,R,rand){
  for(let i=count-1;i>0;i--){const j=Math.floor(rand()*(i+1));for(const b of [at,nor])for(let q=0;q<4;q++){const s=b[i*4+q];b[i*4+q]=b[j*4+q];b[j*4+q]=s}}
  return {at,nor}
 }
-// Ice at the start, pearl in the middle, a breath of rose at the end, sliding very slowly.
-export const tint=Fn(([u])=>{
- const a=vec3(.06,.62,1.0),b=vec3(.42,.86,1.0),c=vec3(.98,.55,.86),d=vec3(.60,.42,1.0)
- const x=u.clamp(0,1)
- return mix(mix(a,b,smoothstep(0,.40,x)),mix(c,d,smoothstep(.72,1,x)),smoothstep(.36,.74,x))
-})
-export function pearl(sky,clock){
- const m=new T.MeshPhysicalNodeMaterial({roughness:.17,metalness:.0,clearcoat:1,clearcoatRoughness:.03,iridescence:1,iridescenceIOR:1.42,ior:1.62})
+// Thin-film interference, worked out the way light really does it: every wavelength is summed for each thickness and angle.
+// After Phenomena's soap film by pradeepxkapoor (MIT). u = thickness 0 to 900 nm, v = cosine of the angle you look from.
+function film(){
+ const W=256,H=32,out=new Uint16Array(W*H*4),half=T.DataUtils.toHalfFloat
+ const g=(x,m,a,b)=>Math.exp(-.5*((x-m)/(x<m?a:b))**2)
+ const xyz=l=>[1.056*g(l,599.8,37.9,31)+.362*g(l,442,16,26.7)-.065*g(l,501.1,20.4,26.2),.821*g(l,568.8,46.9,40.5)+.286*g(l,530.9,16.3,31.1),1.217*g(l,437,11.8,36)+.681*g(l,459,26,13.8)]
+ const rgb=([x,y,z])=>[3.2406*x-1.5372*y-.4986*z,-.9689*x+1.8758*y+.0415*z,.0557*x-.204*y+1.057*z]
+ const waves=[],total=[0,0,0];for(let i=0;i<64;i++){const l=385+(i+.5)/64*330,c=rgb(xyz(l));waves.push([l,c,1.324+3046/(l*l)]);for(let k=0;k<3;k++)total[k]+=c[k]}
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const h=i/(W-1)*900,c=Math.max(.004,j/(H-1)),sum=[0,0,0]
+  for(const[l,w,n]of waves){
+   const ct=Math.sqrt(1-(1-c*c)/(n*n)),rs=((c-n*ct)/(c+n*ct))**2,rp=((n*c-ct)/(n*c+ct))**2,s2=Math.sin(2*Math.PI*n*h*ct/l)**2
+   let R=0;for(const r of[rs,rp]){const F=4*r/(1-r)**2;R+=.5*F*s2/(1+F*s2)}
+   for(let k=0;k<3;k++)sum[k]+=w[k]*R
+  }
+  const o=(j*W+i)*4;for(let k=0;k<3;k++)out[o+k]=half(Math.max(0,sum[k]/total[k]));out[o+3]=half(1)
+ }
+ const t=new T.DataTexture(out,W,H,T.RGBAFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t
+}
+// Moonlit white, like the logo. Colour only comes from the film on the surface and slides as the word moves.
+export const tint=Fn(([u])=>mix(vec3(.80,.90,1),vec3(1,.96,.98),smoothstep(0,1,u)))
+export function pearl(sky,clock,air){
+ // Polished white metal, almost liquid, under a skin of soap film.
+ const m=new T.MeshPhysicalNodeMaterial({roughness:.09,metalness:.92,clearcoat:1,clearcoatRoughness:.02})
  const front=uniform(0),gone=uniform(0),glow=uniform(1),below=uniform(0),run=attribute('run','vec2')
  const p=positionWorld,n=texture(sky.noise,p.xy.mul(.055).add(vec2(clock.mul(.006),0))).b,fine=texture(sky.noise,p.xy.mul(.21).add(p.z.mul(.1))).g
- const u=run.x.add(n.sub(.5).mul(.45)).add(sin(clock.mul(.21)).mul(.03)),c=tint(u)
- const v=normalize(cameraPosition.sub(p)),rim=pow(float(1).sub(max(dot(normalWorld,v),0)),2.6)
- m.iridescenceThicknessNode=float(230).add(n.mul(330)).add(run.x.mul(90))
- m.colorNode=c.mul(vec3(.10,.13,.24)).add(vec3(.006,.012,.035))
- // Light carried inside the pearl, strongest at its edges, so the word lights the water under it.
- m.emissiveNode=mix(c,vec3(.85,.95,1),rim.mul(.35)).mul(float(.040).add(pow(rim,1.5).mul(1.9)).add(smoothstep(.5,.85,n).mul(.10))).mul(glow)
+ const v=normalize(cameraPosition.sub(p)),facing=max(dot(normalWorld,v),0),rim=pow(float(1).sub(facing),2.6)
+ // The film is thicker at the foot of each stroke, where it has drained, and stirred by slow air.
+ const swirl=texture(sky.noise,p.xy.mul(.12).add(vec2(clock.mul(.011),clock.mul(-.007))).add(n.mul(.5))).r
+ const thick=float(210).add(swirl.mul(420)).add(n.mul(260)).add(p.y.mul(-14)).div(900)
+ const colour=texture(film(),vec2(thick.clamp(0,1),facing)).rgb.mul(5.2)
+ const r=reflect(v.negate(),normalWorld),e=equirectUV(r),shine=texture(air,e).rgb
+ m.colorNode=vec3(.94,.965,1)
+ m.emissiveNode=vec3(.40,.42,.46).mul(facing.mul(.75).add(.25)).add(colour.mul(shine).mul(.13)).add(vec3(.92,.96,1).mul(rim).mul(.34)).mul(glow)
  // The skin closes from left to right, with a soft, uneven edge.
  const edge=run.x.add(fine.sub(.5).mul(.16)).add(n.sub(.5).mul(.10))
  m.maskNode=edge.lessThan(front).and(edge.greaterThan(gone)).and(p.y.greaterThan(0).or(below.lessThan(.5)))

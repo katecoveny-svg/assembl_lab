@@ -267,7 +267,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=1')
+  const m=await import('./moonrise/moonrise.min.js?v=2')
   const scene=await m.opening(lens,low)
   writing=m.writing;land=scene;size=''
   scene.lost=()=>{fallback();schedule()}

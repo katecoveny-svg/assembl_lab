@@ -18,8 +18,8 @@ body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4
 .hold canvas{opacity:0;transition:opacity 1.1s}
 .hold.live canvas{opacity:1}
 .hold:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#050f25b8 0,#050f2566 22%,transparent 44%)}
-.title{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,37ch);align-items:end;column-gap:5vw;padding:0 var(--lib-gut) max(104px,15svh);font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1);translate:0 var(--rise,0);pointer-events:none}
-.lib-home .title h1{font-size:min(5.6vw,10svh);font-weight:400;line-height:.98;letter-spacing:-.05em;margin:0 0 -.1em}
+.title{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:59.5svh var(--lib-gut) max(96px,14svh);font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1);translate:0 var(--rise,0);pointer-events:none}
+.lib-home .title h1{font-size:min(4.4vw,8svh);font-weight:400;line-height:1;letter-spacing:-.05em;margin:0}
 .title [data-wordmark]{position:absolute;display:block;left:0;right:0;bottom:44svh;width:min(66vw,118svh);margin:0 auto}
 .title [data-wordmark] svg{display:block;width:100%;height:auto;overflow:visible;fill:none;opacity:var(--word,1);transition:opacity .9s .5s}
 .hold.live [data-wordmark] svg{opacity:0}
@@ -27,7 +27,7 @@ body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4
 .halo{stroke:#8fd0ff;stroke-width:3.2;opacity:.16;filter:blur(1.5px)}
 .line{stroke:#eef7ff;stroke-width:1.1;opacity:.92}
 .line2{display:block;text-shadow:0 1px 34px #06142e99}
-.title p{margin:0;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
+.title p{margin:auto 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
 .crossing{position:absolute;z-index:2;left:0;right:0;top:66%;margin:0;text-align:center;font-size:min(7.4vw,12svh);font-weight:430;letter-spacing:-.05em;line-height:1;white-space:nowrap;opacity:var(--cross,0);translate:0 calc((1 - var(--cross,0))*.5em);text-shadow:0 2px 44px #02050cb0;pointer-events:none}
 .go{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:max(24px,4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1)}
 .quiet .arrival{height:100svh}
@@ -81,10 +81,10 @@ body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4
 .lab-contact p{margin:0;color:#a9bcb6;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
 .lab-contact .lib-btn{min-height:54px;padding:0 1.7em;background:#f4f8f5;color:#0b1614!important}
 
-@media(max-height:560px) and (min-aspect-ratio:1/1){.title{padding-bottom:78px}.title p{display:none}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){.title{padding-bottom:64px}.title p{display:none}}
 @media(max-aspect-ratio:1/1){
- .title{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding-bottom:max(96px,13.5svh)}
- .lib-home .title h1{font-size:min(11.4vw,7.4svh);margin:0 0 16px}
+ .title{padding:55.5svh var(--lib-gut) max(104px,14.5svh)}
+ .lib-home .title h1{font-size:min(9.4vw,6.4svh)}
  .title [data-wordmark]{width:min(88vw,78svh);bottom:47.4svh}
  .halo{stroke-width:3.6}.line{stroke-width:1.4}
  .title p{max-width:34ch}
