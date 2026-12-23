@@ -115,15 +115,15 @@ export async function initialise(){
   try{
    const a=views.a,b=views.b;
    const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=740;const ctx=canvas.getContext('2d');
-   ctx.fillStyle='#fffdfb';ctx.fillRect(0,0,1440,740);ctx.fillStyle='#654a4e';ctx.font='600 30px system-ui';ctx.fillText('assembl.  |  Aotearoa Planting Studio',28,56);
+   ctx.fillStyle='#fffdfb';ctx.fillRect(0,0,1440,740);ctx.fillStyle='#47595f';ctx.font='600 30px system-ui';ctx.fillText('assembl.  |  Aotearoa Planting Studio',28,56);
    for(const [j,v] of [a,b].entries()){
     const im=new Image();im.src=v.img;await im.decode();
     const x=28+j*700,maxW=684,maxH=496,ratio=Math.min(maxW/im.width,maxH/im.height),w=im.width*ratio,h=im.height*ratio;
     ctx.fillStyle='#eee1e1';ctx.fillRect(x,84,maxW,maxH);ctx.drawImage(im,x+(maxW-w)/2,84+(maxH-h)/2,w,h);
-    ctx.fillStyle='#654a4e';ctx.font='600 23px system-ui';ctx.fillText(`Option ${j?'B':'A'} · ${v.season} · ${v.age}`,x,618);
+    ctx.fillStyle='#47595f';ctx.font='600 23px system-ui';ctx.fillText(`Option ${j?'B':'A'} · ${v.season} · ${v.age}`,x,618);
     ctx.font='500 20px system-ui';ctx.fillText(`${nz.format(v.materials)} materials · ${v.days.toFixed(1)} crew days`,x,648);
    }
-   ctx.fillStyle='#654a4e';ctx.font='500 21px system-ui';ctx.fillText($('bed-delta').textContent,28,690);ctx.font='500 15px system-ui';ctx.fillText('Concept study. Editable estimating assumptions, not supplier quotes.',28,717);
+   ctx.fillStyle='#47595f';ctx.font='500 21px system-ui';ctx.fillText($('bed-delta').textContent,28,690);ctx.font='500 15px system-ui';ctx.fillText('Concept study. Editable estimating assumptions, not supplier quotes.',28,717);
    canvas.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='assembl-planting-options.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);},'image/png');
   }catch{$('bed-save-status').textContent='The comparison could not download.';}
  };

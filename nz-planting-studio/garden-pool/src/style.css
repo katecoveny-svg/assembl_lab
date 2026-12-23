@@ -1,5 +1,5 @@
 :root{
-  --paper:#fffdfb;--chalk:#f5f1f2;--ink:#20292c;--soft:#505b5c;--rose:#916a70;
+  --paper:#fffdfb;--chalk:#f5f1f2;--ink:#20292c;--soft:#505b5c;--rose:#0c8790;
   --rule:rgba(29,43,45,.12);--bar:60px;
   font:400 16px/1.4 "Instrument Sans",sans-serif;color:var(--ink);background:var(--paper)
 }

@@ -1,5 +1,5 @@
-/* assembl lab · Auckland fireworks. Loaded after /lab/ui/assembl-lab.css and uses its tokens: deep plum #240B21, muted
-   plum #654A4E, dusty rose #916A70, chalk #F5F1F2, paper #FFFDFB. The night scene is the page. The chrome is the lab's
+/* assembl lab · Auckland fireworks. Loaded after /lab/ui/assembl-lab.css and uses its tokens: deep plum #10262e, muted
+   plum #47595f, dusty rose #0c8790, chalk #F5F1F2, paper #FFFDFB. The night scene is the page. The chrome is the lab's
    glass family made lighter: one slim glass bar at the foot, words straight on the sky (kinetic, never boxed), and the
    list of places as a soft scrim beside the scene rather than a card over it. Instrument Sans for words, IBM Plex Mono
    only for small data labels. Touch targets stay 44 px. */
@@ -19,7 +19,7 @@ body.still .poster span { display:none; }
 #scene.on { opacity: 1; }
 #scene:active { cursor: grabbing; }
 #scene:focus-visible { box-shadow: inset 0 0 0 2px var(--rose); }
-button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visible { outline: 2px solid #c9f0ee; outline-offset: 2px; }
 
 /* top: the name, and the plain label that this is a simulation. Words on the sky, no boxes. */
 .top { position: fixed; z-index: 6; top: max(16px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; pointer-events: none; text-shadow: 0 1px 14px rgba(0, 0, 0, .75); }
@@ -52,7 +52,7 @@ button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visib
 .spot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: s; }
 .spot { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; min-height: 54px; padding: 10px 8px; border-bottom: 1px solid var(--hair); cursor: pointer; transition: background .25s, padding .25s var(--ease); }
 .spot:hover { background: linear-gradient(90deg, rgba(245, 241, 242, .08), transparent); padding-left: 12px; }
-.spot[aria-current="true"] { background: linear-gradient(90deg, rgba(145, 106, 112, .42), rgba(145, 106, 112, 0)); padding-left: 12px; box-shadow: inset 2px 0 0 #e8cfd5; }
+.spot[aria-current="true"] { background: linear-gradient(90deg, rgba(12, 135, 144, .42), rgba(12, 135, 144, 0)); padding-left: 12px; box-shadow: inset 2px 0 0 #bfe6e8; }
 .spot__name { font-weight: 600; color: var(--paper); line-height: 1.2; letter-spacing: -.01em; }
 .spot__score { grid-row: span 2; align-self: center; text-align: right; font-weight: 600; font-size: 1.5rem; line-height: 1; letter-spacing: -.04em; color: var(--paper); font-variant-numeric: tabular-nums; }
 .spot__meta { font-family: var(--data); font-size: .66rem; line-height: 1.5; color: var(--soft); }
@@ -73,8 +73,8 @@ button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visib
 
 /* the bar: one slim strip of light glass. Play, time, scrub, the list, sound, back to the harbour view. */
 .bar { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: max(26px, calc(env(safe-area-inset-bottom) + 18px)); width: min(680px, calc(100vw - 32px)); display: flex; align-items: center; gap: 6px; padding: 3px; border-radius: 999px;
-  background: linear-gradient(180deg, rgba(42, 18, 38, .34), rgba(24, 9, 22, .3)); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); border: 1px solid rgba(245, 241, 242, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 30px rgba(0, 0, 0, .28); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .bar { background: rgba(36, 11, 33, .82); } }
+  background: linear-gradient(180deg, rgba(14, 44, 54, .34), rgba(8, 28, 36, .3)); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); border: 1px solid rgba(245, 241, 242, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 30px rgba(0, 0, 0, .28); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .bar { background: rgba(16, 38, 46, .82); } }
 .icon { all: unset; box-sizing: border-box; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--chalk); fill: currentColor; stroke: currentColor; transition: background .2s; }
 .icon:hover { background: rgba(245, 241, 242, .12); }
 .icon[hidden] { display: none; }
@@ -100,7 +100,7 @@ button:focus-visible, input:focus-visible, label:focus-within, .spot:focus-visib
 .note { right: max(20px, env(safe-area-inset-right)); }
 .credit { left: max(20px, env(safe-area-inset-left)); }
 .credit a { color: inherit; }
-.noscript { position: fixed; z-index: 9; left: 16px; bottom: 60px; margin: 0; padding: 12px 16px; background: rgba(36, 11, 33, .9); border-radius: 14px; }
+.noscript { position: fixed; z-index: 9; left: 16px; bottom: 60px; margin: 0; padding: 12px 16px; background: rgba(16, 38, 46, .9); border-radius: 14px; }
 
 /* reduced motion or no WebGL: the still and the list; with reduced motion the bar offers the moving show */
 body.still #scene, body.still .here, body.still #scrub, body.still .clock, body.still #sound, body.still #wide { display: none; }

@@ -9,12 +9,12 @@
   src: url('/lab/v3/plex-mono.woff2') format('woff2'); font-display: swap;
 }
 :root {
-  --lib-ink: #240b21;
+  --lib-ink: #10262e;
   --lib-body: #584b4d;
   --lib-rose: #855a62;
   --lib-chalk: #f5f1ed;
   --lib-paper: #fffdfb;
-  --lib-line: rgb(36 11 33 / .19);
+  --lib-line: rgb(16 38 46 / .19);
   --lib-sans: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
   --lib-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --lib-gut: max(clamp(18px, 3.6vw, 78px), env(safe-area-inset-left), env(safe-area-inset-right));

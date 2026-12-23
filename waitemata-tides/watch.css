@@ -112,3 +112,9 @@
 .nz-gauges .gauge-caution{font-size:13px;color:#ffe0b9}
 .nz-gauges summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:12px 0;font-size:15px;min-height:44px}
 html:has(.nz-gauges[open]){overflow:hidden}
+
+/* on the light panel */
+#panel #stationNow .gauge-toggle,#panel .gauge-toggle{color:#10262e;background:#10262e0d;border-color:#10262e1f}
+#panel .gauge-toggle:hover{color:#10262e;background:#10262e17;border-color:#0c879066}
+#panel .gauge-toggle small{color:#47595f}
+#panel .gauge-toggle svg,#panel .gauge-toggle .gauge-open{color:#0b7780}

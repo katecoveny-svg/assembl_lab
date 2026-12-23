@@ -484,7 +484,7 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
   ctx.fillRect(0, 0, S, S);
 
   // 1 m subtle metric architectural grid
-  ctx.strokeStyle = 'rgba(36, 11, 33, 0.055)';
+  ctx.strokeStyle = 'rgba(16, 38, 46, 0.055)';
   ctx.lineWidth = 1.2;
   for (let m = -Math.floor(terrainSize / 2); m <= Math.floor(terrainSize / 2); m++) {
     const x = toX(m);
@@ -496,7 +496,7 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
   // Legal Cadastral Boundary (dashed architectural line)
   const bx0 = toX(-15), by0 = toY(-15), bw = 30 * pxPerM, bh = 30 * pxPerM;
   ctx.save();
-  ctx.strokeStyle = '#240B21';
+  ctx.strokeStyle = '#10262e';
   ctx.lineWidth = 4;
   ctx.setLineDash([20, 10, 5, 10]);
   ctx.strokeRect(bx0, by0, bw, bh);
@@ -504,7 +504,7 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
 
   // Soft setback line (2.5 m)
   ctx.save();
-  ctx.strokeStyle = 'rgba(145, 106, 112, 0.45)';
+  ctx.strokeStyle = 'rgba(12, 135, 144, 0.45)';
   ctx.lineWidth = 2;
   ctx.setLineDash([10, 10]);
   ctx.strokeRect(toX(-12.5), toY(-12.5), 25 * pxPerM, 25 * pxPerM);
@@ -512,7 +512,7 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
 
   // Contours (0.5 m dashed topo lines)
   ctx.save();
-  ctx.strokeStyle = 'rgba(101, 74, 78, 0.24)';
+  ctx.strokeStyle = 'rgba(71, 89, 95, 0.24)';
   ctx.lineWidth = 1.8;
   for (let i = -3; i <= 4; i++) {
     ctx.beginPath();
@@ -527,7 +527,7 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
 
   // Coastal Pavilion Architectural Footprint & Rooms
   ctx.fillStyle = '#EFE9E1';
-  ctx.strokeStyle = '#240B21';
+  ctx.strokeStyle = '#10262e';
   ctx.lineWidth = 4.5;
   ctx.fillRect(toX(-12.8), toY(-12.8), 15.2 * pxPerM, 5.2 * pxPerM);
   ctx.strokeRect(toX(-12.8), toY(-12.8), 15.2 * pxPerM, 5.2 * pxPerM);
@@ -555,11 +555,11 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
   ctx.strokeRect(toX(3.55), toY(-9.05), 4.5 * pxPerM, 2.5 * pxPerM);
 
   // Typography annotations
-  ctx.fillStyle = '#240B21';
+  ctx.fillStyle = '#10262e';
   ctx.font = '600 28px "Instrument Sans", sans-serif';
   ctx.fillText('NZ COASTAL PAVILION — 1:100 SITE PLAN', toX(-14.3), toY(-13.6));
   ctx.font = '500 22px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#654A4E';
+  ctx.fillStyle = '#47595f';
   ctx.fillText('LIVING PAVILION (FFL 14.20)', toX(-5.2), toY(-10.1));
   ctx.fillText('KWILA DECK', toX(-4.6), toY(-5.8));
   ctx.fillText('PLUNGE POOL', toX(3.9), toY(-7.6));
@@ -567,9 +567,9 @@ export function drawSampleSitePlanToCanvas(canvas, terrainSize = 34) {
 
   // Scale bar (0 — 5 m — 10 m)
   const sbX = toX(4.5), sbY = toY(14.1);
-  ctx.fillStyle = '#240B21';
+  ctx.fillStyle = '#10262e';
   ctx.fillRect(sbX, sbY, 5 * pxPerM, 10);
-  ctx.strokeStyle = '#240B21';
+  ctx.strokeStyle = '#10262e';
   ctx.lineWidth = 2;
   ctx.strokeRect(sbX, sbY, 10 * pxPerM, 10);
   ctx.font = '500 20px "IBM Plex Mono", monospace';

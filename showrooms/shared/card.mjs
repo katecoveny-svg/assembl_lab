@@ -3,7 +3,7 @@
 import qrcode from '../../ar/vendor/qrcode/qrcode.module.js'
 import {download} from './decision.mjs'
 
-const plum='#240b21',chalk='#fffdfb',fine='#755a5e'
+const plum='#10262e',chalk='#fffdfb',fine='#755a5e'
 const width=1200,height=1500,imageHeight=672
 function qr(ctx,url){
   const code=qrcode(0,'Q')

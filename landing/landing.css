@@ -1,3 +1,4 @@
+@import url('/lab/ui/light.css');
 /* assembl lab home: one short page. A daylight LiDAR flight as the hero, one set of tool cards, a plum close.
    Matched to the assembl homepage (agency-home/journey2): a bright picture, deep plum only for words, buttons and glass
    panels, Instrument Sans, IBM Plex Mono for small labels. The tool list between the index markers in index.html is
@@ -7,14 +8,14 @@
 .top { position: fixed; z-index: 40; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) var(--gut) 10px; pointer-events: none; }
 .top::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 253, 251, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); opacity: 0; transition: opacity .3s ease; }
 .past-hero .top::before { opacity: 1; }
-.past-hero .top .glass { background: linear-gradient(180deg, rgba(42, 18, 38, .86), rgba(24, 9, 22, .84)); }
+.past-hero .top .glass { background: linear-gradient(180deg, rgba(255, 255, 255, 0.953), rgba(255, 255, 255, 0.941)); }
 .top > * { pointer-events: auto; }
 .brand { font-size: 17px; font-weight: 600; letter-spacing: -.04em; text-decoration: none; padding: 9px 16px; border-radius: 999px; white-space: nowrap; }
 .brand__lab { font-weight: 500; color: var(--rose-soft); }
 .top nav { display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 8px; border-radius: 999px; }
 .top nav a { text-decoration: none; font-size: 13px; font-weight: 500; padding: 7px 11px; border-radius: 999px; opacity: .88; white-space: nowrap; }
-.top nav a:hover { opacity: 1; background: rgba(245, 241, 242, .1); }
-.top nav .top__out { background: var(--chalk); color: var(--plum); font-weight: 600; opacity: 1; }
+.top nav a:hover { opacity: 1; background: rgba(16, 38, 46, 0.062); }
+.top nav .top__out { background: var(--plum, #10262e); color: #fff; font-weight: 600; opacity: 1; }
 .top nav .top__out:hover { background: #fff; }
 @media (max-width: 640px) { .top__hide { display: none; } .top nav a { font-size: 12.5px; padding: 7px 10px; } }
 
@@ -37,14 +38,14 @@
 /* the tree's notes: one short caption at a time (timed by lidar-explainer.js), then a link to the fuller panel and a way
    to put the notes away. Without script, or before the first caption, only the headline and the link show. */
 .fl__caps { display: grid; }
-.fl__cap { grid-area: 1 / 1; margin: 0; font-size: 13px; line-height: 1.42; color: rgba(245, 241, 242, .9); opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
-.fl__cap b { font-weight: 600; color: var(--chalk); }
+.fl__cap { grid-area: 1 / 1; margin: 0; font-size: 13px; line-height: 1.42; color: rgba(16, 38, 46, 0.9); opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
+.fl__cap b { font-weight: 600; color: var(--plum, #10262e); }
 .fl__cap.is-on { opacity: 1; visibility: visible; transition: opacity .5s ease .1s; }
 .fl__tail.has-cap .fl__caps { margin-top: 8px; }
 .fl__tailgo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .fl__tailgo .quiet { font-size: 12px; }
-.fl__x { font: 500 11px/1 var(--sans); color: rgba(245, 241, 242, .66); background: none; border: 0; padding: 6px 2px; cursor: pointer; }
-.fl__x:hover { color: var(--chalk); }
+.fl__x { font: 500 11px/1 var(--sans); color: rgba(16, 38, 46, 0.66); background: none; border: 0; padding: 6px 2px; cursor: pointer; }
+.fl__x:hover { color: var(--plum, #10262e); }
 .fl__x:focus-visible, .fl__about-chip:focus-visible, .fl__about-x:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
 .xp-off .fl__tail, .xp-off .fl__xp { display: none; }
 
@@ -53,40 +54,40 @@
 .fl__xp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .4s ease; }
 .fl__xp-svg line { stroke: #fffdfb; stroke-width: 1.5; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(36, 11, 33, .7)); transition: opacity .3s ease; }
 .fl__xp-tag, .fl__xp-h { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity .45s ease; opacity: 0; will-change: transform; }
-.fl__xp-tag { font: 500 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--chalk); padding: 6px 9px; border-radius: 999px;
-  background: linear-gradient(180deg, rgba(42, 18, 38, .84), rgba(24, 9, 22, .8)); border: 1px solid rgba(245, 241, 242, .22); }
-.fl__xp-h { font: 600 15px/1 var(--sans); letter-spacing: -.02em; color: var(--chalk); padding: 6px 10px; border-radius: 10px;
-  background: linear-gradient(180deg, rgba(42, 18, 38, .86), rgba(24, 9, 22, .82)); border: 1px solid rgba(245, 241, 242, .22); }
+.fl__xp-tag { font: 500 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--plum, #10262e); padding: 6px 9px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.941), rgba(255, 255, 255, 0.916)); border: 1px solid rgba(16, 38, 46, 0.22); }
+.fl__xp-h { font: 600 15px/1 var(--sans); letter-spacing: -.02em; color: var(--plum, #10262e); padding: 6px 10px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.953), rgba(255, 255, 255, 0.928)); border: 1px solid rgba(16, 38, 46, 0.22); }
 
 /* "What is LiDAR?": a small glass chip by the credits, and the fuller panel it opens */
 .fl__about-chip { position: absolute; z-index: 4; right: var(--gut); bottom: 52px; font: 500 12px/1 var(--sans); text-decoration: none; padding: 8px 13px; border-radius: 999px; }
-.fl__about-chip:hover { background: linear-gradient(180deg, rgba(42, 18, 38, .78), rgba(24, 9, 22, .74)); }
-.fl__about { width: min(560px, calc(100vw - 24px)); max-height: none; margin: auto; padding: 0; border-radius: 18px; overflow: hidden; color: var(--chalk);
-  background: linear-gradient(180deg, rgba(42, 18, 38, .95), rgba(24, 9, 22, .94)); }
-.fl__about::backdrop { background: rgba(36, 11, 33, .32); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.fl__about-chip:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.904), rgba(255, 255, 255, 0.879)); }
+.fl__about { width: min(560px, calc(100vw - 24px)); max-height: none; margin: auto; padding: 0; border-radius: 18px; overflow: hidden; color: var(--plum, #10262e);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.97)); }
+.fl__about::backdrop { background: rgba(255, 255, 255, 0.618); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .fl__about-in { max-height: min(84vh, 760px); overflow: auto; overscroll-behavior: contain; padding: 22px 24px 20px; }
 .fl__about h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.08; letter-spacing: -.035em; font-weight: 600; }
 .fl__about h3 { margin: 20px 0 8px; font-size: 15px; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; }
-.fl__about p, .fl__about li { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: rgba(245, 241, 242, .9); }
-.fl__about b { color: var(--chalk); font-weight: 600; }
+.fl__about p, .fl__about li { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: rgba(16, 38, 46, 0.9); }
+.fl__about b { color: var(--plum, #10262e); font-weight: 600; }
 .fl__about ul { margin: 0; padding-left: 18px; }
-.fl__about a:not(.fl__about-x) { color: var(--chalk); text-underline-offset: 3px; text-decoration-color: rgba(245, 241, 242, .45); }
-.fl__about-x { position: absolute; z-index: 1; top: 14px; right: 14px; font: 500 12px/1 var(--sans); color: var(--plum); background: var(--chalk); text-decoration: none; padding: 8px 12px; border-radius: 999px; }
+.fl__about a:not(.fl__about-x) { color: var(--plum, #10262e); text-underline-offset: 3px; text-decoration-color: rgba(245, 241, 242, .45); }
+.fl__about-x { position: absolute; z-index: 1; top: 14px; right: 14px; font: 500 12px/1 var(--sans); color: #fff; background: var(--plum, #10262e); text-decoration: none; padding: 8px 12px; border-radius: 999px; }
 .fl__about-fig { margin: 14px 0 14px; }
 .fl__about-fig img { width: 100%; border-radius: 12px; background: #2a1226; }
 .fl__about-fig figcaption { margin-top: 7px; font-size: 9.5px; color: var(--rose-soft); text-transform: none; letter-spacing: .04em; }
-.fl__about-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font: 400 11px/1.4 var(--mono) !important; color: rgba(245, 241, 242, .82) !important; }
+.fl__about-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font: 400 11px/1.4 var(--mono) !important; color: rgba(16, 38, 46, 0.82) !important; }
 .fl__about-key .k { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
 .k--tree { background: #c8e86e; box-shadow: 0 0 8px 2px rgba(200, 232, 110, .6); }
 .k--roof { background: #dbe6f5; }
 .k--gnd { background: #f6f1e8; width: 5px !important; height: 5px !important; }
 .fl__about-src li { font-size: 13px; margin-bottom: 6px; }
-.fl__about-cc { margin-top: 12px !important; font-size: 11.5px !important; color: rgba(245, 241, 242, .68) !important; }
+.fl__about-cc { margin-top: 12px !important; font-size: 11.5px !important; color: rgba(16, 38, 46, 0.68) !important; }
 /* without script the panel opens as the page's target */
-.fl__about:target { display: block; position: fixed; inset: 0; z-index: 60; height: fit-content; box-shadow: 0 30px 80px rgba(11, 6, 9, .5); }
+.fl__about:target { display: block; position: fixed; inset: 0; z-index: 60; height: fit-content; box-shadow: 0 30px 80px rgba(16, 38, 46, 0.225); }
 
 /* small labels over the picture: plum on the light mist */
-.fl__cue, .fl__readout, .fl__live, .fl__src { position: absolute; z-index: 4; margin: 0; color: rgba(36, 11, 33, .78); text-shadow: 0 0 10px rgba(255, 253, 251, .9), 0 0 2px rgba(255, 253, 251, .8); }
+.fl__cue, .fl__readout, .fl__live, .fl__src { position: absolute; z-index: 4; margin: 0; color: rgba(36, 11, 33, .78); text-shadow: none; }
 .fl__cue { left: 50%; bottom: 44px; transform: translateX(-50%); font-size: 10px; }
 .fl__readout { right: var(--gut); top: 76px; font-size: 9.5px; white-space: pre; text-align: right; text-transform: none; letter-spacing: .04em; }
 .fl__live { right: var(--gut); bottom: 30px; font-size: 9.5px; }
@@ -206,15 +207,15 @@ html:not(.js) .fl .fl__canvas, html:not(.js) .fl .fl__readout, html:not(.js) .fl
 .close__in { max-width: var(--inner); margin: 0 auto; }
 .close__p { max-width: 56ch; margin: 18px 0 0; font-size: 17px; line-height: 1.55; color: rgba(245, 241, 242, .86); }
 .close .chap-actions { margin-bottom: clamp(44px, 6vw, 76px); }
-.fold { border-top: 1px solid rgba(245, 241, 242, .16); }
-.fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; list-style: none; color: rgba(245, 241, 242, .78); }
+.fold { border-top: 1px solid rgba(16, 38, 46, 0.16); }
+.fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; list-style: none; color: rgba(16, 38, 46, 0.78); }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary::after { content: '+'; font-size: 15px; letter-spacing: 0; }
 .fold[open] summary::after { content: '−'; }
-.fold summary:hover { color: #fff; }
+.fold summary:hover { color: var(--plum, #10262e); }
 .foot__note { margin: 0 0 20px; max-width: 96ch; font-size: 13px; line-height: 1.6; color: rgba(245, 241, 242, .8); }
 .fold__links { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 0 0 16px; font-size: 14px; }
-.fold__links a { display: inline-flex; align-items: center; min-height: 40px; color: rgba(245, 241, 242, .88); text-decoration: none; }
+.fold__links a { display: inline-flex; align-items: center; min-height: 40px; color: rgba(16, 38, 46, 0.88); text-decoration: none; }
 .fold__links a:hover { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 759px) { .foot span:last-child a:first-child { margin-left: 0; } .fold__links a { min-height: 44px; } }
 

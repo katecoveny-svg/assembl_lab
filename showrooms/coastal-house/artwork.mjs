@@ -25,7 +25,7 @@ export async function artwork(room,s,url,crop,large){
   x.fillStyle='#f5f1f2';x.fillRect(0,top,w,h-top-bottom)
   x.drawImage(img,dx,dy,rw,rh)
   const labelAt=(text,left,y,size,weight=500,font='Instrument',align='left')=>{
-    x.fillStyle='#240b21';x.textAlign=align;x.font=weight+' '+size+'px '+font+', Arial, sans-serif'
+    x.fillStyle='#10262e';x.textAlign=align;x.font=weight+' '+size+'px '+font+', Arial, sans-serif'
     x.fillText(text,left,y)
   }
   labelAt('assembl.',43,58,39)

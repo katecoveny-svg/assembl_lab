@@ -116,10 +116,10 @@ async function start() {
   const drawScope = (st, t) => {
     const W = wave.width, Hh = wave.height, mid = Hh / 2;
     wg.clearRect(0, 0, W, Hh);
-    wg.strokeStyle = 'rgba(101,74,78,.18)'; wg.lineWidth = 1; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(W, mid); wg.stroke();
+    wg.strokeStyle = 'rgba(71,89,95,.18)'; wg.lineWidth = 1; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(W, mid); wg.stroke();
     if (!st.length) return;
     const span = 0.03, slow = t * 0.02, norm = Math.max(1.6, st.reduce((a, s) => a + s.level, 0));
-    wg.lineWidth = 2.2; wg.strokeStyle = '#33212F'; wg.beginPath();
+    wg.lineWidth = 2.2; wg.strokeStyle = '#1b333c'; wg.beginPath();
     for (let x = 0; x <= W; x += 2) {
       const tt = slow + (x / W) * span;
       let y = 0; st.forEach((s, i) => { y += s.level * (Math.sin(2 * Math.PI * s.hz * tt + i * 1.3) + 0.35 * Math.sin(4 * Math.PI * s.hz * tt + i)); });

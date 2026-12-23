@@ -1,24 +1,24 @@
 /* Native NZ birds (manu) · birds of Aotearoa, up close. assembl lab, learning.
-   The lab's shared tokens come first (/lab/ui/assembl-lab.css: --plum #240B21, --plum-2 #654A4E, --rose #916A70,
+   The lab's shared tokens come first (/lab/ui/assembl-lab.css: --plum #10262e, --plum-2 #47595f, --rose #0c8790,
    --chalk #F5F1F2, --paper #FFFDFB, --rose-soft, --line, --gut, the card, the band, the plum close). This file keeps
    the bird pages' own pieces (switcher, hero, stage, labels, facts, status ladder, quiz, sources, pager) on those values.
    The live stage at the top of /manu/ and /manu/compare/ is in stage.css.
    Instrument Sans to read, IBM Plex Mono for labels, sources and truth chips.
-   Contrast: plum on paper and chalk; --mauve (#654A4E) text on paper is 8:1. */
+   Contrast: plum on paper and chalk; --mauve (#47595f) text on paper is 8:1. */
 
 :root {
-  --plum: #240B21;
-  --aub: #180B18;
+  --plum: #10262e;
+  --aub: #0b1c23;
   --ivory: #FFFDFB;
   --paper: #FFFDFB;
-  --ink: #240B21;
-  --rose-lt: #E8CFD5;
-  --mauve: #654A4E;
+  --ink: #10262e;
+  --rose-lt: #bfe6e8;
+  --mauve: #47595f;
   --blush: #F5F1F2;
   --pale: #EFE3E6;
   --rosemauve: #D7BCC4;
-  --line: rgba(36, 11, 33, 0.11);
-  --line-2: rgba(36, 11, 33, 0.22);
+  --line: rgba(16, 38, 46, 0.11);
+  --line-2: rgba(16, 38, 46, 0.22);
   --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --gutter: clamp(20px, 5vw, 72px);
@@ -94,7 +94,7 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 
 /* --- the stage ------------------------------------------------------------------------------------ */
 .mt-stage { margin: 0; }
-.mt-plate { position: relative; aspect-ratio: 5 / 4; border-radius: 30px; overflow: hidden; background: radial-gradient(120% 90% at 50% 18%, #F7F1F0 0%, var(--blush) 55%, #EBDFE1 100%); box-shadow: inset 0 0 0 1px rgba(51, 33, 47, 0.06); }
+.mt-plate { position: relative; aspect-ratio: 5 / 4; border-radius: 30px; overflow: hidden; background: radial-gradient(120% 90% at 50% 18%, #F7F1F0 0%, var(--blush) 55%, #EBDFE1 100%); box-shadow: inset 0 0 0 1px rgba(27, 51, 60, 0.06); }
 .mt-still, .mt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .mt-still { object-fit: contain; transition: opacity 0.7s var(--ease); }
 .mt-canvas { opacity: 0; transition: opacity 0.7s var(--ease); cursor: grab; }
@@ -103,7 +103,7 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 .mt-stage.live .mt-still { opacity: 0; }
 .mt-stage.no-webgl .mt-canvas { display: none; }
 .mt-markers { position: absolute; inset: 0; pointer-events: none; }
-.mt-marker { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; display: grid; place-items: center; background: var(--plum); color: var(--ivory); font: 500 12px/1 var(--mono); box-shadow: 0 0 0 2px var(--ivory), 0 4px 14px rgba(33, 18, 31, 0.28); transition: opacity 0.2s ease, box-shadow 0.2s ease; will-change: transform; }
+.mt-marker { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; display: grid; place-items: center; background: var(--plum); color: var(--ivory); font: 500 12px/1 var(--mono); box-shadow: 0 0 0 2px var(--ivory), 0 4px 14px rgba(16, 38, 46, 0.28); transition: opacity 0.2s ease, box-shadow 0.2s ease; will-change: transform; }
 .mt-marker.behind { opacity: 0.32; }
 .mt-leader { position: absolute; left: 0; top: 0; height: 1.5px; margin-top: -0.75px; transform-origin: 0 50%; background: var(--plum); opacity: 0; pointer-events: none; will-change: transform; }
 .mt-leader::before { content: ""; position: absolute; left: -3px; top: -2.25px; width: 6px; height: 6px; border-radius: 50%; background: var(--plum); box-shadow: 0 0 0 1.5px var(--ivory); }
@@ -127,7 +127,7 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 .mt-group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .mt-sep { width: 1px; height: 26px; background: var(--line); margin: 0 4px; }
 .mt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper); color: var(--ink); font: 500 14.5px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease, translate 0.3s var(--ease), box-shadow 0.3s ease; }
-.mt-btn:hover { border-color: var(--plum); box-shadow: 0 10px 24px -14px rgba(33, 18, 31, 0.4); translate: 0 -1px; }
+.mt-btn:hover { border-color: var(--plum); box-shadow: 0 10px 24px -14px rgba(16, 38, 46, 0.4); translate: 0 -1px; }
 .mt-btn[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: var(--ivory); }
 .mt-btn:disabled { opacity: 0.45; cursor: not-allowed; translate: none; box-shadow: none; }
 .mt-icon { width: 44px; padding: 0; }
@@ -176,7 +176,7 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 .mt-ladder li.nt { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
 .mt-ladder .g { font: 500 9.5px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
 .mt-ladder .c { font-weight: 500; }
-.mt-ladder li.here { background: var(--plum); color: var(--ivory); box-shadow: 0 14px 30px -16px rgba(33, 18, 31, 0.6); }
+.mt-ladder li.here { background: var(--plum); color: var(--ivory); box-shadow: 0 14px 30px -16px rgba(16, 38, 46, 0.6); }
 .mt-ladder li.here .g { color: var(--rose-lt); }
 .mt-ladder .you { margin-top: auto; padding-top: 8px; font: 500 12px/1.2 var(--sans); color: var(--ivory); }
 .mt-ladder .you::before { content: "● "; color: var(--rose-lt); }
@@ -209,7 +209,7 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 
 .mt-pager { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding-bottom: clamp(48px, 6vw, 88px); }
 .mt-pager a { display: flex; flex-direction: column; gap: 4px; padding: 20px 22px; border-radius: 22px; background: var(--blush); text-decoration: none; transition: translate 0.4s var(--ease), box-shadow 0.4s ease; }
-.mt-pager a:hover { translate: 0 -3px; box-shadow: 0 22px 44px -26px rgba(33, 18, 31, 0.45); }
+.mt-pager a:hover { translate: 0 -3px; box-shadow: 0 22px 44px -26px rgba(16, 38, 46, 0.45); }
 .mt-pager .k { font: 500 10.5px/1.5 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
 .mt-pager .n { font-weight: 500; font-size: 22px; letter-spacing: -0.03em; color: var(--plum); }
 .mt-pager-mid { text-align: center; align-items: center; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line); }
@@ -284,7 +284,7 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 .mt-foot-p { margin: 0 0 12px; max-width: 78ch; font-size: 14px; line-height: 1.6; color: rgba(245, 241, 242, .82); }
 .mt-foot a { color: var(--chalk); text-underline-offset: 3px; }
 .mt-foot a:hover { color: #fff; }
-.mt-foot :focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+.mt-foot :focus-visible { outline: 2px solid #c9f0ee; outline-offset: 2px; }
 .mt-foot .v2-brand { text-transform: none; letter-spacing: .02em; }
 .close .foot.mt-foot-links { margin-top: 26px; justify-content: flex-start; gap: 4px 22px; }
 .close .foot.mt-foot-links a { margin-left: 0; display: inline-flex; align-items: center; min-height: 44px; }

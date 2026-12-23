@@ -4,7 +4,7 @@
 // they sit exactly where the photo city will be; nothing extra is downloaded.
 import * as T from 'three';
 
-const PLUM = new T.Color('#240B21');
+const PLUM = new T.Color('#10262e');
 
 // Real LINZ LiDAR: the lab flight's surface-height grids (/landing/*-h.bin, LINZ Auckland Part 1 2024 1 m DSM resampled,
 // CC BY 4.0). Rows run north to south, columns west to east; values are delta-coded decimetres (+5 m offset).

@@ -2015,7 +2015,7 @@ export function exportPlantingPlanSVG({ beds, plants, schedule, siteLabel = 'NZ 
       const sp = SPECIES_BY_ID[p.speciesId];
       if (!sp) return '';
       const r = Math.max(3.2, sp.spreadM * 0.42 * (p.scale || 1) * sc);
-      return `<circle cx="${px(p.x)}" cy="${py(p.z)}" r="${r.toFixed(1)}" fill="${sp.swatch}" fill-opacity="0.58" stroke="#240B21" stroke-width="0.9"/>`;
+      return `<circle cx="${px(p.x)}" cy="${py(p.z)}" r="${r.toFixed(1)}" fill="${sp.swatch}" fill-opacity="0.58" stroke="#10262e" stroke-width="0.9"/>`;
     })
     .join('\n  ');
 
@@ -2023,24 +2023,24 @@ export function exportPlantingPlanSVG({ beds, plants, schedule, siteLabel = 'NZ 
     .slice(0, 14)
     .map((r, i) => {
       const y = 112 + i * 44;
-      return `<circle cx="826" cy="${y - 4}" r="8" fill="${r.swatch}" stroke="#240B21" stroke-width="1"/>
-      <text x="844" y="${y - 6}" font-family="Instrument Sans, sans-serif" font-size="11.5" font-weight="500" fill="#240B21">${esc(r.maori)} (${r.qty}× ${r.grade})</text>
-      <text x="844" y="${y + 9}" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#654A4E">${esc(r.botanical)} · $${r.subtotalNzd.toLocaleString('en-NZ')}</text>`;
+      return `<circle cx="826" cy="${y - 4}" r="8" fill="${r.swatch}" stroke="#10262e" stroke-width="1"/>
+      <text x="844" y="${y - 6}" font-family="Instrument Sans, sans-serif" font-size="11.5" font-weight="500" fill="#10262e">${esc(r.maori)} (${r.qty}× ${r.grade})</text>
+      <text x="844" y="${y + 9}" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#47595f">${esc(r.botanical)} · $${r.subtotalNzd.toLocaleString('en-NZ')}</text>`;
     })
     .join('\n  ');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 842" style="width:100%;height:auto;display:block" role="img" aria-label="${esc(siteLabel)}">
   <rect width="1190" height="842" fill="#FFFDFB"/>
-  <rect x="24" y="24" width="1142" height="794" fill="none" stroke="#240B21" stroke-width="1.8"/>
-  <line x1="798" y1="24" x2="798" y2="818" stroke="#240B21" stroke-width="1.2"/>
-  <text x="44" y="52" font-family="IBM Plex Mono, monospace" font-size="11" fill="#654A4E">L101 · AOTEAROA NATIVE PLANTING PLAN · ${schedule.totalAreaM2} m² · ${schedule.totalPlants} PLANTS</text>
+  <rect x="24" y="24" width="1142" height="794" fill="none" stroke="#10262e" stroke-width="1.8"/>
+  <line x1="798" y1="24" x2="798" y2="818" stroke="#10262e" stroke-width="1.2"/>
+  <text x="44" y="52" font-family="IBM Plex Mono, monospace" font-size="11" fill="#47595f">L101 · AOTEAROA NATIVE PLANTING PLAN · ${schedule.totalAreaM2} m² · ${schedule.totalPlants} PLANTS</text>
   ${bedPaths}
   ${circles}
-  <text x="818" y="56" font-family="Instrument Sans, sans-serif" font-size="18" font-weight="500" fill="#240B21">${esc(siteLabel)}</text>
-  <text x="818" y="76" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#654A4E">TOTAL ESTIMATE: $${schedule.totalNzd.toLocaleString('en-NZ')} NZD (EXCL. GST)</text>
+  <text x="818" y="56" font-family="Instrument Sans, sans-serif" font-size="18" font-weight="500" fill="#10262e">${esc(siteLabel)}</text>
+  <text x="818" y="76" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#47595f">TOTAL ESTIMATE: $${schedule.totalNzd.toLocaleString('en-NZ')} NZD (EXCL. GST)</text>
   <line x1="818" y1="88" x2="1148" y2="88" stroke="#D4C4C6" stroke-width="1"/>
   ${legend}
-  <text x="818" y="796" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#654A4E">assembl. · NZ Native Landscape Studio · Proposed Indicative Plan</text>
+  <text x="818" y="796" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#47595f">assembl. · NZ Native Landscape Studio · Proposed Indicative Plan</text>
 </svg>`;
 }
 

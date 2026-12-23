@@ -7,7 +7,7 @@ html:not(.roof-plate):not(.clean):not(.live) body.rs {
 }
 html:not(.roof-plate):not(.clean) body.rs {
   --ink:#20292c;
-  --line:1px solid rgba(36,11,33,.14);
+  --line:1px solid rgba(16,38,46,.14);
   --paper:#fffdfb;
   & .top { position:static;height:60px;padding:0 16px;border-bottom:var(--line) }
   & .top>a { font-size:23px;letter-spacing:-.065em;padding:0;font-weight:500 }
@@ -47,7 +47,7 @@ html:not(.roof-plate):not(.clean) body.rs {
   & #siteStudy label {display:block;font-size:13px;margin-top:10px}
   & #siteStudy output {display:block;margin:10px 0;line-height:1.5}
   & .offsets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  & :focus-visible {outline:3px solid #916a70;outline-offset:2px}
+  & :focus-visible {outline:3px solid #0c8790;outline-offset:2px}
   @media(max-width:900px){
     & .top {height:56px;padding:0 10px}
     & .top nav a:first-child {display:none}

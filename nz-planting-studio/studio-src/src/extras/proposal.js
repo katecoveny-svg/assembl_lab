@@ -5,29 +5,29 @@ const nzd = v => '$' + Number(v || 0).toLocaleString('en-NZ', { minimumFractionD
 
 export const PROPOSAL_CSS = `
   @page { size: A4 portrait; margin: 12mm; }
-  .pp { font-family: 'Instrument Sans', system-ui, sans-serif; color: #33212F; background: #fff; }
+  .pp { font-family: 'Instrument Sans', system-ui, sans-serif; color: #1b333c; background: #fff; }
   .pp * { box-sizing: border-box; }
-  .pp .pp-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #21121F; padding-bottom: 12px; margin-bottom: 14px; }
-  .pp .pp-mark { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: #21121F; }
-  .pp .pp-mark span { color: #D9BACB; }
+  .pp .pp-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #10262e; padding-bottom: 12px; margin-bottom: 14px; }
+  .pp .pp-mark { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: #10262e; }
+  .pp .pp-mark span { color: #a9dde0; }
   .pp .pp-sub { font-size: 12px; color: #756771; margin-top: 2px; }
   .pp .pp-meta { font-size: 12px; line-height: 1.6; text-align: right; }
-  .pp .pp-meta b { font-weight: 600; color: #21121F; }
+  .pp .pp-meta b { font-weight: 600; color: #10262e; }
   .pp .pp-label { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #756771; }
   .pp img.pp-render { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; background: #F9F6F2; }
   .pp .pp-cap { display: flex; justify-content: space-between; margin: 6px 0 14px; }
-  .pp h2 { font-size: 13px; font-weight: 600; margin: 16px 0 8px; color: #21121F; }
+  .pp h2 { font-size: 13px; font-weight: 600; margin: 16px 0 8px; color: #10262e; }
   .pp .pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pp .pp-cell { border: 1px solid rgba(33,18,31,0.12); border-radius: 8px; padding: 8px 10px; }
+  .pp .pp-cell { border: 1px solid rgba(16,38,46,0.12); border-radius: 8px; padding: 8px 10px; }
   .pp .pp-cell .v { font-size: 12.5px; margin-top: 3px; line-height: 1.35; }
   .pp table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  .pp th { text-align: left; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-weight: 500; font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #756771; border-bottom: 1px solid rgba(33,18,31,0.2); padding: 5px 4px; }
-  .pp td { border-bottom: 1px solid rgba(33,18,31,0.08); padding: 5px 4px; vertical-align: top; }
+  .pp th { text-align: left; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-weight: 500; font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #756771; border-bottom: 1px solid rgba(16,38,46,0.2); padding: 5px 4px; }
+  .pp td { border-bottom: 1px solid rgba(16,38,46,0.08); padding: 5px 4px; vertical-align: top; }
   .pp .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pp .pp-tot { margin: 12px 0 0 auto; width: 300px; font-size: 12.5px; }
   .pp .pp-tot div { display: flex; justify-content: space-between; padding: 3px 0; }
-  .pp .pp-tot .g { font-size: 15px; font-weight: 600; border-top: 1.5px solid #21121F; margin-top: 4px; padding-top: 6px; color: #21121F; }
-  .pp .pp-note { margin-top: 14px; font-size: 10.5px; line-height: 1.5; color: #756771; border-top: 1px solid rgba(33,18,31,0.12); padding-top: 8px; }
+  .pp .pp-tot .g { font-size: 15px; font-weight: 600; border-top: 1.5px solid #10262e; margin-top: 4px; padding-top: 6px; color: #10262e; }
+  .pp .pp-note { margin-top: 14px; font-size: 10.5px; line-height: 1.5; color: #756771; border-top: 1px solid rgba(16,38,46,0.12); padding-top: 8px; }
 `;
 
 export function buildProposalHTML(d) {

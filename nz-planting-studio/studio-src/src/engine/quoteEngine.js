@@ -317,26 +317,26 @@ function exportClientQuoteHTML(quote, {
 <meta charset="UTF-8" />
 <title>assembl. Client Quote &amp; NZ Planting Schedule — ${siteLabel}</title>
 <style>
-  body { font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #240B21; background: #F6F1ED; margin: 0; padding: 32px; }
-  .sheet { max-width: 920px; margin: 0 auto; background: #FFFDFB; border: 1px solid rgba(36,11,33,0.12); border-radius: 16px; padding: 36px 40px; box-shadow: 0 12px 32px rgba(36,11,33,0.08); }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #240B21; padding-bottom: 18px; margin-bottom: 22px; }
-  .brand { font-size: 24px; font-weight: 600; color: #240B21; letter-spacing: -0.03em; }
-  .brand span { color: #D9BACB; }
-  .meta { text-align: right; font-size: 12.5px; color: #654A4E; line-height: 1.5; }
+  body { font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #10262e; background: #F6F1ED; margin: 0; padding: 32px; }
+  .sheet { max-width: 920px; margin: 0 auto; background: #FFFDFB; border: 1px solid rgba(16,38,46,0.12); border-radius: 16px; padding: 36px 40px; box-shadow: 0 12px 32px rgba(16,38,46,0.08); }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #10262e; padding-bottom: 18px; margin-bottom: 22px; }
+  .brand { font-size: 24px; font-weight: 600; color: #10262e; letter-spacing: -0.03em; }
+  .brand span { color: #a9dde0; }
+  .meta { text-align: right; font-size: 12.5px; color: #47595f; line-height: 1.5; }
   .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-  .stat-box { background: #F6F1ED; border: 1px solid rgba(36,11,33,0.10); border-radius: 12px; padding: 12px 14px; }
-  .stat-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #916A70; font-weight: 600; }
-  .stat-val { font-size: 18px; font-weight: 600; color: #240B21; margin-top: 4px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.07em; color: #240B21; border-bottom: 1px solid rgba(36,11,33,0.12); padding-bottom: 6px; margin: 24px 0 10px; }
+  .stat-box { background: #F6F1ED; border: 1px solid rgba(16,38,46,0.10); border-radius: 12px; padding: 12px 14px; }
+  .stat-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #0c8790; font-weight: 600; }
+  .stat-val { font-size: 18px; font-weight: 600; color: #10262e; margin-top: 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.07em; color: #10262e; border-bottom: 1px solid rgba(16,38,46,0.12); padding-bottom: 6px; margin: 24px 0 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #916A70; padding: 8px 6px; border-bottom: 1px solid rgba(36,11,33,0.18); }
-  td { padding: 8px 6px; border-bottom: 1px solid rgba(36,11,33,0.08); vertical-align: top; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #0c8790; padding: 8px 6px; border-bottom: 1px solid rgba(16,38,46,0.18); }
+  td { padding: 8px 6px; border-bottom: 1px solid rgba(16,38,46,0.08); vertical-align: top; }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .muted { color: #654A4E; font-size: 11.5px; }
-  .totals { margin-top: 24px; margin-left: auto; width: 380px; border-top: 2px solid #240B21; padding-top: 12px; }
+  .muted { color: #47595f; font-size: 11.5px; }
+  .totals { margin-top: 24px; margin-left: auto; width: 380px; border-top: 2px solid #10262e; padding-top: 12px; }
   .tot-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13.5px; }
-  .tot-row.grand { font-size: 18px; font-weight: 600; color: #240B21; border-top: 1px solid rgba(36,11,33,0.18); margin-top: 6px; padding-top: 10px; }
-  .care-box { margin-top: 26px; background: #F6F1ED; border: 1px solid rgba(36,11,33,0.10); border-radius: 12px; padding: 14px 16px; font-size: 12.5px; line-height: 1.55; color: #654A4E; }
+  .tot-row.grand { font-size: 18px; font-weight: 600; color: #10262e; border-top: 1px solid rgba(16,38,46,0.18); margin-top: 6px; padding-top: 10px; }
+  .care-box { margin-top: 26px; background: #F6F1ED; border: 1px solid rgba(16,38,46,0.10); border-radius: 12px; padding: 14px 16px; font-size: 12.5px; line-height: 1.55; color: #47595f; }
   @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; border: none; padding: 12px; } }
 </style>
 </head>
@@ -466,35 +466,35 @@ function export2DArchitecturalPlanHTML({
 <style>
   @page { size: A3 landscape; margin: 12mm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #240B21; background: #F6F1ED; margin: 0; padding: 24px; }
-  .plan-sheet { max-width: 1320px; margin: 0 auto; background: #FFFDFB; border: 1.5px solid #240B21; border-radius: 10px; padding: 24px 28px; box-shadow: 0 14px 40px rgba(36,11,33,0.10); }
-  .title-block { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 16px; align-items: center; border-bottom: 2px solid #240B21; padding-bottom: 14px; margin-bottom: 18px; }
-  .wordmark { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: #240B21; line-height: 1; }
-  .wordmark span { color: #D9BACB; }
-  .doc-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #654A4E; margin-top: 4px; }
-  .tb-cell { border-left: 1px solid rgba(36,11,33,0.14); padding-left: 14px; font-size: 11.5px; line-height: 1.5; color: #654A4E; }
-  .tb-cell strong { color: #240B21; }
-  .north-box { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border: 1px solid rgba(36,11,33,0.2); border-radius: 50%; background: #F6F1ED; }
+  body { font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #10262e; background: #F6F1ED; margin: 0; padding: 24px; }
+  .plan-sheet { max-width: 1320px; margin: 0 auto; background: #FFFDFB; border: 1.5px solid #10262e; border-radius: 10px; padding: 24px 28px; box-shadow: 0 14px 40px rgba(16,38,46,0.10); }
+  .title-block { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 16px; align-items: center; border-bottom: 2px solid #10262e; padding-bottom: 14px; margin-bottom: 18px; }
+  .wordmark { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: #10262e; line-height: 1; }
+  .wordmark span { color: #a9dde0; }
+  .doc-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #47595f; margin-top: 4px; }
+  .tb-cell { border-left: 1px solid rgba(16,38,46,0.14); padding-left: 14px; font-size: 11.5px; line-height: 1.5; color: #47595f; }
+  .tb-cell strong { color: #10262e; }
+  .north-box { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border: 1px solid rgba(16,38,46,0.2); border-radius: 50%; background: #F6F1ED; }
   .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
-  .plan-frame { border: 1px solid rgba(36,11,33,0.18); border-radius: 10px; overflow: hidden; background: #dce8f2; position: relative; }
+  .plan-frame { border: 1px solid rgba(16,38,46,0.18); border-radius: 10px; overflow: hidden; background: #dce8f2; position: relative; }
   .plan-frame img { display: block; width: 100%; height: auto; object-fit: cover; }
-  .scale-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #F6F1ED; border-top: 1px solid rgba(36,11,33,0.12); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #240B21; }
+  .scale-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #F6F1ED; border-top: 1px solid rgba(16,38,46,0.12); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #10262e; }
   .compliance-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-  .comp-card { background: #F6F1ED; border: 1px solid rgba(36,11,33,0.12); border-radius: 10px; padding: 10px 12px; }
-  .comp-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #916A70; }
-  .comp-val { font-size: 13px; font-weight: 600; color: #240B21; margin-top: 3px; }
-  .comp-sub { font-size: 11px; color: #654A4E; margin-top: 2px; }
+  .comp-card { background: #F6F1ED; border: 1px solid rgba(16,38,46,0.12); border-radius: 10px; padding: 10px 12px; }
+  .comp-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #0c8790; }
+  .comp-val { font-size: 13px; font-weight: 600; color: #10262e; margin-top: 3px; }
+  .comp-sub { font-size: 11px; color: #47595f; margin-top: 2px; }
   .pass { color: #1F5C3A; }
   .warn { color: #9B2C2C; }
-  h3 { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #916A70; border-bottom: 1px solid rgba(36,11,33,0.14); padding-bottom: 5px; margin: 14px 0 8px; }
+  h3 { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #0c8790; border-bottom: 1px solid rgba(16,38,46,0.14); padding-bottom: 5px; margin: 14px 0 8px; }
   h3:first-child { margin-top: 0; }
   table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-  th { text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; color: #916A70; padding: 5px 4px; border-bottom: 1px solid rgba(36,11,33,0.18); }
-  td { padding: 5px 4px; border-bottom: 1px solid rgba(36,11,33,0.08); vertical-align: top; }
+  th { text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; color: #0c8790; padding: 5px 4px; border-bottom: 1px solid rgba(16,38,46,0.18); }
+  td { padding: 5px 4px; border-bottom: 1px solid rgba(16,38,46,0.08); vertical-align: top; }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .muted { color: #654A4E; font-size: 10.5px; }
-  .quote-bar { margin-top: 14px; padding: 12px 14px; background: #240B21; color: #F9F6F2; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .quote-bar .q-total { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; color: #D9BACB; }
+  .muted { color: #47595f; font-size: 10.5px; }
+  .quote-bar { margin-top: 14px; padding: 12px 14px; background: #10262e; color: #F9F6F2; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .quote-bar .q-total { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; color: #a9dde0; }
   @media print { body { background: #fff; padding: 0; } .plan-sheet { box-shadow: none; } }
 </style>
 </head>
@@ -517,8 +517,8 @@ function export2DArchitecturalPlanHTML({
       </div>
       <div class="north-box" title="True North">
         <svg width="34" height="34" viewBox="0 0 36 36">
-          <polygon points="18,3 25,27 18,22 11,27" fill="#240B21"/>
-          <text x="18" y="35" text-anchor="middle" font-family="monospace" font-size="9" font-weight="700" fill="#240B21">N</text>
+          <polygon points="18,3 25,27 18,22 11,27" fill="#10262e"/>
+          <text x="18" y="35" text-anchor="middle" font-family="monospace" font-size="9" font-weight="700" fill="#10262e">N</text>
         </svg>
       </div>
     </div>
@@ -567,7 +567,7 @@ function export2DArchitecturalPlanHTML({
 
         <div class="quote-bar">
           <div>
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#D9BACB;">Indicative NZ Supply &amp; Pool Estimate</div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#a9dde0;">Indicative NZ Supply &amp; Pool Estimate</div>
             <div style="font-size:11.5px;opacity:0.85;margin-top:2px;">Excl. GST: ${fmtNZD(quote.subtotalExclGst)} · 15% NZ GST: ${fmtNZD(quote.gstAmount)}</div>
           </div>
           <div class="q-total">${fmtNZD(quote.grandTotalInclGst)} incl. GST</div>

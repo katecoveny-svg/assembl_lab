@@ -20,7 +20,7 @@ const AQ = (window.__aq = { ready: false, err: null, info: () => ({ ready: AQ.re
 
 // the three lights: Kate's day and dusk, and a moonlight beside them
 const LIGHTS = {
-  day:  { key: 3.2, keyCol: 0xfffaf0, hemi: 0.45, env: 0.78, sun: 0xfffaf0, dusk: 0, moon: 0, led: 0xfff8ec, bg: 0x0d1114, exp: 1.05 },
+  day:  { key: 3.2, keyCol: 0xfffaf0, hemi: 0.45, env: 0.78, sun: 0xfffaf0, dusk: 0, moon: 0, led: 0xfff8ec, bg: 0xdfe8ea, exp: 1.05 },
   dusk: { key: 1.8, keyCol: 0xaad4ff, hemi: 0.30, env: 0.38, sun: 0x99ccff, dusk: 1, moon: 0, led: 0x9fb4c8, bg: 0x0a1016, exp: 1.0 },
   moon: { key: 0.55, keyCol: 0x8ea6ff, hemi: 0.10, env: 0.14, sun: 0x5f7fd0, dusk: 1, moon: 1, led: 0x1a2030, bg: 0x04060b, exp: 0.95 },
 };
