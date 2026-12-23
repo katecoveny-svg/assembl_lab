@@ -199,16 +199,26 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
     const top=p.clone().add(radial(a,length,length*.42))
     stem(p,top,.0028,.0008,green,6)
     if(border){
-      // Alternating, tapered whorls suggest a raceme in silhouette.
-      for(let i=0;i<17;i++){
-        const o=p.clone().lerp(top,i/17),angle=i*2.4
-        const r=.024-i*.00065,s=radial(angle+PI/2,0,r*.65)
-        const tip=o.clone().add(radial(angle,r*.5,r))
-        const b=vertex(o,color,.53)
-        vertex(tip.clone().sub(s),color,.86)
-        vertex(tip.clone().add(s),color,1.26)
-        vertex(tip.clone().add(V(0,.012,0)),color,1.1)
-        index.push(b,b+1,b+2,b+2,b+1,b+3)
+      // A dense, tapering raceme: open four-petalled florets below, tight buds at the tip.
+      const count=46,axisUp=top.clone().sub(p).normalize()
+      for(let i=0;i<count;i++){
+        const t=i/count,o=p.clone().lerp(top,.06+.94*t),angle=i*2.39996
+        const reach=(.0125-.0085*t**1.6)*(.86+.28*rand()),out=radial(angle,.20,1).normalize()
+        const c=o.clone().addScaledVector(out,reach),side=radial(angle+PI/2,0,1)
+        if(t>.80){
+          const b=vertex(o,color,.62),w=.0026
+          vertex(c.clone().addScaledVector(side,-w),color,.86);vertex(c.clone().addScaledVector(side,w),color,.98)
+          vertex(c.clone().addScaledVector(axisUp,.0052),color,1.06);index.push(b,b+1,b+2,b+2,b+1,b+3)
+          continue
+        }
+        const size=(.0069-.0026*t)*(.85+.3*rand()),roll=rand()*PI,heart=vertex(c,color,.60)
+        for(let m=0;m<4;m++){
+          const a=roll+m*PI/2,dir=(u,k)=>c.clone().addScaledVector(side,k*Math.cos(u)).addScaledVector(axisUp,k*sin(u))
+          const n=vertex(dir(a-.52,size*.74).addScaledVector(out,.0010),color,.98)
+          vertex(dir(a+.52,size*.74).addScaledVector(out,.0010),color,1.08)
+          vertex(dir(a,size*1.12).addScaledVector(out,-.0012),color,1.18)
+          index.push(heart,n,n+1,n+1,n,n+2)
+        }
       }
       return
     }
@@ -457,13 +467,16 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
         const upper=C(i<6?0x5b7651:0x70856b)
         const cross=radial(angle+PI/2,.44*sin(k+i),1)
         if(border){
-          for(let j=0;j<=3;j++){
-            const t=j/3
+          // A thick, leathery oval blade, folded along its pale midrib.
+          for(let j=0;j<=6;j++){
+            const t=j/6
             const q=o.clone().add(radial(angle,length*t*(tilt+.52-.91*t),length*t))
-            const width=[.004,.037,.049,.016][j]
-            const n=vertex(q.clone().addScaledVector(cross,width),silver,.42+.62*t)
-            vertex(q.clone().addScaledVector(cross,-width),upper,.53+.68*t)
-            if(j)join(n-2,n-1,n,n+1)
+            const width=.045*Math.pow(Math.max(0,sin(Math.max(.03,t)**1.25*PI)),.60)+.0015
+            for(let m=-1;m<=1;m++){
+              const point=q.clone().addScaledVector(cross,width*m);point.y+=width*.20*Math.abs(m)
+              const n=vertex(point,m===0?silver:upper,(.46+.58*t)*(m===0?1.12:m>0?1.02:.88))
+              if(j&&m>-1)join(n-4,n-3,n-1,n)
+            }
           }
           continue
         }
@@ -494,11 +507,13 @@ export function plant(kind,seed,age,month,detailed=false,border=false,courtyard=
               // One short, tapered, two-sided ray per petal. The outer edge
               // arches to the sun and the gold disc remains a solid form.
               const mid=tip.clone().add(radial(a,.003+arch*.7,.73*length))
-              const n=vertex(tip.clone().add(radial(a,.002,.011)),ivory,.78)
-              vertex(mid.clone().addScaledVector(edge,.0055),ivory,1)
-              vertex(mid.clone().addScaledVector(edge,-.0055),ivory,.93)
-              vertex(tip.clone().add(radial(a,arch,length)),ivory,1.14)
-              index.push(n,n+1,n+2,n+2,n+1,n+3)
+              const n=vertex(tip.clone().add(radial(a,.002,.009)),ivory,.70)
+              vertex(mid.clone().addScaledVector(edge,.0043),ivory,1)
+              vertex(mid.clone().addScaledVector(edge,-.0043),ivory,.91)
+              const end=tip.clone().add(radial(a,arch,length))
+              vertex(end.clone().addScaledVector(edge,.0026),ivory,1.10)
+              vertex(end.clone().addScaledVector(edge,-.0026),ivory,1.02)
+              index.push(n,n+1,n+2,n+1,n+3,n+2,n+2,n+3,n+4)
               continue
             }
             // A narrow ray floret, bent along the centre and rounded at its tip.

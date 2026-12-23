@@ -11,12 +11,12 @@ const js = read('lab/ui/home.js');
 const data = JSON.parse(read('catalogue/tools.json'));
 const hrefs = markup => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m => m[1]);
 
-test('home opens on the night sea, shows five tools a screen each, then lists the rest', () => {
+test('home opens on the night sea, shows four tools a screen each, then lists the rest', () => {
   assert.equal(html, homePage(data));
   assert.deepEqual(check(root.pathname), []);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.match(html, /<svg viewBox="0 -1 209 48"[\s\S]*<span class="lib-sr">assembl<\/span>/);
-  assert.equal((html.match(/<div class="act\b/g) || []).length, 5);
+  assert.equal((html.match(/<div class="act\b/g) || []).length, 4);
   assert.match(html, /design by Chris Tate, approximate reconstruction/i);
   assert.doesNotMatch(html, /data-row|lib-tile|data-index|class="lib-row"/);
   assert.match(html, /<a class="lib-skip" href="\/catalogue\/"/);
@@ -54,7 +54,7 @@ test('home and catalogue images have dimensions, alternatives and real assets', 
   const images = html.match(/<img\b[^>]*>/g);
   assert.match(images[0], /fetchpriority="high"/);
   // Pictures in the list only repeat the name beside them, so their alternative text is empty.
-  for (const img of images.slice(0,6)) assert.match(img, /alt="[^"]+"/);
+  for (const img of images.slice(0,5)) assert.match(img, /alt="[^"]+"/);
   for (const img of (html + catalogue).match(/<img\b[^>]*>/g)) {
     assert.match(img, /width="\d+"/);
     assert.match(img, /height="\d+"/);

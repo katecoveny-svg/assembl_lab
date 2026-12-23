@@ -63,7 +63,7 @@ test('distance sampling has gaps, caps, no charges on submerged or duplicate mar
   assert.deepEqual(a.result,b.result)
   assert.ok(a.count>=9&&a.added.some(v=>v.type===flax))
   assert.ok(!a.added.some(p=>conflict(s,p)))
-  assert.equal(s.items.length,102)
+  assert.equal(s.items.length,107)
   const dry=stroke(s,grass);dry.sample({x:0,z:0});dry.sample({x:0,z:-3});dry.sample(null)
   assert.equal(dry.result,s)
   const blank={...s,items:[]}

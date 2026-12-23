@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {plant} from '../../../shared/garden/plants.mjs?v=coastal2'
+import {plant} from '../../../shared/garden/plants.mjs?v=coastal3'
 
 // Unpack the woodland generator once per seed. Store each surface with its
 // local transform, so the nursery can instance it across an editable bed.

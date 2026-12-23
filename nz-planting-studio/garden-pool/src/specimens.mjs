@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {borderStock} from './border.mjs?v=twig1'
+import {borderStock} from './border.mjs?v=dusk2'
 import {groundCover} from './cover.mjs?v=leaf2'
-import {flowering} from '../../../shared/garden/plants.mjs?v=twig1'
-import {species} from './model.mjs'
+import {flowering} from '../../../shared/garden/plants.mjs?v=coastal3'
+import {species,PLANTER} from './model.mjs'
 
 // Seeded variants share buffers. Editing a wall or pool should never
 // regenerate the botanical library or compile fresh plant materials.
@@ -147,4 +147,4 @@ export function sprouting(){
   }
   return {wake,keep,forget,update}
 }
-function potted(key,z,s,x){return key.startsWith('Bougainvillea')&&z< -4.5&&z> -5&&Math.abs(x)<=s.house/2}
+function potted(key,z,s,x){return PLANTER.some(k=>key.startsWith(k))&&z< -4.5&&z> -5&&Math.abs(x)<=s.house/2}

@@ -1,4 +1,6 @@
 export const species = ['Harakeke', 'Tī kōuka', 'Hebe', 'Pōhutukawa', 'Carex testacea','Marlborough rock daisy','Bougainvillea','Italian cypress','Kōhūhū','Mamaku','Carex comans bronze','Harakeke purpureum']
+// Small enough to grow in the raised planter against the house.
+export const PLANTER=['Bougainvillea','Carex testacea','Carex comans bronze','Hebe']
 export const brushes = [...species, 'Moss', 'Lawn', 'Gravel', 'Paving', 'Pond']
 import {random} from '../../../shared/garden/random.mjs'
 export function initial() {
@@ -8,8 +10,9 @@ export function initial() {
   place('Mamaku',-5.9,-.74)
   place('Mamaku',-5.57,1.54)
   for(let i=0;i<8;i++)place(i%3?'Hebe':'Harakeke',-5.64+.14*rand(),-3.64+.79*i)
-  for(let i=0;i<9;i++)place('Bougainvillea',-4.6+.89*i,-4.74)
-  for(let i=0;i<5;i++)place('Bougainvillea',-6.35+.39*i,-4.08)
+  // A low, even row of native sedge in the planter, so the glass behind the loungers stays clear.
+  for(let i=0;i<15;i++)place('Carex testacea',-4.42+.52*i,-4.74)
+  for(let i=0;i<4;i++)place('Harakeke',-6.35+.46*i,-4.08)
   place('Kōhūhū',-4.78,2.72)
   place('Kōhūhū',5.45,-2.9)
   place('Pōhutukawa',-6.94,-6.1)
@@ -101,7 +104,7 @@ export function fit(s) {
 // Keep the design intact when moving a pool. Flag occupied planting positions
 // for review rather than deleting them or charging for submerged planting.
 export function conflict(s,{x,z,type}) {
-  if(Math.abs(x)<=s.house/2 && z>=-5-s.span && z<=-5+s.deck)return !(type==='Bougainvillea'&&z< -4.5&&z> -5)
+  if(Math.abs(x)<=s.house/2 && z>=-5-s.span && z<=-5+s.deck)return !(PLANTER.includes(type)&&z< -4.5&&z> -5)
   const a=Math.abs(x-s.x),b=Math.abs(z-s.z)
   const ends=endDeck(s)
   if(a>=ends.offset&&a<ends.offset+ends.width&&b<=ends.run/2)return true

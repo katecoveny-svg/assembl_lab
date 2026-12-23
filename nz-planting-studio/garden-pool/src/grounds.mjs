@@ -57,7 +57,7 @@ export function turf(onReady,light={value:0}){
         // Green is the first colour the eye loses after sunset.
         float lost=clamp(lightStudy-1.,0.,1.);
         float grey=dot(diffuseColor.rgb,vec3(.3,.6,.1));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey)*vec3(.80,.86,.74),lost*.62)*(1.-.30*lost);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey)*vec3(.80,.86,.74),lost*.20)*(1.-.10*lost);
       `).replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         if(surveyMap>1.5){
