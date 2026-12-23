@@ -261,7 +261,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {grotto}=await import('./grotto.js?v=3')
+  const {grotto}=await import('./grotto.js?v=4')
   land=grotto(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -279,7 +279,7 @@ lens.onwebglcontextlost=e=>{e.preventDefault();fallback();schedule()}
 lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;failed.delete('yacht');init()}
 // A single renderer and reflection pass serve both the cave and the boat.
 let idleAt=0
-let scale=1,slow=0,settle=0,previousY=0,resizeAt=0
+let scale=1,slow=0,settle=0,previousY=0,resizeAt=0,tuckY=0
 function fitBay(w,h,quality=scale){
  const key=w+'x'+h+'@'+quality
  if(size!==key){land.resize(w,h,quality);size=key}
@@ -420,6 +420,8 @@ function frame(t){
  const q=clamp(1-edge/intro.offsetHeight)
  const end=$('useful').getBoundingClientRect().top<Math.max(h*.14,110)
  document.body.classList.toggle('contacting',end)
+ const step=scrollY-tuckY
+ if(Math.abs(step)>6||!end){document.body.classList.toggle('tucked',end&&step>0);tuckY=scrollY}
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
  releaseLaterChapters(q<.675)
  if(end)return

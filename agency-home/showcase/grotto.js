@@ -8,7 +8,7 @@ const tau=Math.PI*2
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 const lerp=(a,b,k)=>a+(b-a)*k
-const base='/showcase/grotto/',stamp='?v=2'
+const base=new URL('./grotto/',import.meta.url).pathname,stamp='?v=2'
 function field(){
  let seed=719
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -357,7 +357,7 @@ export function grotto(canvas,low){
  flare.renderOrder=20;flare.frustumCulled=false;scene.add(flare)
  // The word, from the same drawing as the logo in the header, strung with lights at an even spacing.
  function spell(){
-  const el=document.querySelector('[data-wordmark]'),svg=document.querySelector('.brand svg')
+  const el=document.querySelector('[data-wordmark]'),svg=el?.querySelector('svg')
   if(!el||!svg||!worms)return
   let x=0,y=0;for(let e=el;e&&e!==document.body;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
   const key=[x,y,el.offsetWidth,el.offsetHeight,w,h].join()
@@ -366,7 +366,7 @@ export function grotto(canvas,low){
   const lines=[],mark=worms.geometry.attributes.mark
   for(const p of svg.querySelectorAll('path')){
    if(p.getAttribute('stroke')==='none')continue
-   const shifts=p.id==='letter-s'?[0,28.7]:[0]
+   const shifts=p.id==='word-s'?[0,28.7]:[0]
    for(const s of shifts)lines.push([p,s,p.getTotalLength()])
   }
   const total=lines.reduce((s,l)=>s+l[2],0),word=worms.geometry.attributes.word,all=word.count,count=Math.min(Math.round(all*.6),Math.round(el.offsetWidth*(low?2.1:2.9)),2400)

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The lab library: writes the lab home (/index.html) and the full index (/catalogue/index.html) entirely from the one
-// list, catalogue/tools.json. Nothing on either page is hand-written: edit tools.json (or this file), then run
+// The lab library: writes the full index (/catalogue/index.html) entirely from the one list, catalogue/tools.json.
+// Edit tools.json (or this file), then run it. The lab home (/index.html) is written by hand and left alone; --check
+// still follows its links.
 //
 //   node tools/catalogue/library.mjs            write both pages
 //   node tools/catalogue/library.mjs --check    exit 1 if a page is out of date, a listed tool has no poster or loop
@@ -200,145 +201,14 @@ ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href
 </head>`;
 
 export function homePage(data) {
-  const open = data.tools.find((t) => t.slug === 'yacht') || entries(data)[0];
-  const { tree, grids } = JSON.parse(readFileSync(join(ROOT, 'landing/meta.json'), 'utf8'));
-  const span = (grids.ov.east - grids.ov.west) / 1000;
-  const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>';
-  const find = slug => data.tools.find(t=>t.slug===slug);
-  // Inventory builds may contain none of the hand-curated Lab studios.
-  // Keep their first tool and their complete native catalogue reachable.
-  if (!find('yacht')) return `${head({title:'assembl lab',desc:data.description,canonical:'https://lab.assembl.co.nz/'})}
+  // The lab home is written by hand. Only an inventory build without the studios gets this small stand-in.
+  if (data.tools.some((t) => t.slug === 'yacht')) return readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const first = entries(data)[0];
+  return `${head({title:'assembl lab',desc:data.description,canonical:'https://lab.assembl.co.nz/'})}
 <body class="lib"><main class="lib-all">
-  <h1><a class="studio-link" href="${esc(open.url)}">${esc(open.title)}</a></h1>
+  <h1><a class="studio-link" href="${esc(first.url)}">${esc(first.title)}</a></h1>
   <a href="/catalogue/">All tools</a>
 </main></body></html>
-`;
-  const bloom=find('bloom')
-  const walk = '<img src="/bloom/walk-meadow.webp" width="1280" height="800" loading="lazy" alt="Wildflowers beside the lake in the interactive garden">'
-  const credits = reliefCredit + '<p>The yacht scene uses terrain adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland LiDAR 2018–20</a> via Toitū Te Whenua LINZ, © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Water and light are simulated.</p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>';
-  return `${head({ home: true, title: 'assembl lab | Interactive 3D worlds', desc: 'Explore interactive 3D worlds by Assembl. Step aboard in the Bay of Islands, walk through a home on Waiheke and drift through the glowworm caves of Waitomo.', canonical: 'https://lab.assembl.co.nz/' })}
-<body class="lib lib-home">
-  <a class="lib-skip" href="/catalogue/">Skip to all tools</a>
-<header class="lib-nav">
-  <nav class="lib-nav__in" aria-label="Lab">
-    <a class="lib-word" href="/" aria-label="assembl lab, home"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
-    <a class="home-link" href="#studios">Explore</a>
-    <a class="home-link" href="/catalogue/">All tools</a>
-    <button class="motion" type="button" hidden>Pause motion</button>
-    <a class="lib-btn" href="/brief/">Start a project</a>
-  </nav>
-</header>
-<main id="main">
-  <div class="opening">
-  <section class="chapter" id="yacht" aria-labelledby="boat-title">
-    <div class="view" id="boat-view">
-      <nav class="perspectives" aria-label="Yacht views">
-        <a data-camera="Exterior" href="/architecture/yacht/?view=exterior&amp;time=sunset">Hull</a>
-        <a data-camera="Helm" href="/architecture/yacht/?view=helm&amp;palette=bay-linen&amp;time=sunset">Helm</a>
-        <a data-camera="Saloon" href="/architecture/yacht/?view=saloon&amp;palette=bay-linen&amp;time=sunset">Saloon</a>
-        <a data-camera="Upper table" href="/architecture/yacht/?view=upper%20table&amp;palette=bay-linen&amp;time=sunset">Flybridge</a>
-      </nav>
-      <div class="hull-orbit" role="slider" tabindex="0" aria-label="Rotate the yacht" aria-valuemin="-20" aria-valuemax="46" aria-valuenow="0" hidden></div>
-      <button class="expand-yacht" type="button" aria-pressed="false" aria-controls="boat-view" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg><span>Expand</span></button>
-      <a class="step-in" href="${esc(open.url)}" aria-label="Explore the yacht">Open yacht</a>
-      ${open.slug === 'yacht' ? `<template id="boat-fallback"><picture>
-        <source media="(max-width:540px) and (orientation:portrait)" srcset="/lab/ui/swell-phone.jpg" width="1080" height="1160">
-        <img src="/lab/ui/swell.jpg" srcset="/lab/ui/swell.jpg 1600w" sizes="(max-width:850px) 100vw, 67vw" width="1600" height="1250" fetchpriority="high" alt="Sport cruiser in the Bay of Islands">
-      </picture></template><noscript><img src="/lab/ui/swell.jpg" width="1600" height="1250" alt="Yacht at sunset. Enable JavaScript for the 3D view."></noscript>` : picture(open, {eager:true})}
-    </div>
-    <div class="deck">
-      <div>
-        <p class="lib-label"><span>Simulation</span> <span lang="mi">Pēwhairangi</span> · Bay of Islands</p>
-        <h1 id="boat-title"><a class="studio-link" href="${open.url}">Step aboard${arrow}</a></h1>
-      </div>
-      <div class="light" role="group" aria-label="Simulated light" hidden>
-        ${['Afternoon','Sunset','Blue hour'].map((name) => `<button type="button" aria-pressed="${name === 'Sunset'}">${name}</button>`).join('')}
-      </div>
-      <a class="next" href="#studios">Explore the Lab</a>
-    </div>
-  </section>
-  <div class="highlights" id="studios">
-    <a class="feature" href="/showrooms/ridge/?view=1&amp;open=1&amp;dusk=0">
-      <img src="/lab/ui/studios/ridge-living.webp" width="1166" height="737" alt="Waiheke living room with oak floor and upholstered sofa">
-      <div><small>Waiheke Island</small><strong>Walk through the house</strong><span>Compare flooring, cladding and upholstery in daylight and at dusk.</span></div>
-    </a>
-    <a class="feature" href="${esc(find('waitomo').url)}">
-      <img src="/catalogue/media/waitomo-1280.webp" width="1280" height="800" loading="lazy" alt="Glowworms reflected in the underground river">
-      <div><small>Waitomo</small><strong>Glowworm caves</strong><span>Take a boat along the underground river.</span></div>
-    </a>
-  </div>
-  </div>
-  <section id="meadow" aria-labelledby="garden-heading">
-    <div class="still-frame" id="preview-bloom">
-      ${walk}
-      <span hidden data-walk-label></span>
-    </div>
-    <div class="meadow-copy">
-      <h2 id="garden-heading">Wildflower garden</h2>
-      <p>Follow the path past the waterfall, then plant a meadow of your own.</p>
-      <button class="garden-open lib-btn" type="button" hidden aria-haspopup="dialog">Walk in 3D</button>
-      <a href="${esc(bloom.url)}">Design a garden ${arrow}</a>
-    </div>
-  </section>
-  <dialog class="garden-live" aria-label="Garden Bloom walk">
-    <div class="garden-head">
-      <a href="${esc(bloom.url)}">Garden Bloom ${arrow}</a>
-      <button type="button" class="garden-motion" hidden>Pause</button>
-      <button type="button" class="garden-close" autofocus>Close</button>
-    </div>
-    <div class="garden-foot">
-      <span role="status"></span>
-      <div class="garden-stops" role="group" aria-label="Garden viewpoints" hidden>
-        ${[['overview','Overview'],['falls','Falls'],['water','Waterline'],['meadow','Meadow']].map(([id,label])=>`<button type="button" data-stop="${id}" aria-pressed="${id==='overview'}">${label}</button>`).join('')}
-      </div>
-      <a href="${esc(bloom.url)}?view=paint">Paint your garden ${arrow}</a>
-    </div>
-  </dialog>
-  <section class="chapter" id="auckland" aria-labelledby="air-title">
-    <div class="view" id="air-view">
-      <div class="flight-controls" hidden>
-        <button class="play-flight" type="button">Fly route</button>
-        <button class="tint" type="button" aria-pressed="false">Height tint</button>
-        <div class="turn" role="group" aria-label="Orbit the view">
-          <button type="button" aria-label="Rotate left" data-angle="-12">←</button>
-          <button type="button" aria-label="Recentre" data-angle="0">◎</button>
-          <button type="button" aria-label="Rotate right" data-angle="12">→</button>
-        </div>
-      </div>
-      <span class="height-key" hidden>0 <i></i> 230+ m · NZVD2016</span>
-      <picture>
-        <source media="(max-width: 759px), (max-width: 1152px) and (orientation: portrait)" srcset="/landing/still-tall.webp 780w, /lab/ui/survey-phone.webp 2304w" sizes="max(100vw, calc(75vh - 176px))">
-        <img src="/landing/still-wide.webp" srcset="/landing/still-wide.webp 1600w, /lab/ui/survey.webp 3840w" sizes="max(100vw, calc(180vh - 380px))" width="1600" height="900" loading="lazy" fetchpriority="low" alt="Central Auckland and the wharves from the Waitematā, rendered from LINZ survey heights">
-      </picture>
-      <img hidden src="/landing/pulse.webp" srcset="/landing/pulse.webp 720w, /lab/ui/tree.webp 2880w" sizes="min(100vw, 130vh, 1440px)" width="720" height="450" loading="lazy" fetchpriority="low" alt="LiDAR returns at the crown and ground of one tree in Auckland Domain">
-      <small>Toitū Te Whenua LINZ · LiDAR 2024 · Aerial photos 2024–25 · CC BY 4.0 · © OpenStreetMap contributors</small>
-    </div>
-    <div class="deck">
-      <div>
-        <p class="lib-label"><span>Survey</span> <span lang="mi">Tāmaki Makaurau</span> · LiDAR</p>
-        <h2 id="air-title"><a href="/tamaki-from-the-air/">Auckland from the air${arrow}</a></h2>
-      </div>
-      <div class="path" hidden>
-        <input type="range" min="0" max="100" value="0" aria-label="Flight from the Waitematā to one tree in Auckland Domain" hidden>
-        <div role="group" aria-label="Flight stops">
-          <button type="button" data-stop="0" aria-pressed="true">Harbour</button>
-          <button type="button" data-stop="46" aria-pressed="false" hidden>Domain</button>
-          <button type="button" data-stop="100" aria-pressed="false">One tree</button>
-        </div>
-      </div>
-      <div class="notes">
-        <p role="status" aria-atomic="true" data-note>The survey spans ${span} km east to west. Compare the waterfront with one tree in Auckland Domain.</p>
-        <span hidden data-domain>Above Auckland Domain, switch on Height tint to compare the museum roof with the surrounding canopy.</span>
-        <span hidden data-tree>One tree in Auckland Domain stands ${tree.height} m tall. Its crown is ${tree.top} m above the survey datum and the ground is ${tree.ground} m.</span>
-        <a href="/tamaki-from-the-air/#lidar-about">How LiDAR works ${arrow}</a>
-      </div>
-    </div>
-  </section>
-  <noscript><p><a href="/tamaki-from-the-air/#flight">Open the flight</a> · <a href="/tamaki-from-the-air/#lidar-about">What is LiDAR?</a></p></noscript>
-</main>
-${close(data, credits, arrow)}
-</body>
-</html>
 `;
 }
 
