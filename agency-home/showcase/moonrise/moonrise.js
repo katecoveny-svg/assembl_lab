@@ -111,12 +111,17 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
     fov=lerp(tall?50:38,k.fov,near);hor=lerp(tall?.46:.475,k.line,near);pan=pan*e-(tall?0:.115*near*(front?smooth((tour-.10)/.18)*(1-smooth((tour-.46)/.18)):1-smooth((tour-.16)/.24)))
    }
   }
+  // The lab lands on the yacht instead: a long way across the water, drawing in and round as you scroll.
+  if(front==='boat'){
+   const u=smooth(p),swing=(tall?-.10:-.16)+.34*u,far=lerp(tall?47:30,tall?38:23.5,u);fov=tall?46:36;hor=lerp(tall?.525:.655,tall?.46:.57,u);pan=0
+   yaw=swing+dx*.03;eye=[berth.x+Math.sin(swing)*far+dx*1.1,2.3+dy*.35+u*1.1+Math.sin(t*.6)*.02,berth.z+Math.cos(swing)*far]
+  }
   cam.fov=fov;cam.position.set(...eye);cam.rotation.order='YXZ';cam.rotation.set(-1.488*skim,yaw,0)
   line=hor
   const off=(.5-line)*(1-skim)
   // Fill the screen the way the still does: scale the fixed frame until it covers, keep the same point in place.
   let W=w,H=h,X=pan*w,Y=off*h
-  if(front&&home){const c=1-smooth((tour-.80)/.2),A=tall?LAND.tall:LAND.wide,k=Math.max(w/(h*A),1),y=lerp(1,k,c);H=h*y;W=w*y;X=pan*w+(W-w)/2;Y=off*H+(H-h)*LAND.at}
+  if(front&&(home||front==='boat')){const c=home?1-smooth((tour-.80)/.2):1,A=tall?LAND.tall:LAND.wide,k=Math.max(w/(h*A),1),y=lerp(1,k,c);H=h*y;W=w*y;X=pan*w+(W-w)/2;Y=off*H+(H-h)*LAND.at}
   cam.setViewOffset(W,H,X,Y,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(W,H,X,-Y+(H-h),w,h);under.updateMatrixWorld()
   return {tall,near,pass,skim}
@@ -183,10 +188,10 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   stars.o.visible=front?draft>0&&!!home:!api.bare&&!!wordFor&&(!!figure||p<(home?.55:.62))
   u.calm.value=smooth((skin-.35)/.6)*(1-gone);body.front.value=lerp(-.2,1.3,skin);body.gone.value=lerp(-.3,1.35,gone);body.glow.value=1+glow*.5;letters.visible=!front&&!api.bare&&skin>0&&gone<1
   if(vessel){
-   vessel.root.visible=!figure&&(home?tour>.4:solid>0)&&skim<.94
+   vessel.root.visible=!figure&&(home?tour>.4:front||solid>0)&&skim<.94
    vessel.lamp.visible=vessel.root.visible;vessel.lamp.position.copy(berth).add(v.set(-15,17,17));vessel.spot.position.copy(berth)
    vessel.root.position.set(berth.x,berth.y+.03*Math.sin(t*1.1),berth.z);vessel.root.rotation.set(.004*Math.sin(t*.81),-angle,.003*Math.sin(t*.63+1));vessel.at.value.copy(vessel.root.position);vessel.turn.value=-angle
-   vessel.hide.value=solid<1&&!home?-13+27*solid:1e4
+   vessel.hide.value=solid<1&&!home&&!front?-13+27*solid:1e4
    if(paint!==shown){vessel.colour([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][paint]);shown=paint}
   }
   if(home){
@@ -197,6 +202,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   if(skim<1){sea.step(t,dt);if(lit||t>0)sky.real?.step(dt,!!api.instant)}
   // Moving the dust needs compute. Without WebGPU the letters and the boat close over on their own.
   if(!real)stars.o.visible=false
+  if(front==='boat'){sea.calm.value=.62;sea.heft.value=.5;sea.limit.value=cam.position.distanceTo(berth)+12}
   // The house stands in a sheltered bay, so the water settles as you come in.
   if(home){const quiet=near*(1-.55*smooth((tour-.66)/.3));sea.calm.value=quiet;sea.limit.value=Math.max(cam.position.distanceTo(site)+7,tour>.4?cam.position.distanceTo(berth)+10:0);sea.heft.value=lerp(1,.26,quiet)}
   sea.glint.value=front?0:home?lerp(.8,tour<1?.15:.4,near):tall?lerp(1,.42,near):lerp(1,.8,near)

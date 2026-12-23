@@ -11,11 +11,11 @@ const js = read('lab/ui/home.js');
 const data = JSON.parse(read('catalogue/tools.json'));
 const hrefs = markup => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m => m[1]);
 
-test('home opens on the night sea, shows four tools a screen each, then lists the rest', () => {
+test('home opens on the yacht, shows four tools a screen each, then lists the rest', () => {
   assert.equal(html, homePage(data));
   assert.deepEqual(check(root.pathname), []);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  assert.match(html, /<svg viewBox="0 -1 209 48"[\s\S]*<span class="lib-sr">assembl<\/span>/);
+  assert.match(html, /<h1 id="lab-h">assembl lab\.<\/h1>/);
   assert.equal((html.match(/<div class="act\b/g) || []).length, 4);
   assert.match(html, /design by Chris Tate, approximate reconstruction/i);
   assert.doesNotMatch(html, /data-row|lib-tile|data-index|class="lib-row"/);
