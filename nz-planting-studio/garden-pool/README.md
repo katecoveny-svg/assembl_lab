@@ -60,3 +60,7 @@ software WebGL screenshot does not establish mobile frame rate.
 The lawn uses the sRGB albedo and OpenGL normal from [Grass 004 by ambientCG](https://ambientcg.com/view?id=Grass004) under [CC0](https://docs.ambientcg.com/license/). The 1K-JPG archive has SHA-256 `4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469`. The two mobile WebP derivatives are 768 px and 512 px square. The surface repeats at the source scale of 1.4 m, with local blade geometry and contact shade. The textures load independently of the controls.
 
 Pool and glazing reflections use a reduced index for distant subpixel detail. The camera, picking, dimensions and brush still use the full model. The last camera position after an orbit always triggers a new reflection.
+
+## The bush behind the wall
+
+`views/bush.webp` (`-m` for phones) is one path-traced picture of scanned trees, wrapped round the garden and relit for each time of day. It is illustrative and sits outside the costed garden. The trees are Poly Haven scans (CC0): island_tree_01 and 02, tree_small_02, searsia_lucida. They are not New Zealand species. The script is `tools/hedge.py`.

@@ -38,12 +38,12 @@ export function surrounds({box,add,finish,light,onReady}){
   add(ring(),bushland(light,onReady),0,0,0).castShadow=false
 }
 
-const RADIUS=17,EYE=1.5,LOW=-4,HIGH=26
+const RADIUS=17,EYE=1.5,LOW=-4,HIGH=26 // metres, metres, degrees
 function ring(){
   const across=96,up=6,pos=[],uv=[],index=[]
   for(let j=0;j<=up;j++)for(let i=0;i<=across;i++){
     const a=(i/across*2-1)*Math.PI,lat=(LOW+(HIGH-LOW)*j/up)*Math.PI/180
-    pos.push(RADIUS*Math.sin(a),EYE+RADIUS*Math.tan(lat),-RADIUS*Math.cos(a))
+    pos.push(RADIUS*Math.sin(a),j?EYE+RADIUS*Math.tan(lat):-.05,-RADIUS*Math.cos(a))
     uv.push(i/across,j/up)
     if(i&&j){
       const k=j*(across+1)+i,b=k-across-1
@@ -80,7 +80,7 @@ function bushland(light,onReady){
       vec3 tone=mix(vec3(1.22,1.24,1.16),late,min(lightStudy,1.));
       tone=mix(tone,dusk,clamp(lightStudy-1.,0.,1.));
       // The foot of the bush stays in its own shade.
-      diffuseColor.rgb*=tone*mix(.42,1.,smoothstep(.08,.42,vMapUv.y));
+      diffuseColor.rgb*=tone*mix(.30,1.,smoothstep(.10,.46,vMapUv.y));
     `)
   }
   return m

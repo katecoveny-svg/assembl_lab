@@ -4,7 +4,7 @@ import {random} from '../../../shared/garden/random.mjs'
 // Grass 004, ambientCG. Site-sized 1.4 m repeat. The mobile pair is a
 // 768 px albedo and a 512 px OpenGL tangent normal. These arrive outside
 // the entry promise. A lost texture must never hold the camera or tools.
-export function turf(onReady){
+export function turf(onReady,light={value:0}){
   const ready={value:0},colour={value:null},relief={value:null}
   const loader=new T.TextureLoader()
   const load=(file,srgb)=>loader.loadAsync(new URL('../views/'+file,import.meta.url).href)
@@ -30,9 +30,9 @@ export function turf(onReady){
     m.roughness=.91
     m.bumpScale=.003
     m.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,{rootShade:shade,sward:colour,relief,surveyMap:ready})
+      Object.assign(shader.uniforms,{rootShade:shade,sward:colour,relief,surveyMap:ready,lightStudy:light})
       shader.fragmentShader=`uniform sampler2D rootShade,sward,relief;
-        uniform float surveyMap;\n`+shader.fragmentShader
+        uniform float surveyMap,lightStudy;\n`+shader.fragmentShader
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 p=vMapUv, patchUV=p*(1./1.4);
         float tuft=texture2D(map,p*.28).r;
@@ -50,6 +50,14 @@ export function turf(onReady){
           diffuseColor.rgb*=clamp(.85+2.7*(tuft-.83)+3.7*(mottling-.83),.43,1.35);
         }
         diffuseColor.rgb*=mix(vec3(.55,.42,.38),vec3(1.),soil)*soil;
+        // The mown grass gives way to long grass, leaf litter and shade as it runs in under the bush.
+        float ragged=texture2D(map,p*.21).r*1.6+texture2D(map,p*.057+.3).r*2.6;
+        float under=smoothstep(9.6,14.6,length(p)+ragged*1.5-3.4)*step(cameraPosition.y,10.);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.30,.20)+vec3(.004,.004,.001),under);
+        // Green is the first colour the eye loses after sunset.
+        float lost=clamp(lightStudy-1.,0.,1.);
+        float grey=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey)*vec3(.80,.86,.74),lost*.62)*(1.-.30*lost);
       `).replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         if(surveyMap>1.5){

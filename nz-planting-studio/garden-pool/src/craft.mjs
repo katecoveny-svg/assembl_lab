@@ -8,7 +8,7 @@ const finishes={
   timber:[0,0,1.55,.64,.0024,.61],
   limestone:[1,0,1.07,1.07,.0036,.71],
   linen:[0,1,.245,.245,.0014,.91],
-  plaster:[1,1,.31,.31,.0012,.9]
+  plaster:[1,1,3.1,3.1,.0016,.9]
 }
 export async function loadFinishes(){
   if(maps.size||typeof document==='undefined')return
