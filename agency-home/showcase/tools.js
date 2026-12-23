@@ -177,7 +177,7 @@ async function load(name){
  try{
   let view
   if(name==='yacht'){
-   const {moor}=await import('./marine.js?v=6')
+   const {moor}=await import('./marine.js?v=7')
    land.moor(moor)
    view=land
   }else{
@@ -261,7 +261,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {grotto}=await import('./grotto.js?v=2')
+  const {grotto}=await import('./grotto.js?v=3')
   land=grotto(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -313,6 +313,7 @@ function fly(q,w,h,still,dt){
   const enter=still?0:ease((q-.261)/.119),leave=ease((q-.535)/.137)
   const put=(key,value)=>opening.style.setProperty('--'+key,value)
   put('opacity',fade)
+  put('word',still?fade:1-ease((q-.02)/.1))
   put('slide',(-w*.025*lift)+'px')
   put('rise',(-h*.057*lift)+'px')
   put('row',(-lift*.52)+'em')
@@ -321,7 +322,7 @@ function fly(q,w,h,still,dt){
   put('wake',enter*(1-leave))
   put('distance',.84+.16*ease((q-.28)/.29)+.21*leave)
   for(let i=0;i<3;i++){
-   const lag=.023*i
+   const lag=.011*i
    put('word'+(1+i),(.86*(1-ease((q-.265-lag)/.138))-.74*ease((q-.51-lag)/.169))+'em')
   }
   for(const block of opening.querySelectorAll('.intro-copy,.intro-foot')){

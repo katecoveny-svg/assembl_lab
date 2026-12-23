@@ -1,5 +1,5 @@
-// A grotto in summer, in metres, Y up. You begin inside, where glow-worm lights gather into the word assembl, then
-// glide out under the lip of the cave to the open sea and the yacht.
+// A grotto at dusk, in metres, Y up. You begin inside, where glow-worm lights gather into the word assembl. As you
+// leave, the lights stream out under the lip of the cave and lead you over dark water to the yacht.
 // The cave is real geometry. Its stone was scanned and its light path traced ahead of time in Blender (see
 // grotto/README.md), so the browser only has to show it. Water, reflections, glow and yacht are drawn live.
 import * as T from 'three'
@@ -8,7 +8,7 @@ const tau=Math.PI*2
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 const lerp=(a,b,k)=>a+(b-a)*k
-const base='/showcase/grotto/',stamp='?v=1'
+const base='/showcase/grotto/',stamp='?v=2'
 function field(){
  let seed=719
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -94,9 +94,9 @@ const islands=`
   if(P.y<-.4)discard;
   vec4 c=texture2D(map,st);c.a*=1.-smoothstep(.95,.985,st.y);if(c.a<.02)discard;
   vec3 r=normalize(P-cameraPosition);
-  vec3 haze=mix(vec3(.70,.87,.94),vec3(1.,.94,.84),exp(-abs(r.x/max(-r.z,.1)-sunward)*3.4));
+  vec3 haze=mix(vec3(.105,.165,.215),vec3(.60,.50,.375),exp(-abs(r.x/max(-r.z,.1)-sunward)*2.7));
   float foot=1.-smoothstep(0.,60.,P.y);
-  vec3 col=mix(c.rgb*vec3(.62,.8,.9),haze,min(.97,air+.2*foot));
+  vec3 col=mix(c.rgb*vec3(.10,.17,.19)+vec3(.012,.03,.04),haze,min(.94,air+.26*foot));
   gl_FragColor=vec4(col*c.a,c.a);
  }`
 const caveVertex=`
@@ -104,7 +104,7 @@ const caveVertex=`
  void main(){st=uv;worm=lit;P=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`
 const caveShader=`
  varying vec3 P;varying vec2 st;varying float worm;
- uniform sampler2D map,lens,grain;uniform float clock,energy;
+ uniform sampler2D map,lens,grain;uniform float clock,energy,lamp;uniform vec3 lampA,lampB;
  float focus(vec2 p,float t){
   float u=texture2D(lens,p*.115+vec2(.019,-.014)*t).r;
   float v=texture2D(lens,mat2(.91,.42,-.42,.91)*p*.142+vec2(-.021,.017)*t).r;
@@ -115,53 +115,68 @@ const caveShader=`
   vec3 c=texture2D(map,st).rgb;c=pow(c,vec3(2.2));
   // Fine grain keeps the stone crisp when you pass close to it.
   float g=texture2D(grain,st*vec2(31.,27.)).r*.55+texture2D(grain,st*vec2(83.,71.)).g*.45;
-  c*=(.80+.42*g)*mix(.42,1.,smoothstep(-5.,5.,P.z));
+  c*=(.62+.80*g)*mix(.55,1.,smoothstep(-5.,5.,P.z));
   // Light thrown up off the ripples, running over the lower walls.
   float reach=exp(-max(P.y,0.)*.24)*smoothstep(17.,-2.,P.z);
   float web=focus(vec2(P.z*1.1+P.x*.5,P.y*1.35+P.x*.2)*1.25,clock*1.15);
-  c+=c*vec3(.75,1.5,1.42)*web*reach*mix(.35,1.35,smoothstep(-5.,4.,P.z));
+  c+=c*vec3(.62,1.12,1.)*web*reach*.55;
   // Glow-worm light on the stone round each colony.
   float breathe=.82+.18*sin(clock*.7+P.x*.5+P.z*.3);
-  c+=(c*1.1+vec3(.002,.010,.012))*vec3(.14,.95,1.08)*worm*(.55+energy*1.6)*breathe;
+  c+=(c*3.+vec3(.0002,.0016,.0014))*vec3(.22,.95,.74)*worm*(.8+energy*1.4)*breathe;
+  // The word is a lamp too. It lights the rock nearest it and dies as the lights leave.
+  vec3 ab=lampB-lampA;float along=clamp(dot(P-lampA,ab)/max(dot(ab,ab),.001),0.,1.);
+  vec3 off=P-lampA-ab*along;
+  c+=c*vec3(.50,1.,.88)*lamp*(5.2+energy*3.)/(1.+dot(off,off)*.24);
   gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);
  }`
 const wormVertex=`
- attribute vec3 seed;attribute vec4 word;
- uniform vec2 viewport,pointer;uniform float clock,energy,pointScale,gather;
+ attribute vec3 seed;attribute vec4 word;attribute vec2 mark;
+ uniform vec2 viewport,pointer;uniform float clock,energy,pointScale,gather,leave,below,outside,bead;
  varying vec3 tint;varying vec2 radii;varying float set;
  void main(){
   // Each light leaves its place on the roof, swings down over the water and settles into a letter.
   float k=word.w*smoothstep(0.,1.,clamp(gather*1.5-seed.x*.5,0.,1.));
+  // On the way out it lets go again and joins a stream of lights running low over the sea towards the boat.
+  float go=word.w*smoothstep(0.,1.,clamp(leave*1.7-seed.y*.7,0.,1.));
   vec3 rest=position,goal=word.xyz;
-  goal+=.012*vec3(sin(clock*1.3+seed.x*40.),cos(clock*1.1+seed.y*50.),sin(clock*.9+seed.z*60.));
+  float run=fract(seed.x*7.31+clock*.006);
+  vec3 stream=vec3(mix(-.6,23.,run*run)+(seed.z-.5)*mix(2.6,21.,run)+.5*sin(clock*.31+seed.y*30.),
+   .16+2.1*seed.y*seed.y*mix(1.,1.7,run)+.12*sin(clock*.7+seed.x*40.),mix(5.,-104.,run)+.6*cos(clock*.27+seed.z*30.));
   vec3 q=mix(rest,goal,k);
   float fly=sin(k*3.14159);
   float turn=clock*1.1+seed.y*6.28+k*5.;
   q+=fly*vec3(cos(turn)*(1.1+1.6*seed.z),-1.3*seed.x+.7*sin(turn*.8),sin(turn)*(1.+1.4*seed.y));
-  vec4 v=viewMatrix*vec4(q,1.);
-  gl_Position=projectionMatrix*v;
-  vec2 d=gl_Position.xy/gl_Position.w-pointer;d.x*=viewport.x/viewport.y;
-  float push=exp(-dot(d,d)*26.)*k;
-  v.xy+=normalize(d+1e-4)*push*.42;gl_Position=projectionMatrix*v;
-  float nearLight=clamp(11./max(2.,gl_Position.w),.5,2.1);
+  q=mix(q,stream,go);q+=sin(go*3.14159)*vec3(.9*(seed.z-.5),.5*seed.x,0.);
+  vec4 clip=projectionMatrix*viewMatrix*vec4(q,1.);
+  // Settled lights are pinned to the picture, so the word stays exactly on its drawing.
+  float D=6.4,pin=smoothstep(.72,1.,k)*(1.-smoothstep(0.,.12,go))*(1.-below);
+  clip=mix(clip,vec4(mark*D,projectionMatrix[3][2]-projectionMatrix[2][2]*D,D),pin);
+  vec2 d=clip.xy/clip.w-pointer;d.x*=viewport.x/viewport.y;
+  float push=exp(-dot(d,d)*30.)*k*(1.-go);
+  clip.xy+=normalize(d+1e-4)*push*.05*clip.w;
+  if(word.w<.5&&outside>.5)clip=vec4(2.,2.,2.,1.);
+  gl_Position=clip;
+  float nearLight=clamp(11./max(2.,clip.w),.42,2.1);
   float sweep=pow(.5+.5*sin(q.x*.8+q.z*.35-clock*1.5),8.);
-  float pulse=.8+.2*sin(clock*(.87+.63*seed.y)+seed.x*28.)+.55*sweep;
+  float pulse=.8+.2*sin(clock*(.87+.63*seed.y)+seed.x*28.)+.45*sweep;
   float flash=pow(max(0.,cos(clock*(.76+.43*seed.y)+seed.y*37.)),17.);
-  float hero=pow(seed.z,6.);
-  float core=clamp((.62+.3*seed.y+.8*hero+.2*flash)*sqrt(nearLight)*pointScale*(1.+.12*k),.74,3.4);
-  gl_PointSize=clamp(core*(9.+8.*hero),6.,44.);
-  radii=vec2(gl_PointSize/core,hero);
-  tint=mix(vec3(.12,.72,1.),vec3(.20,1.,.86),seed.x);
-  tint=mix(tint,vec3(.93,1.,.97),.4*hero+.3*sweep+.12*k);
-  set=k;
-  tint*=pulse*(.5+.6*seed.y+.4*hero+.5*flash+energy+.42*k)*min(1.,1.28*nearLight)*(1.+.8*fly);
+  float hero=pow(seed.z,6.),still=k*(1.-go);
+  float core=(.62+.3*seed.y+.8*hero+.2*flash)*sqrt(nearLight)*pointScale;
+  core=mix(core,(.60+.55*seed.y+1.25*hero+.9*flash*step(.4,seed.z))*pointScale*bead,still);
+  core=clamp(core,.55,3.4);
+  gl_PointSize=clamp(core*(8.+9.*max(hero,still*flash*step(.4,seed.z)*.7)),5.,54.);
+  hero=max(hero,still*flash*step(.4,seed.z)*.7);radii=vec2(gl_PointSize/core,hero);
+  tint=mix(vec3(.30,.86,.92),vec3(.34,1.,.80),seed.x);
+  tint=mix(tint,vec3(.94,1.,.97),.4*hero+.3*sweep+.42*still);
+  set=still;
+  tint*=pulse*(.5+.6*seed.y+.4*hero+.5*flash+energy+.45*still)*min(1.,1.28*nearLight)*(1.+.6*fly);
  }`
 const wormShader=`
  varying vec3 tint;varying vec2 radii;varying float set;
  void main(){
   vec2 d=(gl_PointCoord-.5)*radii.x;float r=dot(d,d);
   float pin=1.-smoothstep(.09,1.45,r);
-  vec3 c=tint*(.34*exp(-.36*r)*(1.-.3*set)+(.06+.083*radii.y)*exp(-.063*r)*(1.-.45*set));
+  vec3 c=tint*(.26*exp(-.42*r)*(1.-.6*set)+(.035+.083*radii.y)*exp(-.075*r)*(1.-.62*set));
   vec2 spike=exp(-abs(d)*vec2(7.,8.));
   c+=tint*max(spike.x,spike.y)*exp(-r*.077)*radii.y*.5;
   c+=pin*(tint*1.76+vec3(.62)*tint.g);
@@ -172,7 +187,7 @@ const water=`
  uniform sampler2D reflected,waves,lens,sand,grain;
  uniform vec3 sunAt;
  uniform vec2 viewport;uniform vec4 taps[5];uniform vec3 mooring;
- uniform float clock,yaw,underway,fine;
+ uniform float clock,yaw,underway,fine,lamp;
  float bell(float x){return exp(-x*x);}
  vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
  float focus(vec2 p,float t){
@@ -223,25 +238,26 @@ const water=`
   vec3 grains=lin(texture2D(sand,floorAt/7.3).rgb);
   float near=1.-smoothstep(16.,70.,dist);
   float day=mix(1.,.085,smoothstep(-6.,17.,p.y));
-  vec3 bottom=vec3(.86,.79,.63)*mix(1.,.62+1.35*grains.g,exp(-deep*.2));
+  float dusk=.085;
+  vec3 bottom=vec3(.62,.74,.62)*mix(1.,.62+1.35*grains.g,exp(-deep*.2));
   bottom*=.8+near*exp(-deep*.13)*1.15*focus(floorAt,t);
   float path=deep*(1.+1./down);
   vec3 through=exp(-vec3(.36,.062,.047)*path);
-  vec3 body=vec3(.004,.115,.16)*(1.-exp(-.2*path));
-  vec3 under=(bottom*through*.86+body)*day;
+  vec3 body=vec3(.0022,.0145,.0185)*(1.-exp(-.2*path));
+  vec3 under=bottom*through*.86*day*dusk+body;
   float grotto=smoothstep(17.,-1.,p.y)*smoothstep(-34.,-3.,p.y);
-  under+=vec3(.0,.30,.33)*grotto*(.55+.55*focus(floorAt*.8,t*.8))*(.75+.5*shoal);
+  under+=vec3(.0008,.012,.0105)*grotto*(.45+1.1*focus(floorAt*.8,t*.8))*(.75+.5*shoal)*(1.+2.2*lamp);
   under*=1.+1.7*dot(slope,vec2(.3,-.8));
   vec3 col=mix(under,R,F);
   float lace=texture2D(grain,p*.031+vec2(0.,t*.012)).r*.6+texture2D(grain,p*.09).g*.4;
-  float foam=0.,sun=day;
+  float foam=0.,sun=.17;
   // The low sun, scattered into a path of glints wherever a wave faces it. The cave walls block it.
   vec3 H=normalize(V+sunAt);vec2 want=vec2(-H.x,-H.z)/max(H.y,.05);
-  float open=smoothstep(.30,.75,dot(R,vec3(.3,.6,.1)));
+  float open=smoothstep(.10,.34,dot(R,vec3(.3,.6,.1)));
   float spread=.0016+.012*far*far+.0009;
   vec2 miss=want-slope*1.55;
   float path2=exp(-dot(miss,miss)/(2.*spread))*open;
-  col+=vec3(1.,.80,.50)*path2*(1.4+3.*far)*F*4.2;
+  col+=vec3(1.,.74,.44)*path2*(1.4+3.*far)*F*.62;
   // Hull contact, bow wave and wake.
   vec2 q=p-mooring.xz,hull=vec2(dot(q,vec2(cos(yaw),sin(yaw))),dot(q,vec2(-sin(yaw),cos(yaw))));
   float ringed=length(hull/vec2(10.35,2.8))+.05*(b.x+c.y)*.4;
@@ -254,8 +270,8 @@ const water=`
   col=mix(col,vec3(.93,.96,.97)*sun,clamp(foam,0.,.94));
   // Glints where a facet turns to the bright cloud.
   float glint=pow(max(0.,d.x*.32+c.y*.3-.52),2.)*(1.-far)*wind;
-  col+=vec3(.9,.97,1.)*glint*.8;
-  vec3 air=mix(vec3(.60,.78,.86),vec3(1.,.90,.72),exp(-abs(-V.x/max(V.z,.1)+sunAt.x/sunAt.z)*3.2));
+  col+=vec3(.55,.72,.80)*glint*.10;
+  vec3 air=mix(vec3(.012,.026,.040),vec3(.30,.205,.110),exp(-abs(-V.x/max(V.z,.1)+sunAt.x/sunAt.z)*2.7));
   col=mix(col,air,1.-exp(-.0011*max(0.,dist-70.)));
   gl_FragColor=vec4(pow(max(col,0.),vec3(1./2.2)),1.);
  }`
@@ -285,7 +301,7 @@ export function grotto(canvas,low){
  }
  const lens=lensMap(),slopes=waves()
  const uniforms={waves:{value:slopes},lens:{value:lens},grain:{value:tex},reflected:{value:mirror.texture},viewport:{value:viewport},
-  sand:{value:picture('sand.webp',m=>{m.wrapS=m.wrapT=T.RepeatWrapping})},sunAt:{value:sunAt},energy:{value:0},pointScale:{value:1},gather:{value:0},pointer:{value:new T.Vector2(9,9)},
+  sand:{value:picture('sand.webp',m=>{m.wrapS=m.wrapT=T.RepeatWrapping})},sunAt:{value:sunAt},energy:{value:0},pointScale:{value:1},gather:{value:0},leave:{value:0},below:{value:0},outside:{value:0},lamp:{value:0},bead:{value:1},lampA:{value:new T.Vector3()},lampB:{value:new T.Vector3(1,0,0)},pointer:{value:new T.Vector2(9,9)},
   taps:{value:taps},mooring:{value:berth.clone()},yaw:{value:0},underway:{value:0},clock:{value:0},fine:{value:1}}
  const plain=m=>{m.generateMipmaps=false;m.minFilter=T.LinearFilter}
  const dome=new T.Mesh(new T.SphereGeometry(3600,48,24),new T.ShaderMaterial({vertexShader:place,fragmentShader:skyShader,side:T.BackSide,depthWrite:false,
@@ -293,7 +309,7 @@ export function grotto(canvas,low){
  dome.renderOrder=-3;dome.frustumCulled=false;scene.add(dome)
  // Soft islands, a long way off, in two depths of haze.
  const isles=picture('isles.webp',m=>{m.premultiplyAlpha=false})
- for(const [far,shift,air,high,order] of [[2300,-19,.86,1.5,-2],[1250,9,.70,.9,-1]]){
+ for(const [far,shift,air,high,order] of [[2300,-19,.56,1.5,-2],[1250,9,.24,.9,-1]]){
   const pos=[],uv=[],faces=[],n=48
   for(let j=0;j<2;j++)for(let i=0;i<n;i++){
    const u=i/(n-1),a=(lerp(-74,74,u)+shift)*Math.PI/180
@@ -317,12 +333,12 @@ export function grotto(canvas,low){
    if(i&&j&&Math.max(pos[3*k+1],pos[3*(k-1)+1],pos[3*(k-cols)+1])>-.9)faces.push(k-cols-1,k-1,k,k-cols-1,k,k-cols)
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('lit',new T.BufferAttribute(light,1));g.setIndex(faces)
-  cave=new T.Mesh(g,new T.ShaderMaterial({vertexShader:caveVertex,fragmentShader:caveShader,side:T.DoubleSide,uniforms:{map:{value:stoneMap},lens:uniforms.lens,grain:uniforms.grain,clock:uniforms.clock,energy:uniforms.energy}}))
+  cave=new T.Mesh(g,new T.ShaderMaterial({vertexShader:caveVertex,fragmentShader:caveShader,side:T.DoubleSide,uniforms:{map:{value:stoneMap},lens:uniforms.lens,grain:uniforms.grain,clock:uniforms.clock,energy:uniforms.energy,lamp:uniforms.lamp,lampA:uniforms.lampA,lampB:uniforms.lampB}}))
   cave.frustumCulled=false;scene.add(cave)
   const homes=new Int16Array(roof),all=homes.length/3,count=low?Math.min(all,3000):all
   const place=new Float32Array(count*3),seeds=new Float32Array(count*3)
   for(let i=0;i<count*3;i++){place[i]=homes[i]/800;seeds[i]=rand()}
-  const s=new T.BufferGeometry();s.setAttribute('position',new T.BufferAttribute(place,3));s.setAttribute('seed',new T.BufferAttribute(seeds,3));s.setAttribute('word',new T.BufferAttribute(new Float32Array(count*4),4))
+  const s=new T.BufferGeometry();s.setAttribute('position',new T.BufferAttribute(place,3));s.setAttribute('seed',new T.BufferAttribute(seeds,3));s.setAttribute('word',new T.BufferAttribute(new Float32Array(count*4),4));s.setAttribute('mark',new T.BufferAttribute(new Float32Array(count*2),2))
   worms=new T.Points(s,new T.ShaderMaterial({uniforms,vertexShader:wormVertex,fragmentShader:wormShader,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   worms.frustumCulled=false;worms.renderOrder=5;scene.add(worms);wordFor='';arrive()
  }).catch(e=>{console.error(e);failed=true})
@@ -335,7 +351,7 @@ export function grotto(canvas,low){
     vec2 d=(q-at)*vec2(aspect,1.);float r=length(d),a=atan(d.y,d.x);
     float fan=texture2D(grain,vec2(a*.034,clock*.0014)).r*.55+texture2D(grain,vec2(a*.083+.3,-clock*.002)).g*.45;
     fan=smoothstep(.30,.80,fan);
-    vec3 c=vec3(1.,.90,.76)*(.30*exp(-r*2.1)+.42*exp(-r*r*16.))+vec3(.86,1.,.93)*fan*exp(-r*1.35)*.17*rays*smoothstep(.05,.45,r);
+    vec3 c=vec3(1.,.72,.46)*.13*exp(-r*2.6)+vec3(.62,.80,.78)*fan*exp(-r*1.5)*.05*rays*smoothstep(.05,.45,r);
     gl_FragColor=vec4(c*amount,1.);
    }`}))
  flare.renderOrder=20;flare.frustumCulled=false;scene.add(flare)
@@ -347,28 +363,33 @@ export function grotto(canvas,low){
   const key=[x,y,el.offsetWidth,el.offsetHeight,w,h].join()
   if(key===wordFor)return
   wordFor=key
-  const lines=[]
+  const lines=[],mark=worms.geometry.attributes.mark
   for(const p of svg.querySelectorAll('path')){
    if(p.getAttribute('stroke')==='none')continue
    const shifts=p.id==='letter-s'?[0,28.7]:[0]
    for(const s of shifts)lines.push([p,s,p.getTotalLength()])
   }
-  const total=lines.reduce((s,l)=>s+l[2],0),word=worms.geometry.attributes.word,all=word.count,count=Math.min(Math.round(all*.5),low?1050:1750)
+  const total=lines.reduce((s,l)=>s+l[2],0),word=worms.geometry.attributes.word,all=word.count,count=Math.min(Math.round(all*.6),Math.round(el.offsetWidth*(low?2.1:2.9)),2400)
+  uniforms.bead.value=Math.max(.6,Math.min(1,Math.sqrt(el.offsetWidth/820)))
   pose(0,0,0,0,0,-1,0,0);cam.updateMatrixWorld()
-  const D=aspectOf()<=1?6.6:6.4,o=cam.position.clone(),v=new T.Vector3()
+  const D=6.4,o=cam.position.clone(),v=new T.Vector3()
   const pick=[...Array(all).keys()];for(let i=all-1;i>0;i--){const j=Math.floor(rand()*(i+1));[pick[i],pick[j]]=[pick[j],pick[i]]}
   word.array.fill(0)
   let line=0,left=lines[0][2],at=0
   const step=total/count
   for(let i=0;i<count;i++){
    while(at>left&&line<lines.length-1){at-=left;left=lines[++line][2]}
-   const q=lines[line][0].getPointAtLength(at),u=q.x+lines[line][1]+(rand()-.5)*.62,r=q.y+(rand()-.5)*.62
+   const q=lines[line][0].getPointAtLength(at),u=q.x+lines[line][1]+(rand()-.5)*.8*(1+3*(i%7===0)),r=q.y+(rand()-.5)*.8*(1+3*(i%7===0))
    at+=step
-   v.set((x+u/220*el.offsetWidth)/w*2-1,1-(y+(r+1)/48*el.offsetHeight)/h*2,.5).unproject(cam).sub(o)
+   const X=(x+u/209*el.offsetWidth)/w*2-1,Y=1-(y+(r+1)/48*el.offsetHeight)/h*2
+   v.set(X,Y,.5).unproject(cam).sub(o)
    v.multiplyScalar(D/-v.z).add(o)
-   const k=pick[i]*4;word.array[k]=v.x;word.array[k+1]=v.y;word.array[k+2]=v.z+(rand()-.5)*.2;word.array[k+3]=1
+   const k=pick[i]*4;word.array[k]=v.x;word.array[k+1]=v.y;word.array[k+2]=v.z+(rand()-.5)*.2;word.array[k+3]=1;mark.array[pick[i]*2]=X;mark.array[pick[i]*2+1]=Y
   }
-  word.needsUpdate=true
+  for(const[X,out]of[[x,uniforms.lampA.value],[x+el.offsetWidth,uniforms.lampB.value]]){
+   out.set(X/w*2-1,1-(y+el.offsetHeight*.5)/h*2,.5).unproject(cam).sub(o);out.multiplyScalar(D/-out.z).add(o)
+  }
+  word.needsUpdate=mark.needsUpdate=true
  }
  const aspectOf=()=>w/h
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
@@ -393,14 +414,14 @@ export function grotto(canvas,low){
   const aspect=aspectOf(),portrait=aspect<=1
   const travel=smooth(p/.83),approach=smooth((p-.44)/.56),pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
   cam.fov=portrait?lerp(66,54,smooth(p/.6)):54
-  const ratio=2*Math.tan(cam.fov*Math.PI/360),start=portrait?25:18,side=portrait?-1.6:-6.5
-  const distance=portrait?Math.max(26,23.8/aspect):Math.max(24,38/aspect)
+  const ratio=2*Math.tan(cam.fov*Math.PI/360),start=portrait?25:23,side=portrait?-1.2:-1
+  const distance=portrait?Math.max(26,23.8/aspect):Math.max(20.5,35/aspect)
   const z=lerp(lerp(start+arrival*1.6+.1*Math.sin(t*.44),-15,travel),berth.z+distance+7-9*pass-8*skim,approach)
   const height=lerp(lerp(2.83+dy*.8,1.75,smooth(p*1.8)),4.6+pass*3.3+elevation*12,approach)
   const slide=lerp(side+dx*2.2,-.4,smooth(p*1.5))+.3*Math.sin(travel*Math.PI*2)
   cam.position.set(lerp(slide,berth.x,smooth((p-.52)/.389)),lerp(height,1.05,skim)+Math.sin(t*.7)*.03,z)
   cam.aspect=aspect
-  const horizon=lerp(portrait?.505:.52,portrait?.378:.48,smooth(p*1.6))
+  const horizon=lerp(portrait?.56:.60,portrait?.378:.48,smooth(p*1.6))
   line=lerp(horizon,(portrait?.344:.461)-(height-2.34)/Math.max(12,z-berth.z)/ratio,approach)
   const off=(.5-line+.02*arrival)*(1-skim),pan=portrait?0:-.145*approach*(1-skim)
   cam.rotation.x=-1.488*skim
@@ -416,8 +437,11 @@ export function grotto(canvas,low){
   const run=smooth((p-.3)/.61),angle=.182+.246*run+.275*approach-.49*pass+orbit+.012*Math.sin(t*.29)
   const within=z>-6.4
   if(cave)cave.visible=within
-  if(worms)worms.visible=within
-  uniforms.gather.value=(1-arrival)**1.4*(1-smooth((p-.02)/.2))
+  if(worms)worms.visible=skim<.9
+  uniforms.outside.value=within?0:1
+  uniforms.gather.value=(1-arrival)**1.4
+  uniforms.leave.value=smooth((p-.03)/.24)
+  uniforms.lamp.value=uniforms.gather.value**3*(1-smooth((p-.02)/.13))
   uniforms.energy.value=glow*.6
   uniforms.yaw.value=angle
   const away=1-run,anchor=uniforms.mooring.value.copy(berth),reach=portrait?74:118
@@ -430,7 +454,7 @@ export function grotto(canvas,low){
   const f=flare.material.uniforms
   f.at.value.set(spot.x,spot.y);f.aspect.value=w/h
   f.rays.value=clamp((z+8)/10)
-  f.amount.value=(1-skim)*(.44+.72*Math.exp(-(((z+3)/4.6)**2))-.16*approach)
+  f.amount.value=(1-skim)*(1-.35*approach)
   const key=[orbit,elevation,paint,p+progress].join()
   if(skim<.9&&(seen!==key||mirrorStamp<0||t-mirrorStamp>(low?.08:.045))){
    seen=key
@@ -439,7 +463,7 @@ export function grotto(canvas,low){
    lake.visible=flare.visible=false;renderer.setRenderTarget(mirror)
    const needsShadow=renderer.shadowMap.needsUpdate,full=uniforms.pointScale.value;renderer.shadowMap.needsUpdate=false
    uniforms.pointScale.value=full*.62
-   vessel?.reflect(true);renderer.render(scene,mirrored);vessel?.reflect(false)
+   uniforms.below.value=1;vessel?.reflect(true);renderer.render(scene,mirrored);vessel?.reflect(false);uniforms.below.value=0
    uniforms.pointScale.value=full
    renderer.shadowMap.needsUpdate=needsShadow;renderer.setRenderTarget(null)
    lake.visible=flare.visible=true;mirrorStamp=t
