@@ -1,4 +1,4 @@
-/* The lab home: the homepage's evening. It opens in the same grotto, then shows each tool a full screen at a time. */
+/* The lab home: the homepage's evening. It opens on the same sea, then shows each tool a full screen at a time. */
 html{background:#04070e;color-scheme:dark;scroll-padding-top:0}
 body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4f8f5;--lib-body:#a9bcb6;--lib-line:#ffffff26;--lib-chalk:#04070e;--lib-rose:#9fe8d6}
 .lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#03060ca6,transparent);border:0;transition:translate .45s cubic-bezier(.3,.7,.2,1)}
@@ -12,29 +12,24 @@ body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4
 /* Arrival */
 .arrival{height:300svh}
 .arrival{position:relative}
-.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#04070e}
+.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#0b1d40}
 .hold.past{visibility:hidden}
 .hold .poster,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hold canvas{opacity:0;transition:opacity 1.1s}
 .hold.live canvas{opacity:1}
-.hold:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#03060de0 0,#03060d8c 20%,transparent 42%)}
-.title{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:13.5svh var(--lib-gut) 13svh;opacity:var(--fade,1);translate:0 var(--rise,0);pointer-events:none}
-.lib-home .title h1{font-size:min(4.3vw,7.5svh);font-weight:390;line-height:1.05;letter-spacing:-.045em}
-.title [data-wordmark]{display:block;width:min(56vw,112svh);margin:0 auto min(2.4vw,4svh)}
-.title [data-wordmark] svg{display:block;width:100%;height:auto;overflow:visible;fill:none;opacity:var(--word,1)}
+.hold:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#050f25b8 0,#050f2566 22%,transparent 44%)}
+.title{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,37ch);align-items:end;column-gap:5vw;padding:0 var(--lib-gut) max(104px,15svh);font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1);translate:0 var(--rise,0);pointer-events:none}
+.lib-home .title h1{font-size:min(5.6vw,10svh);font-weight:400;line-height:.98;letter-spacing:-.05em;margin:0 0 -.1em}
+.title [data-wordmark]{position:absolute;display:block;left:0;right:0;bottom:44svh;width:min(66vw,118svh);margin:0 auto}
+.title [data-wordmark] svg{display:block;width:100%;height:auto;overflow:visible;fill:none;opacity:var(--word,1);transition:opacity .9s .5s}
+.hold.live [data-wordmark] svg{opacity:0}
 .title use{stroke-linecap:round;stroke-linejoin:round}
-.halo{stroke:#8cf0d8;stroke-width:1.7;opacity:.13;filter:blur(1.5px)}
-.line{stroke:#dffff5;stroke-width:.42;opacity:.5}
-.line2{display:block}
-.title p{margin:auto 0 0;max-width:46ch;font-size:clamp(16px,1.28vw,21px);line-height:1.45}
+.halo{stroke:#8fd0ff;stroke-width:3.2;opacity:.16;filter:blur(1.5px)}
+.line{stroke:#eef7ff;stroke-width:1.1;opacity:.92}
+.line2{display:block;text-shadow:0 1px 34px #06142e99}
+.title p{margin:0;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
 .crossing{position:absolute;z-index:2;left:0;right:0;top:66%;margin:0;text-align:center;font-size:min(7.4vw,12svh);font-weight:430;letter-spacing:-.05em;line-height:1;white-space:nowrap;opacity:var(--cross,0);translate:0 calc((1 - var(--cross,0))*.5em);text-shadow:0 2px 44px #02050cb0;pointer-events:none}
 .go{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:max(24px,4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1)}
-@media(prefers-reduced-motion:no-preference){
- @media(scripting:enabled){
-  .hold:not(.set) [data-wordmark] svg{mask:linear-gradient(90deg,#000 calc(var(--set,0)*112% - 12%),#0000 calc(var(--set,0)*112%))}
-  .hold .line2{opacity:clamp(0,var(--set,0)*3 - 2,1)}
- }
-}
 .quiet .arrival{height:100svh}
 .quiet .hold{position:absolute}
 
@@ -86,13 +81,14 @@ body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4
 .lab-contact p{margin:0;color:#a9bcb6;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
 .lab-contact .lib-btn{min-height:54px;padding:0 1.7em;background:#f4f8f5;color:#0b1614!important}
 
+@media(max-height:560px) and (min-aspect-ratio:1/1){.title{padding-bottom:78px}.title p{display:none}}
 @media(max-aspect-ratio:1/1){
- .title{padding:15svh var(--lib-gut) 14svh}
- .lib-home .title h1{font-size:min(8.6vw,6svh)}
- .title [data-wordmark]{width:min(87vw,70svh);margin-bottom:min(4vw,3svh)}
- .halo{stroke-width:2.2}.line{stroke-width:.6;opacity:.6}
- .title p{max-width:32ch}
- .hold:after{background:linear-gradient(0deg,#03060df2 0,#03060db0 26%,transparent 50%)}
+ .title{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding-bottom:max(96px,13.5svh)}
+ .lib-home .title h1{font-size:min(11.4vw,7.4svh);margin:0 0 16px}
+ .title [data-wordmark]{width:min(88vw,78svh);bottom:47.4svh}
+ .halo{stroke-width:3.6}.line{stroke-width:1.4}
+ .title p{max-width:34ch}
+ .hold:after{background:linear-gradient(0deg,#050f25e6 0,#050f25a8 30%,transparent 54%)}
  .crossing{font-size:min(9.8vw,6.6svh)}
  .act picture{bottom:39%}.act img{object-position:50% 50%}
  .act a:after{inset:auto 0 39%;height:24%;background:linear-gradient(0deg,#04070e,transparent)}

@@ -135,6 +135,8 @@ async function roof(canvas){
 }
 
 const inlet=$('inlet')
+const deep=document.createElement('canvas')
+let sea=null
 let reef=null,fetching=false,subject=0,reefFailed=false
 function focusReef(value){
  subject=value
@@ -159,7 +161,11 @@ inlet.addEventListener('pointerdown',e=>{
 async function primeReef(){
  if(fetching||reef||reefFailed||noLand)return
  fetching=true
- try{const {shoal}=await import('./shoal.js?v=7');reef=shoal(low)}
+ try{
+  const [{shoal},{tide}]=await Promise.all([import('./shoal.js?v=7'),import('./tide.js?v=1')])
+  if(!sea){deep.id='deep';stage.append(deep);sea=tide(deep,low)}
+  reef=shoal(low)
+ }
  catch(err){reefFailed=true;console.warn('Reef unavailable',err)}
  finally{fetching=false;schedule()}
 }
@@ -171,14 +177,15 @@ async function load(name){
   else failed.add(name)
   return
  }
- if(noLand&&!lens.getContext('webgl2')){failed.add(name);return}
+ if(noLand&&!document.createElement('canvas').getContext('webgl2')){failed.add(name);return}
  models.set(name,null)
  const canvas=name==='yacht'?lens:document.createElement('canvas')
  try{
   let view
   if(name==='yacht'){
-   const {moor}=await import('./marine.js?v=8')
-   land.moor(moor)
+   const {boat}=await import('./boat.js?v=1')
+   if(!land)throw new Error('No opening')
+   land.aboard(boat(low))
    view=land
   }else{
    view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay13')).createSummer({canvas,low,reduced:settings.matches})
@@ -225,7 +232,6 @@ audio.onclick=async()=>{
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute();else{lastTick=0;schedule()}})
 addEventListener('pagehide',mute)
-lens.addEventListener('mineral',schedule)
 opening.onpointerenter=()=>{target=.32;schedule()}
 function water(e,amount){
  if(!land||paused)return
@@ -257,45 +263,57 @@ function reefRoute(enabled){
  const next=$('next-sea')
  next.href=enabled?'#inlet':'#architecture'
 }
-// The line of the word is uncovered just behind the lights that set it. If the scene is late or missing the word shows anyway.
-function write(x){
- if(x===written||x<written)return
- written=x;opening.style.setProperty('--set',x.toFixed(4));opening.classList.toggle('set',x>=1)
-}
-setTimeout(()=>{if(!spelt)write(1)},6500)
 async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./night.js?v=1')
-  writing=m.writing;land=m.opening(lens,low);size=''
+  const m=await import('./moonrise/moonrise.min.js?v=1')
+  const scene=await m.opening(lens,low)
+  writing=m.writing;land=scene;size=''
+  scene.lost=()=>{fallback();schedule()}
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
   if(active==='yacht')load('yacht')
- }catch{fallback()}
+ }catch(err){console.warn('Opening shown as a still',err);fallback()}
  starting=false;schedule()
 }
 function fallback(){
- noLand=true;write(1);lens.hidden=true;reefRoute(false);reef?.dispose();reef=null
+ noLand=true;lens.hidden=true;reefRoute(false);reef?.dispose();reef=null
  opening.classList.remove('ready')
  models.delete('yacht');failed.add('yacht')
  land?.dispose();land=null
 }
-lens.onwebglcontextlost=e=>{e.preventDefault();fallback();schedule()}
-lens.onwebglcontextrestored=()=>{noLand=lens.hidden=false;failed.delete('yacht');init()}
-// A single renderer and reflection pass serve both the cave and the boat.
+// WebGPU draws the word, the sea and the boat. A small WebGL layer over it takes the dive and the reef.
 let idleAt=0
 let scale=1,slow=0,settle=0,previousY=0,resizeAt=0,tuckY=0
 function fitBay(w,h,quality=scale){
  const key=w+'x'+h+'@'+quality
  if(size!==key){land.resize(w,h,quality);size=key}
 }
+// Bounced light and full sharpness, unless a run of slow frames shows this device cannot keep up. The light goes first.
+let ease2=1,late=0
+function pace(dt,still){
+ if(still)return
+ late=dt>.036?late+1:Math.max(0,late-.34)
+ if(late>42){
+  if(land?.bouncing)land.bouncing=false
+  else ease2=Math.max(.62,ease2*.86)
+  late=0
+ }
+}
+function submerge(w,h,amount,quality=1,paint){
+ if(!sea)return
+ const on=amount>.004
+ if(on){sea.fit(w,h,quality);paint()}
+ if(deep.classList.contains('live')!==on)deep.classList.toggle('live',on)
+}
 function fly(q,w,h,still,dt){
+ submerge(w,h,0)
  const p=still?(q<.675?0:q):q
  if(!land)init()
  if(land){
   try{
-   fitBay(w,h,p<.675?Math.max(.91,scale):scale)
+   fitBay(w,h,Math.min(ease2,p<.675?Math.max(.91,scale):scale))
    if(!lens.classList.contains('live')){
     stage.querySelectorAll('canvas.live').forEach(c=>c.classList.remove('live'))
     lens.classList.add('live')
@@ -305,12 +323,12 @@ function fly(q,w,h,still,dt){
    glow+=((still?0:target)-glow)*k
    // Start the dolly only when the WebGL scene is available.
    entryTime=still?5:Math.min(5,entryTime+dt)
-   if(land.settled)spelt=still?9:Math.min(9,spelt+dt)
-   const [set,line]=writing(still?9:spelt)
-   write(line)
+   spelt=still?9:Math.min(9,spelt+dt)
+   const [set,,skin]=writing(still?9:spelt)
+   pace(dt,still)
    const arrival=(1-ease(entryTime/4.3))*(1-ease(p/.32))
-   const drift=still?0:(.18*Math.sin(clock*.48)+arrival*.54)
-   land.draw(clock,p,px+drift,py-arrival*.52+(still?0:.135*Math.sin(clock*.57)),glow,-1,0,0,0,arrival,set)
+   const drift=still?0:.10*Math.sin(clock*.31)
+   land.draw(clock,p,px+drift,py+(still?0:.10*Math.sin(clock*.37)),glow,-1,0,0,0,arrival,set,skin)
   }catch(err){console.warn('Landscape unavailable',err);fallback()}
  }
  // Scrub the two title lines and the reflected caption in either direction.
@@ -409,7 +427,7 @@ function retire(name){
  const m=models.get(name)
  if(!m||active===name)return
  models.delete(name)
- if(name==='yacht'){land?.depart();return}
+ if(name==='yacht'){models.set(name,m);return}
  m.canvas.remove()
  m.view.dispose?.()
  m.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
@@ -474,7 +492,7 @@ function frame(t){
   if(q<.675)fly(q,w,h,paused,dt)
   else{opening.style.opacity=0;opening.inert=true}
   if(q<.675&&!still&&!noLand)schedule()
-  if((q>.02||spelt>4.4)&&(!navigator.connection?.saveData||q>.48))load('yacht')
+  if((q>.02||spelt>5.2)&&(!navigator.connection?.saveData||q>.48))load('yacht')
   if(q<.675){sound.shift(q*.26);return}
  }
  const positions=stops
@@ -532,17 +550,12 @@ function frame(t){
  const model=models.get(name)
  if(!model){
   if(name==='yacht'&&below&&land){
-   fitBay(w,h)
-   stage.querySelectorAll('canvas.live:not(#threshold)').forEach(el=>el.classList.remove('live'))
-   lens.classList.add('live')
-   land.surface(land.renderer,clock,1,(u-.5)*1.25,w/h)
+   submerge(w,h,1,1,()=>sea.surface(sea.renderer,clock,1,(u-.5)*1.25,w/h))
    if(!still)schedule()
    return
   }
   if(name==='pool'&&models.get('yacht')&&lens.classList.contains('live')&&!failed.has(name)&&!paused){
-   fitBay(w,h)
-   land.draw(clock,1,0,0,0,.5,turn,tilt,trim)
-   land.surface(land.renderer,clock,1,0,w/h)
+   submerge(w,h,1,1,()=>sea.surface(sea.renderer,clock,1,0,w/h))
    if(!still)schedule()
   }
   if(name==='yacht'&&land&&!failed.has(name))fly(Math.min(q,.79),w,h,paused,dt)
@@ -562,11 +575,10 @@ function frame(t){
   dirty=false
  }
  if(name==='yacht'){
-  fitBay(w,h,below&&reef?Math.max(.85,scale):scale)
-  if(below&&reef){
-   try{reef.render(land,clock,paused?.5:u,subject,still,paused?1:scale)}
+  if(below&&reef&&sea){
+   try{submerge(w,h,1,Math.max(.85,scale),()=>reef.render(sea,clock,paused?.5:u,subject,still,paused?1:scale))}
    catch(e){console.warn('Reef unavailable',e);reefFailed=true;reef.dispose();reef=null;schedule()}
-  }else view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(.5,fromBoat),turn,tilt,trim)
+  }else{fitBay(w,h,Math.min(ease2,scale));pace(dt,still);view.draw(clock,paused?1:q,0,0,0,paused?0:Math.min(.5,fromBoat),turn,tilt,trim)}
  }
  else if(name==='roof')view.draw(progress,turn,tilt)
  else{
@@ -597,7 +609,11 @@ function frame(t){
   model.pose=pose
   view.render(clock,Math.min(.12,(t-previous)*.001),paused||index!==1?0:ease((positions[1]-.13)/.37),paused||manualLight?0:ease((-positions[2]-.09)/.35))
  }
- if(dive&&land&&index<2&&!(below&&reef))land.surface(view.renderer,clock,dive,(u-.5)*1.25,w/h)
+ if(!(below&&reef&&name==='yacht')){
+  if(dive&&sea&&name==='yacht')submerge(w,h,dive,1,()=>sea.surface(sea.renderer,clock,dive,(u-.5)*1.25,w/h))
+  else submerge(w,h,0)
+  if(dive&&sea&&name==='pool'&&index<2)sea.surface(view.renderer,clock,dive,(u-.5)*1.25,w/h)
+ }
  previous=t
  if(!canvas.classList.contains('live')){
   // A direct jump may never register the yacht in models.
