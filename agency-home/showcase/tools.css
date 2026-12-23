@@ -515,17 +515,24 @@ header{transition:color .3s}
 /* Scene captions: clear sea-dark shade, no purple */
 #stage:after{background:linear-gradient(65deg,#08202ad9,transparent 56%),linear-gradient(0deg,#08202a4d,transparent 36%)}
 @media(max-width:1000px),(orientation:portrait){#stage:after{background:linear-gradient(0deg,#08202af0 4%,#08202aa8 32%,transparent 64%)}}
-/* The opening, in full daylight */
-.opening{background:#2f9fb0}
-.afterglow{background:url(/showcase/cove/still-wide.webp) center/cover no-repeat #2f9fb0}
+/* The opening: a turquoise grotto. The word is strung in glow-worm lights by grotto.js; the text stays for readers. */
+.opening{background:#04262c}
+.afterglow{background:url(/showcase/grotto/still-wide.webp) center/cover no-repeat #04262c}
 .afterglow:after{content:none}
-@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/cove/still-tall.webp)}}
-.opening:after,.opening.ready:after{background:radial-gradient(ellipse 62% 66% at 10% 82%,#053945c7,#05394566 46%,transparent 74%),linear-gradient(0deg,#0539456b,transparent 26%)}
-@media(max-aspect-ratio:1/1){.opening:after,.opening.ready:after{background:linear-gradient(0deg,#043541e6 0,#04354199 34%,transparent 62%)}}
-.crossing{background:linear-gradient(transparent 40%,#05394566 74%,transparent);text-shadow:none}
-.crossing>div{text-shadow:0 2px 40px #04303b8c}
-header{background:linear-gradient(#0b3c5466,transparent)}
+@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/grotto/still-tall.webp)}}
+#intro h1 [data-wordmark]{font-size:2.32em;line-height:.9;letter-spacing:-.05em;margin-bottom:.12em}
+.opening.ready h1 [data-wordmark]{opacity:0;transition:opacity 1.3s}
+#intro h1 span+span{font-size:.86em}
+@media(max-aspect-ratio:1/1){#intro h1 [data-wordmark]{position:absolute;left:0;bottom:calc(100% + 31svh);margin:0;font-size:min(31vw,17svh);letter-spacing:-.06em}#intro h1 span+span{font-size:.9em}}
+.opening:after,.opening.ready:after{background:radial-gradient(ellipse 54% 52% at 2% 90%,#021a20d9,#021a2080 48%,transparent 78%)}
+@media(max-aspect-ratio:1/1){.opening:after,.opening.ready:after{background:linear-gradient(0deg,#021a20eb 0,#021a2099 30%,transparent 47%)}}
+.crossing{background:none}
+.crossing>div{text-shadow:0 2px 44px #04303bb0}
+header{background:linear-gradient(#03202866,transparent)}
 @media(prefers-reduced-motion:no-preference){@supports (background-clip:text){
- body:not(.still) #intro .opening.ready h1 span+span b+b{background-image:linear-gradient(108deg,#fff 34%,#bdf6f2 46%,#fff 54%,#fff)}
+ body:not(.still) #intro .opening.ready h1 span+span b+b{background-image:linear-gradient(108deg,#fff 34%,#a9fff2 46%,#fff 54%,#fff)}
 }}
 @media(hover:hover){body:not(.still) :is(a,button):hover{text-shadow:none}body:not(.still) :is(button,.pill):hover{box-shadow:0 10px 30px -12px #04303b80}}
+#stage:after{background:linear-gradient(68deg,#04303bc4,transparent 50%),linear-gradient(0deg,#04303b3d,transparent 30%)}
+@media(max-width:1000px),(orientation:portrait){#stage:after{background:linear-gradient(0deg,#032a34eb 4%,#032a3499 32%,transparent 60%)}}
+@media(max-aspect-ratio:1/1){.crossing{font-size:min(7.7vw,5.4svh)}}
