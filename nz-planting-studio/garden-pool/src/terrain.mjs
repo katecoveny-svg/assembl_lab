@@ -1,9 +1,8 @@
 import {timber} from './strokes.mjs'
 import {plank} from './craft.mjs?v=atelier4'
-import {windbreak,tuftedEdges} from './grounds.mjs'
+import {tuftedEdges} from './grounds.mjs'
 import {boardPitch,endDeck,courses} from './model.mjs'
 import * as T from 'three'
-import {random} from '../../../shared/garden/random.mjs'
 export function terrain(s,{box,add,finish}){
   const paver=finish('#d8cebc','limestone')
   const half=s.length/2,depth=s.width/2
@@ -29,34 +28,60 @@ export function terrain(s,{box,add,finish}){
     (Math.abs(x)<s.house/2+.1&&z< -5+s.deck+.05)||
     bare.some(p=>Math.abs(x-p.x)<.28&&Math.abs(z-p.z)<.28))
 }
-export function surrounds({box,add,finish}){
-  const rand=random(151)
+export function surrounds({box,add,finish,light,onReady}){
   const lime=finish('#f4eedf','plaster')
   box(-6.55,1.02,-1.66,.2,2.04,7.42,lime)
   box(-6.55,2.06,-1.66,.25,.07,7.48,lime)
   box(-5.54,.85,-4.99,2,1.7,.12,lime)
-  // Rolling, illustrative backdrop beyond the garden boundary.
-  // Silhouettes below the ridge line, outside the costed garden.
-  const belt=[]
-  for(let i=0;i<16;i++)belt.push([-13-rand()*6,-.58,-11+i*1.93,2+rand()*1.44,1.31+rand()*2.58])
-  for(let i=0;i<9;i++)belt.push([-10+i*2.54,-.45,11+rand()*3,2.74,1.6+rand()*2.8])
-  // The distant hedge continues round the side and behind the pavilion.
-  // Keep all backdrop centres well outside the editable site.
-  const row=random(714)
-  for(let i=0;i<12;i++)belt.push([-14+i*2.76,-.52,-16.8-row()*3,2.8+row(),1.7+row()*4])
-  for(let i=0;i<11;i++)belt.push([14+row()*2,-.45,-13+i*2.79,2.5+row(),1.3+row()*3])
-  windbreak(add,belt)
-  for(let j=0;j<3;j++){
-    const g=new T.PlaneGeometry(95,16,160,20)
-    const p=g.attributes.position
-    for(let i=0;i<p.count;i++){
-      const x=p.getX(i),y=p.getY(i)
-      const top=2.3+j*2+1.4*Math.sin(x*.2+j)+.8*Math.cos(x*.35+j)+.16*rand()
-      p.setY(i,(y+8)/16*(top+1)-1)
-      p.setZ(i,-.38*y+.02*rand())
+  // Illustrative bush beyond the garden boundary, outside the costed garden. Scanned trees, path traced once from the
+  // middle of the garden (see tools/hedge.py) and wrapped round it well outside the editable site.
+  add(ring(),bushland(light,onReady),0,0,0).castShadow=false
+}
+
+const RADIUS=17,EYE=1.5,LOW=-4,HIGH=26 // metres, metres, degrees
+function ring(){
+  const across=96,up=6,pos=[],uv=[],index=[]
+  for(let j=0;j<=up;j++)for(let i=0;i<=across;i++){
+    const a=(i/across*2-1)*Math.PI,lat=(LOW+(HIGH-LOW)*j/up)*Math.PI/180
+    pos.push(RADIUS*Math.sin(a),j?EYE+RADIUS*Math.tan(lat):-.05,-RADIUS*Math.cos(a))
+    uv.push(i/across,j/up)
+    if(i&&j){
+      const k=j*(across+1)+i,b=k-across-1
+      index.push(b-1,b,k,b-1,k,k-1)
     }
-    g.computeVertexNormals()
-    const slope=add(g,finish(['#657457','#4b6657','#496061'][j]),-23-j*8,0,0)
-    slope.rotation.y=Math.PI/2
   }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(index)
+  return g
+}
+function bushland(light,onReady){
+  const small=matchMedia('(pointer: coarse)').matches||innerWidth<760
+  const m=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,opacity:0})
+  new T.TextureLoader().load(new URL('../views/bush'+(small?'-m':'')+'.webp',import.meta.url).href,map=>{
+    map.colorSpace=T.SRGBColorSpace
+    map.wrapS=T.RepeatWrapping
+    map.anisotropy=4
+    m.map=map;m.opacity=1;m.needsUpdate=true
+    onReady?.()
+  })
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.lightStudy=light
+    shader.vertexShader='varying vec3 bearing;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbearing=normalize(vec3(position.x,0.,position.z));')
+    shader.fragmentShader='uniform float lightStudy;varying vec3 bearing;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      // From straight above, the plan shows the lawn and nothing else.
+      if(cameraPosition.y>10.)discard;
+      // One picture, relit: clear midday, warm raking light from the west, then the last of the glow behind the trees.
+      float west=.5-.5*bearing.x;
+      vec3 late=mix(vec3(.80,.78,.80),vec3(1.32,1.04,.74),1.-west);
+      vec3 dusk=mix(vec3(.050,.068,.088),vec3(.078,.078,.082),west);
+      vec3 tone=mix(vec3(1.22,1.24,1.16),late,min(lightStudy,1.));
+      tone=mix(tone,dusk,clamp(lightStudy-1.,0.,1.));
+      // The foot of the bush stays in its own shade.
+      diffuseColor.rgb*=tone*mix(.30,1.,smoothstep(.10,.46,vMapUv.y));
+    `)
+  }
+  return m
 }

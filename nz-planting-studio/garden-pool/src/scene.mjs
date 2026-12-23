@@ -256,7 +256,7 @@ export function garden(canvas) {
     return mesh
   }
   const shade={value:null}
-  const dressLawn=turf(()=>{dirty=true})
+  const dressLawn=turf(()=>{dirty=true},lightStudy)
   let facing=[]
   // Keep one slot for each trim, grain variant and lining. A paint gesture
   // changes existing material uniforms without remeshing the property.
@@ -285,7 +285,7 @@ export function garden(canvas) {
   }
   const basin=new T.Group(),backdrop=new T.Group()
   part=backdrop
-  surrounds({box,add,finish})
+  surrounds({box,add,finish,light:lightStudy,onReady:()=>{dirty=true}})
   batchTrim(backdrop)
   scene.add(backdrop)
   part=group
