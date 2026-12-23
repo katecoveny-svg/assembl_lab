@@ -25,7 +25,7 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
  const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.15))
  // A floor under the roof mirrors the room beside it, not the sky behind the house.
  const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(smoothstep(.4,.8,normalLocal.y)),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
- const night=texture(air,equirectUV(reflect(v.negate(),normalWorld))).rgb
+ const back=reflect(v.negate(),normalWorld),night=sky.blue.value?mix(vec3(.0030,.0085,.0190),sky.seen(normalize(vec3(back.x,abs(back.y),back.z))),smoothstep(-.02,.02,back.y)):texture(air,equirectUV(back)).rgb
  const tone=attribute('tone','vec4').rgb.mul(255/128)
  const grainAlong=(a,b)=>noise(vec2(a.mul(.11).add(tone.r.mul(7.3)),b.mul(1.9))).r.mul(.6).add(noise(vec2(a.mul(.31).add(tone.g.mul(3.1)),b.mul(6.1))).g.mul(.4))
  const flicker=float(1).add(sin(clock.mul(11.3)).mul(.05)).add(sin(clock.mul(7.1).add(1.3)).mul(.07)).add(sin(clock.mul(23.7)).mul(.03))

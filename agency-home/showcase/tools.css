@@ -516,36 +516,29 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 /* Scene captions: clear sea-dark shade, no purple */
 #stage:after{background:linear-gradient(65deg,#08202ad9,transparent 56%),linear-gradient(0deg,#08202a4d,transparent 36%)}
 @media(max-width:1000px),(orientation:portrait){#stage:after{background:linear-gradient(0deg,#08202af0 4%,#08202aa8 32%,transparent 64%)}}
-/* The opening: moonlight on open water, drawn live on WebGPU (moonrise/). The word is the logo's own drawing. It shows as a
-   plain line first, and the same line is then built as a solid object where it stands. */
-.opening{background:#0b1d40}
-.afterglow{background:url(/showcase/moonrise/still-wide.webp?v=3) center/cover no-repeat #0b1d40}
-.afterglow:after{content:none}
-@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/moonrise/still-tall.webp?v=3)}}
+/* The opening: a house on still water at dusk. A still shows at once; the same view then runs live in WebGPU (moonrise/). */
+.opening{background:#1c3350}
+.afterglow{display:block;background:none}.afterglow:after{content:none}
+.afterglow img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.opening.ready .afterglow{display:block;opacity:0;visibility:hidden;transition:opacity 1.1s ease-in-out,visibility 0s 1.1s}
 #stage{isolation:isolate}#stage #deep{z-index:1}#stage:after{z-index:2}#stage.assembling:before{z-index:3}
 #stage canvas#deep{transition:none}
-#intro .intro-copy{inset:0;right:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:59.5svh var(--edge) max(84px,11.5svh);font-size:clamp(16px,1.2vw,20px)}
-#intro h1{position:static;transform:none;perspective:none;will-change:auto;filter:none;font-size:min(4.4vw,8svh);font-weight:400;letter-spacing:-.05em;word-spacing:0;line-height:1;margin:0}
-#intro h1 [data-wordmark]{position:absolute;display:block;left:0;right:0;bottom:44svh;width:min(66vw,118svh);margin:0 auto;transform:none}
-#intro h1 [data-wordmark] svg{display:block;width:100%;height:auto;overflow:visible;fill:none;opacity:var(--word,1);transition:opacity .9s .5s}
-#intro .opening.ready [data-wordmark] svg{opacity:0}
-#intro h1 [data-wordmark] use{stroke-linecap:round;stroke-linejoin:round}
-#intro .halo{stroke:#8fd0ff;stroke-width:3.2;opacity:.16;filter:blur(1.5px)}
-#intro .line{stroke:#eef7ff;stroke-width:1.1;opacity:.92}
-#intro h1 span+span{display:block;font-size:1em;margin:0;transform:none;text-shadow:0 1px 34px #06142e99}#intro h1 span+span b{display:inline-block}
-#intro .intro-copy p{margin:auto 0 14px;max-width:52ch;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
-#intro #services{margin:0}
-.opening:after,.opening.ready:after{background:linear-gradient(0deg,#050f25b8 0,#050f2566 22%,transparent 44%)}
-@media(max-height:560px) and (min-aspect-ratio:1/1){#intro .intro-copy{padding-bottom:64px}#intro #services{margin-top:auto}#intro .intro-copy p{display:none}}
+/* The landing: one line of type in the sky, the house under it, one button on the water. */
+#intro .intro-copy{inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,14svh) var(--edge) max(30px,var(--base));font-size:clamp(16px,1.2vw,20px)}
+#intro h1{position:static;transform:none;perspective:none;will-change:auto;filter:none;margin:0;font-size:min(6.9vw,11.4svh);font-weight:300;letter-spacing:-.052em;word-spacing:.02em;line-height:1;white-space:nowrap;color:#fff;animation:none}
+#intro h1 span{display:inline;margin:0;transform:none}
+#intro .intro-copy p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:56ch;font-size:1em;line-height:1.45;color:#f3f6fb;animation:none}
+#intro #services{margin:auto 0 0;animation:none}
+.opening:after,.opening.ready:after{background:linear-gradient(0deg,#07142499 0,transparent 26%),linear-gradient(180deg,#0a1a3359 0,transparent 42%)}
+@media(max-height:560px) and (min-aspect-ratio:1/1){#intro .intro-copy{padding-top:70px}#intro .intro-copy p{display:none}}
 @media(max-aspect-ratio:1/1){
- #intro .intro-copy{padding:55.5svh var(--edge) max(96px,13.5svh)}
- #intro h1{font-size:min(9.4vw,6.4svh)}
- #intro h1 [data-wordmark]{width:min(88vw,78svh);bottom:47.4svh}
- #intro .intro-copy p{max-width:34ch}
- #intro .halo{stroke-width:3.6}#intro .line{stroke-width:1.4}
- .opening:after,.opening.ready:after{background:linear-gradient(0deg,#050f25e6 0,#050f25a8 30%,transparent 54%)}
+ #intro .intro-copy{padding:max(96px,12.5svh) var(--edge) max(92px,12.5svh)}
+ #intro h1{font-size:min(14.2vw,8.6svh);line-height:.98;white-space:normal}
+ #intro h1 span{display:block;white-space:nowrap}
+ #intro .intro-copy p{margin:auto 0 16px;max-width:34ch}
+ #intro #services{margin:0}
+ .opening:after,.opening.ready:after{background:linear-gradient(0deg,#07142ee0 0,#07142e99 26%,transparent 46%),linear-gradient(180deg,#0a1a3366 0,transparent 36%)}
 }
-@supports (background-clip:text){body:not(.still) #intro .opening.ready h1 span+span b+b{background-image:none;color:inherit;-webkit-text-fill-color:currentColor}}
 header{background:linear-gradient(#03060d73,transparent)}
 @media(hover:hover){body:not(.still) :is(a,button):hover{text-shadow:none}body:not(.still) :is(button,.pill):hover{box-shadow:0 10px 30px -12px #02050cb0}}
 #stage:after{background:linear-gradient(68deg,#04080fd1,transparent 52%),linear-gradient(0deg,#04080f4d,transparent 30%)}
@@ -554,12 +547,10 @@ header{background:linear-gradient(#03060d73,transparent)}
 @media(max-aspect-ratio:1/1){#daylight>div{position:relative}#daylight .over{position:absolute;right:0;bottom:0;margin:0;min-height:44px;display:flex;align-items:center}}
 
 /* The way in is longer now: the dust draws a house, and you go along it before you reach the boat. */
-#intro{height:350svh;position:relative}
-#coast{position:absolute;top:104svh}
+#intro{height:360svh;position:relative}
+#coast{position:absolute;top:90svh}
 .opening>#house{position:absolute;inset:0;z-index:2;pointer-events:none}
 .opening>#house a{pointer-events:auto}
 .opening>#house.offstage a{pointer-events:none}
 .opening>#house p{max-width:37ch}
-/* Where the scene can't run, the house is a still of the same view. */
-.opening.built .afterglow{background-image:url(/showcase/moonrise/house-wide.webp?v=1)}
-@media(max-aspect-ratio:1/1){.opening.built .afterglow{background-image:url(/showcase/moonrise/house-tall.webp?v=1)}}
+.opening>#house>div{opacity:var(--show,0)}
