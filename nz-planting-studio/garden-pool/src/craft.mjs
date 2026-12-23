@@ -8,7 +8,7 @@ const finishes={
   timber:[0,0,1.55,.64,.0024,.61],
   limestone:[1,0,1.07,1.07,.0036,.71],
   linen:[0,1,.245,.245,.0014,.91],
-  plaster:[1,1,.88,.88,.004,.84]
+  plaster:[1,1,.31,.31,.0012,.9]
 }
 export async function loadFinishes(){
   if(maps.size||typeof document==='undefined')return
@@ -55,7 +55,7 @@ export function dress(mat,name){
     shader.fragmentShader='uniform vec3 meanDye;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 dye=texture2D(map,vMapUv).rgb;
       vec3 reflectance=dye/max(vec3(.01),meanDye);
-      diffuseColor.rgb*=clamp(vec3(.83)+(reflectance-1.)*1.11,.2,1.4);
+      diffuseColor.rgb*=clamp(vec3(.83)+(reflectance-1.)*${name==='plaster'?'.24':'1.11'},.2,1.4);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       roughnessFactor=clamp(roughnessFactor+(reflectance.g-1.)*.29,.28,1.);

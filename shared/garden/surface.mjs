@@ -91,7 +91,40 @@ export function reflectionProgram(m,body){
       #include <colorspace_fragment>
     }`
 }
+// Sunlight focused by ripples, solved forwards: rays through a periodic wave field are gathered where they land, so the
+// bright lines come out thin and joined, as they do on a real pool floor. Made once and shared.
+let lens=null
+function lensMap(){
+  if(lens)return lens
+  const n=256,turn=Math.PI*2,density=new Float32Array(n*n),pixels=new Uint8Array(n*n),sine=new Float32Array(512)
+  for(let i=0;i<512;i++)sine[i]=Math.sin(i*turn/512)
+  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+    const a=sine[(5*x+3*y)&511],b=sine[(2*x-7*y)&511],c=sine[(9*x-3*y)&511]
+    const d=sine[(7*x+11*y)&511],e=sine[(13*x-8*y)&511],f=sine[(3*x+13*y)&511]
+    const u=x*.5+5.1*a+1.36*b+2.82*c+1.07*d+1.41*e+.32*f,v=y*.5+3.06*a-4.76*b-.94*c+1.68*d-.87*e+1.39*f
+    const i=Math.floor(u),j=Math.floor(v),du=u-i,dv=v-j,lo=(j&255)*n,hi=((j+1)&255)*n
+    density[lo+(i&255)]+=(1-du)*(1-dv);density[hi+(i&255)]+=(1-du)*dv
+    density[lo+((i+1)&255)]+=du*(1-dv);density[hi+((i+1)&255)]+=du*dv
+  }
+  for(let i=0;i<pixels.length;i++){
+    const k=Math.max(0,Math.min(1,(density[i]-3.1)/15))
+    pixels[i]=Math.round(255*k*k*(3-2*k))
+  }
+  lens=new T.DataTexture(pixels,n,n,T.RedFormat)
+  lens.wrapS=lens.wrapT=T.RepeatWrapping
+  lens.magFilter=T.LinearFilter;lens.minFilter=T.LinearMipmapLinearFilter
+  lens.anisotropy=4;lens.generateMipmaps=lens.needsUpdate=true
+  return lens
+}
 const basinGLSL=`
+  #ifdef COURTYARD
+  uniform sampler2D lens;
+  float web(vec2 p,float t){
+    float a=texture2D(lens,p*.36+vec2(.019,-.014)*t+.012*sin(p.yx*2.1+t*.4)).r;
+    float b=texture2D(lens,mat2(.91,.42,-.42,.91)*p*.47+vec2(-.021,.017)*t).r;
+    return a*.55+b*.45+2.1*a*b;
+  }
+  #endif
   ${causticGLSL({quality:"mobile"})}
   uniform vec2 centre,halfSize;
   uniform float shelf,shapeKind,poolLights;
@@ -153,7 +186,12 @@ const basinGLSL=`
     // Evaluate one refracted footprint at the actual submerged receiver.
     // Retain the host masks for the rim, shelter, rain and evening light.
     float footprint=length(fwidth(entry));
+    #ifdef COURTYARD
+    float focusAt=web(entry,time);
+    float gain=.86+2.5*focusAt*smoothstep(.02,.4,-q.y);
+    #else
     float gain=awFocus(q,footprint,sunward,time*.67,1.+.23*rain);
+    #endif
     float band=clamp(gain-1.,-1.,1.);
     float lace=.26*light*max(0.,gain-1.);
     // Fine grain within a tile. Fade it before it becomes subpixel.
@@ -196,13 +234,19 @@ const basinGLSL=`
       float softPool=1./(1.+2.9*radius*radius);
       float ring=1.-smoothstep(.039,.067,radius);
       float scatter=.82+.18*sin(12.*q.x+8.*q.z+5.*waves.x+time);
+      #ifdef COURTYARD
+      // The lamps shine up through the same ripples and throw their own moving web.
+      float woven=web(q.xz+q.y*.4+vec2(3.1,1.7),time*.8);
+      tile=tile*(.30+1.15*softPool)+poolLights*(vec3(.16,.70,.86)*softPool*(1.02+.34*scatter+1.5*woven)+vec3(.02,.10,.13)*woven+ring*vec3(3.,4.,4.));
+      #else
       tile=tile*.27+poolLights*(vec3(.20,.82,1.)*softPool*(1.3+.58*scatter)+ring*vec3(3.,4.,4.));
+      #endif
     }
     #ifdef COURTYARD
     // Shallows retain the selected lining. At depth, loss of red precedes
     // green and blue. The dusk fittings already contribute scattered light.
-    vec3 through=exp(-max(t,0.)*vec3(1.02,.34,.245));
-    return mix(vec3(.033,.144,.157)*(.42+.58*daylightFactor),tile,through);
+    vec3 through=exp(-max(t,0.)*vec3(.74,.185,.125));
+    return mix(vec3(.030,.165,.185)*(.36+.64*daylightFactor),tile,through);
     #else
     vec3 through=exp(-t*vec3(1.48,.485,.34));
     return mix(vec3(.015,.192,.232)*(.45+.55*daylightFactor)*(1.-.39*rain),tile,through);
@@ -217,7 +261,7 @@ export function poolSurface(geometry,state,{courtyard=false}={}){
   // surface depth so nearby contact shade and focus see the waterline.
   m.transparent=!courtyard
   m.depthWrite=courtyard
-  if(courtyard)m.defines={...m.defines,COURTYARD:1}
+  if(courtyard){m.defines={...m.defines,COURTYARD:1};m.uniforms.lens={value:lensMap()}}
   m.uniforms.time={value:0}
   m.uniforms.rain={value:0}
   m.uniforms.daylightFactor={value:1}

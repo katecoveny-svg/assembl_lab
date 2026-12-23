@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {random} from '../../../shared/garden/random.mjs'
-import {bush} from '../../../shared/garden/coast.mjs?v=crown1'
 
 // Grass 004, ambientCG. Site-sized 1.4 m repeat. The mobile pair is a
 // 768 px albedo and a 512 px OpenGL tangent normal. These arrive outside
@@ -116,13 +115,4 @@ export function tuftedEdges(add,rectangles,y,exclude){
   const m=add(geometry(),foliage(),0,0,0)
   m.castShadow=false
   m.userData.lowGrass=true
-}
-
-// Group the distant edges in short runs. The pool and glass can reject
-// whole runs behind the lens. No substitute blocks over the horizon.
-export function windbreak(add,centres,seed=327){
-  for(let i=0;i<centres.length;i+=4){
-    const group=centres.slice(i,i+4)
-    bush(add,group,seed+i*109,true,i<16?15:10)
-  }
 }
