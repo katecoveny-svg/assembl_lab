@@ -6,7 +6,7 @@ import {tint} from './letters.js'
 export function dust(renderer,sky,count){
  const place=instancedArray(count,'vec4'),speed=instancedArray(count,'vec4'),word=instancedArray(count,'vec4'),face=instancedArray(count,'vec4'),ship=instancedArray(count,'vec4')
  const u={clock:uniform(0),dt:uniform(.016),gather:uniform(0),flow:uniform(0),yaw:uniform(0),mooring:uniform(new T.Vector3()),hand:uniform(new T.Vector4(0,0,99,0)),path:uniform(new T.Vector3(.1,0,-1)),
-  size:uniform(2.4),lens:uniform(.001),bright:uniform(1),front:uniform(-1e4),fade:uniform(1),below:uniform(0),reset:uniform(1),near:uniform(8),far:uniform(70)}
+  size:uniform(2.4),lens:uniform(.001),bright:uniform(1),front:uniform(-1e4),fade:uniform(1),below:uniform(0),reset:uniform(1),calm:uniform(0),near:uniform(8),far:uniform(70)}
  const smooth=x=>smoothstep(0,1,x)
  const step=Fn(()=>{
   const i=instanceIndex,p=place.element(i),v=speed.element(i),w=word.element(i),f=face.element(i),s=ship.element(i)
@@ -42,10 +42,10 @@ export function dust(renderer,sky,count){
  m.scaleNode=vec2(px.mul(far).mul(u.lens))
  const e=normalize(view),n=f.xyz,settled=smoothstep(.75,1,p.w),g=smooth(u.flow.sub(hash(instanceIndex.add(77777)).mul(.45)).div(.55).clamp(0,1))
  const lit=max(dot(n,normalize(vec3(-.45,.75,.62))),0),rim=pow(float(1).sub(max(dot(n,e),0)),2),thread=f.w.greaterThan(.5).and(f.w.lessThan(1.5)).select(float(1),float(0)),loose=f.w.greaterThan(1.5).select(float(1),float(0))
- const form=mix(float(.9),float(.14).add(lit.mul(1.05)).add(rim.mul(.35)).mul(thread.mul(1.5).add(.62)).mul(loose.mul(-.55).add(1)).mul(smoothstep(-.05,.25,dot(n,e))),settled)
- const hue=mix(vec3(.72,.86,1),mix(tint(w.w.add(sin(u.clock.mul(.21)).mul(.03)).add(id.sub(.5).mul(.22))),vec3(.95,.98,1),smoothstep(.62,1,id).mul(.75)),smoothstep(.1,.8,p.w))
+ const form=mix(float(.9),mix(float(.14).add(lit.mul(1.05)).add(rim.mul(.35)),float(0),u.calm).mul(thread.mul(mix(float(1.5),float(0),u.calm)).add(.62)).mul(loose.mul(-.55).add(1)).mul(smoothstep(-.05,.25,dot(n,e))),settled)
+ const hue=mix(vec3(.72,.86,1),tint(w.w),smoothstep(.1,.8,p.w))
  const hues=uniformArray([[.55,.80,1],[1,.70,.42],[.12,.72,.70],[.16,.42,1],[.55,.30,.72],[1,1,1],[.42,.44,.52]].map(c=>new T.Vector3(...c)),'vec3'),plan=hues.element(int(s.w.add(.5)))
- const flash=pow(sin(u.clock.mul(id.mul(1.1).add(.5)).add(id.mul(90))).mul(.5).add(.5),18).mul(1.6).add(1)
+ const flash=mix(float(1),float(0),u.calm.mul(settled).mul(smooth(u.flow.mul(14)).oneMinus())).mul(pow(sin(u.clock.mul(id.mul(1.1).add(.5)).add(id.mul(90))).mul(.5).add(.5),18).mul(1.6).add(1))
  const hidden=p.y.lessThan(0).and(u.below.greaterThan(.5)).select(float(0),float(1))
  // On the water they are part of the moon's path and barely there.
  const floor=mix(float(.22),float(1),smoothstep(0,.22,p.w))

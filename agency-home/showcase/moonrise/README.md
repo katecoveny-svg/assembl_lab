@@ -8,8 +8,8 @@ yacht, and the yacht is built from stern to bow.
 | `moonrise.js` | The scene, the camera move, bounced light and the picture sent to the screen |
 | `sky.js` | Night sky, cloud and glow in TSL, and the light the pearl and paint reflect |
 | `sea.js`, `ocean/` | The sea: a wave spectrum turned into waves on the graphics card every frame (after Poseidon, MIT) |
-| `letters.js` | The logo's own drawing as round letters |
-| `dust.js` | Up to 210,000 specks moved by a compute shader |
+| `letters.js` | The logo drawing at its own weight, in polished white metal under real thin-film colour (after Phenomena, MIT) |
+| `dust.js` | Up to 210,000 specks moved by a compute shader. They write the word, vanish once it is solid, then draw the boat |
 | `yacht.js`, `../boat.js` | Yacht Studio's boat, with materials for this light |
 | `../tide.js` | The dive under the surface, in its own small WebGL canvas |
 

@@ -531,13 +531,13 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 /* The opening: moonlight on open water, drawn live on WebGPU (moonrise/). The word is the logo's own drawing. It shows as a
    plain line first, and the same line is then built as a solid object where it stands. */
 .opening{background:#0b1d40}
-.afterglow{background:url(/showcase/moonrise/still-wide.webp?v=1) center/cover no-repeat #0b1d40}
+.afterglow{background:url(/showcase/moonrise/still-wide.webp?v=2) center/cover no-repeat #0b1d40}
 .afterglow:after{content:none}
-@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/moonrise/still-tall.webp?v=1)}}
+@media(max-aspect-ratio:1/1){.afterglow{background-image:url(/showcase/moonrise/still-tall.webp?v=2)}}
 #stage{isolation:isolate}#stage #deep{z-index:1}#stage:after{z-index:2}#stage.assembling:before{z-index:3}
 #stage canvas#deep{transition:none}
-#intro .intro-copy{inset:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,37ch);grid-template-rows:1fr auto auto;column-gap:5vw;padding:0 var(--edge) max(104px,15svh);font-size:clamp(16px,1.2vw,20px)}
-#intro h1{position:static;transform:none;perspective:none;will-change:auto;filter:none;grid-column:1;grid-row:2/4;align-self:end;font-size:min(5.6vw,10svh);font-weight:400;letter-spacing:-.05em;word-spacing:0;line-height:.98;margin:0 0 -.1em}
+#intro .intro-copy{inset:0;right:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:59.5svh var(--edge) max(84px,11.5svh);font-size:clamp(16px,1.2vw,20px)}
+#intro h1{position:static;transform:none;perspective:none;will-change:auto;filter:none;font-size:min(4.4vw,8svh);font-weight:400;letter-spacing:-.05em;word-spacing:0;line-height:1;margin:0}
 #intro h1 [data-wordmark]{position:absolute;display:block;left:0;right:0;bottom:44svh;width:min(66vw,118svh);margin:0 auto;transform:none}
 #intro h1 [data-wordmark] svg{display:block;width:100%;height:auto;overflow:visible;fill:none;opacity:var(--word,1);transition:opacity .9s .5s}
 #intro .opening.ready [data-wordmark] svg{opacity:0}
@@ -545,15 +545,15 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 #intro .halo{stroke:#8fd0ff;stroke-width:3.2;opacity:.16;filter:blur(1.5px)}
 #intro .line{stroke:#eef7ff;stroke-width:1.1;opacity:.92}
 #intro h1 span+span{display:block;font-size:1em;margin:0;transform:none;text-shadow:0 1px 34px #06142e99}#intro h1 span+span b{display:inline-block}
-#intro .intro-copy p{grid-column:2;grid-row:2;margin:0 0 16px;max-width:none;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
-#intro #services{grid-column:2;grid-row:3;justify-self:start;margin:0}
+#intro .intro-copy p{margin:auto 0 14px;max-width:52ch;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
+#intro #services{margin:0}
 .opening:after,.opening.ready:after{background:linear-gradient(0deg,#050f25b8 0,#050f2566 22%,transparent 44%)}
-@media(max-height:560px) and (min-aspect-ratio:1/1){#intro .intro-copy{padding-bottom:78px}#intro .intro-copy p{display:none}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){#intro .intro-copy{padding-bottom:64px}#intro #services{margin-top:auto}#intro .intro-copy p{display:none}}
 @media(max-aspect-ratio:1/1){
- #intro .intro-copy{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-bottom:max(96px,13.5svh)}
- #intro h1{align-self:auto;font-size:min(11.4vw,7.4svh);margin:0 0 16px}
+ #intro .intro-copy{padding:55.5svh var(--edge) max(96px,13.5svh)}
+ #intro h1{font-size:min(9.4vw,6.4svh)}
  #intro h1 [data-wordmark]{width:min(88vw,78svh);bottom:47.4svh}
- #intro .intro-copy p{max-width:36ch}
+ #intro .intro-copy p{max-width:34ch}
  #intro .halo{stroke-width:3.6}#intro .line{stroke-width:1.4}
  .opening:after,.opening.ready:after{background:linear-gradient(0deg,#050f25e6 0,#050f25a8 30%,transparent 54%)}
 }
