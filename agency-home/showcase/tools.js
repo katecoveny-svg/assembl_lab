@@ -261,7 +261,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {grotto}=await import('./grotto.js?v=1')
+  const {grotto}=await import('./grotto.js?v=2')
   land=grotto(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
@@ -308,7 +308,7 @@ function fly(q,w,h,still,dt){
  const pos=still?-2-q:q
  if(lastCaption!==pos){
   lastCaption=pos
-  const fade=still?1-ease((q-.57)/.105):1-ease((q-.105)/.225)
+  const fade=still?1-ease((q-.57)/.105):1-ease((q-.1)/.165)
   const lift=still?0:ease(q/.32)
   const enter=still?0:ease((q-.261)/.119),leave=ease((q-.535)/.137)
   const put=(key,value)=>opening.style.setProperty('--'+key,value)
