@@ -23,6 +23,8 @@ const canvas=document.querySelector('canvas')
 const undo=[],redo=[]
 const incoming=decode(location.hash.slice(1))
 let state=incoming||initial(), saved, snapshot, paintbox, active='Plant', brush='Orbit', scene
+// The home pages link here with ?time=dusk, so the tool opens as their picture shows it. A shared design keeps its own light.
+if(!incoming&&new URLSearchParams(location.search).get('time')==='dusk')state.light='Dusk'
 const say=text=>el('message').textContent=text
 function button(parent,label,action,pressed){
   const b=document.createElement('button')
