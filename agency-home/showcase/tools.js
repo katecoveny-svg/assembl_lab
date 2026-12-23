@@ -11,7 +11,7 @@ const settings=matchMedia('(prefers-reduced-motion: reduce)')
 const low=matchMedia('(pointer:coarse)').matches||innerWidth<780
 const stage=$('stage'), models=new Map(),failed=new Set()
 const clamp=x=>Math.max(0,Math.min(1,x))
-let retirement,job=0,active='',previous=0,trim=0,reverse=false,dusk=false,angle=null,dirty=true
+let retirement,job=0,active='',previous=0,trim=1,reverse=false,dusk=false,angle=null,dirty=true
 function schedule(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
 function button(id,fn){$(id).onclick=()=>{fn();sound.touch(.55);schedule()}}
 button('trim',()=>{
@@ -260,8 +260,8 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const {threshold}=await import('./threshold.js?v=12')
-  land=threshold(lens,low);size=''
+  const {cove}=await import('./cove.js?v=1')
+  land=cove(lens,low);size=''
   stage.prepend(lens)
   opening.classList.add('ready');reefRoute(true)
   if(active==='yacht')load('yacht')
