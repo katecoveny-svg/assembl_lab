@@ -272,8 +272,8 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=5')
-  const scene=await m.opening(lens,low,{front:true})
+  const m=await import('./moonrise/moonrise.min.js?v=6')
+  const scene=await m.opening(lens,low,{front:true,hour:lateHour?0:1})
   // The still stays up until the same picture is ready to move.
   await scene.settle()
   land=scene;size=''
@@ -299,12 +299,32 @@ function fitBay(w,h,quality=scale){
 }
 // Bounced light and full sharpness, unless a run of slow frames shows this device cannot keep up. The light goes first.
 let ease2=1,late=0
+// ?night keeps the night scene for comparison. ?debug=1 shows what this device is actually drawing.
+const query=new URLSearchParams(location.search),lateHour=query.has('night')
+if(lateHour)document.body.classList.add('night')
+let meter=null,frames=0,span=0,card=''
+function gauge(dt){
+ if(query.get('debug')!=='1'||!land)return
+ if(!meter){
+  meter=document.createElement('output');meter.style.cssText='position:fixed;z-index:99;left:8px;bottom:8px;padding:6px 9px;background:#fffdfbe6;color:#33212f;font:12px/1.4 Plex,ui-monospace,monospace;white-space:pre;pointer-events:none'
+  document.body.append(meter)
+  navigator.gpu?.requestAdapter().then(a=>{const i=a?.info;card=i?[i.vendor,i.architecture,i.device,i.description].filter(Boolean).join(' '):''}).catch(()=>{})
+ }
+ frames++;span+=dt
+ if(span<.5)return
+ const [pw,ph,ratio]=land.pixels
+ meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(land.real?'WebGPU':'WebGL 2')+(card?' · '+card:'')+'\neffects step '+land.lean+' of 2 · sharpness '+Math.round(Math.min(ease2,scale)*100)+'%'
+ frames=0;span=0
+}
 function pace(dt,still){
+ gauge(dt)
  if(still)return
  late=dt>.036?late+1:Math.max(0,late-.34)
  if(late>42){
+  // Give up the softer reflections and the lens glow before any sharpness, and never much of that.
   if(land?.bouncing)land.bouncing=false
-  else ease2=Math.max(.62,ease2*.86)
+  else if(land&&land.lean<2){land.lean++;size=''}
+  else ease2=Math.max(.8,ease2*.9)
   late=0
  }
 }

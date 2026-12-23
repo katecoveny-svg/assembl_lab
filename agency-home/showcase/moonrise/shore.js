@@ -63,18 +63,25 @@ export function shore(scene,sky,{low=false}={}){
  const hidden=()=>positionWorld.y.greaterThan(.012).or(below.lessThan(.5))
  // --- plants -----------------------------------------------------------------------------------------------------------
  const sway=(amount,tall)=>{const w=positionWorld,k=smoothstep(.15,tall,positionGeometry.y).mul(amount),ph=w.x.mul(.31).add(w.z.mul(.27));return positionLocal.add(vec3(sin(clock.mul(.9).add(ph)).mul(k).add(sin(clock.mul(2.3).add(ph.mul(3.1))).mul(k.mul(.3))),0,cos(clock.mul(.74).add(ph.mul(1.3))).mul(k.mul(.8))))}
- function leafy({soft=.55,amount=.03,tall=3,map=null,flowers=false,gain=1,ao=true}={}){
+ function leafy({soft=.55,amount=.03,tall=3,map=null,flowers=false,gain=1,ao=true,calm=0,satin=0}={}){
   const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false
   const p=local(positionWorld),n=normalize(spin.mul(normalWorld)),facing=dot(normalize(cameraPosition.sub(positionWorld)),normalWorld)
   // Leaves are lit on both faces: turn the normal to whichever side is seen, then let some light through.
   const nn=n.mul(facing.greaterThan(0).select(float(1),float(-1)))
-  const light=cast(p,nn,float(soft)).add(cast(p,nn.negate(),float(soft)).mul(.38)).toVertexStage()
+  // Capped, so a flower right beside a lamp does not burn out.
+  const light=cast(p,nn,float(soft)).add(cast(p,nn.negate(),float(soft)).mul(.38)).min(vec3(1.5)).toVertexStage()
   let c=attribute('color','vec3')
+  // A hillside of bush reads as one soft mass: pull each leaf's tone toward its neighbours'.
+  if(calm){const lum=dot(c,vec3(.3,.6,.1)).add(.004);c=c.mul(pow(lum.div(.085),float(-calm)))}
   if(flowers)c=mix(c,c.mul(vec3(1.5,1.05,1.05)),attribute('wood','float').lessThan(-.5).select(float(1),float(0)))
   // Darker down in the clump where leaves crowd each other, a little uneven leaf to leaf, and a sheen where a leaf turns edge-on to the sky.
   const crowd=ao?mix(float(.34),float(1),smoothstep(0,tall*.45,positionGeometry.y)):float(1),uneven=texture(sky.noise,positionWorld.xz.mul(.83).add(positionWorld.y.mul(.61))).r.mul(.55).add(.72)
   const sheen=pow(abs(facing).oneMinus(),4).mul(mix(vec3(.004,.007,.012),vec3(.05,.05,.06),sky.dawn))
-  m.colorNode=c.mul(light).mul(gain).mul(crowd).mul(uneven).add(sheen.mul(crowd))
+  // Long leaves have a satin face: a soft band of sky along each one where it bends toward the light.
+  const see=normalize(cameraPosition.sub(positionWorld)),bent=normalize(spin.mul(normalWorld)),half=normalize(spin.mul(see).add(vec3(-.35,.85,.4))),band=satin?pow(abs(dot(bent,half)),18).mul(satin).mul(mix(vec3(.010,.016,.028),vec3(.20,.20,.23),sky.dawn)):vec3(0)
+  // Air between here and there: far planting goes paler and bluer, as it does across a bay.
+  const away=length(cameraPosition.sub(positionWorld)),air=float(1).sub(exp(away.mul(-.0045))).mul(sky.dawn.mul(.30).add(.12)),haze=mix(vec3(.012,.022,.040),vec3(.36,.36,.42),sky.dawn)
+  m.colorNode=mix(c.mul(light).mul(gain).mul(crowd).mul(uneven).add(sheen.add(band).mul(crowd)),haze,air)
   m.positionNode=sway(amount,tall)
   if(map){m.opacityNode=texture(map,uv()).a;m.alphaTest=.37}
   m.maskNode=hidden();used.push(m);return m
@@ -89,11 +96,12 @@ export function shore(scene,sky,{low=false}={}){
  for(const[x,z,s,k]of[[-18.6,3.4,1.25,2],[-19.9,1.0,1.0,5],[-17.5,-.1,1.4,9],[15.6,-6.2,1.2,5],[17.2,-7.8,1.45,2],[-23,-9,1.3,9],[21,5.5,1.1,2]])put('Tī kōuka',x,z,s,k,30)
  for(let i=0;i<8;i++){const x=-60+120*rand(),z=-13-40*rand();put('Tī kōuka',x,z,1.1+.6*rand(),[2,5,9][i%3],30)}
  // Flax along the water's edge and beside the steps.
- for(let x=-4;x<15;x+=2.8+1.6*rand()){const z=waterline(x)-1.7-.5*rand();put('Harakeke',x,z,.85+.4*rand(),[4,7,12][Math.floor(rand()*3)],20,.05)}
+ // Nothing tall between the steps and the door: the way across the deck stays clear.
+ for(let x=4.5;x<15;x+=2.8+1.6*rand()){const z=waterline(x)-1.7-.5*rand();put('Harakeke',x,z,.85+.4*rand(),[4,7,12][Math.floor(rand()*3)],20,.05)}
  for(let x=-34;x<-14;x+=2.8+1.8*rand()){const z=waterline(x)-1.9-.8*rand();put('Harakeke',x,z,.9+.5*rand(),[4,7,12][Math.floor(rand()*3)],20,.05)}
  for(const[x,z]of[[-14.6,7.9],[-16.4,5.4],[16.3,5.8],[19.5,2.6],[-22.5,17.5],[-17.4,19.2],[22.8,-3]])put('Harakeke',x,z,1+.3*rand(),[4,7,12][Math.floor(rand()*3)],20,.05)
  // A border in front of the deck: sedge, koromiko and rock daisies, with gaps so it reads as planted, not sown.
- for(let x=-5.2;x<14.6;x+=.8){const z=7.25+.9*rand(),r=rand();if(r<.38)put('Carex testacea',x,z,.75+.4*rand(),[1,6][Math.floor(rand()*2)]);else if(r<.62)put('Hebe',x,z+.2,.9+.4*rand(),[3,10][Math.floor(rand()*2)]);else if(r<.9)put('Marlborough rock daisy',x,z-.15,1+.5*rand(),[2,11][Math.floor(rand()*2)])}
+ for(let x=-5.2;x<14.6;x+=.8){const z=7.25+.9*rand(),r=rand();if(x<4&&r>=.38&&r<.62)continue;if(r<.38)put('Carex testacea',x,z,.75+.4*rand(),[1,6][Math.floor(rand()*2)]);else if(r<.62)put('Hebe',x,z+.2,.9+.4*rand(),[3,10][Math.floor(rand()*2)]);else if(r<.9)put('Marlborough rock daisy',x,z-.15,1+.5*rand(),[2,11][Math.floor(rand()*2)])}
  for(let i=0;i<30;i++){const a=rand()*6.283,r=1.2+3.6*rand(),[cx,cz]=[[-19,2],[17.4,1],[-27,20],[28,-11]][i%4],x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(waterline(x)-z<1.2||(Math.abs(x)<15.4&&Math.abs(z)<7))continue;put(['Carex testacea','Hebe','Marlborough rock daisy','Carex testacea'][i%4],x,z,.8+.5*rand(),[1,6,3,10,2,11][i%6])}
  // Garden lamps: under the feature trees and low along the border.
  lampAt(-25.6,19.2,.2,3.6,5.5);lampAt(-28.6,21,.2,3.2,4.2);lampAt(-18.8,2.0,.2,2.6,3.6);lampAt(-17.9,.6,.2,2.2,2.4);lampAt(16.6,-7.0,.2,2.4,2.6);lampAt(28,-11,.2,3.4,3.4);lampAt(-30.4,12.2,.2,3.0,2.6)
@@ -101,7 +109,7 @@ export function shore(scene,sky,{low=false}={}){
  for(const x of[-3.6,.6,4.8,9.0,13.2])lampAt(x,8.05,.42,1.25,.9,LAMP)
  
  build()
- const lush=leafy({flowers:true,ao:false}),stiff=leafy({amount:.012,tall:2,flowers:true}),low_=leafy({amount:.02,tall:.6,flowers:true,gain:1.1})
+ const lush=leafy({flowers:true,ao:false}),stiff=leafy({amount:.012,tall:2,flowers:true,satin:1}),low_=leafy({amount:.02,tall:.6,flowers:true,gain:1.1})
  for(const[key,{g,s,at}]of stock){
   const kind=key.replace(/\d+$/,''),m=kind==='Pōhutukawa'?lush:['Tī kōuka','Harakeke'].includes(kind)?stiff:low_,o=new T.InstancedMesh(g,m,at.length),d=new T.Object3D()
   at.forEach(([x,y,z,k,r],i)=>{d.position.set(x,y,z);d.rotation.set(0,r,0);d.scale.setScalar(s*k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.frustumCulled=false;hold(o);used.push(g)
@@ -123,7 +131,7 @@ export function shore(scene,sky,{low=false}={}){
  const near=[],far=[],edge=(x,z)=>waterline(x)-z
  for(let i=0;i<(low?170:240);i++){const x=-74+148*rand(),z=-9.5-58*rand()*Math.sqrt(rand()),w=3.2+2.6*rand();if(Math.abs(x)<19&&z>-10.5)continue;(z>-24?near:far).push([x,ground(x,z)-.5,z,w,w*(.8+.5*rand())])}
  for(let i=0;i<(low?50:80);i++){const s=rand()<.5?-1:1,x=s*(29+44*rand()),z=-10+ (s<0?26:6)*rand();if(edge(x,z)<2.5)continue;near.push([x,ground(x,z)-.4,z,2.6+2.4*rand(),2.4+2*rand()])}
- const hill=leafy({soft:.6,amount:.02,tall:1.5,gain:1.15})
+ const hill=leafy({soft:.75,amount:.02,tall:1.5,gain:1.1,calm:.6,ao:false})
  const b0=root.children.length;bush(add,near,327,true,low?12:14);bush(add,far,911,false,low?7:8)
  for(const o of root.children.slice(b0)){const mesh=o.isInstancedMesh?o:o.children.find(c=>c.isInstancedMesh);if(mesh){mesh.material=hill;mesh.frustumCulled=false}}
  // --- the ground ---------------------------------------------------------------------------------------------------------
@@ -141,7 +149,7 @@ export function shore(scene,sky,{low=false}={}){
   const wild=fbm3(x*.16,1,z*.16,3,3),rocky=S((1.9+wild*1.4-d)/1.3)*S((d+3)/1.5)+S((.86-n.y)/.1),sand=S((.9-d)/.9)*(1-S((rocky-.3)/.4)),bushy=S((-z-9.2)/2.5)+S((Math.abs(x)-27)/6)*S((12-z)/6)
   // The deck and the house keep the dew and the rain off the ground beneath them.
   const under=Math.abs(x)<15.1&&Math.abs(z)<6.7?.25:1,by=1-.45*Math.exp(-Math.max(0,Math.max(Math.abs(x)-15,Math.abs(z)-6.6))/.5)*(Math.abs(x)<16.5&&Math.abs(z)<8?1:0)
-  kind.set([Math.min(1,rocky),sand,Math.min(1,bushy),shade[k]*under*by],k*4)
+  kind.set([Math.min(1,rocky),sand,Math.min(1,bushy),Math.max(.34,shade[k])*under*by],k*4)
  }
  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;if(Math.max(pos[a*3+1],pos[b*3+1],pos[c*3+1],pos[d*3+1])<-1.2)continue;idx.push(a,c,b,b,c,d)}
  const tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(pos,3));tg.setAttribute('normal',new T.BufferAttribute(nor,3));tg.setAttribute('kind',new T.BufferAttribute(kind,4));tg.setIndex(idx)
@@ -152,9 +160,9 @@ export function shore(scene,sky,{low=false}={}){
   // Mown grass with the mower's stripes just visible, drier where it meets the stone.
   const stripe=sin(p.x.mul(.5).add(p.z.mul(4.1))).mul(.045).add(1)
   const grass=mix(vec3(.030,.058,.016),vec3(.070,.098,.030),mid).mul(blade.mul(.9).add(.55)).mul(fine.mul(.5).add(.75)).mul(stripe)
-  const litter=mix(vec3(.022,.018,.011),vec3(.050,.040,.024),fine).mul(grit.mul(.8).add(.6))
-  const stone=mix(vec3(.085,.082,.078),vec3(.21,.20,.185),N(p.xz.mul(.37).add(p.y)).r).mul(grit.mul(.7).add(.65)).mul(mix(float(.45),float(1),smoothstep(.0,.35,p.y)))
-  const sand=mix(vec3(.20,.165,.115),vec3(.30,.26,.19),fine).mul(grit.mul(.4).add(.8)).mul(mix(float(.42),float(1),smoothstep(.02,.3,p.y)))
+  const litter=mix(vec3(.040,.036,.022),vec3(.085,.072,.044),fine).mul(grit.mul(.8).add(.6))
+  const stone=mix(vec3(.085,.082,.078),vec3(.21,.20,.185),N(p.xz.mul(.37).add(p.y)).r).mul(grit.mul(.7).add(.65)).mul(mix(float(.7),float(1),smoothstep(.0,.35,p.y)))
+  const sand=mix(vec3(.20,.165,.115),vec3(.30,.26,.19),fine).mul(grit.mul(.4).add(.8)).mul(mix(float(.7),float(1),smoothstep(.02,.3,p.y)))
   let c=mix(grass,litter,k.z);c=mix(c,sand,k.y);c=mix(c,stone,k.x)
   const bump=vec3(N(p.xz.mul(2.1)).r.sub(.5),0,N(p.xz.mul(2.1).add(.5)).g.sub(.5)).mul(mix(float(.5),float(1.5),k.x))
   const n=normalize(spin.mul(normalWorld).add(bump))

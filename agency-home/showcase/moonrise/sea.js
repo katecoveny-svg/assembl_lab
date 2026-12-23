@@ -69,7 +69,7 @@ export function water(renderer,sky,mirror,low){
   const soft=clamp(float(5.2).sub(far.mul(.105)),1.6,4.6).mul(calm.mul(-.62).add(1)),image=vec3(0).toVar(),cover=float(0).toVar()
   for(const[o,w]of[[-1,.18],[-.35,.32],[.35,.32],[1,.18]]){const t=texture(mirror,base.add(push).add(vec2(0,reach.mul(o)))).level(real?soft:0).toVar();image.addAssign(t.rgb.mul(w));cover.addAssign(t.a.mul(w))}
   // Water beyond everything that stands on it has only the sky to show.
-  const open_=smoothstep(limit,limit.add(9),far).oneMinus();image.mulAssign(open_);cover.mulAssign(open_)
+  const open_=smoothstep(limit,limit.add(9),far).oneMinus();image.mulAssign(open_);cover.assign(cover.mul(open_).min(1))
   const calmer=mix(smoothstep(4,22,far).mul(.45).add(.42),float(.97),calm),mirrored=above.mul(cover.mul(calmer).oneMinus()).add(image.mul(calmer))
   // Moonlight on every facet that happens to face it.
   const l=sky.moon,h=normalize(v.add(l)),want=h.xz.negate().div(h.y),gap=want.sub(sl),disc=sky.size.mul(.5).mul(sky.size.mul(.5)),wide=rough.add(disc)

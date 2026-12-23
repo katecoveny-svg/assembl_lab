@@ -554,3 +554,11 @@ header{background:linear-gradient(#03060d73,transparent)}
 .opening>#house.offstage a{pointer-events:none}
 .opening>#house p{max-width:37ch}
 .opening>#house>div{opacity:var(--show,0)}
+
+/* The lighter hour. ?night on the address keeps the night scene, with its own type colours, for comparison. */
+body:not(.night) .afterglow{background:linear-gradient(#7f97c2,#b8a4b6 50%,#5f6f80 53%,#55677a)}
+body:not(.night) .afterglow:after{display:none}
+body:not(.night) .opening:after{background:none}
+body:not(.night) #intro h1{color:#33212f}
+@media(min-aspect-ratio:1/1){body:not(.night) #intro .intro-copy p{color:#33212f}}
+@media(max-aspect-ratio:1/1){body:not(.night) #intro .intro-copy p{text-shadow:0 1px 14px #1b1220cc}}

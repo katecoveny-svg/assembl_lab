@@ -19,3 +19,8 @@ moon.webp: NASA's Scientific Visualization Studio, CGI Moon Kit (public domain).
 
 Thin-film colour in letters.js, cloud growth and lighting in clouds.js and the fire model in fire.js after Phenomena by pradeepxkapoor (https://github.com/pradeepxkapoor/phenomena) - MIT License -
 Copyright (c) 2026 pradeepxkapoor. The MIT permission notice above applies.
+
+rocks.js — the rock shapes follow RockBuilder from LAAS (github.com/Vodkadav/minecraft3d), MIT licence.
+starfield.js and sky/stars.bin — the star list is the Yale Bright Star Catalogue as packed by
+  @takram/three-atmosphere (github.com/takram-design-engineering/three-geospatial), MIT licence.
+shore.js — the plants are grown by this repository's own generators in shared/garden.
