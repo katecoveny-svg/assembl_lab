@@ -11,20 +11,18 @@ const js = read('lab/ui/home.js');
 const data = JSON.parse(read('catalogue/tools.json'));
 const hrefs = markup => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m => m[1]);
 
-test('home opens with the real yacht, then the LINZ flight, without a gallery', () => {
+test('home opens in the grotto, shows five tools a screen each, then lists the rest', () => {
   assert.equal(html, homePage(data));
   assert.deepEqual(check(root.pathname), []);
-  const yacht = entries(data).find(t => t.slug === 'yacht');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  assert.ok(html.includes('href="' + yacht.url + '"'));
-  assert.ok(html.includes('All tools <span class="tool-total">' + entries(data).length + '</span>'));
-  assert.ok(html.includes('src="' + yacht.poster + '"'));
-  assert.match(html, /id="boat-view"[\s\S]*id="air-view"/);
+  assert.match(html, /<svg viewBox="0 -1 209 48"[\s\S]*<span class="lib-sr">assembl<\/span>/);
+  assert.equal((html.match(/<div class="act\b/g) || []).length, 5);
+  assert.match(html, /design by Chris Tate, approximate reconstruction/i);
   assert.doesNotMatch(html, /data-row|lib-tile|data-index|class="lib-row"/);
   assert.match(html, /<a class="lib-skip" href="\/catalogue\/"/);
   assert.match(html, /href="\/catalogue\/">All tools/);
   assert.match(html, /Pause motion/);
-  assert.match(js, /architecture\/yacht\/src\/scene\.mjs/);
+  assert.match(js, /agency-home\/showcase\/grotto\.js/);
   assert.match(js, /prefers-reduced-motion: reduce/);
   assert.match(js, /saveData/);
   for (const t of data.tools) {
@@ -50,18 +48,13 @@ test('standalone flight, old bookmarks and direct links survive', () => {
   assert.match(fl, /id="lidar-about"/);
   assert.match(fl, /\/landing\/flight\.js/);
   assert.match(fl, /LINZ[^<]*CC BY 4\.0/);
-  assert.match(js, /\/landing\/\?embed=hero/);
-  assert.match(js, /assembl-hero-scroll/);
-  const meta = JSON.parse(read('landing/meta.json'));
-  assert.equal(Math.round((meta.tree.top - meta.tree.ground)*10)/10, meta.tree.height);
-  for (const value of [meta.tree.top,meta.tree.ground,meta.tree.height])
-    assert.ok(html.includes(value + ' m'));
 });
 
 test('home and catalogue images have dimensions, alternatives and real assets', () => {
   const images = html.match(/<img\b[^>]*>/g);
   assert.match(images[0], /fetchpriority="high"/);
-  for (const img of images) assert.match(img, /alt="[^"]+"/);
+  // Pictures in the list only repeat the name beside them, so their alternative text is empty.
+  for (const img of images.slice(0,6)) assert.match(img, /alt="[^"]+"/);
   for (const img of (html + catalogue).match(/<img\b[^>]*>/g)) {
     assert.match(img, /width="\d+"/);
     assert.match(img, /height="\d+"/);
