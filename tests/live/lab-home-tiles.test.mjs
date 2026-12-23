@@ -22,7 +22,7 @@ test('home opens on the night sea, shows four tools a screen each, then lists th
   assert.match(html, /<a class="lib-skip" href="\/catalogue\/"/);
   assert.match(html, /href="\/catalogue\/">All tools/);
   assert.match(html, /Pause motion/);
-  assert.match(js, /agency-home\/showcase\/night\.js/);
+  assert.match(js, /agency-home\/showcase\/moonrise\/moonrise\.min\.js/);
   assert.match(js, /prefers-reduced-motion: reduce/);
   assert.match(js, /saveData/);
   for (const t of data.tools) {

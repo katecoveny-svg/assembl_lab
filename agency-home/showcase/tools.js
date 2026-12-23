@@ -290,12 +290,16 @@ function fitBay(w,h,quality=scale){
  const key=w+'x'+h+'@'+quality
  if(size!==key){land.resize(w,h,quality);size=key}
 }
-// Full sharpness, unless a run of slow frames shows this device cannot keep up.
+// Bounced light and full sharpness, unless a run of slow frames shows this device cannot keep up. The light goes first.
 let ease2=1,late=0
 function pace(dt,still){
  if(still)return
  late=dt>.036?late+1:Math.max(0,late-.34)
- if(late>42&&ease2>.62){ease2=Math.max(.62,ease2*.86);late=0}
+ if(late>42){
+  if(land?.bouncing)land.bouncing=false
+  else ease2=Math.max(.62,ease2*.86)
+  late=0
+ }
 }
 function submerge(w,h,amount,quality=1,paint){
  if(!sea)return

@@ -19,7 +19,7 @@ export function water(renderer,sky,mirror,low){
  const real=!!renderer.backend.isWebGPUBackend
  let ocean=null
  if(real){ocean=new Ocean(renderer,{...wind,N:low?128:256,cascades:low?2:3,lengthScales:low?[90,11]:wind.lengthScales})}
- const eye=uniform(new T.Vector2()),clock=uniform(0),heft=uniform(1),glint=uniform(1),spill=uniform(new T.Color(0,0,0)),shown=uniform(1)
+ const eye=uniform(new T.Vector2()),clock=uniform(0),heft=uniform(1),glint=uniform(1),dive=uniform(0),spill=uniform(new T.Color(0,0,0)),shown=uniform(1)
  const taps=uniformArray(Array.from({length:5},()=>new T.Vector4(0,0,-99,0)),'vec4')
  // A hand on the water: rings that run out from where it was touched.
  const rings=Fn(([p])=>{
@@ -76,7 +76,7 @@ export function water(renderer,sky,mirror,low){
   // Light through the backs of the waves.
   const back=pow(max(dot(normalize(l.xz),normalize(v.xz).negate()),0),4),swell=smoothstep(-.12,.26,tall)
   const deep=vec3(.0016,.0100,.036).add(vec3(.003,.070,.105).mul(swell).mul(back.mul(.75).add(.25)).mul(.5))
-  const c=mix(deep,mirrored,f).add(path).add(spill.mul(.02)).toVar()
+  const c=mix(deep.add(vec3(.004,.115,.175).mul(dive).mul(clamp(sl.x.mul(1.6).add(sl.y.mul(1.2)).add(.8),.35,1.7))),mirrored,f).add(path).add(spill.mul(.02)).toVar()
   const horizon=sky.air(normalize(vec3(v.x.negate(),.012,v.z.negate())))
   return mix(c,horizon,float(1).sub(exp(far.mul(-.00052))).mul(.9)).mul(shown)
  })()
@@ -84,7 +84,7 @@ export function water(renderer,sky,mirror,low){
  m.normalNode=Fn(()=>{const view=cameraPosition.sub(positionWorld),far=length(view),q=slope(rest,far.mul(pixel).div(sqrt(max(view.y.div(far),.004)))).s.mul(heft);return transformNormalToView(normalize(vec3(q.x.negate(),1,q.y.negate())))})()
  const mesh=new T.Mesh(grid(low?150:260,low?110:240,1.06),m);mesh.frustumCulled=false
  let cursor=0
- return {mesh,eye,clock,pixel,heft,glint,taps,real,
+ return {mesh,dive,eye,clock,pixel,heft,glint,taps,real,
   async start(){if(ocean)for(const c of ocean.cascades){renderer.compute(c.kInitial);renderer.compute(c.kConjugate)}},
   step(t,dt){clock.value=t;if(ocean)ocean.evolve(t,dt)},
   touch(x,z,amount){taps.array[cursor++%5].set(x,z,clock.value,amount)}}

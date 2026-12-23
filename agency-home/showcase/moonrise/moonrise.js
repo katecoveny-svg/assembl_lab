@@ -73,17 +73,18 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
  // One move: from the word, through its dust, to the boat, round it, and down under the surface.
  function pose(t,p,dx,dy,arrival,progress,orbit,elevation){
   const aspect=w/h,tall=aspect<=1,travel=smooth((p-.03)/.56),near=figure?0:travel,pass=smooth((progress+.18)/.51),skim=smooth((progress-.22)/.28)
-  const reach=tall?Math.max(36,26/aspect):Math.max(31,53/aspect)
+  const reach=tall?Math.max(36,26/aspect):Math.max(33,57/aspect)
   cam.fov=lerp(tall?50:38,tall?46:36,near);cam.aspect=aspect
   const high=lerp(lerp(2.15+dy*.5,2.5,travel),3.2+dy*.4+pass*2.6+elevation*12,near)
   cam.position.set(dx*lerp(2.4,1.2,near),lerp(high,1.05,skim)+Math.sin(t*.6)*.03,figure?lerp(27,21,travel)+arrival*5:lerp(27+arrival*5,berth.z+reach-7*pass-6*skim,near))
   cam.rotation.order='YXZ';cam.rotation.set(-1.488*skim,dx*lerp(.075,.03,near),0)
-  line=lerp(tall?.46:.475,tall?.36:.44,near)
-  const off=(.5-line)*(1-skim),pan=tall||figure?0:-.085*near*(1-skim)
+  line=lerp(tall?.46:.475,tall?(figure?.36:.275+.10*(1-api.pan)):.44,near)
+  const off=(.5-line)*(1-skim),pan=tall||figure?0:-.15*near*(1-skim)*api.pan
   cam.setViewOffset(w,h,pan*w,off*h,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(w,h,pan*w,-off*h,w,h);under.updateMatrixWorld()
   return {tall,near,pass,skim}
  }
+ let api={pan:1,bare:false}
  const v=new T.Vector3(),ray=new T.Raycaster()
  // Build the word where the page has set it, so the picture and the layout agree at every size.
  function spell(){
@@ -124,7 +125,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   spell()
   const {tall,near,pass,skim}=pose(t,p,dx,dy,arrival,progress,orbit,elevation)
   const dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
-  sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z)
+  sea.dive.value=skim;sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z)
   const lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr);sea.pixel.value=lens
   const u=stars.u,gone=smooth((p-.012)/.17),solid=clamp((p-.37)/.17),angle=.52-.10*near-.50*pass+orbit+.012*Math.sin(t*.29)
   u.clock.value=t;u.dt.value=dt;u.gather.value=set;u.flow.value=clamp((p-.03)/.34);u.fade.value=figure?1:1-smooth((p-.50)/.11)
@@ -141,6 +142,9 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   }
   halo.strength.value=lerp(.30,.18,near);back.intensity=lerp(4.2,1.7,near);key.intensity=lerp(1.15,.35,near)
   if(skim<1)sea.step(t,dt)
+  // Moving the dust needs compute. Without WebGPU the letters and the boat close over on their own.
+  if(!real)stars.o.visible=false
+  sea.glint.value=tall?lerp(1,.42,near):lerp(1,.8,near)
   if(stars.o.visible)stars.step()
   if(skim<.96){
    dome.visible=sea.mesh.visible=false;body.below.value=u.below.value=1;if(vessel)vessel.below.value=1
@@ -152,7 +156,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low}={
   pipe.render()
  }
  function dispose(){vessel?.dispose();vessel=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
- const api={draw,resize,aboard,trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false}
+ api={draw,resize,aboard,trace,dispose,vivid,get bouncing(){return !!indirect&&frame.contextNode===indirect},set bouncing(on){if(!indirect)return;frame.contextNode=on?indirect:null;frame.needsUpdate=true},get moored(){return !!vessel},settled:true,point,disturb,renderer,real,sky,sea,stars,body,expose,halo,scene,cam,lost:null,bare:false,pan:1}
  canvas.opening=api
  renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
  return api

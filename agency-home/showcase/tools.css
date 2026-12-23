@@ -548,7 +548,8 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 #intro .intro-copy p{grid-column:2;grid-row:2;margin:0 0 16px;max-width:none;font-size:1em;line-height:1.45;text-shadow:0 1px 18px #06142ecc}
 #intro #services{grid-column:2;grid-row:3;justify-self:start;margin:0}
 .opening:after,.opening.ready:after{background:linear-gradient(0deg,#050f25b8 0,#050f2566 22%,transparent 44%)}
-@media(max-width:900px),(max-aspect-ratio:1/1){
+@media(max-height:560px) and (min-aspect-ratio:1/1){#intro .intro-copy{padding-bottom:78px}#intro .intro-copy p{display:none}}
+@media(max-aspect-ratio:1/1){
  #intro .intro-copy{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-bottom:max(96px,13.5svh)}
  #intro h1{align-self:auto;font-size:min(11.4vw,7.4svh);margin:0 0 16px}
  #intro h1 [data-wordmark]{width:min(88vw,78svh);bottom:47.4svh}

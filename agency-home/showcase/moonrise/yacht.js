@@ -32,12 +32,7 @@ export function moored(scene,sky,{parts,finishes},low){
    if(f.transparent){m.roughness=.05;m.metalness=0;m.opacityNode=mix(float(.44),float(.94),pow(float(1).sub(facing),3))}
    // The edge being built is still bright with dust.
    m.emissiveNode=(f.emissive?vec3(...f.emissive).mul(f.emissiveIntensity??1):vec3(0)).add(vec3(.35,.75,1.2).mul(edge).mul(1.6))
-   if(f.hull){
-    // Light off the waves, moving over the lower topsides.
-    const q=p.xz.add(p.y.mul(.6)),n1=texture(sky.noise,q.mul(.085).add(vec2(sky.clock.mul(.012),sky.clock.mul(-.008)))).g,n2=texture(sky.noise,q.mul(.13).sub(vec2(sky.clock.mul(.010),sky.clock.mul(.013)))).b
-    const ripple=pow(float(1).sub(n1.sub(n2).abs().mul(3.2)).clamp(0,1),7).mul(smoothstep(1.7,.15,p.y))
-    m.emissiveNode=m.emissiveNode.add(vec3(.10,.20,.34).mul(ripple).mul(.85));paint.push(m)
-   }
+   if(f.hull)paint.push(m)
   }else if(!f.transparent)m.colorNode=vec3(...f.color).mul(1.7)
   m.maskNode=mask;m.fog=false;used.push(m);return m
  })
