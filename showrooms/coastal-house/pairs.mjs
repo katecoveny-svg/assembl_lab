@@ -49,7 +49,7 @@ export function proof({images,state,pair}){
   ctx.fillStyle='#fffdfb';ctx.fillRect(0,0,result.width,result.height)
   const line=(value,x,y,size,mono=false,align='left')=>{
     ctx.font='500 '+size+'px '+(mono?'Plex,monospace':'Instrument,sans-serif')
-    ctx.fillStyle='#240b21';ctx.textAlign=align
+    ctx.fillStyle='#10262e';ctx.textAlign=align
     ctx.fillText(value,x,y)
   }
   line('assembl.',32,63,44)

@@ -1,0 +1,19 @@
+/* Light glass for tools on a picture: white panels, sea-ink words. Loaded after assembl-lab.css by the tools that use it. */
+:root { --rose-soft: #0b7780; }
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.742)); color: var(--plum, #10262e);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 36px rgba(16, 38, 46, 0.144);
+}
+.btn-light { background: var(--plum, #10262e); color: #fff; }
+.chap-p { margin: 0; font-size: 14px; line-height: 1.46; color: rgba(16, 38, 46, 0.92); }
+.quiet { font-size: 12.5px; font-weight: 500; text-decoration: none; color: rgba(16, 38, 46, 0.88); border-bottom: 1px solid rgba(16, 38, 46, 0.36); padding-bottom: 1px; white-space: nowrap; }
+.quiet:hover { color: var(--plum, #10262e); border-color: #fff; }
+.glass-dense { background: linear-gradient(180deg, rgba(255, 255, 255, 0.916), rgba(255, 255, 255, 0.891)); }
+.panel { width: min(348px, calc(100vw - 2 * var(--gut))); padding: 16px 18px 17px; border-radius: 18px; text-shadow: none; }
+.panel { width: auto; padding: 13px 15px 14px; }
+.chap-p { font-size: 13.5px; }
+.quiet { padding: 12px 0 11px; }
+.btn-light:hover { background: #1b4a57; }
+.quiet:hover { border-color: currentColor; }

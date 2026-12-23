@@ -21,7 +21,7 @@
 <body>
   <div id="configurator">
     <noscript>
-      <p style="font-family:sans-serif;padding:24px;color:#33212F">The plunge pool configurator needs JavaScript and WebGL 2.</p>
+      <p style="font-family:sans-serif;padding:24px;color:#1b333c">The plunge pool configurator needs JavaScript and WebGL 2.</p>
     </noscript>
   </div>
   <script type="module">
@@ -31,7 +31,7 @@
       const root = document.getElementById('configurator');
       root.dataset.state = 'error';
       const p = document.createElement('p');
-      p.style.cssText = 'font-family:sans-serif;padding:24px;color:#33212F';
+      p.style.cssText = 'font-family:sans-serif;padding:24px;color:#1b333c';
       p.textContent = 'The configurator could not start in this browser. ' + (err?.message || '');
       root.append(p);
     });

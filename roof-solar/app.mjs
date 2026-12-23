@@ -289,10 +289,10 @@ function chart(plan) {
   const W = 560, H = 210, pad = 26, base = H - 24, max = Math.max(...plan.monthlyClear, 1), bw = (W - pad * 2) / 12, top = 14;
   const nice = (() => { const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; })();
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly generation in kWh, with and without the shade of neighbours and trees">`;
-  for (let v = nice; v <= max; v += nice) { const y = base - ((base - top) * v) / max; s += `<line x1="${pad}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="rgba(36,11,33,.08)"/><text x="${pad - 6}" y="${y + 3}" text-anchor="end">${nf(v)}</text>`; }
+  for (let v = nice; v <= max; v += nice) { const y = base - ((base - top) * v) / max; s += `<line x1="${pad}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="rgba(16,38,46,.08)"/><text x="${pad - 6}" y="${y + 3}" text-anchor="end">${nf(v)}</text>`; }
   plan.monthly.forEach((v, m) => { const x = pad + m * bw + 4, h = ((base - top) * v) / max, hc = ((base - top) * plan.monthlyClear[m]) / max;
-    s += `<rect x="${x}" y="${base - hc}" width="${bw - 8}" height="${hc}" rx="3" fill="none" stroke="#916A70" stroke-width="1.2" stroke-dasharray="3 2.5"/><rect x="${x + 2}" y="${base - h}" width="${bw - 12}" height="${h}" rx="3" fill="#240B21"/><text x="${x + (bw - 8) / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[m].slice(0, 3)}</text>`; });
-  s += `<line x1="${pad}" x2="${W - 4}" y1="${base}" y2="${base}" stroke="rgba(36,11,33,.25)"/></svg>`;
+    s += `<rect x="${x}" y="${base - hc}" width="${bw - 8}" height="${hc}" rx="3" fill="none" stroke="#0c8790" stroke-width="1.2" stroke-dasharray="3 2.5"/><rect x="${x + 2}" y="${base - h}" width="${bw - 12}" height="${h}" rx="3" fill="#10262e"/><text x="${x + (bw - 8) / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[m].slice(0, 3)}</text>`; });
+  s += `<line x1="${pad}" x2="${W - 4}" y1="${base}" y2="${base}" stroke="rgba(16,38,46,.25)"/></svg>`;
   return `<div class="chartcard">${s}<p class="key"><span><i class="k1"></i>With the real shade of neighbours, trees and the roof's own parts</span><span><i class="k2"></i>A clear horizon</span></p></div>`;
 }
 function monthTable(plan) {
@@ -417,7 +417,7 @@ function exportSolarStill(event) {
       else lines[last] = candidate;
     }
     const lineHeight = Math.ceil(size * 1.4), top = out.height - lineHeight * lines.length - size;
-    ctx.fillStyle = 'rgba(36, 11, 33, 0.9)';
+    ctx.fillStyle = 'rgba(16, 38, 46, 0.9)';
     ctx.fillRect(0, top, out.width, out.height - top);
     ctx.fillStyle = '#F5F1F2';
     lines.forEach((line, i) => ctx.fillText(line, size, top + lineHeight * (i + 1)));

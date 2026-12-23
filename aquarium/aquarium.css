@@ -1,3 +1,4 @@
+@import url('/lab/ui/light.css');
 /* /aquarium/ · the living aquarium. Lab tokens come from /lab/ui/assembl-lab.css (plum glass, chalk, Instrument Sans,
    IBM Plex Mono for the small labels). The scene is the picture; the chrome stays small and out of the tank. */
 @font-face { font-family:'Instrument Sans'; src:url('/lab/v3/instrument.woff') format('woff'); font-weight:400 700; font-display:swap; }
@@ -16,8 +17,8 @@ html.live #loading { opacity: 0; visibility: hidden; pointer-events: none; }
   @keyframes bubbles { from { transform: translateY(9px); opacity: 0; } 38% { opacity: 1; } to { transform: translateY(-10px); opacity: 0; } }
 }
 html, body { height: 100%; }
-html { background: #0d1114; }
-body { overflow: hidden; color: var(--chalk); }
+html { background: #dfe8ea; }
+body { overflow: hidden; color: var(--plum, #10262e); }
 .stage { position: fixed; inset: 0; }
 .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 .still { position: absolute; inset: 0; margin: 0; opacity: 1; transition: opacity .7s ease; }
@@ -27,18 +28,18 @@ html.live .still { opacity: 0; pointer-events: none; }
 /* top: the mark and the name, one small glass pill */
 .brand { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: var(--gut); display: inline-flex; align-items: center; gap: 10px; padding: 9px 15px 9px 14px; border-radius: 999px; text-decoration: none; }
 .brand b { font-size: 16px; font-weight: 600; letter-spacing: -.04em; }
-.brand span { font-size: 13.5px; font-weight: 500; color: rgba(245, 241, 242, .9); }
-.brand i { width: 1px; height: 14px; background: rgba(245, 241, 242, .3); }
+.brand span { font-size: 13.5px; font-weight: 500; color: rgba(16, 38, 46, 0.9); }
+.brand i { width: 1px; height: 14px; background: rgba(16, 38, 46, 0.186); }
 
 /* bottom: three honest controls */
 .bar { position: fixed; z-index: 5; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gut)); }
-.seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(11, 6, 9, .22); }
-.bar button { appearance: none; border: 0; margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: rgba(245, 241, 242, .86); background: transparent; border-radius: 999px; padding: 9px 14px; min-height: 44px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
-.bar button:hover { color: #fff; background: rgba(245, 241, 242, .08); }
-.bar button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--chalk); color: var(--plum); }
-.bar button:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+.seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(4, 16, 22, .22); }
+.bar button { appearance: none; border: 0; margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: rgba(16, 38, 46, 0.86); background: transparent; border-radius: 999px; padding: 9px 14px; min-height: 44px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+.bar button:hover { color: var(--plum, #10262e); background: rgba(16, 38, 46, 0.0496); }
+.bar button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--plum, #10262e); color: #fff; }
+.bar button:focus-visible { outline: 2px solid #c9f0ee; outline-offset: 2px; }
 .bar button:disabled { opacity: .45; cursor: default; }
-.bar .div { width: 1px; height: 20px; background: rgba(245, 241, 242, .2); margin: 0 2px; }
+.bar .div { width: 1px; height: 20px; background: rgba(16, 38, 46, 0.124); margin: 0 2px; }
 .ico { width: 12px; height: 12px; display: inline-block; position: relative; flex: none; }
 .ico-pause::before, .ico-pause::after { content: ''; position: absolute; top: 1px; width: 3px; height: 10px; border-radius: 1px; background: currentColor; }
 .ico-pause::before { left: 2px; } .ico-pause::after { right: 2px; }
@@ -46,7 +47,7 @@ html.live .still { opacity: 0; pointer-events: none; }
 .ico-feed::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle at 30% 35%, currentColor 1.4px, transparent 1.6px), radial-gradient(circle at 70% 40%, currentColor 1.4px, transparent 1.6px), radial-gradient(circle at 48% 75%, currentColor 1.4px, transparent 1.6px); }
 
 /* credit and hint: small, quiet, never over the tank's middle */
-.credit { position: fixed; z-index: 4; right: var(--gut); bottom: max(16px, env(safe-area-inset-bottom)); margin: 0; max-width: 30ch; text-align: right; font-size: 9.5px; color: rgba(245, 241, 242, .62); text-transform: none; letter-spacing: .04em; }
+.credit { position: fixed; z-index: 4; right: var(--gut); bottom: max(16px, env(safe-area-inset-bottom)); margin: 0; max-width: 30ch; text-align: right; font-size: 9.5px; color: rgba(245, 241, 242, .66); text-transform: none; letter-spacing: .04em; }
 .hint { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px); margin: 0; padding: 6px 12px; border-radius: 999px; font-size: 10px; white-space: nowrap; transition: opacity .8s ease; }
 .hint.gone { opacity: 0; }
 .note { position: fixed; z-index: 6; left: var(--gut); right: var(--gut); top: 50%; transform: translateY(-50%); margin: 0 auto; max-width: 360px; padding: 16px 18px; border-radius: 18px; text-align: center; }
@@ -71,13 +72,13 @@ html[data-light="moon"] { background: #04060b; }
 /* ?clean: the picture alone, for the stills */
 html.clean .brand, html.clean .bar, html.clean .hint, html.clean .credit, html.clean .skip { display: none !important; }
 
-.reef-entry { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); right: var(--gut); display: inline-flex; align-items: center; min-height: 44px; padding: 8px 13px; border-radius: 999px; color: #f5f1f2; font-size: 12px; text-decoration: none; }
+.reef-entry { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); right: var(--gut); display: inline-flex; align-items: center; min-height: 44px; padding: 8px 13px; border-radius: 999px; color: #10262e; font-size: 12px; text-decoration: none; }
 .reef-entry:hover { text-decoration: underline; }
-.reef-entry:focus-visible { outline: 2px solid #f5dbe4; outline-offset: 2px; }
+.reef-entry:focus-visible { outline: 2px solid #c9f0ee; outline-offset: 2px; }
 html.clean .reef-entry { display: none !important; }
 /* Give the still a useful caption instead of controls that cannot operate. */
 html:not(.live) :is(.credit,.bar,.hint,.skip) { display:none }
-html:not(.live) .note { top:auto; bottom:max(18px,env(safe-area-inset-bottom)); transform:none; background:#180b18ed }
+html:not(.live) .note { top:auto; bottom:max(18px,env(safe-area-inset-bottom)); transform:none; background:#0b1c23ed }
 html:not(.live) .note p:has(+[hidden]) { margin:0 }
 @media (max-width:355px) {
   .brand {gap:7px;padding-inline:10px}
@@ -89,14 +90,14 @@ html:not(.live) .note p:has(+[hidden]) { margin:0 }
   #controls button {min-width:44px; justify-content:center}
   #feed .ico {display:none}
   #feed .lbl {display:inline}
-  .credit {max-width:calc(100vw - 2 * var(--gut)); padding:4px 8px; border-radius:8px; color:#fffdfb; background:#180b18be; font-size:10px}
+  .credit {max-width:calc(100vw - 2 * var(--gut)); padding:4px 8px; border-radius:8px; color:#fffdfb; background:#0b1c23be; font-size:10px}
   .hint {max-width:calc(100vw - 2 * var(--gut)); white-space:normal; text-align:center}
 }
 
 .bar.lenses { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 67px); gap: 1px; }
 .hint { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); pointer-events:none; }
 @media (max-width: 950px) and (min-width:761px) {
-  .credit { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 54px); max-width:34ch; padding:4px 8px; border-radius:8px; color:var(--chalk); background:#180b18be }
+  .credit { bottom:auto; top:calc(max(14px,env(safe-area-inset-top)) + 54px); max-width:34ch; padding:4px 8px; border-radius:8px; color:#fffdfb; background:#0b1c23be }
   .credit .more { display:none }
 }
 @media (max-height: 510px) and (min-width: 620px) {

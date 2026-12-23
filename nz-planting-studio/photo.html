@@ -5,7 +5,7 @@
 <meta name="description" content="Try a planting idea on your own garden photo and estimate the plant cost.">
 <title>Plant on a photo · assembl. Garden Studio</title>
 <style>
-:root{color-scheme:light;--ink:#412d32;--plum:#654a4e;--rose:#e3d0d2;--paper:#fffdfb;--line:#dbcdd0;--muted:#67545a;--moss:#687258}
+:root{color-scheme:light;--ink:#412d32;--plum:#47595f;--rose:#e3d0d2;--paper:#fffdfb;--line:#dbcdd0;--muted:#67545a;--moss:#687258}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f6efed;color:var(--ink);font-family:"Instrument Sans",system-ui,-apple-system,sans-serif;line-height:1.45}
 header{max-width:1370px;margin:auto;padding:20px clamp(16px,4vw,54px);display:flex;gap:14px;align-items:center;justify-content:space-between}
 a{color:var(--plum);text-underline-offset:.22em}header a{font-size:.9rem}.mark{font-size:1.52rem;letter-spacing:-.075em;font-weight:600;color:var(--plum)}
@@ -204,7 +204,7 @@ el('file').addEventListener('change',async()=>{
 el('export').addEventListener('click',()=>{
  if(!state.base)return;const out=document.createElement('canvas');out.width=c.width;out.height=c.height+Math.max(50,Math.round(c.width*.085));
  const g=out.getContext('2d');render(g,false,true);g.fillStyle='#fffdfb';g.fillRect(0,c.height,out.width,out.height-c.height);
- g.fillStyle='#654a4e';g.font='600 '+Math.min(25,Math.max(10,c.width*.022))+'px system-ui';g.fillText('assembl.   •   '+state.plants.length+' plants   •   '+cash(estimate())+' NZD estimate',Math.max(3,c.width*.025),c.height+(out.height-c.height)*.49,out.width*.95);
+ g.fillStyle='#47595f';g.font='600 '+Math.min(25,Math.max(10,c.width*.022))+'px system-ui';g.fillText('assembl.   •   '+state.plants.length+' plants   •   '+cash(estimate())+' NZD estimate',Math.max(3,c.width*.025),c.height+(out.height-c.height)*.49,out.width*.95);
  g.font='12px system-ui';g.fillText('Visual sketch only. Positions and sizes are not measured.',Math.max(3,c.width*.025),c.height+(out.height-c.height)*.81,out.width*.95);
  out.toBlob(blob=>{if(!blob){el('status').textContent='Couldn’t make the PNG on this device.';return;}const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='assembl-garden-photo-sketch.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);},'image/png');
 });

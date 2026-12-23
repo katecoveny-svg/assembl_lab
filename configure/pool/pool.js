@@ -77,7 +77,7 @@ const MOODS = {
     shadow: 0.17, contact: 0.65, caustic: 0.9, causticColor: new THREE.Color(1, 0.98, 0.92), scatter: 1.0, glint: 1, box: 1,
     zenith: new THREE.Color(0.45, 0.6, 0.78), horizon: new THREE.Color(0.8, 0.87, 0.92),
     fit: 0, fitI: 0, deckLight: 0,
-    sky: 'radial-gradient(130% 95% at 50% 12%, #FFFDFB 0%, #F9F6F2 52%, #F1EAE9 100%)', stops: ['#FFFDFB', '#F9F6F2', '#F1EAE9'],
+    sky: 'radial-gradient(130% 95% at 50% 12%, #FFFDFB 0%, #F9F6F2 52%, #ecf4f4 100%)', stops: ['#FFFDFB', '#F9F6F2', '#ecf4f4'],
   },
   dusk: {
     sun: new THREE.Color('#ffb07a'), sunI: 0.45, sunPos: new THREE.Vector3(8, 2.8, -6), env: 0.38, exposure: 1.05,

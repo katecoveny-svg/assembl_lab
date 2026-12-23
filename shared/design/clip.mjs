@@ -35,12 +35,12 @@ function mount(el){
   const ui=el.attachShadow({mode:'open'})
   ui.innerHTML=`<style>
     :host{display:block;min-width:0;margin:10px 0;color:#20292c;text-align:left;font:400 15px/1.4 "Instrument Sans",sans-serif}
-    details{background:#fffdfb;border-radius:16px;border:1px solid #240b211f;padding:0 12px;overflow:auto;max-height:min(55dvh,550px)}
+    details{background:#fffdfb;border-radius:16px;border:1px solid #10262e1f;padding:0 12px;overflow:auto;max-height:min(55dvh,550px)}
     summary{cursor:pointer;line-height:44px;font-weight:500}
-    select,button,a{font:inherit;font-size:16px;min-height:44px;box-sizing:border-box;max-width:100%;color:inherit;border-radius:32px;border:1px solid #240b213d;background:#fffdfb;padding:0 12px}
+    select,button,a{font:inherit;font-size:16px;min-height:44px;box-sizing:border-box;max-width:100%;color:inherit;border-radius:32px;border:1px solid #10262e3d;background:#fffdfb;padding:0 12px}
     label,a{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;margin:6px 0}
     input{width:20px;height:20px;accent-color:#20292c}button{cursor:pointer;background:#20292c;color:white;width:100%;height:52px}
-    :focus-visible{outline:3px solid #916a70;outline-offset:2px}
+    :focus-visible{outline:3px solid #0c8790;outline-offset:2px}
     p{margin:8px 0 14px}video{display:block;width:100%;max-height:200px;background:#20292c}
     a{justify-content:center;margin-bottom:14px} [hidden]{display:none}
   </style>

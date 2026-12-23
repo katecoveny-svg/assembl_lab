@@ -25,10 +25,10 @@ if (location.protocol === 'https:' || (location.protocol === 'http:' && !locatio
 :root {
   --ivory: #F6F1ED;
   --paper: #FFFDFB;
-  --ink: #240B21;
-  --muted: #654A4E;
-  --rose: #D9BACB;
-  --line: rgba(36, 11, 33, 0.12);
+  --ink: #10262e;
+  --muted: #47595f;
+  --rose: #a9dde0;
+  --line: rgba(16, 38, 46, 0.12);
   --ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color-scheme: light;
@@ -95,8 +95,8 @@ button { font: inherit; color: inherit; }
   position: absolute; left: 50%; top: 50%;
   border-radius: 12px; background: var(--paper);
   will-change: transform; overflow: hidden;
-  border: 1px solid rgba(36, 11, 33, 0.09);
-  box-shadow: 0 1px 3px rgba(36, 11, 33, 0.08), 0 20px 42px -18px rgba(36, 11, 33, 0.36);
+  border: 1px solid rgba(16, 38, 46, 0.09);
+  box-shadow: 0 1px 3px rgba(16, 38, 46, 0.08), 0 20px 42px -18px rgba(16, 38, 46, 0.36);
 }
 .slide img.photo {
   display: block; width: 100%; height: 100%;
@@ -105,7 +105,7 @@ button { font: inherit; color: inherit; }
 }
 .viewer.lifting .slide.current img.photo { filter: brightness(0.84) saturate(0.82); }
 .slide .shade {
-  position: absolute; inset: 0; background: #240B21;
+  position: absolute; inset: 0; background: #10262e;
   opacity: var(--shade, 0); pointer-events: none;
 }
 .slide .plate-cap {
@@ -133,14 +133,14 @@ button { font: inherit; color: inherit; }
 .dot-btn::before, .dot-btn::after {
   content: ""; position: absolute; inset: 9px; border-radius: 50%;
   border: 1.8px solid rgba(255, 253, 251, 0.96);
-  box-shadow: 0 2px 8px rgba(36, 11, 33, 0.35);
+  box-shadow: 0 2px 8px rgba(16, 38, 46, 0.35);
 }
-.dot-btn::before { background: rgba(36, 11, 33, 0.28); }
+.dot-btn::before { background: rgba(16, 38, 46, 0.28); }
 .dot-btn::after {
   inset: 2px; border-color: rgba(255, 253, 251, 0.65);
   animation: breathe 3s ease-in-out infinite;
 }
-.dot-btn:hover::before { background: rgba(36, 11, 33, 0.55); transform: scale(1.08); }
+.dot-btn:hover::before { background: rgba(16, 38, 46, 0.55); transform: scale(1.08); }
 .slide:not(.current) .dot-btn, .viewer.moving .dot-btn, .viewer.lifting .dot-btn {
   opacity: 0; pointer-events: none;
 }
@@ -193,7 +193,7 @@ button { font: inherit; color: inherit; }
   max-width: 230px;
   background: rgba(255, 253, 251, 0.90); backdrop-filter: blur(10px);
   border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
-  box-shadow: 0 8px 24px -14px rgba(36, 11, 33, 0.22);
+  box-shadow: 0 8px 24px -14px rgba(16, 38, 46, 0.22);
 }
 .palette-card .eyebrow {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
@@ -214,7 +214,7 @@ button { font: inherit; color: inherit; }
   display: flex; gap: 6px; align-items: center;
   background: rgba(255, 253, 251, 0.94); backdrop-filter: blur(12px);
   border: 1px solid var(--line); border-radius: 999px; padding: 6px;
-  box-shadow: 0 12px 30px -14px rgba(36, 11, 33, 0.30);
+  box-shadow: 0 12px 30px -14px rgba(16, 38, 46, 0.30);
   max-width: calc(100% - 24px); z-index: 12;
 }
 .btn {
@@ -223,7 +223,7 @@ button { font: inherit; color: inherit; }
   background: transparent; color: var(--ink); white-space: nowrap;
   display: inline-flex; align-items: center; gap: 6px;
 }
-.btn:hover:not(:disabled) { background: rgba(36, 11, 33, 0.06); }
+.btn:hover:not(:disabled) { background: rgba(16, 38, 46, 0.06); }
 .btn:disabled { opacity: 0.36; cursor: default; }
 .btn.primary { background: var(--ink); color: var(--paper); padding: 0 16px; }
 .btn.primary:hover:not(:disabled) { background: #3b1736; }
@@ -232,7 +232,7 @@ button { font: inherit; color: inherit; }
 .lift {
   position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
   will-change: transform;
-  filter: drop-shadow(0 0 1.4px rgba(255,253,251,1)) drop-shadow(0 18px 20px rgba(36,11,33,0.28));
+  filter: drop-shadow(0 0 1.4px rgba(255,253,251,1)) drop-shadow(0 18px 20px rgba(16,38,46,0.28));
 }
 .lift img { width: 100%; height: 100%; display: block; border-radius: 10px; }
 .lift .shim {
@@ -377,7 +377,7 @@ function drawBotanicalPlate(plateIdx) {
   // Subtle botanical sunbeam shadow across paper
   const beam = g.createRadialGradient(W * 0.25, H * 0.18, 20, W * 0.45, H * 0.35, W * 0.9);
   beam.addColorStop(0, 'rgba(255,253,249,0.52)');
-  beam.addColorStop(1, 'rgba(36,11,33,0.06)');
+  beam.addColorStop(1, 'rgba(16,38,46,0.06)');
   g.fillStyle = beam; g.fillRect(0, 0, W, H);
 
   const items = SPECIES.filter(s => s.plate === plateIdx);
@@ -385,7 +385,7 @@ function drawBotanicalPlate(plateIdx) {
     const cx = sp.hx * W, cy = sp.hy * H;
     g.save();
     // Soft cast shadow on backdrop
-    g.shadowColor = 'rgba(36, 11, 33, 0.18)';
+    g.shadowColor = 'rgba(16, 38, 46, 0.18)';
     g.shadowBlur = 18; g.shadowOffsetX = 8; g.shadowOffsetY = 12;
 
     // Arching stem
@@ -492,13 +492,13 @@ function drawSpecimenLiftCard(sp) {
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(255,253,251,0.92)';
   g.beginPath(); g.roundRect(10, 10, S - 20, S - 20, 22); g.fill();
-  g.strokeStyle = 'rgba(36,11,33,0.14)'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = 'rgba(16,38,46,0.14)'; g.lineWidth = 2; g.stroke();
   g.fillStyle = sp.accent;
   g.beginPath(); g.arc(S / 2, S / 2 - 14, 34, 0, Math.PI * 2); g.fill();
   g.fillStyle = sp.leafCol;
   g.beginPath(); g.ellipse(S / 2 - 22, S / 2 + 12, 24, 10, -0.5, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.ellipse(S / 2 + 22, S / 2 + 12, 24, 10, 0.5, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#240B21';
+  g.fillStyle = '#10262e';
   g.font = '500 15px "Instrument Sans", system-ui, sans-serif';
   g.textAlign = 'center';
   g.fillText(sp.name, S / 2, S - 26);
@@ -1265,7 +1265,7 @@ document.getElementById('stillBtn').onclick = () => {
   const barH = Math.max(42, Math.round(out.height * 0.055));
   ctx.fillStyle = 'rgba(246, 241, 237, 0.94)';
   ctx.fillRect(0, out.height - barH, out.width, barH);
-  ctx.fillStyle = '#240B21';
+  ctx.fillStyle = '#10262e';
   ctx.font = `500 ${Math.round(barH * 0.40)}px "Instrument Sans", system-ui, sans-serif`;
   ctx.fillText(`assembl. Ikebana · ${GLAZES[glazeIdx].name} · ${stems.length} NZ Native Stems`, 20, out.height - Math.round(barH * 0.34));
   const a = document.createElement('a');

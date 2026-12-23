@@ -85,13 +85,13 @@ export class WalkthroughRecorder {
     const W = this.canvas.width, H = this.canvas.height;
     const s = Math.max(W / src.width, H / src.height);
     const dw = src.width * s, dh = src.height * s;
-    ctx.fillStyle = '#21121F';
+    ctx.fillStyle = '#10262e';
     ctx.fillRect(0, 0, W, H);
     try { ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch { /* tainted or lost */ }
     const pad = Math.round(H * 0.045);
     const grad = ctx.createLinearGradient(0, H * 0.72, 0, H);
-    grad.addColorStop(0, 'rgba(33,18,31,0)');
-    grad.addColorStop(1, 'rgba(33,18,31,0.62)');
+    grad.addColorStop(0, 'rgba(16,38,46,0)');
+    grad.addColorStop(1, 'rgba(16,38,46,0.62)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, H * 0.72, W, H * 0.28);
     const big = Math.round(H * 0.052);
@@ -100,7 +100,7 @@ export class WalkthroughRecorder {
     ctx.textBaseline = 'alphabetic';
     ctx.fillText('assembl', pad, H - pad);
     const ww = ctx.measureText('assembl').width;
-    ctx.fillStyle = '#D9BACB';
+    ctx.fillStyle = '#a9dde0';
     ctx.fillText('.', pad + ww, H - pad);
     ctx.font = `500 ${Math.round(H * 0.022)}px "IBM Plex Mono", ui-monospace, monospace`;
     ctx.fillStyle = 'rgba(249,246,242,0.92)';

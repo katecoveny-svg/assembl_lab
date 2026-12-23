@@ -178,29 +178,29 @@ button.row { width: 100%; background: transparent; text-align: left; border: 0; 
 .school-stops .rows {max-height:14rem;overflow:auto}
 
 /* Google Photorealistic 3D Tiles toggle & setup popover */
-#photo-3d-btn[aria-pressed="true"] { background: #240B21; color: #FFFDFB; }
+#photo-3d-btn[aria-pressed="true"] { background: #10262e; color: #FFFDFB; }
 .p3d-pop { position: fixed; right: 16px; bottom: 108px; z-index: 9; width: min(350px, calc(100vw - 24px));
-  background: rgba(255, 253, 251, 0.96); color: #240B21; border: 1px solid rgba(36, 11, 33, 0.14);
+  background: rgba(255, 253, 251, 0.96); color: #10262e; border: 1px solid rgba(16, 38, 46, 0.14);
   border-radius: 16px; padding: 14px 16px; box-shadow: 0 14px 36px rgba(18, 24, 29, 0.22);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 13.5px; }
 .p3d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.p3d-head button { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #654A4E; padding: 0 4px; }
-.p3d-copy { margin: 0 0 10px; color: #654A4E; line-height: 1.45; font-size: 12.5px; }
-.p3d-copy code { font-family: var(--mono); font-size: 11.5px; background: rgba(36, 11, 33, 0.07); padding: 1px 5px; border-radius: 5px; color: #240B21; }
+.p3d-head button { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #47595f; padding: 0 4px; }
+.p3d-copy { margin: 0 0 10px; color: #47595f; line-height: 1.45; font-size: 12.5px; }
+.p3d-copy code { font-family: var(--mono); font-size: 11.5px; background: rgba(16, 38, 46, 0.07); padding: 1px 5px; border-radius: 5px; color: #10262e; }
 .p3d-row { display: flex; gap: 6px; }
-.p3d-row input { flex: 1; min-width: 0; border: 1px solid rgba(36, 11, 33, 0.18); border-radius: 10px; padding: 8px 10px; background: #FFFDFB; font-size: 13px; }
-.p3d-row button { border: 0; border-radius: 10px; padding: 8px 14px; background: #240B21; color: #FFFDFB; font-weight: 500; cursor: pointer; font-size: 13px; }
-.p3d-msg { margin-top: 7px; font: 400 11.5px/1.35 var(--mono); color: #654A4E; }
+.p3d-row input { flex: 1; min-width: 0; border: 1px solid rgba(16, 38, 46, 0.18); border-radius: 10px; padding: 8px 10px; background: #FFFDFB; font-size: 13px; }
+.p3d-row button { border: 0; border-radius: 10px; padding: 8px 14px; background: #10262e; color: #FFFDFB; font-weight: 500; cursor: pointer; font-size: 13px; }
+.p3d-msg { margin-top: 7px; font: 400 11.5px/1.35 var(--mono); color: #47595f; }
 
 /* ── Dec 2026: assembl brand glass (deep plum, chalk), credit lines, homepage hero embed ───────────────────────────── */
-:root { --ink: #240B21; --ink-2: #654A4E; --muted: #654A4E; --glass: rgba(245, 241, 242, 0.78); --glass-dark: rgba(36, 11, 33, 0.72); --line: rgba(36, 11, 33, 0.12); --accent: #916A70; }
-html, body { background: #240B21; }
-.modes button, .views button { background: var(--glass); color: var(--ink); border: 1px solid rgba(255,255,255,.55); box-shadow: 0 6px 22px rgba(36,11,33,.16), inset 0 1px 0 rgba(255,255,255,.7); backdrop-filter: blur(16px) saturate(1.25); -webkit-backdrop-filter: blur(16px) saturate(1.25); }
-.modes button[aria-pressed="true"], .views button[aria-pressed="true"] { background: #240B21; color: #F5F1F2; border-color: rgba(36,11,33,.6); }
-.panel { background: var(--glass); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 18px 50px rgba(36,11,33,.22), inset 0 1px 0 rgba(255,255,255,.65); }
-.truth { background: rgba(36, 11, 33, .88); color: #F5F1F2; }
-#q:focus-visible { box-shadow: 0 0 0 3px rgba(145,106,112,.5), 0 6px 24px rgba(36,11,33,.18); }
-.credit, .g-attr { position: fixed; z-index: 6; margin: 0; padding: 3px 8px; border-radius: 6px; font: 10px/1.3 var(--mono); color: #F5F1F2; background: rgba(36,11,33,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: auto; }
+:root { --ink: #10262e; --ink-2: #47595f; --muted: #47595f; --glass: rgba(245, 241, 242, 0.78); --glass-dark: rgba(16, 38, 46, 0.72); --line: rgba(16, 38, 46, 0.12); --accent: #0c8790; }
+html, body { background: #10262e; }
+.modes button, .views button { background: var(--glass); color: var(--ink); border: 1px solid rgba(255,255,255,.55); box-shadow: 0 6px 22px rgba(16,38,46,.16), inset 0 1px 0 rgba(255,255,255,.7); backdrop-filter: blur(16px) saturate(1.25); -webkit-backdrop-filter: blur(16px) saturate(1.25); }
+.modes button[aria-pressed="true"], .views button[aria-pressed="true"] { background: #10262e; color: #F5F1F2; border-color: rgba(16,38,46,.6); }
+.panel { background: var(--glass); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 18px 50px rgba(16,38,46,.22), inset 0 1px 0 rgba(255,255,255,.65); }
+.truth { background: rgba(16, 38, 46, .88); color: #F5F1F2; }
+#q:focus-visible { box-shadow: 0 0 0 3px rgba(12,135,144,.5), 0 6px 24px rgba(16,38,46,.18); }
+.credit, .g-attr { position: fixed; z-index: 6; margin: 0; padding: 3px 8px; border-radius: 6px; font: 10px/1.3 var(--mono); color: #F5F1F2; background: rgba(16,38,46,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: auto; }
 .credit { left: 10px; bottom: calc(34px + var(--safe-b)); max-width: calc(100vw - 20px); }
 .credit a { color: #F5F1F2; }
 .g-attr span { min-width: 0; overflow-wrap: anywhere; }
@@ -216,7 +216,7 @@ body.list-only .credit, body.list-only .g-attr { display: none; }
 body.embed .top, body.embed .panel, body.embed .views, body.embed .status-key, body.embed .truth, body.embed #weather, body.embed #label, body.embed .g-attr { display: none !important; }
 body.embed .credit { left: 10px; right: auto; bottom: 10px; }
 body.embed #scene { pointer-events: none; }
-body.embed .poster { display: block; position: fixed; inset: 0; z-index: 2; background: #240B21 url('/catalogue/shots/auckland__live.webp') center / cover no-repeat; transition: opacity .9s ease; }
+body.embed .poster { display: block; position: fixed; inset: 0; z-index: 2; background: #10262e url('/catalogue/shots/auckland__live.webp') center / cover no-repeat; transition: opacity .9s ease; }
 body.embed.ready .poster { opacity: 0; pointer-events: none; }
 /* round 2: Google's own logo with its clear space; phone credit kept clear of the Status key */
 .g-attr { padding: 10px 10px 5px; display: flex; align-items: center; gap: 8px; }
@@ -273,7 +273,7 @@ body:not(.list-only):not(.embed) { background: #283d47 url('/auckland/live/data/
 .harbour-feature { right: clamp(18px,3.6vw,56px); top: clamp(68px,13vh,126px); width: min(29vw,400px); pointer-events: none; padding: 16px 20px 21px; border-radius: 13px; background: linear-gradient(120deg,#0b2229eb,#132e31b5); box-shadow: 0 12px 75px #151b223e; }
 .harbour-feature__title { margin: 0; font-size: clamp(37px,4.5vw,68px); line-height: .94; font-weight: 500; letter-spacing: -.067em; }
 .harbour-feature__summary { max-width: 34ch; margin: 14px 0 8px; font-size: clamp(14px,1.18vw,17px); color: #f5efeb; }
-.harbour-tour-action { pointer-events: auto; min-height: 44px; padding: 0 13px; background: #fffdfb; border: none; border-radius: 999px; color: #240b21; cursor: pointer; font-weight: 600; }
+.harbour-tour-action { pointer-events: auto; min-height: 44px; padding: 0 13px; background: #fffdfb; border: none; border-radius: 999px; color: #10262e; cursor: pointer; font-weight: 600; }
 .harbour-tour-action span { margin-left: 4px; font-size: 9px; }
 .harbour-chapter { left: 50%; top: clamp(78px,16vh,150px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; max-width: calc(100vw - 24px); padding: 7px 12px; border-radius: 12px; background: #14252dec; }
 #harbour-chapter-number { font: 500 11px/1.1 var(--mono); color: #f1dacc; }
@@ -302,7 +302,7 @@ body.list-only #weather { display:none; }
 .aerial #scene, .aerial .views, .aerial .status-key, .aerial #weather,
 .aerial .modes, .aerial .grip, .aerial #lm-note { display: none; }
 body.aerial:not(.embed) {
-  background: linear-gradient(0deg, #130e20eb, #150e21aa 24%, transparent 62%, #101c3155),
+  background: linear-gradient(0deg, #07222beb, #0a2a35aa 24%, transparent 62%, #101c3155),
     #213d41 url('./data/waterfront-aerial.webp') 46% top / cover no-repeat;
 }
 .aerial .credit::before { content: 'Still · '; }
@@ -312,7 +312,7 @@ body.aerial:not(.embed) {
   color: white; text-shadow: 0 2px 10px #11091380;
 }
 #waterfront h2 { font: 500 clamp(45px, min(10vw, 10dvh), 112px)/.94 var(--font); letter-spacing: -.062em; margin: 12px 0 24px; }
-#open-city { display: inline-flex; gap: 26px; align-items:center; min-height: 46px; padding: 0 22px; background:#fff9f5; color:#240b21; text-shadow:none; font-size:16px; font-weight:600; border-radius:32px; text-decoration:none; }
+#open-city { display: inline-flex; gap: 26px; align-items:center; min-height: 46px; padding: 0 22px; background:#fff9f5; color:#10262e; text-shadow:none; font-size:16px; font-weight:600; border-radius:32px; text-decoration:none; }
 #open-city::after { content: ''; width: 9px; height: 9px; border-top: 2px solid; border-right: 2px solid; transform: rotate(45deg); }
 @media(max-height:570px) {
   .aerial .quick, #waterfront .feature-kicker { display:none; }

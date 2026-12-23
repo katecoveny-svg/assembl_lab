@@ -140,7 +140,7 @@ export function siteView({onParcel,point,angle=0,offset:initialOffset}={}){
         ctx.fillStyle=fill;ctx.fill('evenodd')
         ctx.strokeStyle=stroke;ctx.stroke()
       }
-      trace(boundary,'#fffdfb','#916a70')
+      trace(boundary,'#fffdfb','#0c8790')
       if(buildings.length){
         ctx.save()
         ctx.clip('evenodd')

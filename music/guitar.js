@@ -401,7 +401,7 @@ export default {
       const wound = i < 4;
       const u = { uAmp: { value: 0 }, uStop: { value: 1 }, uLen: { value: S.distanceTo(N) }, uDir: { value: V(1, 0, 0) } };
       const mat = new THREE.MeshStandardMaterial({ color: wound ? '#c99d62' : '#e1dfdc', metalness: 1, roughness: wound ? 0.38 : 0.18 });
-      mat.emissive = new THREE.Color('#D9BACB'); mat.emissiveIntensity = 0;
+      mat.emissive = new THREE.Color('#a9dde0'); mat.emissiveIntensity = 0;
       mat.userData.unique = true; mat.userData.u = u;
       mat.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, u);
@@ -456,7 +456,7 @@ export default {
     for (const st of strings) {
       const S = saddlePts[st.i], N = nutPts[st.i], d = N.clone().sub(S);
       const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, d.length(), 10, 1, true),
-        new THREE.MeshBasicMaterial({ color: '#D9BACB', transparent: true, opacity: 0, depthWrite: false }));
+        new THREE.MeshBasicMaterial({ color: '#a9dde0', transparent: true, opacity: 0, depthWrite: false }));
       halo.position.copy(S).addScaledVector(d, 0.5); halo.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
       halo.userData.noShadow = true; halo.renderOrder = 2; halo.visible = false; st.halo = halo; holder.add(halo);
     }

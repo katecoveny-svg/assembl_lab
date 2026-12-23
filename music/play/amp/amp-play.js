@@ -131,13 +131,13 @@ async function start() {
     for (const [type, f, q, gain] of TONE(P.values)) { const b = off.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain; b.getFrequencyResponse(F, m1, ph); for (let i = 0; i < 120; i++) mags[i] += 20 * Math.log10(Math.max(1e-4, m1[i])); }
     const W = eq.width, Hh = eq.height, y = (db) => Hh / 2 - db * (Hh / 2 - 8) / 24;
     eg.clearRect(0, 0, W, Hh);
-    eg.strokeStyle = 'rgba(101,74,78,.16)'; eg.lineWidth = 1;
+    eg.strokeStyle = 'rgba(71,89,95,.16)'; eg.lineWidth = 1;
     for (const f of [100, 1000, 10000]) { const x = Math.log(f / 40) / Math.log(10000 / 40) * W; eg.beginPath(); eg.moveTo(x, 0); eg.lineTo(x, Hh); eg.stroke(); }
     eg.beginPath(); eg.moveTo(0, y(0)); eg.lineTo(W, y(0)); eg.stroke();
-    eg.fillStyle = 'rgba(217,186,203,.45)'; eg.strokeStyle = '#33212F'; eg.lineWidth = 2.4; eg.beginPath();
+    eg.fillStyle = 'rgba(169,221,224,.45)'; eg.strokeStyle = '#1b333c'; eg.lineWidth = 2.4; eg.beginPath();
     for (let i = 0; i < 120; i++) { const x = i / 119 * W; i ? eg.lineTo(x, y(mags[i])) : eg.moveTo(x, y(mags[i])); }
     eg.stroke(); eg.lineTo(W, Hh); eg.lineTo(0, Hh); eg.closePath(); eg.fill();
-    eg.fillStyle = '#654A4E'; eg.font = '20px "IBM Plex Mono", monospace'; eg.fillText('100 Hz', Math.log(100 / 40) / Math.log(250) * W + 6, Hh - 8); eg.fillText('1 kHz', Math.log(25) / Math.log(250) * W + 6, Hh - 8);
+    eg.fillStyle = '#47595f'; eg.font = '20px "IBM Plex Mono", monospace'; eg.fillText('100 Hz', Math.log(100 / 40) / Math.log(250) * W + 6, Hh - 8); eg.fillText('1 kHz', Math.log(25) / Math.log(250) * W + 6, Hh - 8);
   }
 
   /* ── views, labels ── */
@@ -206,8 +206,8 @@ async function start() {
     // the cones as you would see them in slow motion: an outward push on every strum, and a wobble that grows with the level
     P.drive(lvl, lvl * Math.sin(t / 1000 * 2 * Math.PI * 7) + energy * 0.3);
     wg.clearRect(0, 0, W, Hh);
-    wg.strokeStyle = 'rgba(101,74,78,.18)'; wg.lineWidth = 1; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(W, mid); wg.stroke();
-    wg.lineWidth = 2.2; wg.strokeStyle = '#33212F'; wg.beginPath();
+    wg.strokeStyle = 'rgba(71,89,95,.18)'; wg.lineWidth = 1; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(W, mid); wg.stroke();
+    wg.lineWidth = 2.2; wg.strokeStyle = '#1b333c'; wg.beginPath();
     if (live) {
       const b = chain.buf, n = Math.min(b.length, 1200), sc = Hh * 0.45 / Math.max(0.05, Math.max(...b.subarray(0, n).map(Math.abs)));
       for (let i = 0; i < n; i += 2) { const x = i / n * W, y = mid - b[i] * sc; i ? wg.lineTo(x, y) : wg.moveTo(x, y); }
