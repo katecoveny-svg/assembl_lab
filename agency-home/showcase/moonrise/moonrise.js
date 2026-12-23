@@ -206,7 +206,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
    vessel.hide.value=solid<1&&!home&&!front?-13+27*solid:1e4
    if(paint!==shown){vessel.colour([0x78868d,0xd7e3e5,0x095351,0x132434,0x967255][paint]);shown=paint}
   }
-  if(place){since+=home?dt:0;const on=api.instant?1:smooth((since-.5)/1.5);home&&(home.glow.value=lerp(.025,1,globalThis.LAMPS??on));place.lamps.value=globalThis.LAMPS??(api.instant?1:smooth((since-1.3)/1.6));night.shown.value=1-.92*sky.dawn.value}
+  if(place){since+=home?dt:0;const on=api.instant?1:smooth((since-.5)/1.5);home&&(home.glow.value=lerp(.025,1,globalThis.LAMPS??on));place.lamps.value=globalThis.LAMPS??(api.instant?1:smooth((since-1.3)/1.6));night.shown.value=1-.55*sky.dawn.value}
   if(home){
    const up=front?1-draft:Math.min(solid,built);home.root.visible=!figure&&up>0&&skim<.6;home.hide.value=up<1?-.5+9.6*up:1e4;if(front)u.front.value=home.hide.value
    if(home.root.visible){home.face(cam);if(up>.3&&tour<.9)home.flame.step(dt)}

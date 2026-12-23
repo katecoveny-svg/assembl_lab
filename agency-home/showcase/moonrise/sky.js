@@ -33,6 +33,8 @@ export function heavens(clouds,front=false){
  const noise=grain(),disc=new T.DataTexture(new Uint8Array([210,214,222,255]),1,1);disc.colorSpace=T.SRGBColorSpace;disc.needsUpdate=true
  const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),blue=uniform(0),dawn=uniform(0),lunar=texture(disc)
  // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
+ // Where the sun went down, for the lighter hour: behind the house and a little to the left of the view.
+ const SUN=normalize(vec3(-.50,0,-.866))
  const air=Fn(([d])=>{
   const y=max(d.y,0),m=clamp(dot(d,moon),-1,1),a=acos(m)
   const c=mix(vec3(.0050,.0245,.092),vec3(.0011,.0036,.026),smoothstep(0,.62,pow(y.add(.0001),.72))).toVar()
@@ -41,8 +43,28 @@ export function heavens(clouds,front=false){
   c.addAssign(vec3(.002,.036,.060).mul(exp(y.mul(-10))))
   c.addAssign(vec3(.15,.29,.56).mul(exp(a.mul(-8.5))).mul(.62))
   c.addAssign(vec3(.036,.095,.235).mul(exp(a.mul(-2.5))).mul(.50))
-  // A lighter hour: rose where the sky meets the hills, soft blue above.
-  const pale=mix(vec3(.74,.50,.44),vec3(.17,.27,.44),smoothstep(0,.55,pow(y.add(.0001),.6))).add(vec3(.30,.16,.08).mul(exp(y.mul(-9))).mul(smoothstep(-1.0,.6,d.x.negate()).mul(.7).add(.3)))
+  // The lighter hour, just after sunset. Clear blue overhead, rose and gold where the sun went down, and three kinds of cloud
+  // catching the last light: long high streaks, a field of small ripples, and dark bars low on the horizon.
+  const flat=normalize(vec3(d.x,0,d.z)),toSun=dot(flat,SUN).mul(.5).add(.5),near=max(dot(d,normalize(vec3(SUN.x,-.04,SUN.z))),0)
+  const rise=smoothstep(0,.70,pow(y.add(.0001),.60))
+  const low=mix(vec3(.60,.50,.62),vec3(1.05,.66,.44),pow(toSun,2.2)),high=mix(vec3(.060,.150,.400),vec3(.090,.200,.470),toSun)
+  const clear=mix(low,mix(vec3(.30,.40,.62),high,smoothstep(.25,1,rise)),rise).add(vec3(1.25,.62,.22).mul(pow(near,4)).mul(.50)).add(vec3(1.6,1.05,.50).mul(pow(near,40)).mul(.6)).toVar()
+  const q=d.xz.div(y.add(.16)).add(vec2(clock.mul(.0016),clock.mul(.0006))),N=at=>texture(noise,at)
+  // Long streaks, combed one way by the wind.
+  const w1=vec2(q.x.mul(.80).add(q.y.mul(.60)),q.x.mul(-.60).add(q.y.mul(.80)))
+  const s=N(w1.mul(vec2(.030,.115)).add(.21)).r.mul(.55).add(N(w1.mul(vec2(.074,.30)).add(.63)).g.mul(.30)).add(N(w1.mul(vec2(.21,.86))).b.mul(.15))
+  const streak=smoothstep(.42,.56,s).mul(smoothstep(.02,.16,y)).mul(.95)
+  // A field of small ripples in one part of the sky, each lit from beneath.
+  const patch=smoothstep(.38,.56,N(q.mul(.021).add(.37)).g),cell=N(q.mul(.30)).r.mul(.6).add(N(q.mul(.71).add(.5)).b.mul(.4))
+  const ripple=smoothstep(.44,.56,cell).mul(patch).mul(smoothstep(.05,.22,y))
+  const lit=mix(vec3(.74,.56,.68),vec3(1.45,.70,.46),pow(toSun,1.6)),shadow=mix(vec3(.30,.30,.46),vec3(.52,.36,.44),toSun)
+  clear.assign(mix(clear,mix(lit,vec3(1.0,.90,.92),smoothstep(.40,.95,y)),streak))
+  clear.assign(mix(clear,mix(shadow,lit,smoothstep(.50,.80,cell)),ripple.mul(.9)))
+  // Bars of cloud lying along the horizon, dark against the glow with a bright lower edge.
+  const az=atan(d.x,d.z.negate()),lie=N(vec2(az.mul(.55),y.mul(5.5).add(.2))).r.mul(.65).add(N(vec2(az.mul(1.7),y.mul(13))).g.mul(.35))
+  const bar=smoothstep(.54,.64,lie).mul(smoothstep(.035,.07,y)).mul(smoothstep(.10,.17,y).oneMinus())
+  clear.assign(mix(clear,mix(vec3(.30,.24,.36),vec3(1.5,.74,.36),smoothstep(.54,.60,lie).oneMinus().mul(pow(toSun,3))),bar.mul(.8)))
+  const pale=clear
   return mix(mix(c,even,blue),pale,dawn)
  })
  const cloud=Fn(([d,c])=>{

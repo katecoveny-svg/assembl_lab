@@ -4,7 +4,7 @@ import * as T from 'three/webgpu'
 import {Fn,Loop,vec2,vec3,vec4,float,uniform,uniformArray,attribute,texture,positionWorld,positionGeometry,positionLocal,normalWorld,cameraPosition,normalize,max,min,dot,mix,smoothstep,exp,sin,cos,pow,abs,uv,length,inverseSqrt,clamp,instanceIndex,hash} from 'three/tsl'
 import {plant} from '../../../shared/garden/plants.mjs'
 import {treeFerns} from '../../../shared/garden/fern.mjs'
-import {bush} from '../../../shared/garden/coast.mjs'
+import {leafSheet,cards} from './foliage.js'
 import {random} from '../../../shared/garden/random.mjs'
 import {rock,fbm3} from './rocks.js'
 
@@ -25,6 +25,8 @@ export function ground(x,z){
  return h
 }
 const LAMP=[1,.62,.34],FIRE=[1,.40,.12],UP=[1,.74,.46]
+// Where the sun went down, seen from the house: behind it and a little to the left.
+const SUN=normalize(vec3(-.29,.16,-.95))
 export function shore(scene,sky,{low=false}={}){
  const root=new T.Group(),used=[],rand=random(4127),clock=sky.clock,below=uniform(0),lamps=uniform(1),toLocal=uniform(new T.Matrix4()),spin=uniform(new T.Matrix3())
  const hold=(o)=>{root.add(o);return o}
@@ -55,8 +57,8 @@ export function shore(scene,sky,{low=false}={}){
    Loop(garden.length,({i})=>{sum.addAssign(one(GP,GK,i,p,n,soft).mul(lamps.mul(.92).add(.08)))})
    // The sky after sunset, and the last of the light from where the sun went down.
    const up=n.y.mul(.5).add(.5);sum.addAssign(mix(vec3(.010,.016,.026),vec3(.030,.058,.110),up).mul(1.15))
-   sum.addAssign(mix(vec3(.10,.11,.13),vec3(.34,.35,.42),up).mul(sky.dawn))
-   sum.addAssign(vec3(.085,.070,.060).mul(sky.dawn.mul(4).add(1)).mul(clamp(dot(n,normalize(vec3(-.72,.22,-.66))).add(soft).div(soft.add(1)),0,1)))
+   sum.addAssign(mix(vec3(.13,.13,.15),vec3(.40,.40,.46),up).mul(sky.dawn))
+   sum.addAssign(vec3(.085,.070,.060).mul(mix(vec3(1),vec3(8.5,5.2,3.0),sky.dawn)).mul(clamp(dot(n,SUN).add(soft).div(soft.add(1)),0,1)))
    return sum
   })
  }
@@ -80,7 +82,7 @@ export function shore(scene,sky,{low=false}={}){
   // Long leaves have a satin face: a soft band of sky along each one where it bends toward the light.
   const see=normalize(cameraPosition.sub(positionWorld)),bent=normalize(spin.mul(normalWorld)),half=normalize(spin.mul(see).add(vec3(-.35,.85,.4))),band=satin?pow(abs(dot(bent,half)),18).mul(satin).mul(mix(vec3(.010,.016,.028),vec3(.20,.20,.23),sky.dawn)):vec3(0)
   // Air between here and there: far planting goes paler and bluer, as it does across a bay.
-  const away=length(cameraPosition.sub(positionWorld)),air=float(1).sub(exp(away.mul(-.0045))).mul(sky.dawn.mul(.30).add(.12)),haze=mix(vec3(.012,.022,.040),vec3(.36,.36,.42),sky.dawn)
+  const away=length(cameraPosition.sub(positionWorld)),air=float(1).sub(exp(away.mul(-.0016))).mul(sky.dawn.mul(.30).add(.10)),haze=mix(vec3(.012,.022,.040),vec3(.36,.36,.42),sky.dawn)
   m.colorNode=mix(c.mul(light).mul(gain).mul(crowd).mul(uneven).add(sheen.add(band).mul(crowd)),haze,air)
   m.positionNode=sway(amount,tall)
   if(map){m.opacityNode=texture(map,uv()).a;m.alphaTest=.37}
@@ -88,11 +90,11 @@ export function shore(scene,sky,{low=false}={}){
  }
  // One mesh per kind and seed, drawn many times.
  const stock=new Map(),sites=[]
- const grow=(kind,seed,age)=>{const key=kind+seed;if(!stock.has(key)){const m=plant(kind,seed,age,12,false,true,true,false);stock.set(key,{g:m.geometry,s:m.scale.x,at:[]});m.material.dispose()}return stock.get(key)}
+ const grow=(kind,seed,age)=>{const key=kind+seed;if(!stock.has(key)){const m=plant(kind,seed,age,12,false,true,true,false),tree=kind==='Pōhutukawa'?reclothe(m.geometry):null;stock.set(key,{g:tree?tree.wood:m.geometry,leaves:tree?.leaves,s:m.scale.x,at:[]});m.material.dispose()}return stock.get(key)}
  const put=(kind,x,z,size=1,seed=1,age=7,sink=0)=>{grow(kind,seed,age).at.push([x,ground(x,z)-sink,z,size,rand()*6.283]);sites.push([x,z,kind])}
  // The big pōhutukawa on the point, in flower as it is at Christmas, with others along the shore and up the hill.
- put('Pōhutukawa',-27,20,2.1,3,80,.25);put('Pōhutukawa',-31,13,2.5,8,80,.2);put('Pōhutukawa',-40,2,2.8,21,80,.2);put('Pōhutukawa',29,-12,1.8,8,80,.2);put('Pōhutukawa',41,-18,2.2,3,80,.2)
- for(const[x,z,s,k]of[[-45,-21,2.2,8],[47,-29,2.2,21],[-30,-34,2,3],[33,-44,2,8],[-55,-8,2,3],[58,-12,2,21]])put('Pōhutukawa',x,z,s,k,80,.3)
+ put('Pōhutukawa',-25,22,1.15,3,80,.25);put('Pōhutukawa',-33,12,1.3,8,80,.2);put('Pōhutukawa',-41,1,1.35,21,80,.2);put('Pōhutukawa',26,-10,1.05,8,80,.2);put('Pōhutukawa',38,-15,1.3,3,80,.2);put('Pōhutukawa',-22,-9,1.1,21,80,.2);put('Pōhutukawa',50,-6,1.25,21,80,.2)
+ for(const[x,z,s,k]of[[-45,-21,1.3,8],[47,-29,1.25,21],[-30,-30,1.2,3],[33,-40,1.3,8],[-55,-8,1.2,3],[58,-12,1.3,21],[-12,-24,1.25,8],[10,-27,1.35,3],[-2,-38,1.3,21],[22,-22,1.15,3],[-36,-16,1.2,21],[-60,-30,1.3,8],[62,-34,1.3,3],[-18,-46,1.3,3],[14,-50,1.3,8]])put('Pōhutukawa',x,z,s,k,80,.3)
  for(const[x,z,s,k]of[[-18.6,3.4,1.25,2],[-19.9,1.0,1.0,5],[-17.5,-.1,1.4,9],[15.6,-6.2,1.2,5],[17.2,-7.8,1.45,2],[-23,-9,1.3,9],[21,5.5,1.1,2]])put('Tī kōuka',x,z,s,k,30)
  for(let i=0;i<8;i++){const x=-60+120*rand(),z=-13-40*rand();put('Tī kōuka',x,z,1.1+.6*rand(),[2,5,9][i%3],30)}
  // Flax along the water's edge and beside the steps.
@@ -102,17 +104,39 @@ export function shore(scene,sky,{low=false}={}){
  for(const[x,z]of[[-14.6,7.9],[-16.4,5.4],[16.3,5.8],[19.5,2.6],[-22.5,17.5],[-17.4,19.2],[22.8,-3]])put('Harakeke',x,z,1+.3*rand(),[4,7,12][Math.floor(rand()*3)],20,.05)
  // A border in front of the deck: sedge, koromiko and rock daisies, with gaps so it reads as planted, not sown.
  for(let x=-5.2;x<14.6;x+=.8){const z=7.25+.9*rand(),r=rand();if(x<4&&r>=.38&&r<.62)continue;if(r<.38)put('Carex testacea',x,z,.75+.4*rand(),[1,6][Math.floor(rand()*2)]);else if(r<.62)put('Hebe',x,z+.2,.9+.4*rand(),[3,10][Math.floor(rand()*2)]);else if(r<.9)put('Marlborough rock daisy',x,z-.15,1+.5*rand(),[2,11][Math.floor(rand()*2)])}
- for(let i=0;i<30;i++){const a=rand()*6.283,r=1.2+3.6*rand(),[cx,cz]=[[-19,2],[17.4,1],[-27,20],[28,-11]][i%4],x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(waterline(x)-z<1.2||(Math.abs(x)<15.4&&Math.abs(z)<7))continue;put(['Carex testacea','Hebe','Marlborough rock daisy','Carex testacea'][i%4],x,z,.8+.5*rand(),[1,6,3,10,2,11][i%6])}
+ for(let i=0;i<30;i++){const a=rand()*6.283,r=1.2+3.6*rand(),[cx,cz]=[[-19,2],[17.4,1],[-25,22],[26,-10]][i%4],x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(waterline(x)-z<1.2||(Math.abs(x)<15.4&&Math.abs(z)<7))continue;put(['Carex testacea','Hebe','Marlborough rock daisy','Carex testacea'][i%4],x,z,.8+.5*rand(),[1,6,3,10,2,11][i%6])}
  // Garden lamps: under the feature trees and low along the border.
- lampAt(-25.6,19.2,.2,3.6,5.5);lampAt(-28.6,21,.2,3.2,4.2);lampAt(-18.8,2.0,.2,2.6,3.6);lampAt(-17.9,.6,.2,2.2,2.4);lampAt(16.6,-7.0,.2,2.4,2.6);lampAt(28,-11,.2,3.4,3.4);lampAt(-30.4,12.2,.2,3.0,2.6)
+ lampAt(-23.8,21.2,.2,3.6,5.5);lampAt(-26.4,23,.2,3.2,4.2);lampAt(-18.8,2.0,.2,2.6,3.6);lampAt(-17.9,.6,.2,2.2,2.4);lampAt(16.6,-7.0,.2,2.4,2.6);lampAt(25.2,-9.2,.2,3.4,3.4);lampAt(-32.2,11.2,.2,3.0,2.6)
  lampAt(17.3,2.2,.2,2.6,3.6);lampAt(16.2,-1.2,.2,2.4,2.8);lampAt(-17,-3.4,.2,2.4,2.4)
  for(const x of[-3.6,.6,4.8,9.0,13.2])lampAt(x,8.05,.42,1.25,.9,LAMP)
  
  build()
- const lush=leafy({flowers:true,ao:false}),stiff=leafy({amount:.012,tall:2,flowers:true,satin:1}),low_=leafy({amount:.02,tall:.6,flowers:true,gain:1.1})
- for(const[key,{g,s,at}]of stock){
+ // Tree crowns: painted sprays on cards, lit as one soft mass, with the low sun coming through the leaves at the edges.
+ const sheet=leafSheet(random(90210));used.push(sheet.colour,sheet.alpha)
+ function crownMat(gain=1,amount=.02){
+  const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false
+  const p=local(positionWorld),n=normalize(spin.mul(normalWorld)),light=cast(p,n,float(.22)).add(cast(p,n.negate(),float(.22)).mul(.18)).min(vec3(1.7)).mul(hash(instanceIndex).mul(.75).add(.45)).mul(smoothstep(.30,.72,texture(sky.noise,p.xz.mul(.021).add(p.y.mul(.013))).r.mul(.6).add(texture(sky.noise,p.xz.mul(.067)).g.mul(.4))).mul(.95).add(.28)).toVertexStage()
+  const see=normalize(spin.mul(normalize(cameraPosition.sub(positionWorld)))),through=pow(max(dot(see.negate(),SUN),0),5).mul(sky.dawn).toVertexStage(),deep=attribute('shade','float')
+  const c=texture(sheet.colour,uv()).rgb.mul(attribute('color','vec3'))
+  m.colorNode=c.mul(light).mul(deep).mul(gain).add(c.mul(vec3(1.5,.95,.36)).mul(through).mul(deep).mul(.30))
+  m.opacityNode=texture(sheet.alpha,uv()).r;m.alphaTest=.42;m.alphaToCoverage=true
+  m.positionNode=sway(amount,3);m.maskNode=hidden();used.push(m);return m
+ }
+ const crown=crownMat(1)
+ // A pōhutukawa keeps the trunk and limbs it was grown with; its leaves and flowers become sprays set where the leaves were.
+ function reclothe(g){
+  const w=g.attributes.wood.array,p=g.attributes.position.array,ix=g.index.array,keep=[],at=[],c=[0,0,0]
+  for(let t=0;t<ix.length;t+=3){const a=ix[t],b=ix[t+1],d=ix[t+2];if(w[a]>.5&&w[b]>.5&&w[d]>.5)keep.push(a,b,d);else if(w[a]===0&&w[b]===0&&w[d]===0&&(t/3)%3===0){const q=[(p[a*3]+p[b*3]+p[d*3])/3,(p[a*3+1]+p[b*3+1]+p[d*3+1])/3,(p[a*3+2]+p[b*3+2]+p[d*3+2])/3];at.push(q);c[0]+=q[0];c[1]+=q[1];c[2]+=q[2]}}
+  c[0]/=at.length;c[1]=c[1]/at.length-.5;c[2]/=at.length;let far=0;for(const q of at)far=Math.max(far,Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2]))
+  const list=at.map(q=>{const d=[q[0]-c[0],q[1]-c[1],q[2]-c[2]],r=Math.hypot(...d)/far,k=1.5+.8*rand();return [q[0],q[1],q[2],d[0],d[1]+.35*far,d[2],.15+.07*rand(),r>.6&&rand()<.13?1:0,.30+.70*S((r-.3)/.55),k*.84,k*.92,k*.84]})
+  const wood=new T.BufferGeometry();for(const name of['position','normal','color','wood'])wood.setAttribute(name,g.attributes[name]);wood.setIndex(keep)
+  return {wood,leaves:cards(list,rand)}
+ }
+ const lush=leafy({ao:false}),stiff=leafy({amount:.012,tall:2,flowers:true,satin:1}),low_=leafy({amount:.02,tall:.6,flowers:true,gain:1.1})
+ for(const[key,{g,s,at,leaves}]of stock){
   const kind=key.replace(/\d+$/,''),m=kind==='Pōhutukawa'?lush:['Tī kōuka','Harakeke'].includes(kind)?stiff:low_,o=new T.InstancedMesh(g,m,at.length),d=new T.Object3D()
   at.forEach(([x,y,z,k,r],i)=>{d.position.set(x,y,z);d.rotation.set(0,r,0);d.scale.setScalar(s*k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.frustumCulled=false;hold(o);used.push(g)
+  if(leaves){const top=new T.InstancedMesh(leaves,crown,at.length);top.instanceMatrix.copy(o.instanceMatrix);top.frustumCulled=false;hold(top);used.push(leaves)}
  }
  // Mamaku: tree ferns by the end of the house and scattered up the hill. [x, ground, z, trunk height, frond reach]
  const ferns=[[16.6,3.1,4.3,2.35],[18.7,.5,3.3,2.0],[15.9,-2.3,5.0,2.45],[-16.9,-4.1,4.2,2.2],[20.6,-4.6,2.6,1.9],[-21.5,-6.5,3.4,2.1]]
@@ -129,11 +153,20 @@ export function shore(scene,sky,{low=false}={}){
  }
  // The hill: bush, close-set, darker and finer with distance. [x, ground, z, width, height]
  const near=[],far=[],edge=(x,z)=>waterline(x)-z
- for(let i=0;i<(low?170:240);i++){const x=-74+148*rand(),z=-9.5-58*rand()*Math.sqrt(rand()),w=3.2+2.6*rand();if(Math.abs(x)<19&&z>-10.5)continue;(z>-24?near:far).push([x,ground(x,z)-.5,z,w,w*(.8+.5*rand())])}
+ for(let i=0;i<(low?170:240);i++){const x=-74+148*rand(),z=-9.5-58*rand()*Math.sqrt(rand()),w=3.2+2.6*rand();if(Math.abs(x)<19&&z>-10.5)continue;(z>-24?near:far).push([x,ground(x,z)-.5,z,w,w*(rand()<.22?1.5+.5*rand():.8+.5*rand())])}
  for(let i=0;i<(low?50:80);i++){const s=rand()<.5?-1:1,x=s*(29+44*rand()),z=-10+ (s<0?26:6)*rand();if(edge(x,z)<2.5)continue;near.push([x,ground(x,z)-.4,z,2.6+2.4*rand(),2.4+2*rand()])}
- const hill=leafy({soft:.75,amount:.02,tall:1.5,gain:1.1,calm:.6,ao:false})
- const b0=root.children.length;bush(add,near,327,true,low?12:14);bush(add,far,911,false,low?7:8)
- for(const o of root.children.slice(b0)){const mesh=o.isInstancedMesh?o:o.children.find(c=>c.isInstancedMesh);if(mesh){mesh.material=hill;mesh.frustumCulled=false}}
+ // Each crown is a rough dome of small-leaved cards over a darker heart. Three shapes and tones, so the hill reads as many kinds of tree.
+ const dome=(seed,tall,tint)=>{
+  const r=random(seed),list=[]
+  for(let i=0;i<(low?300:430);i++){
+   const u=r()*1.3-.3,a=r()*6.283,h=Math.sqrt(Math.max(0,1-u*u)),dir=[h*Math.cos(a),u,h*Math.sin(a)],inner=r()<.2,lump=.86+.34*fbm3(dir[0]*1.6+seed,dir[1]*1.6,dir[2]*1.6,seed,2),rad=(inner?.34+.3*r():.84+.16*r())*lump,k=(1.25+.75*r())*(inner?.5:1)
+   list.push([dir[0]*rad,.5+dir[1]*rad*tall,dir[2]*rad,dir[0],dir[1]*.8+.3,dir[2],.19+.10*r(),2+(r()<.5?1:0),inner?.22:.26+.74*S((u+.05)/.8),k*tint[0],k*tint[1],k*tint[2]])
+  }
+  return cards(list,r)
+ }
+ const crowns=[dome(31,.9,[.92,1,.84]),dome(47,1.15,[1.12,1.04,.72]),dome(59,.75,[.80,.94,.86])],groups=[[],[],[]]
+ near.concat(far).forEach((c,i)=>groups[i%3].push(c))
+ groups.forEach((list,i)=>{const o=new T.InstancedMesh(crowns[i],crown,list.length),d=new T.Object3D();list.forEach(([x,y,z,w,h],j)=>{d.position.set(x,y,z);d.rotation.set(0,rand()*6.283,0);d.scale.set(w,h,w);d.updateMatrix();o.setMatrixAt(j,d.matrix)});o.frustumCulled=false;hold(o);used.push(crowns[i])})
  // --- the ground ---------------------------------------------------------------------------------------------------------
  const NX=low?200:256,NZ=low?136:172,X0=-78,X1=78,Z0=-72,Z1=30,pos=new Float32Array((NX+1)*(NZ+1)*3),nor=new Float32Array(pos.length),kind=new Float32Array((NX+1)*(NZ+1)*4),idx=[]
  const shade=new Float32Array((NX+1)*(NZ+1)).fill(1),gx=x=>(x-X0)/(X1-X0)*NX,gz=z=>(z-Z0)/(Z1-Z0)*NZ
