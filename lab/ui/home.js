@@ -55,8 +55,8 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=25'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
-  const s=await m.opening(canvas,low,{front:'lab'});s.aboard(b.boat(low,c.cabin));await s.settle()
+  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=26'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
+  const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,c.cabin)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}
 }

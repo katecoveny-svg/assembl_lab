@@ -26,7 +26,7 @@ const R=1.42
 // How far the dust and the skin have come, t seconds after the scene is ready.
 export function writing(t){return [clamp(t/3.6),clamp(t/3.6)>0?1:0,clamp((t-2.5)/2.3)]}
 
-export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,front=false}={}){
+export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,front=false,boat=null}={}){
  // 'boat' is the yacht on the water. 'lab' is the lab's whole journey: yacht, garden and house in one evening.
  const lab=front==='lab',ashore=front===true||lab
  // On a screen that can show it, highlights are sent brighter than white: the moon's path really does shine.
@@ -36,7 +36,9 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  const real=!!renderer.backend.isWebGPUBackend
  renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=!low;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
- const here=n=>new URL(n,import.meta.url).href,coming=ashore?[nursery(here('./garden/'),low,ISSUE),survey(here('./house/'),low,ISSUE,!lab)]:null,evening_=front?await firmament(here('./sky/'),low,ISSUE):null
+ const here=n=>new URL(n,import.meta.url).href,coming=ashore?[nursery(here('./garden/'),low,ISSUE),survey(here('./house/'),low,ISSUE,!lab)]:null,arriving=front?firmament(here('./sky/'),low,ISSUE):null
+ // The yacht is shaped while the files are on their way, so it costs no waiting.
+ const hull=boat?.(),evening_=await arriving
  const sky=heavens(real&&!front&&globalThis.CLOUDS!==0?(moon)=>cumulus(renderer,moon,low||globalThis.CLOUDS===1):null,front,evening_),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  if(front){sky.blue.value=1;sky.show.value=0;sky.moon.value.set(.3,.35,-1).normalize()}
  const sea=water(renderer,sky,mirror.texture,low||!real,lab)
@@ -44,7 +46,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  scene.add(sea.mesh);const air=studio();scene.environment=air
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
  dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
- const key=new T.DirectionalLight(0xe4edff,1.15),back=new T.DirectionalLight(0xcfe0ff,4.2);key.position.set(-9,12,10);scene.add(key,back)
+ const key=new T.DirectionalLight(0xe4edff,1.15),back=new T.DirectionalLight(0xcfe0ff,4.2);key.position.set(-9,12,10);if(!front)scene.add(key,back)
  const body=pearl(sky,sky.clock,air),letters=new T.Mesh(new T.BufferGeometry(),body.m);letters.frustumCulled=false;scene.add(letters);letters.visible=false
  const stars=dust(renderer,sky,lab?64:real?(low?70000:210000):(low?26000:80000));scene.add(stars.o)
  await sea.start()
@@ -184,14 +186,28 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   const k=-o.y/d.y;if(k<90)sea.touch(o.x+d.x*k,o.z+d.z*k,amount)
  }
  let vessel=null,shown=-1,built=0
- function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low);if(!home&&!lab)stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
+ // Prepare every material before it is met, in view or not: first as the camera sees it, then as the water mirrors it. three.js
+ // hands the page back as it goes. Left alone, each would be built the moment it scrolled into view, and the picture would catch.
+ async function prepare(...groups){
+  const all=[];for(const g of groups)g?.traverse(o=>all.push(o))
+  const listed=start=>{
+   const was=all.map(o=>[o.visible,o.frustumCulled]);for(const o of all){o.visible=true;o.frustumCulled=false}
+   try{return start()}finally{all.forEach((o,i)=>{[o.visible,o.frustumCulled]=was[i]})}
+  }
+  try{
+   await listed(()=>frame.compileAsync(renderer))
+   await listed(()=>{dome.visible=sea.mesh.visible=false;renderer.setRenderTarget(mirror);try{return renderer.compileAsync(scene,under)}finally{renderer.setRenderTarget(null);dome.visible=sea.mesh.visible=true}})
+  }catch(e){console.warn('Prepared as it goes',e)}
+ }
+ function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low,!!front);if(!home&&!lab)stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
  // Bring in the house: its rooms, the light traced through them, and the drawing the dust follows.
  async function settle(base=new URL('./house/',import.meta.url).href){
   if(home)return
   const plan=await(coming?.[1]??survey(base,low,ISSUE)),flame=hearth(renderer,sky,real&&!low);flame.warm?.(150)
   const made=dwelling(scene,sky,plan,flame,low);made.flame=flame;made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned
   berth.set(...(lab?trip.berth:[43.5,0,-41]));vessel?.at.value.copy(berth);stars.hull(made.lines(stars.count,rand))
-  made.root.visible=true;try{await frame.compileAsync?.(renderer)}catch{}made.root.visible=false
+  if(hull)aboard(hull)
+  await prepare(made.root,place?.root,vessel?.root,real&&!lab?stars.o:null);if(real&&!lab)await stars.ready()
   home=made;return made
  }
  // A shape made ahead of time: metres across, up and towards you, and a colour for each speck.
@@ -220,7 +236,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   u.calm.value=smooth((skin-.35)/.6)*(1-gone);body.front.value=lerp(-.2,1.3,skin);body.gone.value=lerp(-.3,1.35,gone);body.glow.value=1+glow*.5;letters.visible=!front&&!api.bare&&skin>0&&gone<1
   if(vessel){
    vessel.root.visible=lab?tour<1.52:!figure&&(home?tour>.4:front||solid>0)&&skim<.94
-   vessel.lamp.visible=vessel.root.visible;vessel.lamp.position.copy(berth).add(v.set(-15,17,17));vessel.spot.position.copy(berth)
+   if(vessel.lamp){vessel.lamp.visible=vessel.root.visible;vessel.lamp.position.copy(berth).add(v.set(-15,17,17));vessel.spot.position.copy(berth)}
    vessel.root.position.set(berth.x,berth.y+.022*Math.sin(t*.83)+.012*Math.sin(t*1.31+1),berth.z);vessel.root.rotation.set(.0075*Math.sin(t*.71)+.004*Math.sin(t*1.13+2),-angle,.0022*Math.sin(t*.57+1));vessel.at.value.copy(vessel.root.position);vessel.turn.value=-angle
    vessel.hide.value=lab?trip.bow(tour):solid<1&&!home&&!front?-13+27*solid:1e4
    if(paint!==shown){vessel.colour((front?[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]:[0x78868d,0xd7e3e5,0x095351,0x132434,0x967255])[paint]);shown=paint}
@@ -242,7 +258,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
    if(lab)k=Math.max(k,.55*trip.at(tour,tall).aboard)
    balance.value.set(1-.09*k,1+.02*k,1+.23*k)
   }
-  halo.strength.value=lean>1?0:front?.022*(place&&!lab?1-.75*smooth((tour-.66)/.08)*(1-smooth((tour-.9)/.05)):1):lerp(.22,.16,near);back.intensity=front?0:lerp(4.2,1.7,near);key.intensity=front?.25:lerp(1.15,.35,near);if(front){key.intensity=0;if(vessel)vessel.lamp.intensity=0}
+  halo.strength.value=lean>1?0:front?.022*(place&&!lab?1-.75*smooth((tour-.66)/.08)*(1-smooth((tour-.9)/.05)):1):lerp(.22,.16,near);back.intensity=lerp(4.2,1.7,near);key.intensity=lerp(1.15,.35,near)
   if(skim<1){sea.step(t,dt);if(lit||t>0)sky.real?.step(dt,!!api.instant)}
   // Moving the dust needs compute. Without WebGPU the letters and the boat close over on their own.
   if(!real)stars.o.visible=false

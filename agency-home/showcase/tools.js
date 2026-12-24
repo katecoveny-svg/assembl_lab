@@ -183,9 +183,8 @@ async function load(name){
  try{
   let view
   if(name==='yacht'){
-   const {boat}=await import('./boat.js?v=3')
+   // She is part of the opening, already afloat.
    if(!land)throw new Error('No opening')
-   land.aboard(boat(low))
    view=land
   }else{
    view=name==='roof'?await roof(canvas):await (await import('./world/summer-pool.js?v=bay13')).createSummer({canvas,low,reduced:settings.matches})
@@ -272,8 +271,8 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=25')
-  const scene=await m.opening(lens,low,{front:true})
+  const [m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=26'),import('./boat.js?v=3')])
+  const scene=await m.opening(lens,low,{front:true,boat:()=>boat(low)})
   // The still stays up until the same picture is ready to move.
   await scene.settle()
   land=scene;size=''
