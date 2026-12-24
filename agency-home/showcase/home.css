@@ -69,9 +69,11 @@ h1 span{white-space:nowrap}
 .still{position:absolute;inset:0;z-index:-1;transition:opacity .9s,visibility .9s}
 .still img{width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .live~.stop .still{opacity:0;visibility:hidden}
-body.still .stop.stop{height:100svh;margin-top:0}/* one picture after another */
-body.still .stop .say,body.still .view:before{opacity:1;translate:none}
-body.still *{transition:none!important;animation:none!important}
+body.resting .stop.stop{height:100svh;margin-top:0}/* one picture after another */
+body.resting .stop .say,body.resting .view:before{opacity:1;translate:none}
+body.resting .stop .still{opacity:1;visibility:visible}
+body.resting .choose,body.resting #trim{display:none}
+body.resting *{transition:none!important;animation:none!important}
 
 /* Sound and pause. */
 #playback{position:fixed;right:var(--edge);bottom:var(--base);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:#fff}
@@ -86,7 +88,7 @@ body.still *{transition:none!important;animation:none!important}
 [aria-pressed=true] .waves i{animation:wave .85s infinite alternate}
 @keyframes wave{from{transform:scaleY(.28)}to{transform:scaleY(1.45)}}
 #motion span{width:10px;height:13px;border-inline:3px solid}
-.still #motion span{width:0;height:0;margin-left:3px;border:7px solid transparent;border-left:11px solid;border-right:0}
+.resting #motion span{width:0;height:0;margin-left:3px;border:7px solid transparent;border-left:11px solid;border-right:0}
 .contacting #playback{visibility:hidden}
 
 /* The evening ends on paper: how we can help, as a list you can read. A picture follows the pointer. */

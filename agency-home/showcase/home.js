@@ -79,7 +79,7 @@ async function open(){
 
 const motion=$('motion'),audio=$('audio'),sound=createSound();let on=false
 function setMotion(value){
- paused=value;body.classList.toggle('still',value);last=0
+ paused=value;body.classList.toggle('resting',value);last=0
  motion.title=value?'Play motion':'Pause motion';motion.setAttribute('aria-label',motion.title)
  if(!value)open()
  measure();wake()

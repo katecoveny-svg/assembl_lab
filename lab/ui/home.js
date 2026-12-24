@@ -72,7 +72,7 @@ async function open(){
  }catch(e){console.warn('Journey shown as stills',e)}
 }
 function setMotion(value){
- paused=value;body.classList.toggle('quiet',value)
+ paused=value;body.classList.toggle('resting',value)
  motion.textContent=value?'Play motion':'Pause motion';motion.setAttribute('aria-pressed',value);last=0
  if(!value&&!scene)open()
  measure();wake()
