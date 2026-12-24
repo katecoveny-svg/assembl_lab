@@ -11,7 +11,7 @@
 /showcase/
   Cache-Control: public, max-age=0, must-revalidate
 /showcase/*
-  Cache-Control: public, max-age=3600, must-revalidate
+  Cache-Control: public, max-age=60, must-revalidate
 /agents
   X-Robots-Tag: noindex, nofollow
 /agents/*
