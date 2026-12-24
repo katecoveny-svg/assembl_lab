@@ -88,14 +88,14 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  const place=front===true?shore(scene,sky,{low}):null
  if(place){place.place(site,turned);place.root.visible=true
   // Face the scene so the Southern Cross stands over the house's right shoulder.
-  sky.dawn.value=globalThis.LIGHT??hour
+  sky.dawn.value=globalThis.LIGHT??hour;sky.peak.value=1
   const a=local(-14.4,2,39),b=local(-.6,0,0),view=Math.atan2(b[0]-a[0],-(b[2]-a[2]))*180/Math.PI;night.point(auckland(),(globalThis.BEARING??150)-view)}
  // Where the camera goes once the house is built: [how far, eye, what it faces, field of view, height of the horizon].
  // The first frame is also a still (home-wide, home-tall), so its shape is fixed and it fills the screen the way that picture does.
  const LAND={wide:1.6,tall:.46,at:.36}
  const walk=tall=>front?(tall
-  ?[[0,local(-14.5,2.0,42),local(1.0,0,0),50,.60],[.36,local(-14.5,2.1,38),local(1.2,0,0),50,.44],[.50,local(-9.6,2.35,19),local(-4,1.6,0),50,.5],[.60,local(-9.2,2.75,9.6),local(-2,2.2,1),52,.5],[.68,local(-3.6,2.75,6.1),local(2.5,2.4,-1),56,.5],[.75,local(1.2,2.7,3.9),local(-2,2.3,-4),60,.5],[.81,local(1.7,2.65,.9),local(8,2.3,-1.6),60,.5],[.86,local(5.4,2.65,1.55),local(12,2.4,1.9),60,.5],[.905,local(8.9,2.65,1.8),local(15,2.4,2.0),58,.5],[.95,local(13.2,2.7,1.9),local(37.8,1.5,10.6),50,.48]]
-  :[[0,local(-14.4,2.0,39),local(-.6,0,0),36,.745],[.36,local(-13.2,2.05,34),local(.2,0,0),36,.52],[.50,local(-9.6,2.3,17),local(-4,1.6,0),40,.53],[.60,local(-9.2,2.75,9.4),local(-2,2.2,1),44,.5],[.68,local(-3.6,2.75,6.1),local(2.5,2.4,-1),48,.5],[.75,local(1.2,2.7,3.9),local(-2,2.3,-4),52,.5],[.81,local(1.7,2.65,.9),local(8,2.3,-1.6),52,.5],[.86,local(5.4,2.65,1.55),local(12,2.4,1.9),52,.5],[.905,local(8.9,2.65,1.8),local(15,2.4,2.0),50,.5],[.95,local(13.2,2.7,1.9),local(37.8,1.5,10.6),44,.48]])
+  ?[[0,local(-14.5,2.0,42),local(1.0,0,0),50,.60],[.36,local(-14.5,2.1,38),local(1.2,0,0),50,.44],[.60,local(-9.0,2.35,21),local(-1.5,0,0),50,.50],[.76,local(-1.5,2.5,15),local(1.6,0,0),52,.50],[.89,[20,2.9,-13],[24,0,-60],49,.46]]
+  :[[0,local(-13.4,1.65,31),local(-2.2,2.2,0),46,.70],[.36,local(-12.2,1.75,26),local(-1.2,1.8,0),46,.55],[.60,local(-8.6,2.1,17.5),local(-1.4,1.2,0),44,.53],[.76,local(-1.2,2.3,13),local(1.4,1.4,0),44,.52],[.89,[19,2.8,-14],[22,0,-60],40,.47]])
  :tall
   ?[[0,local(-15,2.1,42),local(1.2,0,0),50,.40],[.36,local(-9.5,2.35,21),local(-1.5,0,0),50,.50],[.62,local(-1.5,2.5,15),local(1.6,0,0),52,.50],[.80,[20,2.9,-13],[24,0,-60],49,.46]]
   :[[0,local(-13.6,2.0,35.5),local(.4,0,0),36,.475],[.34,local(-8.6,2.3,17.5),local(-1.4,0,0),40,.53],[.60,local(-1.2,2.45,12.5),local(1.4,0,0),42,.52],[.80,[19,2.8,-14],[22,0,-60],38,.47]]
@@ -188,6 +188,8 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  if(figure)trace(figure)
  function draw(t,p,dx,dy,glow=0,progress=-1,orbit=0,elevation=0,paint=0,arrival=0,set=1,skin=1,tour=0,draft=0){
   spell();if(!real)draft=0
+  // The view is never still: a slow drift from the moment the scene takes over, so the shore, the house and the island slide against each other.
+  if(place&&!api.instant){const ease=1-smooth(tour/.5);dx+=Math.sin(since*.13)*1.25*ease;dy+=Math.sin(since*.09+.6)*.22*ease-.22*Math.sin(.6)*ease}
   const {tall,near,pass,skim}=pose(t,p,dx,dy,arrival,progress,orbit,elevation,tour)
   const dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   sea.dive.value=skim;sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z)

@@ -13,11 +13,13 @@ const S=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},PAD=.60
 export const waterline=x=>10.4+16*S((-x-12)/8)-19*S((x-15)/17)+1.1*Math.sin(x*.21)+.5*Math.sin(x*.53+1)
 // The steps from the deck come down to a rock shelf, so the ground steps down with them.
 const tread=z=>z<6.56?9:1.05-.185*Math.min(5,Math.floor((z-6.56)/.468)+1)
+// The house stands on a point: water in front, water behind, and the land running out to either side.
+export const backline=x=>-23-2.2*Math.sin(x*.13+.7)-9*S((Math.abs(x)-16)/22)
+export const reach=(x,z)=>Math.min(waterline(x)-z,z-backline(x),70-Math.abs(x)+2*Math.sin(z*.17))
 export function ground(x,z){
- const d=waterline(x)-z
+ const d=reach(x,z)
  if(d<=0)return -1.5*S(-d/6)-.02
  let h=PAD*S(d/2.4)
- const back=Math.max(0,-z-9.5);h+=13.5*(1-Math.exp(-Math.pow(back/27,1.7)))*(.8+.2*Math.sin(x*.045+1.3))
  const off=S((Math.hypot(Math.max(0,Math.abs(x)-17),Math.max(0,Math.abs(z)-8.5)))/12)*S(d/5)
  h+=off*(.55*fbm3(x*.05,0,z*.05,11,3)+.16*fbm3(x*.21,0,z*.21,5,2)+.25)
  h+=2.4*S((-x-26)/22)*S(d/9)+1.6*S((x-24)/20)*S(d/7)*S((-z+2)/10)
@@ -26,7 +28,7 @@ export function ground(x,z){
 }
 const LAMP=[1,.62,.34],FIRE=[1,.40,.12],UP=[1,.74,.46]
 // Where the sun went down, seen from the house: behind it and a little to the left.
-const SUN=normalize(vec3(-.29,.16,-.95))
+const SUN=normalize(vec3(.13,.16,-.98))
 export function shore(scene,sky,{low=false}={}){
  const root=new T.Group(),used=[],rand=random(4127),clock=sky.clock,below=uniform(0),lamps=uniform(1),toLocal=uniform(new T.Matrix4()),spin=uniform(new T.Matrix3())
  const hold=(o)=>{root.add(o);return o}
@@ -91,12 +93,12 @@ export function shore(scene,sky,{low=false}={}){
  // One mesh per kind and seed, drawn many times.
  const stock=new Map(),sites=[]
  const grow=(kind,seed,age)=>{const key=kind+seed;if(!stock.has(key)){const m=plant(kind,seed,age,12,false,true,true,false),tree=kind==='Pōhutukawa'?reclothe(m.geometry):null;stock.set(key,{g:tree?tree.wood:m.geometry,leaves:tree?.leaves,s:m.scale.x,at:[]});m.material.dispose()}return stock.get(key)}
- const put=(kind,x,z,size=1,seed=1,age=7,sink=0)=>{grow(kind,seed,age).at.push([x,ground(x,z)-sink,z,size,rand()*6.283]);sites.push([x,z,kind])}
+ const put=(kind,x,z,size=1,seed=1,age=7,sink=0)=>{if(reach(x,z)<1.4)return;grow(kind,seed,age).at.push([x,ground(x,z)-sink,z,size,rand()*6.283]);sites.push([x,z,kind])}
  // The big pōhutukawa on the point, in flower as it is at Christmas, with others along the shore and up the hill.
  put('Pōhutukawa',-25,22,1.15,3,80,.25);put('Pōhutukawa',-33,12,1.3,8,80,.2);put('Pōhutukawa',-41,1,1.35,21,80,.2);put('Pōhutukawa',26,-10,1.05,8,80,.2);put('Pōhutukawa',38,-15,1.3,3,80,.2);put('Pōhutukawa',-22,-9,1.1,21,80,.2);put('Pōhutukawa',50,-6,1.25,21,80,.2)
- for(const[x,z,s,k]of[[-45,-21,1.3,8],[47,-29,1.25,21],[-30,-30,1.2,3],[33,-40,1.3,8],[-55,-8,1.2,3],[58,-12,1.3,21],[-12,-24,1.25,8],[10,-27,1.35,3],[-2,-38,1.3,21],[22,-22,1.15,3],[-36,-16,1.2,21],[-60,-30,1.3,8],[62,-34,1.3,3],[-18,-46,1.3,3],[14,-50,1.3,8]])put('Pōhutukawa',x,z,s,k,80,.3)
+ for(const[x,z,s,k]of[[-47,-13,1.2,8],[45,-19,1.25,21],[-58,-3,1.3,3],[57,-9,1.3,21]])put('Pōhutukawa',x,z,s,k,80,.3)
  for(const[x,z,s,k]of[[-18.6,3.4,1.25,2],[-19.9,1.0,1.0,5],[-17.5,-.1,1.4,9],[15.6,-6.2,1.2,5],[17.2,-7.8,1.45,2],[-23,-9,1.3,9],[21,5.5,1.1,2]])put('Tī kōuka',x,z,s,k,30)
- for(let i=0;i<8;i++){const x=-60+120*rand(),z=-13-40*rand();put('Tī kōuka',x,z,1.1+.6*rand(),[2,5,9][i%3],30)}
+ for(let i=0;i<7;i++){const x=(rand()<.5?-1:1)*(20+34*rand()),z=-16+16*rand();put('Tī kōuka',x,z,1.1+.6*rand(),[2,5,9][i%3],30)}
  // Flax along the water's edge and beside the steps.
  // Nothing tall between the steps and the door: the way across the deck stays clear.
  for(let x=4.5;x<15;x+=2.8+1.6*rand()){const z=waterline(x)-1.7-.5*rand();put('Harakeke',x,z,.85+.4*rand(),[4,7,12][Math.floor(rand()*3)],20,.05)}
@@ -140,7 +142,7 @@ export function shore(scene,sky,{low=false}={}){
  }
  // Mamaku: tree ferns by the end of the house and scattered up the hill. [x, ground, z, trunk height, frond reach]
  const ferns=[[16.6,3.1,4.3,2.35],[18.7,.5,3.3,2.0],[15.9,-2.3,5.0,2.45],[-16.9,-4.1,4.2,2.2],[20.6,-4.6,2.6,1.9],[-21.5,-6.5,3.4,2.1]]
- for(let i=0;i<3;i++){const x=-40+80*rand(),z=-11-10*rand();ferns.push([x,z,2.8+3.2*rand(),1.9+.7*rand()])}
+ for(let i=0;i<4;i++){const x=(rand()<.5?-1:1)*(22+20*rand()),z=-14+10*rand();if(reach(x,z)>2.5)ferns.push([x,z,2.8+3.2*rand(),1.9+.7*rand()])}
  for(const[x,z]of[[17.8,3.9],[-18.2,-1.9]])ferns.push([x,z,.6,1.1])
  const before=root.children.length
  treeFerns(add,ferns.map(([x,z,h,r])=>[x,ground(x,z)-.1,z,h,r]),31)
@@ -153,8 +155,8 @@ export function shore(scene,sky,{low=false}={}){
  }
  // The hill: bush, close-set, darker and finer with distance. [x, ground, z, width, height]
  const near=[],far=[],edge=(x,z)=>waterline(x)-z
- for(let i=0;i<(low?170:240);i++){const x=-74+148*rand(),z=-9.5-58*rand()*Math.sqrt(rand()),w=3.2+2.6*rand();if(Math.abs(x)<19&&z>-10.5)continue;(z>-24?near:far).push([x,ground(x,z)-.5,z,w,w*(rand()<.22?1.5+.5*rand():.8+.5*rand())])}
- for(let i=0;i<(low?50:80);i++){const s=rand()<.5?-1:1,x=s*(29+44*rand()),z=-10+ (s<0?26:6)*rand();if(edge(x,z)<2.5)continue;near.push([x,ground(x,z)-.4,z,2.6+2.4*rand(),2.4+2*rand()])}
+ // Only low coastal scrub at the far ends of the point: nothing stands between the house and the open water behind it.
+ for(let i=0;i<(low?24:36);i++){const s=rand()<.5?-1:1,x=s*(36+30*rand()),z=-16+24*rand();if(reach(x,z)<3)continue;near.push([x,ground(x,z)-.5,z,1.8+1.6*rand(),1.3+1.1*rand()])}
  // Each crown is a rough dome of small-leaved cards over a darker heart. Three shapes and tones, so the hill reads as many kinds of tree.
  const dome=(seed,tall,tint)=>{
   const r=random(seed),list=[]
@@ -166,7 +168,7 @@ export function shore(scene,sky,{low=false}={}){
  }
  const crowns=[dome(31,.9,[.92,1,.84]),dome(47,1.15,[1.12,1.04,.72]),dome(59,.75,[.80,.94,.86])],groups=[[],[],[]]
  near.concat(far).forEach((c,i)=>groups[i%3].push(c))
- groups.forEach((list,i)=>{const o=new T.InstancedMesh(crowns[i],crown,list.length),d=new T.Object3D();list.forEach(([x,y,z,w,h],j)=>{d.position.set(x,y,z);d.rotation.set(0,rand()*6.283,0);d.scale.set(w,h,w);d.updateMatrix();o.setMatrixAt(j,d.matrix)});o.frustumCulled=false;hold(o);used.push(crowns[i])})
+ groups.forEach((list,i)=>{if(!list.length)return;const o=new T.InstancedMesh(crowns[i],crown,list.length),d=new T.Object3D();list.forEach(([x,y,z,w,h],j)=>{d.position.set(x,y,z);d.rotation.set(0,rand()*6.283,0);d.scale.set(w,h,w);d.updateMatrix();o.setMatrixAt(j,d.matrix)});o.frustumCulled=false;hold(o);used.push(crowns[i])})
  // --- the ground ---------------------------------------------------------------------------------------------------------
  const NX=low?200:256,NZ=low?136:172,X0=-78,X1=78,Z0=-72,Z1=30,pos=new Float32Array((NX+1)*(NZ+1)*3),nor=new Float32Array(pos.length),kind=new Float32Array((NX+1)*(NZ+1)*4),idx=[]
  const shade=new Float32Array((NX+1)*(NZ+1)).fill(1),gx=x=>(x-X0)/(X1-X0)*NX,gz=z=>(z-Z0)/(Z1-Z0)*NZ
@@ -177,9 +179,9 @@ export function shore(scene,sky,{low=false}={}){
  for(const[x,,z,w]of near)blot(x,z,w*.7,.6);for(const[x,,z,w]of far)blot(x,z,w*.7,.6)
  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){
   const x=X0+i*(X1-X0)/NX,z=Z0+j*(Z1-Z0)/NZ,h=ground(x,z),k=(j*(NX+1)+i),e=.25
-  const n=new T.Vector3(ground(x-e,z)-ground(x+e,z),2*e,ground(x,z-e)-ground(x,z+e)).normalize(),d=waterline(x)-z
+  const n=new T.Vector3(ground(x-e,z)-ground(x+e,z),2*e,ground(x,z-e)-ground(x,z+e)).normalize(),d=reach(x,z)
   pos.set([x,h,z],k*3);nor.set([n.x,n.y,n.z],k*3)
-  const wild=fbm3(x*.16,1,z*.16,3,3),rocky=S((1.9+wild*1.4-d)/1.3)*S((d+3)/1.5)+S((.86-n.y)/.1),sand=S((.9-d)/.9)*(1-S((rocky-.3)/.4)),bushy=S((-z-9.2)/2.5)+S((Math.abs(x)-27)/6)*S((12-z)/6)
+  const wild=fbm3(x*.16,1,z*.16,3,3),rocky=S((1.9+wild*1.4-d)/1.3)*S((d+3)/1.5)+S((.86-n.y)/.1),sand=S((.9-d)/.9)*(1-S((rocky-.3)/.4)),bushy=.7*S((Math.abs(x)-33)/8)
   // The deck and the house keep the dew and the rain off the ground beneath them.
   const under=Math.abs(x)<15.1&&Math.abs(z)<6.7?.25:1,by=1-.45*Math.exp(-Math.max(0,Math.max(Math.abs(x)-15,Math.abs(z)-6.6))/.5)*(Math.abs(x)<16.5&&Math.abs(z)<8?1:0)
   kind.set([Math.min(1,rocky),sand,Math.min(1,bushy),Math.max(.34,shade[k])*under*by],k*4)
@@ -223,6 +225,8 @@ export function shore(scene,sky,{low=false}={}){
   for(let j=0;j<3;j++){const z=z0-1.5+2.6*rand()+j*.2,i=Math.floor(rand()*5),s=(.22+.5*rand()*rand())*(j?1:1.2);lots[i].push([x+rand()-.5,ground(x,z)+.02-s*.28,z,s,rand()*6.28,rand()*.5-.25])}
   if(rand()<.6)for(let j=0;j<5;j++){const z=z0-.9+1.6*rand();lots[5].push([x+1.4*rand()-.7,ground(x,z)+.02,z,.6+1.4*rand(),rand()*6.28,rand()-.5])}
  }
+ // The far shore of the point has its rocks too, seen through the house and from the deck.
+ for(let x=-62;x<62;x+=1.3+1.6*rand()){const z0=backline(x);for(let j=0;j<2;j++){const z=z0+1.4-2.4*rand(),i=Math.floor(rand()*5),s=.25+.5*rand()*rand();lots[i].push([x+rand()-.5,ground(x,z)+.02-s*.28,z,s,rand()*6.28,rand()*.5-.25])}}
  for(const[x,z,s]of[[-10.2,9.9,.7],[-8.3,10.5,.55],[-12.2,10.3,.5],[-6.4,10.1,.6],[-9.2,11.4,.45]])lots[1].push([x,.02,z,s,rand()*6.28,0])
  kinds.forEach((g,i)=>{const o=new T.InstancedMesh(g,rm,lots[i].length),d=new T.Object3D();lots[i].forEach(([x,y,z,s,r,t],j)=>{d.position.set(x,y,z);d.rotation.set(t,r,t*.6);d.scale.set(s,s*(.75+.4*((j*7)%5)/5),s);d.updateMatrix();o.setMatrixAt(j,d.matrix)});o.frustumCulled=false;hold(o);used.push(g)})
  root.visible=false;scene.add(root)
