@@ -11,6 +11,7 @@ import {nursery,garden} from './garden.js'
 import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
 import {stroll} from './stroll.js'
+import {fitout,saloon} from './saloon.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
 const ISSUE='?r=dusk7'
@@ -31,6 +32,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  const here=n=>new URL(n,import.meta.url).href,plants=nursery(here('./garden/'),low,ISSUE),plan=survey(here('./house/'),low,ISSUE),arriving=firmament(here('./sky/'),low,ISSUE)
+ const aboard=lab?fitout(here('./saloon/'),low,ISSUE):null;aboard?.catch(()=>{})
  // The yacht is shaped while the files are on their way, so it costs no waiting.
  const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  // Where something is being put together, its edge glows rose gold.
@@ -67,7 +69,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
  {const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
  place.place(site,turned);place.root.visible=true
- let line=.5,home=null,vessel=null,shown=-1
+ let line=.5,home=null,vessel=null,cabin=null,shown=-1
  function pose(t,u,dx,dy){
   const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
   cam.aspect=w/h;cam.fov=k.fov;line=k.line
@@ -103,6 +105,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   if(home)return
   const made=dwelling(scene,sky,await plan,low);made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned
   vessel=moored(scene,sky,hull);vessel.at.value.copy(berth);vessel.way.value.fromArray(trip.way);vessel.band.value=trip.band
+  if(aboard&&hull.hollow)cabin=saloon(vessel,sky,await aboard)
   await prepare(made.root,place.root,vessel.root)
   home=made;return made
  }
@@ -120,7 +123,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
    if(lab||still)bow=to;else{const[from,full]=trip.hull;bow=Math.max(bow,from,Math.min(to,bow+dt*trip.rate));if(bow>=full)bow=1e4}
    vessel.root.visible=lab||bow>trip.hull[0]+.01;vessel.hide.value=bow
    vessel.root.position.set(berth.x,berth.y+.022*Math.sin(t*.83)+.012*Math.sin(t*1.31+1),berth.z);vessel.root.rotation.set(.0075*Math.sin(t*.71)+.004*Math.sin(t*1.13+2),angle,.0022*Math.sin(t*.57+1))
-   vessel.at.value.copy(vessel.root.position);vessel.turn.value=angle;vessel.settle(dt)
+   vessel.at.value.copy(vessel.root.position);vessel.turn.value=angle;vessel.settle(dt);cabin?.settle(dt);vessel.aboard.value=k.aboard
    if(paint!==shown){vessel.colour(HULLS[paint]);shown=paint}
   }
   if(home){
@@ -133,7 +136,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
    }
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
-   balance.value.set(1-.09*c,1+.02*c,1+.23*c)
+   c=Math.max(c,k.aboard);balance.value.set(1-.09*c,1+.02*c,1+.23*c)
   }
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
@@ -143,8 +146,8 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   dome.visible=sea.mesh.visible=true;place.below.value=0;place.thin(place.share);if(vessel)vessel.below.value=0;if(home)home.below.value=0
   pipe.render()
  }
- function dispose(){vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
- const api={draw,resize,settle,place,disturb,dispose,vivid,real,renderer,instant:false,dress(where,colour){if(where==='yacht')vessel?.dress(colour);else home?.dress(...colour)},get lean(){return lean},set lean(n){lean=Math.max(0,Math.min(2,n|0));resize(w,h,grade)},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ function dispose(){cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
+ const api={draw,resize,settle,place,disturb,dispose,vivid,real,renderer,instant:false,dress(where,colour){if(where==='yacht')cabin?cabin.dress(...colour):vessel?.dress(colour);else home?.dress(...colour)},get lean(){return lean},set lean(n){lean=Math.max(0,Math.min(2,n|0));resize(w,h,grade)},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
  canvas.opening=api
  renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
  return api

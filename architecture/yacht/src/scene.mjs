@@ -285,7 +285,7 @@ function batchHull(root,studio){
 }
 
 export function createYacht(interior){
-  return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky,inlet=false,compact=false}){
+  return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky,inlet=false,compact=false,hollow=false}){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
     scene.environmentIntensity=night?.092:warm?.32:.45
     // One light direction for warm sky, shadows and water highlights.
@@ -620,14 +620,23 @@ export function createYacht(interior){
     }
     patch(body.aft,hull)
     teak.side=T.DoubleSide
-    patch(body.deck,teak)
+    // Hollow, the deck stops at the cabin and leaves its floor open.
+    const well=hollow?[.5-4.36/L,.5+4.6/L]:null
+    if(well){
+      for(const [a,b] of [[0,well[0]],[well[1],1]])patch(strip(u=>[-1,1].map(side=>section(s,a+(b-a)*u,1,side)),48),teak)
+      for(const side of [-1,1])patch(strip(u=>{
+        const p=section(s,well[0]+(well[1]-well[0])*u,1,side),q=[p[0],p[1],side*(cabin+.02)]
+        return side<0?[p,q]:[q,p]
+      },48),teak)
+    }else patch(body.deck,teak)
     // Plank caulking follows the sheer, clipped to the beam at each station.
     for(let j=-18;j<=18;j++){
       const z=j*.135
       let end=1
       while(end>0&&section(s,end,1,1)[2]<Math.abs(z))end-=.005
       if(Math.abs(z)>section(s,0,1,1)[2])continue
-      line(path(20,t=>{const p=station(s,t*end);return [p.x,p.y+.002,z]}),.004,ink)
+      const runs=well&&Math.abs(z)<cabin+.03?[[0,well[0]],[well[1],end]]:[[0,end]]
+      for(const [a,b] of runs)if(b>a)line(path(20,t=>{const p=station(s,a+(b-a)*t);return [p.x,p.y+.002,z]}),.004,ink)
     }
     for(const side of [-1,1]){
       function edge(t,lift=0){
@@ -688,8 +697,17 @@ export function createYacht(interior){
     }
     soft(stern+2.74,1.65,0,.25,.71,3.08,cloth,.118).rotation.z=.16
     const rear=-L*.218,front=L*.278,base=1.52
-    soft(-.16,1.38,0,L*.51,.28,cabin*2+.12,hull,.12)
-    soft(-.16,base,0,L*.51,.052,cabin*2,teak)
+    // Hollow: her shell alone, for a page that brings a saloon of its own.
+    if(hollow){
+      for(const side of [-1,1])soft(-.16,1.38,side*(cabin+.01),L*.51,.28,.1,hull,.045)
+      soft(-.16+L*.255-.05,1.38,0,.1,.28,cabin*2,hull,.045)
+      soft(-4.85,1.38,0,1.04,.28,cabin*2-.02,hull,.05)
+      soft(-4.85,base,0,1.04,.052,cabin*2,teak)
+      for(let j=-14;j<=14;j++)rod([-5.36,base+.0265,j*.135],[-4.34,base+.0265,j*.135],.004,ink)
+    }else{
+      soft(-.16,1.38,0,L*.51,.28,cabin*2+.12,hull,.12)
+      soft(-.16,base,0,L*.51,.052,cabin*2,teak)
+    }
     const express=s.style==='Open express'
     function screen(t,h){
       if(express)h*=.53
@@ -741,6 +759,7 @@ export function createYacht(interior){
       soft(stern+3.97,1.73,side*1.97,1.78,.64,.19,cloth,.081)
       // Helm seating and exterior sun pads.
       const z=side*.8
+      if(!hollow){
       // Telescoping stainless pedestal, foot ring, floating shell and fluted leather.
       pedestal(T,{root,add,rod,chrome,carbon},1.49,1.546,z)
       if(detail)detail.chair(z)
@@ -773,11 +792,13 @@ export function createYacht(interior){
         const edge=knee+d*.39
         line([[2.053,1.879,edge],[2.041,1.916,edge],[2.041,2.195,edge],[2.053,2.232,edge]],.004,trim)
       }
+      }
       if(detail?.bow)continue
       soft(L*.332,1.915,side*.57,L*.124,.207,1.125,cloth,.092).rotation.z=.074
       soft(L*.282,1.99,side*.57,.5,.35,1.11,cloth,.148).rotation.z=.39
       for(const j of [-1,1])rod([L*.276,1.89,side*1.23+j*.009],[L*.39,2.045,side*1.23+j*.009],.027,chrome)
     }
+    if(!hollow){
     const {tableX,tableTop}=saloonFurniture({L,B,add,line,finish,trim,cloth,carbon,chrome,warmLine,fabric:s.fabric,detail})
     if(detail)detail.dress(tableX,tableTop)
     else{
@@ -843,6 +864,7 @@ export function createYacht(interior){
       for(let i=0;i<3;i++)rod([2.02,2.45,.78],[2.02,2.45+.22*Math.sin(i*2.094),.78+.22*Math.cos(i*2.094)],.015,alloy)
     }
     rod([2.02,2.45,.78],[2.34,2.45,.78],.055,ink)
+    }
     if(!s.cut&&s.style!=='Open express'){
       // Compound-curved roof. A slim metal rim encloses the glass centre.
       const canopy=(u,v,offset=0)=>{
