@@ -19,3 +19,10 @@ them point at the build machine (`/home/claude/house` and `/home/claude/ph`). Ch
 
 `fold.py` packs the numbers small; `showcase/moonrise/fold.js` unpacks them. Needs `pip install bpy pyoidn opencv-python numpy scipy numba`.
 The browser side is `house.js`, `garden.js` and `moonrise.js` in `showcase/moonrise/`. Sources and licences are in `showcase/moonrise/LICENSES.txt`.
+
+## Check the scroll
+
+`node agency-home/tools/house-on-the-water/check-scroll.mjs home` (or `lab`, and `PH=1` for a phone) travels the whole scroll and counts
+the graphics programs built on the way. Past the first step it should be nought: anything built mid-scroll is a catch in the picture.
+`prepare()` in `moonrise.js` builds everything while the still is showing, and the yacht carries her own lamps so that nothing else is
+rebuilt when she comes into view. Keep the scene's list of lights the same from the first frame to the last.
