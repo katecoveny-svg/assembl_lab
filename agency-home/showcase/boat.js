@@ -1,11 +1,12 @@
 // Yacht Studio's exterior, handed to the opening as plain geometry and finishes, so either version of three.js can draw it.
 import * as T from 'three'
-import {createYacht} from '/architecture/yacht/src/scene.mjs?v=inlet1'
+import {createYacht} from '/architecture/yacht/src/scene.mjs?v=inlet2'
 import {initial} from '/architecture/yacht/src/model.mjs'
 import {daylight,material} from '/shared/garden/surface.mjs'
 
 export const paints=[0x78868d,0xd7e3e5,0x095351,0x132434,0x967255]
-export function boat(low,cabin){
+// hollow: her shell alone, for a page that brings a saloon of its own (moonrise/saloon.js).
+export function boat(low,cabin,hollow=false){
  const scene=new T.Scene(),root=new T.Group(),camera=new T.PerspectiveCamera(),sun=daylight(scene)
  const sky=scene.children.find(o=>o.isMesh),ambient=new T.HemisphereLight()
  scene.add(root)
@@ -15,7 +16,7 @@ export function boat(low,cabin){
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());return mesh
  }
  const state={...initial(),...(cabin?{top:'Travertine'}:{}),style:'Sport cruiser',light:'Blue hour',hull:'Titanium',glass:'Smoke'}
- createYacht(cabin)(state,{scene,root,add,rod,sun,ambient,sky,camera,finish:material,inlet:true,compact:low})
+ createYacht(cabin)(state,{scene,root,add,rod,sun,ambient,sky,camera,finish:material,inlet:true,compact:low,hollow})
  root.updateMatrixWorld(true)
  const finishes=[],known=new Map(),pictures=new Map(),parts=[]
  const picture=t=>{
@@ -78,5 +79,5 @@ export function boat(low,cabin){
   for(let i=count-1;i>0;i--){const j=Math.floor(rand()*(i+1));for(let q=0;q<4;q++){const t=out[i*4+q];out[i*4+q]=out[j*4+q];out[j*4+q]=t}}
   return out
  }
- return {parts,finishes,lines,fitted:!!cabin}
+ return {parts,finishes,lines,fitted:!!cabin,hollow}
 }

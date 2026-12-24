@@ -66,8 +66,8 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=29'),import('/agency-home/showcase/boat.js?v=3')])
-  const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low)});await s.settle()
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=30'),import('/agency-home/showcase/boat.js?v=4')])
+  const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,undefined,true)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}
 }
@@ -98,10 +98,9 @@ document.addEventListener('visibilitychange',()=>{last=0;wake()})
 for(const group of document.querySelectorAll('.try'))group.addEventListener('click',e=>{
  const pick=e.target.closest('button');if(!pick)return
  for(const b of group.children)b.setAttribute('aria-pressed',b===pick)
- if(group.dataset.room==='hull'){
-  paint=+pick.dataset.paint
-  const link=group.parentElement.querySelector('.open'),url=new URL(link.href);url.searchParams.set('hull',pick.dataset.hull);link.href=url.href;wake()
- }else scene?.dress('house',pick.dataset.rgb.split(',').map(Number))
+ scene?.dress(group.dataset.room,pick.dataset.rgb.split(',').map(Number));wake()
+ if(!pick.dataset.palette)return
+ const link=group.parentElement.querySelector('.open'),url=new URL(link.href);url.searchParams.set('palette',pick.dataset.palette);link.href=url.href
 })
 
 // In the list, the picture of a tool follows the pointer.

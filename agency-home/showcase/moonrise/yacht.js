@@ -1,9 +1,9 @@
 // The yacht. She arrives as plain geometry (boat.js) and is finished here with node materials, in the evening's own light.
 import * as T from 'three/webgpu'
-import {vec2,vec3,float,uniform,positionWorld,normalWorld,cameraPosition,normalize,max,dot,pow,mix,smoothstep,texture,uv,reflect,cos,sin,lights} from 'three/tsl'
+import {vec2,vec3,float,uniform,positionWorld,normalWorld,cameraPosition,normalize,max,dot,abs,pow,mix,smoothstep,texture,uv,reflect,cos,sin,lights} from 'three/tsl'
 
-export function moored(scene,sky,{parts,finishes,fitted}){
- const air=sky.around(),root=new T.Group(),paint=[],cloth=[],used=[air],hide=uniform(-1e4),way=uniform(new T.Vector2(1,0)),band=uniform(.55),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0)
+export function moored(scene,sky,{parts,finishes,fitted,hollow}){
+ const air=sky.around(),root=new T.Group(),paint=[],cloth=[],used=[air],hide=uniform(-1e4),way=uniform(new T.Vector2(1,0)),band=uniform(.55),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0),aboard=uniform(0)
  const maps=new Map(),map=p=>{
   if(!p)return null
   if(!maps.has(p)){
@@ -20,7 +20,8 @@ export function moored(scene,sky,{parts,finishes,fitted}){
  const edge=smoothstep(band,0,hide.sub(built))
  // Lamps on: the saloon should read from across the water. They belong to her alone, so nothing else in the scene is rebuilt when
  // she comes into view.
- const lamps=(fitted?[[-2.66,2.88,0,3.4,3.84],[.91,2.91,0,2.7,3.84],[-1.42,2.54,0,.5,1.4]]:[[-3.1,2.82,0,30,5.2],[-.9,2.82,0,36,5.2],[1.5,2.82,0,26,5.2]]).map(([x,y,z,power,reach])=>{
+ // With a saloon of her own (saloon.js) only the glow through the open doors is left to do.
+ const lamps=(hollow?[[-5.1,2.1,.3,.8,3.0]]:fitted?[[-2.66,2.88,0,3.4,3.84],[.91,2.91,0,2.7,3.84],[-1.42,2.54,0,.5,1.4]]:[[-3.1,2.82,0,30,5.2],[-.9,2.82,0,36,5.2],[1.5,2.82,0,26,5.2]]).map(([x,y,z,power,reach])=>{
   const l=new T.PointLight(fitted?0xffd3a0:0xffc88c,power,reach,fitted?2:1.7);l.position.set(x,y,z);l.layers.set(1);root.add(l);return l}),own=lights(lamps)
  const materials=finishes.map(f=>{
   const C=f.kind==='physical'?T.MeshPhysicalNodeMaterial:f.kind==='basic'?T.MeshBasicNodeMaterial:T.MeshStandardNodeMaterial
@@ -33,7 +34,7 @@ export function moored(scene,sky,{parts,finishes,fitted}){
    if(f.bump){m.bumpMap=map(f.bump);m.bumpScale=f.bumpScale}
    if(f.normal)m.normalMap=map(f.normal)
    if(f.kind==='physical'){m.clearcoat=Math.max(f.clearcoat||0,.9);m.clearcoatRoughness=.045;m.roughness=Math.min(m.roughness,.34)}
-   if(f.transparent){m.roughness=.05;m.metalness=0;m.opacityNode=mix(float(.44),float(.94),pow(float(1).sub(facing),3))}
+   if(f.transparent){m.roughness=.05;m.metalness=0;m.opacityNode=mix(mix(float(.44),float(.94),pow(float(1).sub(facing),3)),pow(float(1).sub(abs(dot(normalWorld,v))),4).mul(.42).add(.035),aboard)}
    // The edge being built is still bright with dust.
    m.emissiveNode=(f.emissive?vec3(...f.emissive).mul(f.emissiveIntensity??1):vec3(0)).add(vec3(...sky.seam).mul(edge))
    if(f.hull)paint.push(m)
@@ -41,6 +42,10 @@ export function moored(scene,sky,{parts,finishes,fitted}){
   }else if(!f.transparent)m.colorNode=f.map&&fitted?texture(map(f.map)).rgb.mul(.62):vec3(...f.color).mul(1.7)
   // Under her roof there is less sky to light things by.
   if(fitted&&f.kind!=='basic'){const q=root.worldToLocal?p.sub(at):p,ax=q.x.mul(cos(turn)).sub(q.z.mul(sin(turn))),az=q.x.mul(sin(turn)).add(q.z.mul(cos(turn))),in_=smoothstep(-6.2,-3.4,ax).mul(smoothstep(3.1,2.2,ax)).mul(smoothstep(2.25,1.85,az.abs())).mul(smoothstep(1.5,1.8,p.y)).mul(smoothstep(3.42,3.30,p.y));m.aoNode=mix(float(1),float(.16),in_)}
+  // The cockpit sits under the roof, and sees less of the sky.
+  if(hollow&&f.kind!=='basic'&&!f.transparent){const q=p.sub(at),ax=q.x.mul(cos(turn)).sub(q.z.mul(sin(turn))),az=q.x.mul(sin(turn)).add(q.z.mul(cos(turn)));m.aoNode=mix(float(1),float(.34),smoothstep(-7.6,-5.4,ax).mul(smoothstep(2.6,1.6,ax)).mul(smoothstep(2.35,1.95,az.abs())).mul(smoothstep(3.44,3.34,p.y)))}
+  // Black window frames show their inner side now, and that faces a dim room.
+  if(hollow&&!f.transparent&&f.kind!=='basic'&&Math.max(...f.color)<.03&&f.metalness<.1){m.envMapIntensity=.32;m.roughness=Math.max(.4,m.roughness)}
   m.maskNode=mask;m.fog=false;used.push(m);return m
  })
  for(const q of parts){
@@ -51,7 +56,7 @@ export function moored(scene,sky,{parts,finishes,fitted}){
   o.matrixAutoUpdate=false;o.matrix.fromArray(q.matrix);o.renderOrder=q.order;root.add(o);used.push(g)
  }
  root.visible=false;scene.add(root)
- return {root,paint,hide,way,band,turn,at,below,
+ return {root,paint,hide,way,band,turn,at,below,aboard,
   colour(hex){for(const m of paint)m.color.setHex(hex)},
   // New covers, changed over about half a second.
   covers:null,dress(hex){this.covers=new T.Color(hex)},settle(dt){if(this.covers)for(const m of cloth)m.color.lerp(this.covers,1-Math.exp(-dt*7))},

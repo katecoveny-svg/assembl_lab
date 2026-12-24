@@ -26,3 +26,7 @@ Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept
 The line of the far shore, with Rangitoto
 Heights from the AWS Terrain Tiles open data set (https://registry.opendata.aws/terrain-tiles/), which uses LINZ data in New Zealand:
 sourced from the LINZ Data Service, CC BY 4.0. Only the outline of the land is used, worked out in agency-home/tools/house-on-the-water/horizon.py.
+
+saloon/ (the room inside the boat)
+An assembl design, modelled in code at real sizes and lit by tracing. Cushions, pillows and the blanket were stuffed and draped with
+Blender's cloth simulation. Nothing in it comes from outside.

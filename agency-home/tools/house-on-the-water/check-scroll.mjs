@@ -14,7 +14,7 @@ const out=await p.evaluate(async([who,low])=>{
  const made=[];window.made=made;let at='load'
  if(window.GPUDevice)for(const n of ['createRenderPipeline','createRenderPipelineAsync','createComputePipeline','createComputePipelineAsync','createShaderModule']){const f=GPUDevice.prototype[n];GPUDevice.prototype[n]=function(d){made.push([at,n,d?.label||'']);return f.call(this,d)}}
  const m=await import('/moonrise.min.js'),{boat}=await import('/agency-home/showcase/boat.js'),wait=ms=>new Promise(r=>setTimeout(r,ms))
- const o=window.o=await m.opening(document.querySelector('canvas'),low,{front:who==='lab'?'lab':'home',boat:()=>boat(low)})
+ const o=window.o=await m.opening(document.querySelector('canvas'),low,{front:who==='lab'?'lab':'home',boat:()=>boat(low,undefined,who==='lab')})
  const step=async(c,u)=>{o.draw(c,u);await o.renderer.backend.device?.queue.onSubmittedWorkDone()}
  let t0=performance.now()
  await o.settle()
