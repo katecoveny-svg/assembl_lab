@@ -4,7 +4,7 @@ import {evening} from './sky.js'
 import {vec2,vec3,float,uniform,positionWorld,normalWorld,cameraPosition,normalize,max,dot,pow,mix,smoothstep,texture,uv,reflect,cos,sin} from 'three/tsl'
 
 export function moored(scene,sky,{parts,finishes},low){
- const air=evening(),root=new T.Group(),paint=[],used=[air],hide=uniform(-1e4),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0)
+ const air=sky.around?sky.around():evening(),root=new T.Group(),paint=[],used=[air],hide=uniform(-1e4),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0)
  const maps=new Map(),map=p=>{
   if(!p)return null
   if(!maps.has(p)){
@@ -24,7 +24,7 @@ export function moored(scene,sky,{parts,finishes},low){
   const m=new C({color:new T.Color().fromArray(f.color),transparent:f.transparent,opacity:f.opacity,side:f.side,depthWrite:f.depthWrite,vertexColors:f.vertexColors,blending:f.blending,alphaTest:f.alphaTest||0})
   if(f.map)m.map=map(f.map)
   if(f.kind!=='basic'){
-   m.envMap=air;m.envMapIntensity=f.kind==='physical'?1.55:1.15
+   m.envMap=air;m.envMapIntensity=sky.around?(f.hull?1.22:1):f.kind==='physical'?1.55:1.15
    m.roughness=f.roughness;m.metalness=f.metalness;if(f.emissive){m.emissive.fromArray(f.emissive);m.emissiveIntensity=f.emissiveIntensity}
    if(f.bump){m.bumpMap=map(f.bump);m.bumpScale=f.bumpScale}
    if(f.normal)m.normalMap=map(f.normal)

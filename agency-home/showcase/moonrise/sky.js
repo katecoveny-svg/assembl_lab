@@ -1,5 +1,6 @@
 // The night sky, once, for the dome, the water and anything polished.
 import * as T from 'three/webgpu'
+import {dusk} from './dusk.js'
 import {Fn,step,cos,atan,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,acos,dot,max,min,pow,fwidth,normalize,cross,clamp,length} from 'three/tsl'
 
 const lerp=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
@@ -29,9 +30,11 @@ function grain(size=512){
  return map
 }
 
-export function heavens(clouds,front=false){
+export function heavens(clouds,front=false,real_=null){
  const noise=grain(),disc=new T.DataTexture(new Uint8Array([210,214,222,255]),1,1);disc.colorSpace=T.SRGBColorSpace;disc.needsUpdate=true
  const moon=uniform(new T.Vector3(0,.26,-1).normalize()),size=uniform(.080),soft=uniform(.5),show=uniform(1),clock=uniform(0),blue=uniform(0),dawn=uniform(0),peak=uniform(0),lunar=texture(disc)
+ // The evening the house stands in is a real one.
+ if(real_){const d=dusk(real_,noise,clock);return {noise,moon,size,soft,show,clock,blue,dawn,peak,dusk:true,bearing:d.face,air:d.air,seen:d.seen,whole:d.whole,around:d.around}}
  // Colours in linear light. Deep, clean blue overhead, open and luminous low down.
  // Where the sun went down, for the lighter hour: behind the house and a little to the left of the view.
  const SUN=normalize(vec3(-.243,0,-.970))

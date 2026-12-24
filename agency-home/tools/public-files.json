@@ -673,14 +673,24 @@
     "showcase/moonrise/house/house.pack": "agency-home/showcase/moonrise/house/house.pack",
     "showcase/moonrise/house/house.json": "agency-home/showcase/moonrise/house/house.json",
     "showcase/moonrise/house/lines.bin": "agency-home/showcase/moonrise/house/lines.bin",
-    "showcase/moonrise/house/light.webp": "agency-home/showcase/moonrise/house/light.webp",
-    "showcase/moonrise/house/light-s.webp": "agency-home/showcase/moonrise/house/light-s.webp",
     "showcase/moonrise/home-wide.webp": "agency-home/showcase/moonrise/home-wide.webp",
     "showcase/moonrise/home-tall.webp": "agency-home/showcase/moonrise/home-tall.webp",
     "showcase/moonrise/moon.webp": "agency-home/showcase/moonrise/moon.webp",
-    "showcase/moonrise/sky/stars.bin": "agency-home/showcase/moonrise/sky/stars.bin",
     "showcase/moonrise/LICENSES.txt": "agency-home/showcase/moonrise/LICENSES.txt",
     "showcase/boat.js": "agency-home/showcase/boat.js",
-    "showcase/tide.js": "agency-home/showcase/tide.js"
+    "showcase/tide.js": "agency-home/showcase/tide.js",
+    "showcase/moonrise/house/sky.webp": "agency-home/showcase/moonrise/house/sky.webp",
+    "showcase/moonrise/house/sky-s.webp": "agency-home/showcase/moonrise/house/sky-s.webp",
+    "showcase/moonrise/house/lamp.webp": "agency-home/showcase/moonrise/house/lamp.webp",
+    "showcase/moonrise/house/lamp-s.webp": "agency-home/showcase/moonrise/house/lamp-s.webp",
+    "showcase/moonrise/sky/dusk.webp": "agency-home/showcase/moonrise/sky/dusk.webp",
+    "showcase/moonrise/sky/dusk-s.webp": "agency-home/showcase/moonrise/sky/dusk-s.webp",
+    "showcase/moonrise/sky/dusk.bin": "agency-home/showcase/moonrise/sky/dusk.bin",
+    "showcase/moonrise/sky/land.bin": "agency-home/showcase/moonrise/sky/land.bin",
+    "showcase/moonrise/garden/garden.json": "agency-home/showcase/moonrise/garden/garden.json",
+    "showcase/moonrise/garden/garden.pack": "agency-home/showcase/moonrise/garden/garden.pack",
+    "showcase/moonrise/garden/leaf.webp": "agency-home/showcase/moonrise/garden/leaf.webp",
+    "showcase/moonrise/garden/bark.webp": "agency-home/showcase/moonrise/garden/bark.webp",
+    "showcase/moonrise/garden/flower.webp": "agency-home/showcase/moonrise/garden/flower.webp"
   }
 }

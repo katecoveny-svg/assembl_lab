@@ -24,3 +24,12 @@ rocks.js — the rock shapes follow RockBuilder from LAAS (github.com/Vodkadav/m
 starfield.js and sky/stars.bin — the star list is the Yale Bright Star Catalogue as packed by
   @takram/three-atmosphere (github.com/takram-design-engineering/three-geospatial), MIT licence.
 shore.js — the plants are grown by this repository's own generators in shared/garden.
+
+The dusk sky, the pōhutukawa trunk, its branch and leaf shapes, and the bark
+Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept here so anyone can check them.
+  Sky     https://polyhaven.com/a/belfast_sunset_puresky  (photographed in high dynamic range, re-laid and rebalanced here)
+  Tree    https://polyhaven.com/a/island_tree_02  (trunk, twigs, leaf pictures; the crown, the flowers and all other plants are grown in code)
+
+The line of the far shore, with Rangitoto
+Heights from the AWS Terrain Tiles open data set (https://registry.opendata.aws/terrain-tiles/), which uses LINZ data in New Zealand:
+sourced from the LINZ Data Service, CC BY 4.0. Only the outline of the land is used, worked out in agency-home/tools/house-on-the-water/horizon.py.

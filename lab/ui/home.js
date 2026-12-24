@@ -31,7 +31,7 @@ function frame(t){
   if(key!==size){scene.resize(w,h,scale);size=key}
   const k=1-Math.exp(-dt*6.8);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
-  try{scene.draw(clock,q,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,0,-1,0,0,0,0,1,1);hold.classList.add('live')}
+  try{scene.draw(clock,q,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,0,-1,0,0,1,0,1,1);hold.classList.add('live')}
   catch(e){console.warn('Opening shown as a still',e);scene.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
@@ -39,7 +39,7 @@ function frame(t){
 function wake(){if(!job)job=requestAnimationFrame(frame)}
 async function open(){
  if(navigator.connection?.saveData)return
- try{const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=8'),import('/agency-home/showcase/boat.js?v=1')]),s=await m.opening(canvas,low,{front:'boat'});s.aboard(b.boat(low));scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};wake()}
+ try{const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=20'),import('/agency-home/showcase/boat.js?v=1')]),s=await m.opening(canvas,low,{front:'boat'});s.aboard(b.boat(low));scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};wake()}
  catch(e){console.warn('Opening shown as a still',e)}
 }
 function setMotion(value){

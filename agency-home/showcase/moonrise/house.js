@@ -2,30 +2,31 @@
 // light, colour bleeding), and drawn here with that light, live reflections and moving air.
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,equirectUV,abs,sin,cos,step,varying,exp,length} from 'three/tsl'
-import {evening} from './sky.js'
 
 const read=async(base,name)=>{const r=await fetch(base+name);if(!r.ok)throw new Error(name);return r}
-export async function survey(base,low){
+export async function survey(base,low,issue=''){
  const [meta,bytes,lines]=await Promise.all([
-  read(base,'house.json').then(r=>r.json()),
-  read(base,'house.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
-  read(base,'lines.bin').then(r=>r.arrayBuffer())])
- const light=await new T.TextureLoader().loadAsync(base+(low?'light-s.webp':'light.webp'))
- return {meta,bytes,lines:new Int16Array(lines),light}
+  read(base,'house.json'+issue).then(r=>r.json()),
+  read(base,'house.pack'+issue).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
+  read(base,'lines.bin'+issue).then(r=>r.arrayBuffer())])
+ const [day,lamp]=await Promise.all(['sky','lamp'].map(n=>new T.TextureLoader().loadAsync(base+n+(low?'-s':'')+'.webp'+issue)))
+ return {meta,bytes,lines:new Int16Array(lines),day,lamp}
 }
-export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
- const root=new T.Group(),air=evening(),used=[air,light],hide=uniform(-1),below=uniform(0),glow=uniform(1),clock=sky.clock
- light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
+export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
+ const root=new T.Group(),used=[day,lamp],hide=uniform(-1),below=uniform(0),glow=uniform(1),spin=uniform(0),clock=sky.clock
+ for(const t of[day,lamp]){t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
  const p=positionLocal,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
- const lit=pow(texture(light,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(meta.range*1.3)
+ // Light was traced twice: once from the evening sky, once from the lamps and the fire, so the lamps can come on by themselves.
+ const open=(t,range)=>pow(texture(t,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(range),warm=open(lamp,meta.light.lamp).toVar(),lit=open(day,meta.light.sky).add(mix(warm,vec3(dot(warm,vec3(.36,.50,.14))),.20).mul(glow))
  const noise=(at)=>texture(sky.noise,at)
  // Drawn from the floor plan up.
  const ragged=noise(p.xz.mul(.05)).g.sub(.5).mul(.22),mask=p.y.add(ragged).lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
  const seam=smoothstep(.16,0,hide.sub(p.y.add(ragged))).mul(vec3(.50,.85,1.3)).mul(.8)
- const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.15))
+ const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.21)).add(step(abs(p.x.sub(5.7)),5.35).mul(step(abs(p.z.sub(.6)),4.30)).mul(step(4.71,p.y)).mul(step(p.y,7.74))).min(1)
  // A floor under the roof mirrors the room beside it, not the sky behind the house.
- const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(smoothstep(.4,.8,normalLocal.y)),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
- const back=reflect(v.negate(),normalWorld),night=sky.blue.value?mix(vec3(.0030,.0085,.0190),sky.seen(normalize(vec3(back.x,abs(back.y),back.z))),smoothstep(-.02,.02,back.y)):texture(air,equirectUV(back)).rgb
+ const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(max(smoothstep(.4,.8,normalLocal.y),step(4.13,p.y).mul(smoothstep(-.4,-.8,normalLocal.y)))),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
+ const back=reflect(v.negate(),normalWorld),night=sky.seen(normalize(vec3(back.x,abs(back.y).add(.002),back.z)),1.5)
+ const backL=vec3(back.x.mul(cos(spin)).sub(back.z.mul(sin(spin))),back.y,back.x.mul(sin(spin)).add(back.z.mul(cos(spin))))
  const tone=attribute('tone','vec4').rgb.mul(255/128)
  const grainAlong=(a,b)=>noise(vec2(a.mul(.11).add(tone.r.mul(7.3)),b.mul(1.9))).r.mul(.6).add(noise(vec2(a.mul(.31).add(tone.g.mul(3.1)),b.mul(6.1))).g.mul(.4))
  const flicker=float(1).add(sin(clock.mul(11.3)).mul(.05)).add(sin(clock.mul(7.1).add(1.3)).mul(.07)).add(sin(clock.mul(23.7)).mul(.03))
@@ -38,8 +39,8 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
   g.setIndex(new T.BufferAttribute(at(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
   const m=new T.MeshBasicNodeMaterial({side:f.name==='curtain'?T.DoubleSide:T.FrontSide});m.fog=false;m.maskNode=mask
   if(f.name==='glass'){
-   const F=float(.045).add(float(.955).mul(pow(float(1).sub(abs(dot(normalWorld,v))),5)))
-   m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.colorNode=night.mul(1.15).add(seam);m.opacityNode=F.add(.012)
+   const F=float(.040).add(float(.960).mul(pow(float(1).sub(abs(dot(normalWorld,v))),5)))
+   m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.colorNode=night.add(seam);m.opacityNode=F
    // The front pane of the end wall stands open: the way out to the far deck.
    m.maskNode=mask.and(p.x.lessThan(9.3).or(p.z.greaterThan(3.54)).or(p.z.lessThan(.99)).or(p.y.greaterThan(4.2)))
   }else if(f.name==='core')m.colorNode=vec3(.0022,.0024,.0030)
@@ -53,22 +54,25 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
     c=c.mul(n.sub(.5).mul(1.15).add(1))
    }else if(k==='concrete'||k==='boardmark'||k==='concrete_dark'||k==='render'){
     const n=noise(vec2(p.x.add(p.z.mul(.7)),p.y.add(p.z.mul(.3))).mul(.33)).r.mul(.6).add(noise(vec2(p.x.sub(p.z),p.y.add(p.x.mul(.2))).mul(1.7)).g.mul(.4));c=c.mul(n.sub(.5).mul(k==='render'?.25:.7).add(1))
+   }else if(k==='bluestone'){
+    const n=noise(p.xz.mul(vec2(.41,.63)).add(tone.r.mul(5))).r.mul(.5).add(noise(p.xz.mul(1.9)).g.mul(.3)).add(noise(p.xz.mul(7.3)).b.mul(.2));c=c.mul(n.sub(.5).mul(.75).add(1))
    }else if(k==='stone')c=c.mul(noise(p.xz.add(p.y).mul(.5)).b.sub(.5).mul(.5).add(1))
    const F=pow(float(1).sub(facing),5),shine=1-f.rough
    // What a surface mirrors: warm rooms indoors, the night sea outdoors.
-   const mirror=mix(night,lit.mul(.55).add(night.mul(.12)),max(inside,roofed))
-   let out=c.mul(1-f.metal*.8).mul(lit).add(mirror.mul(f.metal?mix(base.mul(1.4),vec3(1),F):float(.04).add(F.mul(.9))).mul((shine*shine*1.5+.08)*(k==='cedar'||k==='oak'||k==='deck'||k==='walnut'?.35:.8)).mul(open_).mul(k==='cedar'||k==='deck'||k==='oak'?smoothstep(.3,.6,tone.r):1))
+   const mirror=k==='bluestone'?mix(sky.seen(normalize(vec3(back.x,abs(back.y).add(.002),back.z)),4),lit.mul(.25).add(vec3(.10,.065,.04).mul(glow)),0):mix(night,lit.mul(.55).add(night.mul(.12)),max(inside,roofed))
+   // Honed stone at the water's edge has a soft shine, and near the house what it mirrors is the house.
+   const wall=max(p.z.sub(6.6),.01).div(max(backL.z.negate(),.001)),hitY=p.y.add(backL.y.mul(wall)),hitX=p.x.add(backL.x.mul(wall)),blocked=k==='bluestone'?step(backL.z,-.001).mul(smoothstep(4.9,4.2,hitY)).mul(smoothstep(13.2,12.2,abs(hitX))):float(0)
+   const seenIn=k==='bluestone'?mix(mirror,lit.mul(.20).add(vec3(.09,.058,.036).mul(glow)),blocked):mirror
+   let out=c.mul(1-f.metal*.8).mul(lit).add(seenIn.mul(f.metal?mix(base.mul(1.4),vec3(1),F):float(.04).add(F.mul(.9))).mul((shine*shine*1.5+.08)*(k==='cedar'||k==='oak'||k==='deck'||k==='walnut'?.35:.8)).mul(k==='bluestone'?smoothstep(.52,.70,tone.r):open_).mul(k==='cedar'||k==='deck'||k==='oak'?smoothstep(.3,.6,tone.r):1))
    // The fire on the deck, breathing on everything near it.
-   const d=length(p.sub(vec3(-9.4,1.9,5.05)));out=out.add(c.mul(vec3(1,.36,.09)).mul(flicker.sub(.9)).mul(exp(d.mul(-.55))).mul(2.2))
+   const d=length(p.sub(vec3(-9.4,1.9,5.05)));out=out.add(c.mul(vec3(1,.36,.09)).mul(flicker.sub(.9)).mul(exp(d.mul(-.55))).mul(2.2).mul(glow))
    if(k==='curtain'){
     // Linen lets some light through and goes darker down in the folds.
     const turn=abs(normalWorld.x.mul(.38).add(normalWorld.z.mul(.92)));out=out.mul(mix(float(.60),float(1.12),smoothstep(.15,.95,turn)))
     const hang=smoothstep(4.13,1.1,p.y).mul(p.y.lessThan(4.4).select(1,.5)),breath=sin(clock.mul(.55).add(p.x.mul(.9)).add(p.z)).mul(.5).add(sin(clock.mul(.91).add(p.x.mul(2.3))).mul(.3)).add(.3)
     m.positionNode=p.add(vec3(sin(clock.mul(.7).add(p.y.mul(1.6)).add(p.x)).mul(.018),0,breath.mul(.085)).mul(hang))
    }
-   // In the lighter hour the sky lights the outside of the house as well.
-   const open=mix(vec3(.15,.18,.25),vec3(.42,.34,.32),smoothstep(-.3,.7,normalWorld.y.mul(.6).sub(normalWorld.x.mul(.4)))).mul(mix(float(1),float(.10),max(inside,roofed)))
-   m.colorNode=out.mul(glow).add(c.mul(open).mul(sky.dawn)).add(seam)
+   m.colorNode=out.add(seam)
   }
   const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:0;root.add(o);used.push(g,m)
  }
@@ -78,7 +82,7 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
   q.position.set(x,y,z);q.renderOrder=5;q.userData.flame=true;root.add(q);used.push(q.geometry,m)
  }
  root.visible=false;scene.add(root)
- return {root,hide,below,glow,
+ return {root,hide,below,glow,spin,
   // Where the dust draws it: x, y, z in metres, and a warm or a cool speck.
   lines(count,rand){const n=lines.length/4,out=new Float32Array(count*4),j=()=>(rand()+rand()+rand()-1.5)*.012;for(let i=0;i<count;i++){const k=i%n*4;out.set([lines[k]/1000+j(),lines[k+1]/1000+j(),lines[k+2]/1000+j(),lines[k+3]],i*4)}return out},
   face(camera){const a=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z)-root.rotation.y;for(const o of root.children)if(o.userData.flame)o.rotation.y=a},
