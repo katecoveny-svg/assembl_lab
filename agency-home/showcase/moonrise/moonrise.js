@@ -14,7 +14,7 @@ import {stroll} from './stroll.js'
 import {fitout,saloon} from './saloon.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk8'
+const ISSUE='?r=dusk9'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -117,7 +117,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   if(!still&&!lab){const ease=1-smooth(u/.5);dx+=Math.sin(since*.13)*1.25*ease;dy+=(Math.sin(since*.09+.6)-Math.sin(.6))*.22*ease}
   if(home)since+=dt
   const {tall,k}=pose(t,u,dx,dy),lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr)
-  sky.clock.value=t;sea.eye.value.set(cam.position.x,cam.position.z);sea.pixel.value=place.pixel.value=lens
+  sky.clock.value=t;sky.blow(still?api.wind:since);sea.eye.value.set(cam.position.x,cam.position.z);sea.pixel.value=place.pixel.value=lens
   if(vessel){
    const to=trip.bow(u),angle=trip.heading(u)-(lab?0:.012*Math.sin(t*.29))
    if(lab||still)bow=to;else{const[from,full]=trip.hull;bow=Math.max(bow,from,Math.min(to,bow+dt*trip.rate));if(bow>=full)bow=1e4}
@@ -147,7 +147,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   pipe.render()
  }
  function dispose(){cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
- const api={draw,resize,settle,place,disturb,dispose,vivid,real,renderer,instant:false,dress(where,colour){if(where==='yacht')cabin?cabin.dress(...colour):vessel?.dress(colour);else home?.dress(...colour)},get lean(){return lean},set lean(n){lean=Math.max(0,Math.min(2,n|0));resize(w,h,grade)},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ const api={draw,resize,settle,place,disturb,dispose,vivid,real,renderer,instant:false,wind:0,dress(where,colour){if(where==='yacht')cabin?cabin.dress(...colour):vessel?.dress(colour);else home?.dress(...colour)},get lean(){return lean},set lean(n){lean=Math.max(0,Math.min(2,n|0));resize(w,h,grade)},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
  canvas.opening=api
  renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
  return api

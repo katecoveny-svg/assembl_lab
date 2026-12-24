@@ -32,5 +32,5 @@ function grain(size=512){
 
 export function heavens(evening){
  const noise=grain(),clock=uniform(0),d=dusk(evening,noise,clock)
- return {noise,clock,bearing:d.face,air:d.air,seen:d.seen,whole:d.whole,around:d.around}
+ return {noise,clock,bearing:d.face,blow:d.blow,air:d.air,seen:d.seen,whole:d.whole,around:d.around}
 }

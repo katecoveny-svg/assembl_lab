@@ -17,13 +17,14 @@ h1,h2{font-family:var(--big);font-weight:300;letter-spacing:-.049em;font-synthes
 .skip:focus{top:8px}
 .pill{display:inline-flex;align-items:center;min-height:50px;padding:0 1.35em;border-radius:99px;background:#fff;color:var(--ink);letter-spacing:-.012em;transition:background .35s,color .35s,border-color .35s}
 
-/* The header is light over the evening and ink over the paper. It steps out of the way going down and returns when you turn back. */
-header{position:fixed;inset:0 0 auto;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top),2.4svh) var(--edge) 34px;color:#fff;background:linear-gradient(#33212f73,transparent);pointer-events:none;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s}
+/* The header is ink wherever sky or paper is behind it, and light indoors. It steps out of the way going down and returns when you turn back. */
+header{position:fixed;inset:0 0 auto;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top),2.4svh) var(--edge) 34px;color:var(--ink);background:linear-gradient(#fff7ef6b,transparent);pointer-events:none;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s}
 header a{display:inline-flex;align-items:center;min-height:46px;pointer-events:auto}
 header svg{display:block;width:clamp(92px,10vw,160px)}
 nav{display:flex;align-items:center;gap:clamp(16px,2.2vw,36px)}
 nav .pill{min-height:44px;background:none;border:1px solid;color:inherit}
 body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
+.indoors header{color:#fff;background:linear-gradient(#33212f73,transparent)}
 .contacting header{color:var(--ink);background:linear-gradient(var(--paper) 62%,#f9f6f200)}
 .asking header{background:linear-gradient(var(--blush) 62%,#eadcdf00)}
 

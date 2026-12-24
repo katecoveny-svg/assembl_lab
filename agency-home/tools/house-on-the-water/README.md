@@ -35,6 +35,17 @@ How cloth, wool, leather and concrete look close up is drawn in the browser, by 
 `fold.py` packs the numbers small; `showcase/moonrise/fold.js` unpacks them. Needs `pip install bpy pyoidn opencv-python numpy scipy numba`.
 The browser side is `house.js`, `garden.js` and `moonrise.js` in `showcase/moonrise/`. Sources and licences are in `showcase/moonrise/LICENSES.txt`.
 
+## The sky (`sky/`)
+The sky behind everything and mirrored in everything is made in code, by `sky/sky.c`: sunlight scattered through real air, and three
+sheets of cloud standing in it at their real heights, each lit by what is left of the sun after its long way in.
+1. `gcc -O3 -march=native -ffast-math -fopenmp sky.c -o sky -lm`, then `./sky 6144 1536 full.f32 evening.txt`. A quarter of an hour on two cores. `evening.txt` says where the sun is and how much of each cloud there is. For a quick look, `./sky 1536 384 small.f32 evening.txt` takes under a minute.
+2. `python3 view.py look.jpg full.f32 6144 1536` shows it as the two openings do. `grade.py` is the camera: white balance, film curve, gold by the sun and rose further out.
+3. `python3 lay.py full.f32 6144 1536 ../../../showcase/moonrise/sky` writes `dusk.bin` (the broad light, with no cloud in it) and `dusk.webp` (the cloud). They are apart so that `showcase/moonrise/dusk.js` can carry the cloud along on the wind while the glow stays where it is.
+
+The light on the house, the garden and the boat was traced under a real evening photographed in high dynamic range (`garden/sky.py` laid
+that one out). `sky/rooms.npy` is that evening as 64 x 16 soft colours, and the new sky leans a quarter of the way towards it, so what
+is outside agrees with the light indoors. A sky with its sun somewhere else needs all of that light traced again.
+
 ## Check the scroll
 
 `node agency-home/tools/house-on-the-water/check-scroll.mjs home` (or `lab`, and `PH=1` for a phone) travels the whole scroll and counts

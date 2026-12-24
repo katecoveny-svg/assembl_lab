@@ -37,6 +37,8 @@ function frame(t){
  const goal=paused?0:where(scrollY)
  // The camera glides to where the page is, so a wheel's steps never show.
  at=at===null||Math.abs(goal-at)>1.4?goal:at+(goal-at)*(1-Math.exp(-dt*7))
+ // Whether there is sky behind the header, or a ceiling.
+ const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.46&&place<3.45)
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.06)/.16))
  for(const[i,s]of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i+1-.25))/.12)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
  sound.shift(clamp(at/stops.length)*.5)
@@ -71,7 +73,7 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=32'),import('./boat.js?v=4')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=33'),import('./boat.js?v=4')])
   const s=await m.opening(canvas,low,{boat:()=>boat(low)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
  }catch(e){console.warn('Shown as stills',e)}
