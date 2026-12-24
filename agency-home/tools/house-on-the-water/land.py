@@ -35,7 +35,7 @@ def walls():
         for d,n_ in((np.array([1.,0,0]),np.array([0,-1.,0])),(np.array([0,1.,0]),np.array([1.,0,0])),(np.array([-1.,0,0]),np.array([0,1.,0])),(np.array([0,-1.,0]),np.array([-1.,0,0]))):grid(np.array([x,y,-.35])-d*w_+n_*w_,d*2*w_,np.array([0,0,h_+.35]),1,4,n_,o,1.,(0,-.35))
         grid(np.array([x-w_,y-w_,h_]),np.array([2*w_,0,0]),np.array([0,2*w_,0]),1,1,np.array([0,0,1.]),o,1.04,(0,1.))
     return o
-GROUND=[(-17.6,-6.0),(-17.6,-11.4),(-27,-15.1),(-90,-40),(-90,26),(-40,20),(0,16),(40,24),(110,40),(60,14),(44,-1.1),(28,-8.5),(16.6,-11.4),(16.6,-6.0)]
+GROUND=[(-17.6,-6.0),(-17.6,-11.4),(-27,-15.1),(-90,-40),(-90,40),(110,60),(60,14),(44,-1.1),(28,-8.5),(16.6,-11.4),(16.6,-6.0)]
 def inside(P,x,y):
     c=np.zeros(x.shape,bool);j=len(P)-1
     for i in range(len(P)):
@@ -44,10 +44,10 @@ def inside(P,x,y):
         j=i
     return c
 def soil():
-    o=dict(p=[],n=[],t=[],u=[],f=[]);run=lambda *k:np.concatenate([np.arange(a,b,h) for a,b,h in k]);xs=run((-60,-28,1.6),(-28,-16,.6),(-16,17,1.5),(17,44,.42),(44,76,1.6));ys=run((-28,-15.5,1.6),(-15.5,9,.42),(9,30,1.4));X,Y=np.meshgrid((xs[:-1]+xs[1:])/2,(ys[:-1]+ys[1:])/2);I=inside(GROUND,X,Y);h=lay.gz;idx={}
+    o=dict(p=[],n=[],t=[],u=[],f=[]);run=lambda *k:np.concatenate([np.arange(a,b,h) for a,b,h in k]);xs=run((-60,-28,1.6),(-28,-16,.6),(-16,17,1.5),(17,44,.42),(44,76,1.6));ys=run((-28,-15.5,1.6),(-15.5,9,.42),(9,34,.9));X,Y=np.meshgrid((xs[:-1]+xs[1:])/2,(ys[:-1]+ys[1:])/2);I=inside(GROUND,X,Y)&(Y<np.vectorize(lay.shore)(X)+.75);h=lay.gz;idx={}
     def v(i,j):
         if (i,j) not in idx:
-            x,y=xs[i],ys[j];idx[(i,j)]=len(o['p']);o['p'].append(np.array([x,y,h(x,y)]));o['n'].append(np.array([0,0,1.]));o['t'].append(1.);o['u'].append((x,y))
+            x,y=xs[i],ys[j];y=min(y,lay.shore(x)+.35);idx[(i,j)]=len(o['p']);o['p'].append(np.array([x,y,h(x,y)]));o['n'].append(np.array([0,0,1.]));o['t'].append(1.);o['u'].append((x,y))
         return idx[(i,j)]
     for j in range(len(ys)-1):
         for i in range(len(xs)-1):

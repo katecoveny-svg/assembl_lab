@@ -5,7 +5,7 @@ SIZE=sys.argv[1];D='/home/claude/assembl_lab/agency-home/showcase/moonrise/garde
 T3=np.array([[1,0,0],[0,0,1],[0,-1,0]],float);three=lambda a:np.asarray(a,float)@T3.T
 sys.path.insert(0,'/home/claude/house');from fold import packer,strata
 meta={'shapes':[],'solids':[]};buf,put=packer(meta)
-F=np.load('/home/claude/ph/flora.npz');LL=np.load('/home/claude/ph/leaflight.npz');keys=LL['keys'].tolist();ks=LL['ks'];SP=np.load('/home/claude/ph/sprigs.npz');rng=np.random.default_rng(3)
+F=np.load('/home/claude/ph/flora.npz');LL=np.load('/home/claude/ph/leaflight.npz');keys=LL['keys'].tolist();ks=LL['ks'];rng=np.random.default_rng(3)
 def dome():
     P=[[0,0,.030]]+[[.052*math.cos(i*math.pi/4),.052*math.sin(i*math.pi/4),.004] for i in range(8)];T=[[0,1+i,1+(i+1)%8] for i in range(8)];U=[[.25,.5]]+[[.25+.2401*math.cos(i*math.pi/4),.5+.4802*math.sin(i*math.pi/4)] for i in range(8)]
     for a_ in(0,math.pi/2):
@@ -23,17 +23,12 @@ TINT=np.array([1.035,1.01,.95]);SM,WM=1.6,5.0;meta['sky'],meta['lamp']=SM,WM
 total=0
 for i,k in enumerate(keys):
     m=F[k];S,W=LL['S'][ks==i],LL['W'][ks==i];x=m[:,0,3]
-    if k.startswith('branch'):keep=(x>-27)&(x<-9)
-    else:keep=np.ones(len(m),bool)
+    keep=np.ones(len(m),bool)
     m,S,W=m[keep],S[keep]*TINT,W[keep];o=strata(m[:,:3,3]);m,S,W=m[o],S[o],W[o]
-    if k.startswith('leaf'):
-        P,N,U,T=SP[k[-1]+'_p'],SP[k[-1]+'_n'],SP[k[-1]+'_u'],SP[k[-1]+'_t']
-    elif k in nz.SHAPES:P,N,col,T=nz.SHAPES[k];U=np.zeros((len(P),2))
+    if k in nz.SHAPES:P,N,col,T=nz.SHAPES[k];U=np.zeros((len(P),2))
     elif k=='flower':P,N,U,T=dome()
     elif k.startswith('reed'):
         p,n,c,s,t=RD.clump(20+int(k[-1]),80);P,N,T=p,n,t;U=c[:,:2]+np.stack([np.zeros(len(c)),np.floor(c[:,2]*9)*10],1);side=s
-    else:
-        b=np.load('/home/claude/ph/branches.npz');P,N,T=b[k[-1]+'_p'],b[k[-1]+'_n'],b[k[-1]+'_t'];U=np.full((len(P),2),-1.)
     e=shape(k,P,N,U,T)
     if k in nz.SHAPES:e['col']=put(np.concatenate([np.round(np.sqrt(np.clip(col[:,:3],0,1))*255),np.round(np.clip(col[:,3:],0,1)*255)],1).astype(np.uint8))
     if k in nz.SIDES:side=nz.SIDES[k]
@@ -62,8 +57,6 @@ for i in range(n):
     else:
         lu=C[f'lu{i}'];key=np.concatenate([T.reshape(-1,1),np.round(lu*2048).astype(int)],1);_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);v=T.reshape(-1)[first];solid('trunk',P[v],N[v],inv.reshape(-1,3),s[v]*TINT,l[v]*.42,np.ones(len(v)),np.stack([lu[first][:,0],1-lu[first][:,1]],1))
 open(D+'garden.pack','wb').write(gzip.compress(bytes(buf),9));json.dump(meta,open(D+'garden.json','w'),separators=(',',':'))
-# leaves, bark and the flower, as pictures
-X='/home/claude/ph/assets/island_tree_02/textures/island_tree_02_';im=cv2.imread(X+'leaves_diff_2k.png')
-hsv=cv2.cvtColor(im.astype(np.float32)/255,cv2.COLOR_BGR2HSV);hsv[:,:,0]=(hsv[:,:,0]+5.4)%360;hsv[:,:,1]*=.80;im=np.clip(cv2.cvtColor(hsv,cv2.COLOR_HSV2BGR)*255,0,255).astype(np.uint8)
-cv2.imwrite(D+'leaf.webp',cv2.resize(im,(1024,1024),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,82]);cv2.imwrite(D+'bark.webp',cv2.resize(cv2.imread(X+'diff_2k.jpg'),(640,640),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,74]);cv2.imwrite(D+'flower.webp',cv2.imread('/home/claude/ph/flower.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88])
+# the flower, as a picture
+cv2.imwrite(D+'flower.webp',cv2.imread('/home/claude/ph/flower.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88])
 print({f:os.path.getsize(D+f)//1024 for f in sorted(os.listdir(D))},'KB; plant triangles',total,'solids',[(e['name'],e['t']//3) for e in meta['solids']])

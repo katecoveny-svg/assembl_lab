@@ -12,7 +12,7 @@ them point at the build machine (`/home/claude/house` and `/home/claude/ph`). Ch
 5. `python3 plan.py wide tall`, then `python3 ink.py`, draws the ink floor plan through the same camera the live scene ends on.
 
 ## The garden (`garden/`)
-1. `nz.py` grows each plant at real size: nīkau, ponga, tī kōuka, harakeke, toetoe, rengarenga, kiokio, sedge and the low mats. `reeds.py` and `sprigs.py` do the rushes and the pōhutukawa.
+1. `nz.py` grows each plant at real size: nīkau, ponga, tī kōuka, harakeke, toetoe, rengarenga, kiokio, sedge and the low mats. `pohu.py` grows the pōhutukawa: branches reach for light until they fill the crown. `reeds.py` does the rushes.
 2. `lay.py` holds the lie of the ground and the garden lamps. `flora.py` is the planting plan.
 3. `leaflight.py` works out how much sky and lamplight reaches every plant. `corners.py q 48` traces the walls, ground and trunks.
 4. `skin.py` makes the bark and leaf-floor pictures. `pack_garden.py q` writes `showcase/moonrise/garden/`.

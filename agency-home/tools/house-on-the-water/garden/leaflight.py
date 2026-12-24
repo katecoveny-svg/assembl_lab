@@ -28,7 +28,7 @@ for i,k in enumerate(keys):
         # a cluster should not hide the light from its own middle
         SELF[ks_]=own
 print('density',np.percentile(D[D>0],[50,90,99]),D.max())
-BOX=np.array([[-15,15,-6.6,6.6,.4,1.05],[-12.4,11.4,-6.3,5.4,4.2,4.49],[.4,11,-5,3.8,4.49,8],[-4.5,-2.7,-1.7,2.7,1,8.4],[-9.6,9.6,4.3,4.6,1,4.2],[-90,110,-6.0,40,-2,.45]],np.float32)
+BOX=np.array([[-15,15,-6.6,6.6,.4,1.05],[-12.4,11.4,-6.3,5.4,4.2,4.49],[.4,11,-5,3.8,4.49,8],[-4.5,-2.7,-1.7,2.7,1,8.4],[-9.6,9.6,4.3,4.6,1,4.2],[-90,110,-6.0,13,-2,.45]],np.float32)
 # the sky, eight degrees at a time
 im=cv2.imread('/home/claude/ph/hdr/belfast_sunset_puresky_4k.hdr',cv2.IMREAD_UNCHANGED)[:,:,::-1].astype(np.float32)*.415;Hh,Ww=im.shape[:2]
 n=220;i=np.arange(n)+.5;z=1-2*i/n;ph=np.pi*(1+5**.5)*i;dirs=np.stack([np.sqrt(1-z*z)*np.cos(ph),np.sqrt(1-z*z)*np.sin(ph),z],1).astype(np.float32)

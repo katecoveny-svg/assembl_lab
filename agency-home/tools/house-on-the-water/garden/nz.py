@@ -186,6 +186,11 @@ SHAPES={'tk':tikouka(),'tkf':panicle(),'nk':nikau(),'nkf':nikauflower(),'pf':pon
 SIDES={'cx_0':_cs,'cx_1':_cs2,'tt_0':_ts,'tt_1':_ts2}
 # where each one's light is read, and how much of its own shade to leave out of that
 MIDDLE={'tk':([0,0,.10],.30),'tkf':([0,.3,0],.2),'nk':([0,1.35,0],.25),'nkf':([0,.25,-.12],.2),'pf':([0,1.1,.12],.25),'pfd':([0,.8,0],.2),'pfk':([0,.03,.40],.1),'pfs':([0,.09,.05],.1),'fn':([0,0,.30],.40),'rr':([0,0,.36],.40),'cx':([0,0,.34],.40),'tt':([0,0,1.15],.55),'mt':([0,0,.12],.16),'hk':([0,0,.95],.45)}
+def grown():
+    # the pōhutukawa's twigs, and a small-leaved coprosma for the hedges behind
+    import pohu
+    SHAPES.update({'po_0':pohu.leafy(5),'po_1':pohu.leafy(15,7),'cb_0':pohu.leafy(25,7,.052,.27,4)});p,n,c,t=SHAPES['cb_0'];c[:,:3]=c[:,:3]*[1.25,1.55,.85]
+MIDDLE.update({'po':([0,.12,.02],.20),'cb':([0,.10,.02],.18)})
 def middle(k):return MIDDLE[k] if k in MIDDLE else MIDDLE[k.split('_')[0]]
 def tree_tk(loc,H,seed,sc=1.):
     # trunk, then forks that fork again, a head on every end
@@ -214,4 +219,5 @@ def tree_pf(loc,H,seed):
     for i in range(m):
         t=(i+.5)/m;a=i*2.39996;p=trunk[min(len(trunk)-1,int(t*(len(trunk)-1)))]*(1-(t*(len(trunk)-1))%1)+trunk[min(len(trunk)-1,int(t*(len(trunk)-1))+1)]*((t*(len(trunk)-1))%1);o=np.array([math.cos(a),math.sin(a),0]);B.append(frame(p+o*(.098+.022*t),o,[0,0,1.],.85+.5*r.random()))
     return [(trunk,.118,.140)],F,D,K,B
+grown()
 if __name__=='__main__':print({k:(len(v[0]),len(v[3])) for k,v in SHAPES.items()})
