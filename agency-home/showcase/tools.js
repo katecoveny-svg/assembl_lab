@@ -648,6 +648,7 @@ import('/shared/rendering/arrival.mjs?v=20').then(m=>m.prepareWalkthrough()).cat
 // In the list, the picture of a tool follows the pointer.
 for(const row of document.querySelectorAll('.tools a')){
  const picture=row.querySelector('img')
+ if(!picture)continue
  row.addEventListener('pointermove',e=>{
   const w=picture.offsetWidth,h=picture.offsetHeight
   picture.style.setProperty('--x',Math.min(innerWidth-w-20,Math.max(20,e.clientX+28))+'px')
