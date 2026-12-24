@@ -71,7 +71,7 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=31'),import('./boat.js?v=4')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=32'),import('./boat.js?v=4')])
   const s=await m.opening(canvas,low,{boat:()=>boat(low)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
  }catch(e){console.warn('Shown as stills',e)}

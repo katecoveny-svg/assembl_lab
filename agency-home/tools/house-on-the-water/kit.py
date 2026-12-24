@@ -114,7 +114,7 @@ def curve(P,k,corner=50):
                 t=j/k;out_.append(.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
     return np.array(out_+[P[-1]])
 def lathe(mat,c,prof,sides=28,tone=1.0):
-    if mat in('ceramic','clay','glassware','brass','shade'):prof=[tuple(q) for q in curve(prof,4)];sides=max(sides,40 if mat in('ceramic','clay','shade') else 28)
+    if mat in('ceramic','clay','glassware','brass','shade'):prof=[tuple(q) for q in curve(prof,4)];sides=max(sides,72 if mat=='shade' else 40 if mat in('ceramic','clay') else 28)
     # the outside always runs bottom to top, so every turned piece faces outwards
     if sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(prof,prof[1:]+prof[:1]))<0:prof=prof[::-1]
     vs=[];fs=[];m=len(prof)

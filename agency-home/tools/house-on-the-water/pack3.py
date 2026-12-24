@@ -7,6 +7,9 @@ from kit import parts
 from scene import FIN,GLOW
 FIN.update(everyday.FIN_EXTRA)
 g=np.load(f'/home/claude/house/geo{SIZE}.npz');tl,tm,lv,co,no,tone,uv,slots,gap,tp=[g[k] for k in('tl','tm','lv','co','no','tone','uv','slots','gap','tp')]
+# what the new furniture stands in place of (../lounge/lounge.py) is left out
+sys.path.insert(0,'/home/claude/lounge');from lounge import gone
+_c=co[lv[tl.reshape(-1,3)]].mean(1);_k=np.array([not gone(str(slots[m]),c) for m,c in zip(tm,_c)]);tl=tl.reshape(-1,3)[_k].ravel();tm=tm[_k];tp=tp[_k];print('left out',int((~_k).sum()),'of',len(_k))
 three=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1)
 import sys;sys.path.insert(0,'/home/claude/house');from fold import packer,fold,strata
 meta={'scale':1/1000,'finishes':[]};buf,put=packer(meta)
@@ -75,6 +78,8 @@ for k in [f[:-2] for f in Q if f.endswith('_p')]:
     E_=np.concatenate([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]);E_=np.concatenate([E_,E_[:,::-1]]);n_=len(P_);W_=sp.csr_matrix((np.ones(len(E_)),(E_[:,0],E_[:,1])),(n_,n_));dg=np.maximum(np.asarray(W_.sum(1)).ravel(),1)[:,None]
     for _ in range(1 if k+'_p' in POTS else 2):
         for a in(S_,L_):a[:]=a*.45+(W_@a)/dg*.55
+    T_=T_[[not gone(k,c) for c in P_[T_].mean(1)]]
+    if not len(T_):continue
     # the painted discs hang a hair in front of the canvas, evenly lit
     art=(P_[:,0]>5.6)&(P_[:,0]<8.4)&(P_[:,1]>4.2)&(P_[:,2]>1.5)&(P_[:,2]<3.8)
     if k in('linen_blue','linen_rust') and art.any():
