@@ -22,14 +22,14 @@ exec(open('finishes.py').read())   # FIN, GLOW, KIND
 three=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1);S=1/4000;O=np.array([-.4,2.2,0.]);TINT=np.array([1.035,1.01,.95])
 meta={'scale':S,'origin':O.tolist(),'parts':[]};buf,put=packer(meta);SM,LM=4.,10.
 pad=lambda a,v:np.concatenate([a,np.full((len(a),1),v)],1);enc=lambda a,M:np.round(np.sqrt(np.clip(a/M,0,1))*255)
-def add(kind,P,N,C,F,uv=None,sky=None,lamp=None,soup=True):
+def add(kind,P,N,C,F,uv=None,sky=None,lamp=None,over=False):
     # C: colour already multiplied through, F: roughness, metal, how much of it is the fabric you can change, a random number for the piece
     X=[np.round((three(P)-O)/S),np.round(three(N)*127),np.round(np.clip(C,0,1.9)**.5*184),np.round(np.clip(F,0,1)*255)]
     if uv is not None:X.append(np.round(uv*65535))
     if sky is not None:X+=[enc(sky,SM),enc(lamp,LM)]
     K=np.concatenate(X,1).astype(np.int64);_,first,inv=np.unique(K,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();order=np.argsort(first);rank=np.empty_like(order);rank[order]=np.arange(len(order));first=first[order];idx=rank[inv];n=len(first)
     t=idx.reshape(-1,3);t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]
-    assert np.abs(X[0]).max()<32767,(kind,np.abs(X[0]).max());e={'kind':kind,'count':int(n),'index':int(t.size)};g=lambda i:X[i][first]
+    assert np.abs(X[0]).max()<32767,(kind,np.abs(X[0]).max());e={'kind':kind,'count':int(n),'index':int(t.size),**({'sides':1} if over else {})};g=lambda i:X[i][first]
     e['pos']=put(pad(g(0),0).astype(np.int16));e['nor']=put(pad(g(1),0).astype(np.int8));e['col']=put(pad(g(2),255).astype(np.uint8));e['fin']=put(g(3).astype(np.uint8))
     if uv is not None:e['uv']=put(g(4).astype(np.uint16))
     if sky is not None:e['sky']=put(pad(g(4),0).astype(np.uint8));e['lamp']=put(pad(g(5),0).astype(np.uint8))
@@ -47,15 +47,18 @@ q_=np.array([str(x)=='s_black' for x in Q['flat_names']])[np.repeat(Q['flat_m'],
 for tag in('flat','soft'):
     m=np.repeat(Q[tag+'_m'],3);names=Q[tag+'_names'];P,N,C,U=[Q[f'{tag}_{x}'].astype(np.float64) for x in 'PNCU'];col,fin=look(names,m,C);k=kinds(names,m)
     if tag=='flat':a=np.repeat(Q['flat_aside'],3);col=col*np.where(a,.38,1.)[:,None]
-    PP.append((P,N,col,fin,k,U))
-P,N,C,F,K,U=[np.concatenate([a[i] for a in PP]) for i in range(6)]
+    # what stands between the sill and the roof goes in lists of its own (sides), so a page can leave it out when she has no roof
+    c_=P.reshape(-1,3,3).mean(1);o_=np.array([str(names[i])=='s_panel' for i in Q[tag+'_m']])&((np.abs(c_[:,1])>1.6)&(c_[:,2]>1.80)&(c_[:,2]<3.30)&(c_[:,0]<-2.4)|(c_[:,0]<-4.35)&(c_[:,1]>1.38))
+    PP.append((P,N,col,fin,k,U,np.repeat(o_,3)))
+P,N,C,F,K,U,V_=[np.concatenate([a[i] for a in PP]) for i in range(7)]
 # each board and each piece its own number, for its own grain: from where its middle lies
 def number(P,C):
     t=np.repeat(np.arange(len(P)//3),3);h=np.round(C*400).astype(np.int64);return ((h[:,0]*73856093^h[:,1]*19349663^h[:,2]*83492791)%251)/250.
 F=np.concatenate([F,number(P,C)[:,None]],1);U=np.stack([U[:,0],U[:,1]],1)
 for kd in('wood','cloth','plain'):
-    m=K==kd
-    if m.any():add(kd,P[m],N[m],C[m],F[m],uv=U[m])
+    for o in(False,True):
+        m=(K==kd)&(V_==o)
+        if m.any():add(kd,P[m],N[m],C[m],F[m],uv=U[m],over=o)
 UVS=U
 # --- at the corners ------------------------------------------------------------------------------------------------------
 P,N,C,v,m=Q['corner_P'].astype(float),Q['corner_N'].astype(float),Q['corner_C'].astype(float),Q['corner_v'],np.repeat(Q['corner_m'],3);names=Q['corner_names'];sky,lamp=Q['corner_sky'].astype(float)*TINT,Q['corner_lamp'].astype(float)
@@ -64,10 +67,11 @@ X=np.concatenate([XP,XN*.03],1);d,j=KD(X[~dark]).query(X[dark],k=4)
 for a in(sky,lamp):a[dark]=a[~dark][j].mean(1)*.35
 E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);W=sp.csr_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(n,n));dg=np.maximum(np.asarray(W.sum(1)).ravel(),1)[:,None]
 for a in(sky,lamp):a[:]=a*.6+(W@a)/dg*.4
-col,fin=look(names,m,C);F=np.concatenate([fin,number(P,col)[:,None]],1);K=kinds(names,m)
+col,fin=look(names,m,C);F=np.concatenate([fin,number(P,col)[:,None]],1);K=kinds(names,m);V_=np.repeat(np.array([str(n).split('-')[0] in('posts','doorframe','sheer') for n in Q['corner_names_']])[Q['corner_piece']],3)
 for kd in('wood','cloth','plain','leaf'):
-    q=K==kd
-    if q.any():add(kd,P[q],N[q],col[q],F[q],sky=sky[v][q],lamp=lamp[v][q])
+    for o in(False,True):
+        q=(K==kd)&(V_==o)
+        if q.any():add(kd,P[q],N[q],col[q],F[q],sky=sky[v][q],lamp=lamp[v][q],over=o)
 # --- what glows, and what is glass ---------------------------------------------------------------------------------------
 G=[(Q['shine_P'],Q['shine_N'],[str(Q['shine_names'][i]) for i in np.repeat(Q['shine_m'],3)])]+[(Q[f'g{i}_P'],Q[f'g{i}_N'],[str(Q[f'g{i}_name'])]*len(Q[f'g{i}_P'])) for i in range(int(Q['glows']))]
 P=np.concatenate([g[0] for g in G]).astype(float);N=np.concatenate([g[1] for g in G]).astype(float);k=np.array(sum([g[2] for g in G],[]));gl=np.array([x in GLOW for x in k])

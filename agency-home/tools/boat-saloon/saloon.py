@@ -333,6 +333,8 @@ with piece('dash','chart',60,only=('z',1)):
     raw('s_suede',np.array(V),F)
 with piece('brow','corner'):
     for a,b in((-1.94,-1.70),(-.26,1.94)):tube('s_leather',[(2.30,y,2.062) for y in np.linspace(a,b,max(3,int((b-a)/.06)))],.036,14)
+# a board under the roll closes the gap between the joinery and the dash
+with piece('shelf','corner',div=.25):box('s_smoke',2.231,2.41,-1.94,1.94,1.998,2.022,.002)
 HOLE=(.50,1.24)
 with piece('face','chart',130,only=('x',-1)):
     for a,b in((-1.94,-1.30),(-1.297,-.65),(-.647,-.002),(.001,HOLE[0]-.002),(HOLE[1]+.002,1.94)):box('s_smoke',FACE,FACE+.03,a,b,F0+.055,2.03,.003,float(1+.10*R.normal()))

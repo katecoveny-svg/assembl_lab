@@ -14,7 +14,7 @@ them point at the build machine (`/home/claude/boat`, `/home/claude/house`). Cha
    Judge the design here before going further.
 5. `RAYS=200 python3 light.py bake 2048 64` traces the light twice, once from the evening and once from the lamps. About 25 minutes on
    two cores.
-6. `RAYS=400 python3 light.py patch patch.npz 'awning,awlamp*,doorframe,steps,stair*,chair-edge*'` lights a few pieces again on their own, in a couple of minutes.
+6. `RAYS=400 python3 light.py patch patch.npz 'awning,awlamp*,doorframe,steps,stair*,chair-edge*,shelf'` lights a few pieces again on their own, in a couple of minutes.
    Only for pieces that hold their light at their corners. `pack.py` lays them over the full bake when `patch.npz` is there.
 7. `python3 pack.py 2048` cleans the light and writes `showcase/moonrise/saloon/`.
 

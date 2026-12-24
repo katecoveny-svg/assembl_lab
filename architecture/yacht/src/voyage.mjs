@@ -8,11 +8,11 @@ export const stops=[
   ['Rails','Along the rail','Match the handrail, feet and cleats to the paint. Drag for a closer look.',['hardware',Object.keys(hardware)]],
   ['Platform','What fits aft?',null,['cargo',['Clear',rib,ski]],['extension',[0,.4]]],
   ['Saloon','Inside at anchor','Compare the upholstery, cabinetry and stone together under the same light.',['palette',Object.keys(schemes)]],
-  ['Joinery','At the helm seats','Compare the stitched hide, curved timber and contrasting pocket on each chair. Drag to inspect the fittings.',['palette',Object.keys(schemes)]],
+  ['Joinery','At the helm seats','Leather over a curved oak shell, on a steel pedestal. Compare the palettes, and drag to look closer.',['palette',Object.keys(schemes)]],
   ['Upper lounge','Up on the flybridge','Look down the teak deck to the second helm. Compare the covered lounge with the open sky.',['skyOpen',[false,true]]],
   ['Upper table','Drinks on deck','See how stone and woven cushions change in evening light.',['palette',Object.keys(schemes)],['light',['Afternoon','Sunset','Blue hour']]],
   ['Upper helm','Take the helm','Try the panoramic display. All readings are simulated.',['sounder',['Radar','Sonar','Energy','Engines']]],
-  ['Lounge','Stay for sunset','Watch the cabin lights and table lamp change with the sky.',['light',['Afternoon','Sunset','Blue hour']]],
+  ['Lounge','Stay for sunset','Watch the cabin lights change with the sky.',['light',['Afternoon','Sunset','Blue hour']]],
   ['Harbour','Your shortlist','Email Assembl about this concept or send the shortlist to your own builder for pricing and a fit check.']
 ]
 export function readChoices(query){
@@ -85,10 +85,10 @@ export function voyage(s,update,view){
         catch{const field=node('input','',options);field.readOnly=true;field.value=link;field.select()}
       },options)
       const email=node('a','Send to my builder ↗',options)
-      email.href='mailto:?subject=Assembl%20yacht%20fit-out%20enquiry&body='+encodeURIComponent('Could you review and price this concept?\n\n'+brief)
+      email.href='mailto:?subject=assembl%20boat%20fit-out%20enquiry&body='+encodeURIComponent('Could you review and price this concept?\n\n'+brief)
       email.title='Add your builder’s address in your email app'
       const ask=node('a','Enquire with Assembl ↗',options)
-      ask.href='mailto:assembl@assembl.co.nz?subject=Yacht%20design%20enquiry&body='+encodeURIComponent('Please contact me about this yacht concept.\n\n'+brief)
+      ask.href='mailto:assembl@assembl.co.nz?subject=Boat%20design%20enquiry&body='+encodeURIComponent('Please contact me about this boat concept.\n\n'+brief)
     }
     const nav=node('div','')
     nav.className='journey'

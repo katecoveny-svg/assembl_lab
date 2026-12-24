@@ -39,8 +39,10 @@
 <link rel="modulepreload" href="/shared/design/summer-orbit.mjs">
 <link rel="modulepreload" href="/shared/design/comparison.mjs">
 <link rel="modulepreload" href="src/model.mjs">
-<link rel="modulepreload" href="src/cabin.mjs?v=qa2">
+<link rel="modulepreload" href="src/cabin.mjs?v=room1">
 <link rel="modulepreload" href="src/saloon.mjs?v=tailor11">
+<link rel="modulepreload" href="src/room.mjs?v=room1">
+<link rel="modulepreload" href="/agency-home/showcase/moonrise/fold.js?v=1">
 <link rel="modulepreload" href="src/anchorage.mjs">
 <link rel="modulepreload" href="src/bay.mjs?v=mooring4">
 <link rel="modulepreload" href="src/flybridge.mjs?v=turn1">
@@ -48,10 +50,10 @@
 <link rel="modulepreload" href="src/deck.mjs">
 <link rel="modulepreload" href="src/fittings.mjs">
 <link rel="modulepreload" href="src/palettes.mjs">
-<link rel="modulepreload" href="src/voyage.mjs?v=work12">
+<link rel="modulepreload" href="src/voyage.mjs?v=room1">
 <link rel="modulepreload" href="/shared/design/studio.mjs?v=sea3">
-<link rel="modulepreload" href="src/scene.mjs?v=focus12">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=focus12" data-studio="yacht">
+<link rel="modulepreload" href="src/scene.mjs?v=room1">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=room1" data-studio="yacht">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
@@ -69,15 +71,15 @@
 </style>
 <header><a href="/" aria-label="assembl">assembl.</a><h1>Marine configurator</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener"><span>Take a tour ↗</span><span>Tour ↗</span></a><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
-  <div role="status"><span>assembling</span><progress aria-label="assembling yacht"></progress></div>
+  <div role="status"><span>assembling</span><progress aria-label="assembling the boat"></progress></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
 </div>
 <main inert>
 <section>
-<div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas><select id="location" aria-label="Yacht location"></select><select id="angle" aria-label="Camera view" disabled></select></div>
+<div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas><select id="location" aria-label="Boat location"></select><select id="angle" aria-label="Camera view" disabled></select></div>
 <footer id="loading" role="status">Concept · assembling</footer>
 <nav id="views" aria-label="Views"></nav>
-<div id="voyage" aria-label="Guided yacht tour" role="region"></div></section>
+<div id="voyage" aria-label="Guided boat tour" role="region"></div></section>
 <aside>
 <div id="summary"><strong></strong><span></span></div>
 <button aria-controls="panel" id="toggle" aria-expanded="false" disabled>Configure</button>
