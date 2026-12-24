@@ -1,0 +1,93 @@
+// The ground the house stands on: stone-coloured garden walls, trees in flower, low bushes and rushes. Every leaf is a small folded
+// shape placed where a branch ends, and every cluster of leaves carries the light that was traced to it through the rest of the tree:
+// how much, what colour and from which side. That is what makes a crown read as a crown, dark inside and lit at its edges.
+import * as T from 'three/webgpu'
+import {Fn,vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionWorld,positionLocal,cameraPosition,normalize,max,min,dot,mix,smoothstep,exp,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,hash,varying,vertexStage,reflect,fract,modelWorldMatrix,normalGeometry,positionGeometry,frontFacing} from 'three/tsl'
+
+const read=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r}
+export async function nursery(base,low,issue=''){
+ const load=(n,srgb)=>new T.TextureLoader().loadAsync(base+n+issue).then(t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.flipY=false;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t})
+ const [meta,bytes,leaf,bark,flower]=await Promise.all([read(base+'garden.json'+issue).then(r=>r.json()),read(base+'garden.pack'+issue).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),load('leaf.webp',true),load('bark.webp',true),load('flower.webp',true)])
+ bark.wrapS=bark.wrapT=T.RepeatWrapping
+ return {meta,bytes,leaf,bark,flower}
+}
+export function garden(scene,sky,{meta,bytes,leaf,bark,flower},{low=false}={}){
+ const root=new T.Group(),used=[leaf,bark,flower],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
+ const at=(o,C,n)=>new C(bytes,o,n),dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
+ const eyeward=Fn(()=>{const v=normalize(cameraPosition.sub(positionWorld)),c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))})
+ const noise=p=>texture(sky.noise,p)
+ // --- walls, ground and trunks: their light sits at their corners -------------------------------------------------------
+ for(const e of meta.solids){
+  const g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/500
+  g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('sky',new T.BufferAttribute(at(e.sky,Uint8Array,e.n*4),4,true));g.setAttribute('lamp',new T.BufferAttribute(at(e.lamp,Uint8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Uint16Array,e.n*2),2,true));g.setIndex(new T.BufferAttribute(at(e.idx,e.wide?Uint32Array:Uint16Array,e.t),1))
+  const m=new T.MeshBasicNodeMaterial();m.fog=false;m.maskNode=dry
+  const s=attribute('sky','vec4'),l=attribute('lamp','vec4').rgb,light=vertexStage(s.rgb.mul(s.rgb).mul(meta.sky).add(l.mul(l).mul(meta.lamp).mul(lamps)))
+  const map=uv().mul(vec2(...e.uv1)).add(vec2(...e.uv0))
+  let c
+  if(e.name==='trunk')c=texture(bark,map).rgb.mul(.95)
+  else if(e.name==='walls'){
+   // Smooth concrete: faint clouding, pinholes, and a darker line where the water has been.
+   const w=positionWorld,n=noise(map.mul(vec2(.23,.31))).r.mul(.55).add(noise(map.mul(1.35)).g.mul(.3)).add(noise(map.mul(5.1)).b.mul(.15))
+   c=vec3(.33,.325,.315).mul(s.a.mul(2)).mul(n.sub(.5).mul(.55).add(1)).mul(mix(float(.45),float(1),smoothstep(.02,.16,w.y)))
+  }else if(e.name.startsWith('stem_')){
+   // Tī kōuka: pale corky bark. Nīkau: a smooth green-grey trunk ringed where old fronds fell, under a bright green shaft. Ponga: dark fibre.
+   const kind=e.name.slice(5),grain=noise(map.mul(vec2(.9,.35))).r.mul(.6).add(noise(map.mul(vec2(3.1,1.3))).g.mul(.4)).sub(.5),ring=kind==='nk'?smoothstep(.34,.5,abs(fract(map.y.mul(9.5)).sub(.5))).mul(.42).oneMinus():float(1)
+   c=vec3(...{tk:[.23,.205,.165],nk:[.17,.175,.125],shaft:[.115,.150,.062],pf:[.062,.047,.036]}[kind]).mul(grain.mul(kind==='shaft'?.35:kind==='nk'?.5:1.5).add(1)).mul(ring)
+  }else c=vec3(.045,.040,.030).mul(noise(map.mul(.7)).g.add(.4))
+  m.colorNode=c.mul(light);const o=new T.Mesh(g,m);o.frustumCulled=false;root.add(o);used.push(g,m)
+ }
+ // --- plants: one shape, many places -----------------------------------------------------------------------------------
+ const total=meta.shapes.reduce((s,e)=>s+e.count,0),W=1020,rows=Math.ceil(total*6/W),store=new Float32Array(W*rows*4);let cursor=0
+ const table=new T.DataTexture(store,W,rows,T.RGBAFormat,T.FloatType);used.push(table)
+ for(const e of meta.shapes){
+  e.first=cursor;const b=new DataView(bytes,e.at,e.count*28)
+  for(let i=0;i<e.count;i++,cursor++){
+   const o=i*28,k=cursor*24,u16=n=>b.getUint16(o+n,true)/65535,i8=n=>b.getInt8(o+n)/127,u8=n=>b.getUint8(o+n)/255
+   for(let a=0;a<3;a++)store[k+a]=meta.lo[a]+u16(a*2)*meta.size[a];store[k+3]=u16(6)*8
+   for(let a=0;a<4;a++)store[k+4+a]=i8(8+a)
+   const S=[0,1,2].map(a=>u8(12+a)**2*meta.sky),L=u8(15)**2*meta.lamp
+   store.set([...S,L],k+8)
+   for(let d=0;d<3;d++){for(let a=0;a<3;a++)store[k+12+d*4+a]=i8(16+d*3+a)*3*S[a];store[k+15+d*4]=i8(25+d)*3*L}
+  }
+ }
+ table.needsUpdate=true
+ const turn=(q,v)=>v.add(cross(q.xyz,cross(q.xyz,v).add(v.mul(q.w))).mul(2))
+ for(const e of meta.shapes){
+  const reed=e.name.startsWith('reed'),kind=reed?'reed':e.name.split('_')[0],own_=!!e.col,g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/32767*e.k
+  g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Float32Array,e.n*2),2));if(own_)g.setAttribute('col',new T.BufferAttribute(at(e.col,Uint8Array,e.n*4),4,true));if(reed)g.setAttribute('side',new T.BufferAttribute(at(e.side,Int8Array,e.n*4),4,true));g.setIndex(new T.BufferAttribute(at(e.idx,Uint16Array,e.t),1))
+  const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.maskNode=dry
+  const id=int(instanceIndex).add(e.first),tap=n=>{const k=id.mul(6).add(n);return textureLoad(table,ivec2(k.mod(W),k.div(W)))}
+  const A=tap(0).toVar(),Q=tap(1).toVar(),L0=tap(2).toVar(),LX=tap(3).toVar(),LY=tap(4).toVar(),LZ=tap(5).toVar()
+  const own=hash(instanceIndex.add(e.first)),n0=normalize(turn(Q,normalGeometry))
+  // Air moving through: the whole branch leans a little, each sprig trembles on its own.
+  const size=A.w,rel=turn(Q,positionGeometry).mul(size),ph=A.x.mul(.31).add(A.z.mul(.27)),reachUp=smoothstep(.5,6,A.y).mul(.05),gust=sin(clock.mul(.74).add(ph)).mul(.6).add(sin(clock.mul(1.63).add(ph.mul(2.7))).mul(.4))
+  const tip=reed||kind==='hk'?positionGeometry.y.mul(positionGeometry.y).mul(kind==='hk'?.018:.10):length(rel).mul(own_?.028:.16),shiver=sin(clock.mul(2.9).add(own.mul(40))).mul(tip).mul(.35)
+  let place=A.xyz.add(rel).add(vec3(gust.mul(reachUp.add(tip.mul(.5))).add(shiver),shiver.mul(.3),gust.mul(reachUp.add(tip.mul(.3))).mul(.6)))
+  // A rush is thinner than a pixel from across the water, so its width never falls below most of one.
+  if(reed){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(float(.0030).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(wide))}
+  m.positionNode=place
+  const light=n=>{const d=vec4(1,n.mul(2/3));return vec4(max(L0.x.add(LX.x.mul(d.y)).add(LY.x.mul(d.z)).add(LZ.x.mul(d.w)),L0.x.mul(.12)),max(L0.y.add(LX.y.mul(d.y)).add(LY.y.mul(d.z)).add(LZ.y.mul(d.w)),L0.y.mul(.12)),max(L0.z.add(LX.z.mul(d.y)).add(LY.z.mul(d.z)).add(LZ.z.mul(d.w)),L0.z.mul(.12)),max(L0.w.add(LX.w.mul(d.y)).add(LY.w.mul(d.z)).add(LZ.w.mul(d.w)),L0.w.mul(.12)))}
+  const glow=v=>v.rgb.add(WARM.mul(min(v.a,1.55)).mul(lamps))
+  const front=vertexStage(glow(light(n0))),back=vertexStage(glow(light(n0.negate()))),N=normalize(varying(n0)),pick=varying(own),see=eyeward(),toward=dot(N,see),near=toward.greaterThan(0).select(front,back),through=toward.greaterThan(0).select(back,front)
+  if(kind==='leaf'){
+   const t=texture(leaf,uv()).rgb,tw=uv().x.lessThan(-.5),c=t.mul(mix(float(.42),float(.86),pick)),shine=pow(float(1).sub(abs(toward)),5).mul(.55).add(.035)
+   m.colorNode=tw.select(vec3(.075,.060,.048).mul(near),c.mul(near).mul(.92).add(c.mul(vec3(1.35,1.2,.62)).mul(through).mul(.70)).add(near.min(vec3(.75)).mul(shine)))
+  }else if(kind==='flower'){
+   const t=texture(flower,uv());m.colorNode=t.rgb.mul(near.mul(1.0).add(through.mul(.6))).mul(mix(float(.8),float(1.25),pick));m.opacityNode=t.a;m.alphaTest=.34
+  }else if(reed){
+   const h=uv().x,k=uv().y,tone=fract(k.div(10)).mul(10),dryness=k.div(10).floor().div(9),c=mix(vec3(.085,.105,.045),vec3(.24,.165,.075),dryness).mul(tone).mul(h.mul(.95).add(.28)),shade=smoothstep(-.05,.55,h).mul(.85).add(.15)
+   m.colorNode=c.mul(near.mul(.7).add(through.mul(.5))).mul(shade).add(near.mul(pow(float(1).sub(abs(toward)),4)).mul(.05).mul(h))
+  }else if(own_){
+   // Leaves modelled one by one: their colour, and how deep in the clump they sit, come with the shape. Ponga is silver underneath.
+   const q=attribute('col','vec4'),c0=q.rgb.mul(q.rgb).mul(mix(float(.86),float(1.18),pick)),c=kind==='pf'?mix(c0,vec3(.30,.335,.285),toward.lessThan(0).select(float(.72),float(0))):c0,deep=q.a.mul(q.a.mul(.5).add(.5))
+   m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(.55))).add(near.min(vec3(.75)).mul(pow(float(1).sub(abs(toward)),5).mul(.45).add(kind==='nk'||kind==='tk'?.045:.03))).mul(deep)
+  }else m.colorNode=vec3(.075,.060,.048).mul(near)
+  const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;root.add(o);plants.push(o);used.push(g,m)
+ }
+ root.visible=false;scene.add(root)
+ return {root,below,lamps,pixel,plants,share:low?.55:1,
+  place(p,t){root.position.copy(p);root.rotation.y=t;spin.value=t;root.updateMatrixWorld(true)},
+  // In the water a tree needs half its leaves. On a slow machine it can spare some in the air as well.
+  thin(k){for(const o of plants)o.count=Math.ceil(o.userData.all*(!['leaf','flower'].includes(o.userData.kind)&&k>.4?1:k))},
+  dispose(){scene.remove(root);for(const x of used)x.dispose()}}
+}

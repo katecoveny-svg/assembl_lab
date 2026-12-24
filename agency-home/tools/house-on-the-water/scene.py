@@ -1,9 +1,8 @@
 import bpy,sys,math,numpy as np
-import os;HERE=os.path.dirname(os.path.abspath(__file__))
 import house
 from kit import parts
 FIN={ # colour (linear), roughness, metal
-'concrete':((.36,.355,.345),.62,0),'concrete_dark':((.10,.10,.105),.7,0),'boardmark':((.30,.293,.28),.72,0),'deck':((.26,.165,.095),.6,0),'oak':((.42,.28,.165),.42,0),'cedar':((.40,.205,.095),.5,0),'walnut':((.150,.080,.045),.42,0),
+'concrete':((.36,.355,.345),.62,0),'bluestone':((.165,.160,.148),.34,0),'seawall':((.33,.325,.315),.7,0),'concrete_dark':((.10,.10,.105),.7,0),'boardmark':((.30,.293,.28),.72,0),'deck':((.26,.165,.095),.6,0),'oak':((.42,.28,.165),.42,0),'cedar':((.40,.205,.095),.5,0),'walnut':((.150,.080,.045),.42,0),
 'render':((.62,.60,.57),.8,0),'bronze':((.045,.038,.033),.38,.7),'black':((.012,.012,.013),.4,.2),'stone':((.52,.50,.46),.25,0),'log':((.10,.065,.045),.9,0),'leather':((.22,.095,.045),.45,0),'brass':((.62,.42,.18),.28,1),
 'glassware':((.25,.32,.28),.1,0),'ceramic':((.68,.66,.62),.35,0),'clay':((.40,.17,.09),.65,0),'fruit':((.62,.36,.06),.45,0),'rug':((.50,.46,.40),.95,0),'boucle':((.66,.62,.56),.92,0),'linen_blue':((.055,.13,.20),.85,0),'linen_rust':((.42,.13,.05),.85,0),'linen_white':((.70,.67,.62),.85,0),
 'book_a':((.55,.50,.42),.7,0),'book_b':((.09,.13,.17),.7,0),'book_c':((.34,.12,.07),.7,0),'book_d':((.62,.60,.55),.7,0),'book_e':((.10,.17,.13),.7,0),'canvas':((.62,.58,.52),.8,0),'curtain':((.72,.69,.63),.9,0)}
@@ -66,5 +65,5 @@ if __name__=='__main__':
     import mathutils
     eye,at,fov=eval(a[1]) if len(a)>1 else((-13,-33,3.2),(0,0,3.6),50);cam.angle=math.radians(fov);co.location=eye;co.rotation_euler=(mathutils.Vector(at)-mathutils.Vector(eye)).to_track_quat('-Z','Y').to_euler()
     S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast' if False else 'None';S.view_settings.exposure=.35
-    S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=92;S.render.filepath=a[4] if len(a)>4 else HERE+'/p.jpg'
+    S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=92;S.render.filepath=a[4] if len(a)>4 else '/home/claude/house/p.jpg'
     bpy.ops.render.render(write_still=True)

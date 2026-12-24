@@ -272,8 +272,8 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=8')
-  const scene=await m.opening(lens,low,{front:true,hour:lateHour?0:1})
+  const m=await import('./moonrise/moonrise.min.js?v=20')
+  const scene=await m.opening(lens,low,{front:true})
   // The still stays up until the same picture is ready to move.
   await scene.settle()
   land=scene;size=''
@@ -300,8 +300,7 @@ function fitBay(w,h,quality=scale){
 // Bounced light and full sharpness, unless a run of slow frames shows this device cannot keep up. The light goes first.
 let ease2=1,late=0
 // ?night keeps the night scene for comparison. ?debug=1 shows what this device is actually drawing.
-const query=new URLSearchParams(location.search),lateHour=query.has('night')
-if(lateHour)document.body.classList.add('night')
+const query=new URLSearchParams(location.search)
 let meter=null,frames=0,span=0,card=''
 function gauge(dt){
  if(query.get('debug')!=='1'||!land)return
