@@ -50,8 +50,10 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .still{position:absolute;inset:0;z-index:-1;transition:opacity .9s,visibility .9s}
 .still img{width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .live~.stop .still{opacity:0;visibility:hidden}
-.quiet .stop.stop{height:100svh;margin-top:0}
-.quiet .stop .say,.quiet .view:before{opacity:1;translate:none}
+.resting .stop.stop{height:100svh;margin-top:0}
+.resting .stop .say,.resting .view:before{opacity:1;translate:none}
+.resting .stop .still{opacity:1;visibility:visible}
+.resting .try{display:none}
 
 /* The house on paper first. The sheet slides over the room, then clears while the real house goes up in the same place. */
 .sheet{position:relative;z-index:3;height:206svh;margin-top:34svh;clip-path:inset(0);opacity:.999;pointer-events:none}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
@@ -63,7 +65,7 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .paper .say{z-index:2;color:#33212f;opacity:1;translate:none}
 .paper .say p{color:#5d4b58}
 .paper .open{background:#33212f;color:#fff}
-.quiet .sheet{display:none}
+.resting .sheet{display:none}
 
 /* The rest, as a list you can read. A picture follows the pointer. */
 .more{position:relative;z-index:4;background:#f9f6f2;padding:clamp(70px,14svh,150px) var(--lib-gut) clamp(60px,12svh,130px)}
