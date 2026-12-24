@@ -33,8 +33,9 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  const sky=heavens(real&&!front&&globalThis.CLOUDS!==0?(moon)=>cumulus(renderer,moon,low||globalThis.CLOUDS===1):null,front),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  if(front){sky.blue.value=1;sky.show.value=0;sky.moon.value.set(.3,.35,-1).normalize()}
- // The homepage's world: the real sky over Auckland, and the land the house stands on.
- const night=front===true?starfield(await fetch(new URL('./sky/stars.bin',import.meta.url)).then(r=>r.arrayBuffer()),sky.noise,{low}):null
+ // The homepage's world: the real sky over Auckland, and the land the house stands on. If the star list cannot be fetched the
+ // scene still opens, with an empty sky, sooner than fall back to a still for want of stars.
+ const night=front===true?starfield(await fetch(new URL('./sky/stars.bin',import.meta.url)).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).catch(()=>new ArrayBuffer(10)),sky.noise,{low}):null
  if(night){sky.extra=night.galaxy;scene.add(night.o)}
  const sea=water(renderer,sky,mirror.texture,low||!real)
  scene.add(sea.mesh);const air=studio();scene.environment=air
