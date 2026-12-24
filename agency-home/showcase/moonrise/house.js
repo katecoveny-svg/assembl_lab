@@ -76,9 +76,9 @@ export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
    // What a surface mirrors: warm rooms indoors, the night sea outdoors.
    const mirror=k==='bluestone'?mix(sky.seen(normalize(vec3(back.x,abs(back.y).add(.002),back.z)),4),lit.mul(.25).add(vec3(.10,.065,.04).mul(glow)),0):mix(night,lit.mul(.55).add(night.mul(.12)),max(inside,roofed))
    // Honed stone at the water's edge has a soft shine, and near the house what it mirrors is the house.
-   const wall=max(p.z.sub(6.6),.01).div(max(backL.z.negate(),.001)),hitY=p.y.add(backL.y.mul(wall)),hitX=p.x.add(backL.x.mul(wall)),blocked=k==='bluestone'?step(backL.z,-.001).mul(smoothstep(4.9,4.2,hitY)).mul(smoothstep(13.2,12.2,abs(hitX))):float(0)
+   const wall=max(p.z.sub(6.6),.01).div(max(backL.z.negate(),.001)),hitY=p.y.add(backL.y.mul(wall)),hitX=p.x.add(backL.x.mul(wall)),blocked=k==='bluestone'?step(backL.z,-.001).mul(smoothstep(4.9,4.2,hitY)).mul(smoothstep(18.5,8.5,abs(hitX))):float(0)
    const seenIn=k==='bluestone'?mix(mirror,lit.mul(.20).add(vec3(.09,.058,.036).mul(glow)),blocked):mirror
-   let out=c.mul(1-f.metal*.8).mul(lit).add(seenIn.mul(f.metal?mix(base.mul(1.4),vec3(1),F):float(.04).add(F.mul(.9))).mul((shine*shine*1.5+.08)*(k==='cedar'||k==='oak'||k==='deck'||k==='walnut'?.35:.8)).mul(k==='bluestone'?smoothstep(.52,.70,tone.r):open_).mul(k==='cedar'||k==='deck'||k==='oak'?smoothstep(.3,.6,tone.r):1))
+   let out=c.mul(1-f.metal*.8).mul(lit).add(seenIn.mul(f.metal?mix(base.mul(1.4),vec3(1),F):float(.04).add(F.mul(.9))).mul((shine*shine*1.5+.08)*(k==='cedar'||k==='oak'||k==='deck'||k==='walnut'?.35:.8)).mul(k==='bluestone'?smoothstep(.52,.70,tone.r).mul(.58):open_).mul(k==='cedar'||k==='deck'||k==='oak'?smoothstep(.3,.6,tone.r):1))
    // The fire on the deck, breathing on everything near it.
    const d=length(p.sub(vec3(-9.4,1.9,5.05)));out=out.add(c.mul(vec3(1,.36,.09)).mul(flicker.sub(.9)).mul(exp(d.mul(-.55))).mul(2.2).mul(glow))
    if(k==='curtain'){

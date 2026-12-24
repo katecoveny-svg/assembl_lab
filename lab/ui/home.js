@@ -55,7 +55,7 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=24'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
+  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=25'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
   const s=await m.opening(canvas,low,{front:'lab'});s.aboard(b.boat(low,c.cabin));await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}
@@ -100,7 +100,9 @@ for(const row of document.querySelectorAll('.more li a')){
  row.addEventListener('pointermove',e=>{
   const w=picture.offsetWidth,h=picture.offsetHeight
   picture.style.setProperty('--x',Math.min(innerWidth-w-20,Math.max(20,e.clientX+28))+'px')
-  picture.style.setProperty('--y',Math.min(innerHeight-h-20,Math.max(20,e.clientY-h*.6))+'px')
+  // Above the line being read, or below it when there is no room, so the words stay clear.
+  const line=row.getBoundingClientRect(),above=line.top-h-12
+  picture.style.setProperty('--y',(above>90?above:line.bottom+12)+'px')
  },{passive:true})
 }
 paused=!paused;setMotion(!paused)

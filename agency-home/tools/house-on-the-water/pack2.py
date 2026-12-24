@@ -51,6 +51,16 @@ for name in dict.fromkeys(names):
     dark=np.repeat(gap[tp[sel]],3)[:,None]
     T=tone[lv[t]]*np.where(dark==1,.42,1.0);U=uv[t].copy();U[:,1]=1-U[:,1]
     add(name,three(co[lv[t]]),three(no[t]),T,U,np.arange(len(t)))
+# The deck behind the house: under the roof nobody sees it, so it was never lit, but the plan looks straight down on it.
+i_=names_.index('deck');t_=TL[tm==i_].ravel();q_=co[lv[t_]];up_=no[t_][:,2]>.9;side=up_&(q_[:,0]<-12.9)&(q_[:,1]>4.6)&(q_[:,1]<6.4);top_=float(np.median(q_[side,2]));uv_=np.median(uv[t_[side]],0);uv_=uv[t_[side]][np.argmin(np.abs(uv[t_[side]]-uv_).sum(1))];mt=tone[lv[t_[side]]].mean(0)
+bx,by=(-12.36,11.46),(4.66,6.44);r_=np.random.default_rng(8);BP=[];BT=[]
+for y_ in np.arange(by[0],by[1],.145):
+    x_=bx[0]-r_.random()*2
+    while x_<bx[1]:
+        e_=x_+2.4+2.*r_.random();a_,b_=max(x_,bx[0]),min(e_,bx[1])
+        if b_-a_>.02:c_=[(a_+.002,y_,top_-.002),(b_-.002,y_,top_-.002),(b_-.002,y_+.140,top_-.002),(a_+.002,y_+.140,top_-.002)];BP+=[c_[k] for k in(0,1,2,0,2,3)];BT+=[mt*(1+.32*(r_.random()-.5))]*6
+        x_=e_
+BP=np.array(BP);add('deck',three(BP),three(np.tile([0,0,1.],(len(BP),1))),np.array(BT),np.tile([uv_[0],1-uv_[1]],(len(BP),1)),np.arange(len(BP)));print('boards behind',len(BP)//6,'at',round(top_,3))
 # Upholstery, blankets and cushions: light at every corner instead of a picture of it.
 from scipy.spatial import cKDTree as KD
 import scipy.sparse as sp

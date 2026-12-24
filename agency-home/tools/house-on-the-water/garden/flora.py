@@ -11,26 +11,25 @@ def M(loc,rz=0,sc=1,tilt=0,az=0):
     m=np.eye(4);m[:3,:3]=R*sc;m[:3,3]=loc;return m
 out={}
 def add(k,m):out.setdefault(k,[]).append(np.asarray(m,np.float32).reshape(-1,4,4))
-def tree(name,loc,rz,sc,keep=1.,grow=1.,tilt=0,az=0,bloom=1.):
-    t=np.load(f'/home/claude/ph/{name}.npz');AL=np.concatenate([t[k][:,:3,3] for k in t.files if k.startswith('leaves')]);from scipy.spatial import cKDTree;KT=cKDTree(AL)
-    alone=lambda p:np.array([len(x) for x in KT.query_ball_point(p,.34)])<9
-    B=M(loc,rz,sc,tilt,az);add('trunk_'+str(t['src']),B)
-    for k in t.files:
-        if k=='src':continue
-        a=t[k]
-        if k.startswith('leaves') or k=='flower':
-            a=a[~alone(a[:,:3,3])];q=keep*(bloom if k=='flower' else 1);a=a[rng.random(len(a))<q].copy()
-            if k=='flower':
-                e=np.concatenate([a,a[rng.random(len(a))<.8],a[rng.random(len(a))<.7]]);e[len(a):,:3,3]+=rng.normal(0,.055,(len(e)-len(a),3));a=e
-            if k!='flower':a[:,:3,:3]*=grow
-            else:
-                far=loc[0]>20;a=a[rng.random(len(a))<(.60 if far else 1)];a[:,:3,:3]*=(2.15 if far else 1.62)/sc
-        add({'leaves_a':'leaf_a','leaves_b':'leaf_b','leaves_c':'leaf_c'}.get(k,k),B@a)
+STEMS=[]
+def pohutukawa(x,y,seed,rz=0,sc=1.,near=True,bloom=1.,lean=0,az=0):
+    # grown in pohu.py; what stands further off is made of fewer, larger twigs
+    import pohu
+    t=pohu.grow(seed);B=M((x,y,gz(x,y)-.05),rz,sc,lean,az);q=np.random.default_rng(seed+50)
+    for p,r in pohu.skeleton(t,.0165 if near else .036):STEMS.append(('pt',p@B[:3,:3].T+B[:3,3],r*sc))
+    S,O=pohu.sprigs(t);keep=q.random(len(S))<(1 if near else .46);S,O=S[keep].copy(),O[keep];S[:,:3,:3]*=1.72 if near else 2.45
+    X=S[:,:3,3];w=(np.sin(X[:,0]*1.1+1.7*np.sin(X[:,1]*.8)+seed)+np.sin(X[:,1]*1.3-X[:,2]*.9))/2;f=(O>-.22)&(q.random(len(S))<np.clip(.10+.80*w+.46*O,0,1)*1.25*bloom)
+    for i in(0,1):add(f'po_{i}',B@S[np.arange(len(S))%2==i])
+    F=[]
+    for m in S[f]:
+        d=m[:3,1]/np.linalg.norm(m[:3,1]);tip=m[:3,3]+m[:3,1]*.155
+        for _ in range(3 if near else 2):e=d+q.normal(0,.35,3);F.append(nz.frame(tip+q.normal(0,.055,3),np.cross(e,q.normal(size=3)),e,(1.55+.5*q.random())*(1 if near else 1.60)))
+    add('flower',B@np.array(F));print('pohutukawa',seed,len(S),'twigs',len(F),'flowers')
 def shrub(loc,r,h,n,sc=1.):
     # a dense low bush: sprigs all over a soft dome, pointing out
     d=rng.normal(size=(n,3));d[:,2]=np.abs(d[:,2])*.9+.05;d/=np.linalg.norm(d,axis=1,keepdims=True);k=(.72+.34*rng.random(n))*(1+.13*np.sin(d[:,0]*4+loc[0]*3)+.10*np.sin(d[:,1]*5+loc[1]*2))
     for i in range(n):
-        y=d[i]*[1,1,1]+rng.normal(0,.35,3);y/=np.linalg.norm(y);x=np.cross(y,rng.normal(size=3));x/=np.linalg.norm(x);z=np.cross(x,y);m=np.eye(4);m[:3,:3]=np.stack([x,y,z],1)*sc*(.8+.5*rng.random());m[:3,3]=np.array(loc)+d[i]*[r,r,h]*k[i]-y*.12*sc;add('leaf_'+'abc'[rng.choice(3,p=[.45,.40,.15])],m)
+        y=d[i]*[1,1,1]+rng.normal(0,.35,3);y/=np.linalg.norm(y);x=np.cross(y,rng.normal(size=3));x/=np.linalg.norm(x);z=np.cross(x,y);m=np.eye(4);m[:3,:3]=np.stack([x,y,z],1)*sc*(.8+.5*rng.random());m[:3,3]=np.array(loc)+d[i]*[r,r,h]*k[i]-y*.12*sc;add('cb_0',m)
 def reeds(x,y,z=G,sc=1.):add(f'reed_{rng.integers(4)}',M((x,y,gz(x,y)-.03),rng.random()*360,sc*(.82+.36*rng.random()),rng.random()*7,rng.random()*360))
 def drift(poly,n,z=G,sc=1.,gap=.22):
     P=np.array(poly,float);lo,hi=P.min(0),P.max(0);got=[]
@@ -44,12 +43,10 @@ def drift(poly,n,z=G,sc=1.,gap=.22):
     while len(got)<n and t<n*60:
         t+=1;q=lo+(hi-lo)*rng.random(2)
         if ins(q) and all((q[0]-a)**2+(q[1]-b)**2>gap*gap for a,b in got):got.append(q);reeds(q[0],q[1],z,sc)
-# --- the big pōhutukawa in full flower, leaning out over the water on the left
+# --- the big pōhutukawa in full flower, spreading out over the water on the left, and two more well back on the right
 import nz
-tree('hero',(-18.9,-4.4,G-.05),110,2.55,.86,1.02,9,-90,1.0)
-# two more well back on the right, spreading and red
-tree('hero',(30.5,11.5,G-.05),60,2.35,.62,1.22,0,0,1.0);tree('hero',(44,14,G-.05),250,2.3,.5,1.35,0,0,1.0);tree('hero',(26.6,13.6,G-.05),200,1.85,.5,1.35,0,0,.8)
-STEMS=[]
+pohutukawa(-20.7,-4.5,3,150,1.0,True,1.0,3,-90)
+pohutukawa(29.6,12.6,7,20,.94,False,1.75);pohutukawa(43.5,13.6,11,200,.96,False,1.75)
 def stems(kind,parts):
     for p,r0,r1 in parts:STEMS.append((kind,p,np.linspace(r0,r1,len(p))))
 def tk(x,y,H,seed,sc=1.):
@@ -127,13 +124,6 @@ for q in place(420,.17,lambda q:q[0]<36 and inl(q)<11):tile(q,False)
 for q in place(250,.185,lambda q:q[0]<29 and inl(q)>=9.5):tile(q,False)
 for q in place(150,.20,lambda q:q[0]>=30):tile(q,False)
 for q in place(60,.18,lambda q:True,LEFT):tile(q,False)
-def spare(o):
-    # what stands further off is made of fewer, larger and simpler clusters: the same crown for a third of the work
-    n={}
-    for k,a in o.items():
-        if not k.startswith('leaf'):n.setdefault(k,[]).append(a);continue
-        x,y=a[:,0,3],a[:,1,3];near=(x>-24)&(x<-12)&(y<0);n.setdefault(k,[]).append(a[near]);f=a[~near];f=f[rng.random(len(f))<{'a':.56,'b':.53,'c':.74}[k[-1]]].copy();f[:,:3,:3]*={'a':1.30,'b':1.28,'c':1.46}[k[-1]];n.setdefault('leaf_d',[]).append(f)
-    return {k:np.concatenate(v) for k,v in n.items()}
 if __name__=='__main__':
-    o=spare({k:np.concatenate(v) for k,v in out.items()});np.savez('/home/claude/ph/flora.npz',**o);import pickle;pickle.dump(STEMS,open('/home/claude/ph/stems.pkl','wb'))
-    s=np.load('/home/claude/ph/sprigs.npz');n=sum(len(o.get('leaf_'+k,[]))*len(s[k+'_t']) for k in 'abcd');print({k:len(v) for k,v in o.items()},'leaf tris',n)
+    o={k:np.concatenate(v) for k,v in out.items()};np.savez('/home/claude/ph/flora.npz',**o);import pickle;pickle.dump(STEMS,open('/home/claude/ph/stems.pkl','wb'))
+    n={k:len(v)*(len(nz.SHAPES[k][3]) if k in nz.SHAPES else 12 if k=='flower' else 640) for k,v in o.items()};print({k:len(v) for k,v in o.items()},'triangles',sum(n.values()))
