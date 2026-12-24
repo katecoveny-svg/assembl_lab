@@ -1,21 +1,24 @@
 import {exterior} from './framing.mjs'
-import {readChoices,voyage} from './voyage.mjs?v=work12'
+import {readChoices,voyage} from './voyage.mjs?v=room1'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
 import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs'
-import {cabin} from './cabin.mjs?v=qa2'
+import {cabin} from './cabin.mjs?v=room1'
+import {room,stand} from './room.mjs?v=room1'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs?v=sea3'
-import {createYacht,views} from './scene.mjs?v=focus12'
+import {createYacht,views} from './scene.mjs?v=room1'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')
 for(const where of locations)locationPicker.add(new Option(where))
 const drawYacht=createYacht(cabin)
 const compact=matchMedia('(max-width:800px), (max-height:500px) and (pointer:coarse)')
+// The room inside. If it can't be had, the page falls back to the one it can draw for itself.
+const fitted=await room(compact.matches).catch(e=>{console.warn('Drawing the plain cabin.',e);return null})
 const angle=document.getElementById('angle')
 let currentView, currentKit, bowActive
 let dimensions
@@ -50,11 +53,16 @@ function draw(s,kit){
   }
   dimensions=s
   currentKit=kit
-  const output=drawYacht(s,kit)
+  const output=drawYacht(s,{...kit,hollow:!!fitted})
+  if(fitted){
+    fitted.set(s)
+    kit.root.add(fitted.group)
+    kit.camera.layers.enable(1)
+  }
   const positions=output.positions
   output.positions=(label,aspect)=>{
     angle.value=currentView=label
-    return label==='Exterior'?exterior(s,aspect):positions(label,aspect)
+    return label==='Exterior'?exterior(s,aspect):fitted&&stand(label,aspect,s)||positions(label,aspect)
   }
   return output
 }
@@ -63,9 +71,9 @@ function panel(tab,s,{field,action,note,update,view}){
   locationPicker.onchange=()=>update({location:locationPicker.value})
   if(tab==='Equipment')return equipment(s,{field,action,note,update,view})
   if(tab==='Bow fit')return planner(s,{field,note,action,update,view})
-  if(tab==='Yacht'){
+  if(tab==='Boat'){
     sizeField(s,{field,note,update})
-    note('Switch location above the water without changing your yacht. Light and sea states are simulated.')
+    note('Switch location above the water without changing your boat. Light and sea states are simulated.')
     field('style','Superstructure',['Sport cruiser','Open express','Flybridge'],style=>{
       update({style,cut:false})
       view('Exterior')
@@ -185,7 +193,7 @@ function deckGuide({canvas,read,change,showView}){
     roof.textContent=read().skyOpen?'Fit hardtop':'Open sky'
   }
 }
-await run({film:true,studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Configure',tabs:['Yacht','Equipment','Interior','Dimensions','Bow fit','Costs']})
+await run({film:true,studioLighting:true,guide:tour?undefined:deckGuide,initial:opening,draw,panel,views:order,measures,cta:'Configure',tabs:['Boat','Equipment','Interior','Dimensions','Bow fit','Costs']})
 
 const toggle=document.getElementById('toggle')
 const tools=document.getElementById('panel')

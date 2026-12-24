@@ -32,7 +32,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  const here=n=>new URL(n,import.meta.url).href,plants=nursery(here('./garden/'),low,ISSUE),plan=survey(here('./house/'),low,ISSUE),arriving=firmament(here('./sky/'),low,ISSUE)
- const aboard=lab?fitout(here('./saloon/'),low,ISSUE):null;aboard?.catch(()=>{})
+ const aboard=lab?fitout(here('./saloon/'),low,'?r=boat2'):null;aboard?.catch(()=>{})
  // The yacht is shaped while the files are on their way, so it costs no waiting.
  const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  // Where something is being put together, its edge glows rose gold.

@@ -202,7 +202,7 @@ export function cabin(s,kit){
         diffuseColor.rgb+=vec3(.12,.87,.45)*(exp(-lag*3.8)*.46+.39*exp(-lag*70.))*(1.-smoothstep(.397,.41,length(pt)));`)
     }
   }
-  return {bow,strip,linen,metal,top,scatter,dress,chair,bridge,radar,animate(time){
+  return {bow,strip,linen,metal,top,power,scatter,dress,chair,bridge,radar,animate(time){
     bow?.animate(time)
     sweep.value=(time*1.42+.67)%(2*Math.PI)
     wheel.rotation.x=.22*Math.sin(time*.7)

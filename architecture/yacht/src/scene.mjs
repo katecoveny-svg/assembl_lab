@@ -355,15 +355,18 @@ export function createYacht(interior){
     cabinContact(teak,L,B)
     const faces=new Map()
     // Two illustrative instrument faces, drawn at high resolution for close camera views.
-    function instrument(chart,z){
-      if(faces.has(chart)){
-        const {geometry,material,position,quaternion}=faces.get(chart)
-        const copy=add(geometry,material,...position.toArray())
-        copy.quaternion.copy(quaternion)
-        copy.castShadow=false
-        if(s.drive!=='Panoramic'||chart)soft(2.52,2.741,s.drive==='Panoramic'?0:z,.506,.095,s.drive==='Panoramic'?2.01:.966,carbon,.046).rotation.z=.91
-        return
-      }
+    // They hang on the raised dash, or wherever another helm puts them (mount).
+    function hang(chart,z,face,mount){
+      const wide=s.drive==='Panoramic',slope=mount?.slope??.91,size=mount?.size??1
+      if(mount){
+        if(wide&&chart)soft(mount.x+.005,mount.y-.003,mount.middle,.268,.006,mount.span,carbon,.003).rotation.z=slope
+      }else if(!wide||chart)soft(2.52,2.741,wide?0:z,.506,.095,wide?2.01:.966,carbon,.046).rotation.z=slope
+      const display=add(new T.PlaneGeometry((wide?.99:.884)*size,.442*size),face,mount?.x??2.479,mount?.y??2.773,z)
+      display.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(Math.cos(slope),Math.sin(slope),0),new T.Vector3(-Math.sin(slope),Math.cos(slope),0)))
+      display.castShadow=false
+    }
+    function instrument(chart,z,mount){
+      if(faces.has(chart))return hang(chart,z,faces.get(chart),mount)
       const c=document.createElement('canvas')
       // Keep the full panel for close helm views. The distant Lab hero
       // needs a quarter of the texture pixels for the same screen area.
@@ -459,14 +462,9 @@ export function createYacht(interior){
       const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
       const face=new T.MeshBasicMaterial({map,toneMapped:false})
       face.userData.ownsMap=true
-      const slope=.91
-      const wide=s.drive==='Panoramic'
-      if(!wide||chart)soft(2.52,2.741,wide?0:z,.506,.095,wide?2.01:.966,carbon,.046).rotation.z=slope
-      const display=add(new T.PlaneGeometry(wide?.99:.884,.442),face,2.479,2.773,z)
-      display.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(Math.cos(slope),Math.sin(slope),0),new T.Vector3(-Math.sin(slope),Math.cos(slope),0)))
       if(detail&&!chart&&s.sounder==='Radar')detail.radar(face)
-      display.castShadow=false
-      faces.set(chart,display)
+      faces.set(chart,face)
+      hang(chart,z,face,mount)
     }
     const cloth=finish({Oyster:0xfff4e2,Saddle:0xbf7744,Sage:0x91ab96,Marine:0x244e6b}[s.fabric])
     const glass=enamel(s.glass==='Smoke'?0x203744:0x285965,.11)
@@ -704,6 +702,24 @@ export function createYacht(interior){
       soft(-4.85,1.38,0,1.04,.28,cabin*2-.02,hull,.05)
       soft(-4.85,base,0,1.04,.052,cabin*2,teak)
       for(let j=-14;j<=14;j++)rod([-5.36,base+.0265,j*.135],[-4.34,base+.0265,j*.135],.004,ink)
+      if(detail){
+        // This page's working displays, on the helm that room.mjs brings.
+        const across=B/5.5,wide=s.drive==='Panoramic',middle=1.085*across
+        const helm={x:2.1345*L/20.4,y:2.2161,slope:1.0088,size:wide?.468:.498,middle,span:.96}
+        for(const d of [-1,1])instrument(d<0,middle+d*(wide?.2325:.25*across),helm)
+        if(s.audio==='Premium')for(const side of [-1,1]){
+          const x=2.198*L/20.4,z=side*1.80*across
+          rod([x-.010,1.86,z],[x+.01,1.86,z],.082,chrome)
+          rod([x-.016,1.86,z],[x-.010,1.86,z],.074,carbon)
+          rod([x-.020,1.86,z],[x-.016,1.86,z],.026,chrome)
+        }
+        // Lamplight on the boards outside the doors.
+        if(detail.power){
+          const lamp=new T.PointLight(0xffd3a0,2.2*detail.power,3.4,2)
+          lamp.position.set(-5.1*L/20.4,2.3,.3)
+          root.add(lamp)
+        }
+      }
     }else{
       soft(-.16,1.38,0,L*.51,.28,cabin*2+.12,hull,.12)
       soft(-.16,base,0,L*.51,.052,cabin*2,teak)
