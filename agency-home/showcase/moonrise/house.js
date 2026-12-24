@@ -2,23 +2,29 @@
 // light, colour bleeding), and drawn here with that light, live reflections and moving air.
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,equirectUV,abs,sin,cos,step,varying,exp,length} from 'three/tsl'
+import {unfold} from './fold.js'
 
 const read=async(base,name)=>{const r=await fetch(base+name);if(!r.ok)throw new Error(name);return r}
-export async function survey(base,low,issue=''){
+const open=r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+export async function survey(base,low,issue='',drawn=true){
  const [meta,bytes,lines]=await Promise.all([
   read(base,'house.json'+issue).then(r=>r.json()),
-  read(base,'house.pack'+issue).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
-  read(base,'lines.bin'+issue).then(r=>r.arrayBuffer())])
+  read(base,'house.pack'+issue).then(open),
+  // The outline of the house as points, for the page that draws it before it appears.
+  drawn?read(base,'lines.bin'+issue).then(open):null])
+ unfold(bytes,meta.fold);if(lines)unfold(lines,[[0,meta.points,4,2]])
  const [day,lamp]=await Promise.all(['sky','lamp'].map(n=>new T.TextureLoader().loadAsync(base+n+(low?'-s':'')+'.webp'+issue)))
- return {meta,bytes,lines:new Int16Array(lines),day,lamp}
+ return {meta,bytes,lines:new Int16Array(lines||8),day,lamp}
 }
 export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
  const root=new T.Group(),used=[day,lamp],hide=uniform(-1),below=uniform(0),glow=uniform(1),spin=uniform(0),tear=uniform(1),fabric=uniform(new T.Color(...(meta.finishes.find(f=>f.name==='boucle')?.color||[1,1,1]))),clock=sky.clock
  for(const t of[day,lamp]){t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
  const p=positionLocal,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
  // Light was traced twice: once from the evening sky, once from the lamps and the fire, so the lamps can come on by themselves.
- const open=(t,range)=>pow(texture(t,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(range),warm=open(lamp,meta.light.lamp).toVar(),lit=open(day,meta.light.sky).add(mix(warm,vec3(dot(warm,vec3(.36,.50,.14))),.20).mul(glow))
+ const open=(t,range)=>pow(texture(t,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(range),warm=open(lamp,meta.light.lamp).toVar(),mapped=open(day,meta.light.sky).add(mix(warm,vec3(dot(warm,vec3(.36,.50,.14))),.20).mul(glow))
  const noise=(at)=>texture(sky.noise,at)
+ // Soft things carry their light at their corners.
+ const lampAt=attribute('lamp','vec4').rgb,skyAt=attribute('sky','vec4').rgb,warmAt=lampAt.mul(lampAt).mul(meta.corner?.lamp||1),held=varying(skyAt.mul(skyAt).mul(meta.corner?.sky||1).add(mix(warmAt,vec3(dot(warmAt,vec3(.36,.50,.14))),.20).mul(glow)))
  // Drawn from the floor plan up.
  const ragged=noise(p.xz.mul(.05)).g.sub(.5).mul(.22).mul(tear),mask=p.y.add(ragged).lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
  const seam=smoothstep(.16,0,hide.sub(p.y.add(ragged))).mul(tear).mul(vec3(...(sky.seam||[.50,.85,1.3]))).mul(.8)
@@ -31,11 +37,12 @@ export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
  const grainAlong=(a,b)=>noise(vec2(a.mul(.11).add(tone.r.mul(7.3)),b.mul(1.9))).r.mul(.6).add(noise(vec2(a.mul(.31).add(tone.g.mul(3.1)),b.mul(6.1))).g.mul(.4))
  const flicker=float(1).add(sin(clock.mul(11.3)).mul(.05)).add(sin(clock.mul(7.1).add(1.3)).mul(.07)).add(sin(clock.mul(23.7)).mul(.03))
  for(const f of meta.finishes){
+  const lit=f.corner?held:mapped
   const at=(o,C,n)=>new C(bytes,o,n),g=new T.BufferGeometry()
   g.setAttribute('position',new T.BufferAttribute(Float32Array.from(at(f.pos,Int16Array,f.count*4).filter((_,i)=>i%4<3),x=>x*meta.scale),3))
   g.setAttribute('normal',new T.BufferAttribute(at(f.nor,Int8Array,f.count*4),4,true))
   g.setAttribute('tone',new T.BufferAttribute(at(f.tone,Uint8Array,f.count*4),4,true))
-  g.setAttribute('uv',new T.BufferAttribute(at(f.uv,Uint16Array,f.count*2),2,true))
+  if(f.corner)for(const n of['sky','lamp'])g.setAttribute(n,new T.BufferAttribute(at(f[n],Uint8Array,f.count*4),4,true));else g.setAttribute('uv',new T.BufferAttribute(at(f.uv,Uint16Array,f.count*2),2,true))
   g.setIndex(new T.BufferAttribute(at(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
   const m=new T.MeshBasicNodeMaterial({side:f.name==='curtain'?T.DoubleSide:T.FrontSide});m.fog=false;m.maskNode=mask
   if(f.name==='glass'){
@@ -57,6 +64,13 @@ export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
     const n=noise(vec2(p.x.add(p.z.mul(.7)),p.y.add(p.z.mul(.3))).mul(.33)).r.mul(.6).add(noise(vec2(p.x.sub(p.z),p.y.add(p.x.mul(.2))).mul(1.7)).g.mul(.4));c=c.mul(n.sub(.5).mul(k==='render'?.25:.7).add(1))
    }else if(k==='bluestone'){
     const n=noise(p.xz.mul(vec2(.41,.63)).add(tone.r.mul(5))).r.mul(.5).add(noise(p.xz.mul(1.9)).g.mul(.3)).add(noise(p.xz.mul(7.3)).b.mul(.2));c=c.mul(n.sub(.5).mul(.75).add(1))
+   }else if(k==='ceramic'||k==='clay'||k==='bisque'){
+    // Thrown on a wheel: faint rings, and a speckle in the glaze.
+    const ring=noise(vec2(p.x.add(p.z).mul(.35),p.y.mul(5.3))).g.sub(.5),fleck=noise(vec2(p.x.add(p.z.mul(.8)),p.y).mul(9.7)).b;c=c.mul(ring.mul(float(.26).mul(float(1).sub(abs(normalLocal.y)))).add(1)).mul(mix(float(1),float(.72),smoothstep(.70,.80,fleck)))
+   }else if(['boucle','linen_white','linen_blue','linen_rust','cloth'].includes(k)){
+    // Woven cloth: the threads catch the light, and the fuzz on it brightens towards the edge of every shape.
+    const w=vec2(p.x.add(p.z.mul(.62)),p.y.add(p.z.mul(.41))),n=noise(w.mul(k==='boucle'?4.3:7.9)).b.mul(.5).add(noise(w.mul(k==='boucle'?13.7:23)).r.mul(.5))
+    c=c.mul(n.sub(.5).mul(k==='boucle'?.62:.42).add(1)).mul(pow(float(1).sub(facing),2.6).mul(.42).add(.94))
    }else if(k==='stone')c=c.mul(noise(p.xz.add(p.y).mul(.5)).b.sub(.5).mul(.5).add(1))
    const F=pow(float(1).sub(facing),5),shine=1-f.rough
    // What a surface mirrors: warm rooms indoors, the night sea outdoors.

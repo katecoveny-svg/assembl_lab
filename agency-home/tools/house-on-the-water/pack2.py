@@ -8,10 +8,8 @@ from scene import FIN,GLOW
 FIN.update(everyday.FIN_EXTRA)
 g=np.load(f'/home/claude/house/geo{SIZE}.npz');tl,tm,lv,co,no,tone,uv,slots,gap,tp=[g[k] for k in('tl','tm','lv','co','no','tone','uv','slots','gap','tp')]
 three=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1)
-buf=bytearray();meta={'scale':1/1000,'finishes':[]}
-def put(a):
-    while len(buf)%4:buf.append(0)
-    o=len(buf);buf.extend(a.tobytes());return o
+import sys;sys.path.insert(0,'/home/claude/house');from fold import packer,fold,strata
+meta={'scale':1/1000,'finishes':[]};buf,put=packer(meta)
 def add(name,P,N,T,U,idx):
     key=np.concatenate([np.round(P*1000),np.round(N*100),np.round(T*200),np.round(U*16000)],1).astype(np.int32)
     _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel()
@@ -30,24 +28,49 @@ for t_ in cv:
 print('painting lit at',mid)
 big=co[lv[TL[cv].ravel()]]
 for k in('linen_blue','linen_rust','walnut_flat'):
+    if k not in names_:continue
     for t in np.nonzero(tm==names_.index(k))[0]:
         c=co[lv[TL[t]]].mean(0)
         if 5.6<c[0]<8.4 and c[1]>4.2:co[lv[TL[t]],1]=4.244 if k=='linen_blue' else 4.240 if k=='linen_rust' else 4.236;uv[TL[t]]=mid;no[TL[t]]=(0,-1,0);gap[tp[t]]=0
 from scipy.spatial import cKDTree
+BR=np.load(f'/home/claude/house/lamp{SIZE}.npy',mmap_mode='r');bright=lambda u:np.asarray(BR[np.clip(((1-u[:,1])*SIZE).astype(int),0,SIZE-1),np.clip((u[:,0]*SIZE).astype(int),0,SIZE-1)]).astype(np.float32).sum(1)   # a recess takes the darkest of what is near it
 flat=TL.ravel();lost=(gap[np.repeat(tp,3)]==1)&(np.abs(uv[flat]).max(1)<1e-6);good=(gap[np.repeat(tp,3)]==0)&(np.abs(uv[flat]).max(1)>1e-6);same=np.repeat(tm,3)
 for f_ in np.unique(same[lost]):
-    a_=flat[lost&(same==f_)];b_=flat[good&(same==f_)]
+    q_=lost&(same==f_);a_=flat[q_];b_=flat[good&(same==f_)]
     if len(b_)==0:b_=flat[good]
-    uv[a_]=uv[b_[cKDTree(co[lv[b_]]).query(co[lv[a_]])[1]]]
+    # one light for the whole sliver: corners lit from different places would sweep across everything that lies between them
+    n_=uv[b_[cKDTree(co[lv[b_]]).query(co[lv[a_]])[1]]].copy();g_=bright(n_);z_=np.lexsort((g_,np.repeat(tp,3)[q_]));pid=np.repeat(tp,3)[q_];_,first,back=np.unique(pid[z_],return_index=True,return_inverse=True);k_=np.empty(len(pid),int);k_[z_]=back.reshape(-1);uv[a_]=n_[z_][first][k_]
 print('joints relit',int(lost.sum()))
 kind={'oak_floor':'oak','oak_up':'oak','cedar_up':'cedar','cedar_soffit':'cedar','cedar_front':'cedar','cedar_side':'cedar','walnut_wall':'walnut','walnut_flat':'walnut'}
 names=[kind.get(s,s) for s in slots]
+POTS=dict(np.load(f'/home/claude/house/pots{SIZE}.npz')) if os.path.exists(f'/home/claude/house/pots{SIZE}.npz') else {}
 for name in dict.fromkeys(names):
+    if name+'_p' in POTS:continue
     sel=np.isin(tm,[i for i,s in enumerate(names) if s==name]);t=tl.reshape(-1,3)[sel].ravel()
     if not len(t):continue
     dark=np.repeat(gap[tp[sel]],3)[:,None]
     T=tone[lv[t]]*np.where(dark==1,.42,1.0);U=uv[t].copy();U[:,1]=1-U[:,1]
     add(name,three(co[lv[t]]),three(no[t]),T,U,np.arange(len(t)))
+# Upholstery, blankets and cushions: light at every corner instead of a picture of it.
+from scipy.spatial import cKDTree as KD
+import scipy.sparse as sp
+Q={**np.load(f'/home/claude/house/soft{SIZE}.npz'),**POTS};SM,LM=2.5,8.;meta['corner']={'sky':SM,'lamp':LM}
+for k in [f[:-2] for f in Q if f.endswith('_p')]:
+    P_,N_,T_,C_,S_,L_=[Q[k+'_'+x].astype(np.float32) if x!='t' else Q[k+'_t'] for x in 'pntcsl'];full_=S_.sum(1)+L_.sum(1);dark=full_<2e-3
+    # a corner inside a neighbouring cushion never sees light: it takes what the nearest lit corners facing the same way have
+    X=np.concatenate([P_,N_*.05],1);kd=KD(X[~dark]);d,j=kd.query(X[dark],k=6)
+    for a in(S_,L_):a[dark]=np.median(a[~dark][j],1)
+    E_=np.concatenate([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]);E_=np.concatenate([E_,E_[:,::-1]]);n_=len(P_);W_=sp.csr_matrix((np.ones(len(E_)),(E_[:,0],E_[:,1])),(n_,n_));dg=np.maximum(np.asarray(W_.sum(1)).ravel(),1)[:,None]
+    for _ in range(1 if k+'_p' in POTS else 2):
+        for a in(S_,L_):a[:]=a*.45+(W_@a)/dg*.55
+    # the painted discs hang a hair in front of the canvas, evenly lit
+    art=(P_[:,0]>5.6)&(P_[:,0]<8.4)&(P_[:,1]>4.2)&(P_[:,2]>1.5)&(P_[:,2]<3.8)
+    if k in('linen_blue','linen_rust') and art.any():
+        P_[art,1]=4.244 if k=='linen_blue' else 4.240;N_[art]=(0,-1,0)
+        for a in(S_,L_):a[art]=np.median(a[art],0)
+    u_,T2=np.unique(T_,return_inverse=True);T2=T2.reshape(-1);P_,N_,C_,S_,L_=[a[u_] for a in(P_,N_,C_,S_,L_)];S_=S_*np.array([1.035,1.01,.95]);n_=len(P_);enc=lambda a,M:np.round(np.sqrt(np.clip(a/M,0,1))*255)
+    e={'name':k,'count':int(n_),'index':int(len(T2)),'corner':1};pad=lambda a,v:np.concatenate([a,np.full((n_,1),v)],1)
+    e['pos']=put(pad(np.round(three(P_)*1000),0).astype(np.int16));e['nor']=put(pad(np.round(three(N_)*127),0).astype(np.int8));e['tone']=put(pad(np.clip(np.round(C_*128),0,255),255).astype(np.uint8));e['sky']=put(pad(enc(S_,SM),0).astype(np.uint8));e['lamp']=put(pad(enc(L_,LM),0).astype(np.uint8));e['wide']=bool(n_>65535);e['idx']=put(T2.astype(np.uint32 if n_>65535 else np.uint16));meta['finishes'].append(e);print(k,n_,len(T2)//3,'dark',int(dark.sum()))
 P=[];Nn=[]
 def quads(V,faces):
     for q in faces:
@@ -90,7 +113,7 @@ for k,w in W.items():
         if len(ns)>1 and min(float(np.dot(ns[0],m)) for m in ns[1:])>.8:continue
         E.append((*a_,*b_,L*w,1 if k in('walnut','oak','cedar_front','cedar_side','cedar_soffit','leather','brass','log','deck','oak_floor') else 0))
 E=np.array(E);cum=np.cumsum(E[:,6]);N=36000;at=np.searchsorted(cum,(np.arange(N)+rng.random(N))/N*cum[-1]);at=np.minimum(at,len(E)-1);t=rng.random((N,1));pts=E[at,:3]*(1-t)+E[at,3:6]*t+rng.normal(0,.006,(N,3));rng.shuffle(o:=np.arange(N))
-q=np.concatenate([np.round(three(pts)*1000),E[at,7:8]],1)[o].astype(np.int16);q.tofile(D+'lines.bin')
+q=np.concatenate([np.round(three(pts)*1000),E[at,7:8]],1)[strata(pts,8)].astype(np.int16);open(D+'lines.bin','wb').write(gzip.compress(fold(q)[0],9));meta['points']=N
 from pyoidn.denoise import denoise
 # Fill between the pieces first, so nothing dark creeps in at an edge, then clean the light with Intel's Open Image Denoise.
 def used():
