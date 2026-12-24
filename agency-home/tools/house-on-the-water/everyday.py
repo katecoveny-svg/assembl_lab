@@ -42,8 +42,12 @@ def sheet(mat,P,tone=1.0,flip=False):
     P=np.asarray(P,float);a,b=P.shape[:2];I=np.arange(a*b).reshape(a,b);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4)
     t=np.asarray(tone,float);t=t.reshape(a*b,-1) if t.ndim>1 else t
     out(mat,P.reshape(-1,3),[tuple(x) for x in (q[:,::-1] if flip else q).tolist()],t)
+def smooth_(prof):
+    # the belly of a pot is a curve, not a row of cones; a lip or a foot stays crisp
+    return np.maximum(curve(prof,4,62),[0,-1])
 def turned(mat,c,prof,sides=24,tone=1.0,tones=None):
     # like the kit's lathe, but closes neatly on the axis, and each ring can have its own tone
+    if tones is None and mat in('ceramic','clay','bisque') and len(prof)>6:prof=[tuple(q) for q in smooth_(prof)];sides=max(sides,40)
     if sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(prof,prof[1:]+prof[:1]))<0:prof=prof[::-1];tones=tones[::-1] if tones else None
     vs=[];fs=[];tn=[];ring=[]
     for i,(r,z) in enumerate(prof):

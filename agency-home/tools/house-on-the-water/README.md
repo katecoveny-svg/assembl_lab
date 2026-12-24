@@ -11,6 +11,18 @@ them point at the build machine (`/home/claude/house` and `/home/claude/ph`). Ch
 4. `python3 pack3.py 4096` cleans the light with Intel's Open Image Denoise and writes `showcase/moonrise/house/`. `SHAPES=1` skips the light pictures when only the geometry changed. The painting's canvas holds its light at a grid of points, because a compressed picture shows its blocks on a plain surface.
 5. `python3 plan.py wide tall`, then `python3 ink.py`, draws the ink floor plan through the same camera the live scene ends on.
 
+## The living room (`lounge/`)
+The sofa, the throw, the blanket, the rug, the coffee table, the leather chairs, the chairs at the table and the books are a set of their
+own, made and lit like the boat's saloon (`../boat-saloon/`, whose `stuffed.py` they use) and drawn by `showcase/moonrise/lounge.js`.
+1. `lounge/pieces.py` holds the tools: cushions from the cloth simulation, cut into panels where they are sewn, with their piping.
+2. `lounge/lounge.py` builds everything at real sizes, standing where the first furniture stood, so the shadows already traced on the floor
+   still fit. `gone()` says what it replaces; `pack3.py` leaves that out of the house. The books take the places of the ones `house.py` put on the shelves.
+3. `python3 light.py look out.jpg 1280 720 20 "[((4.6,-1.3,2.35),(1.9,1.7,1.45),40,.5)]"` traces a picture of it in the finished house, through the page's own exposure.
+4. `AO=128 RAYS=300 python3 light.py bake 1536 88` traces the light twice (evening, lamps), then which way every surface faces and how deep in a fold it lies. About 35 minutes on two cores.
+5. `python3 pack.py 1536` cleans the light by those two and writes `showcase/moonrise/house/lounge.*`.
+
+How cloth, wool, leather and concrete look close up is drawn in the browser, by `showcase/moonrise/weave.js`.
+
 ## The table
 `dinner.py` lays the table for six and says when each thing is put down. `python3 table.py bake 2048 64` traces it, empty and laid, under the sky and under the lamps; `python3 table.py pack 2048` writes `showcase/moonrise/house/table.*`. `python3 table.py look out.jpg ...` draws a quick picture of it.
 
