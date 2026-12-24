@@ -92,7 +92,7 @@ body.still *{transition:none!important;animation:none!important}
 /* The evening ends on paper: how we can help, as a list you can read. A picture follows the pointer. */
 .useful{position:relative;z-index:4;overflow:clip;background:var(--paper);padding:clamp(96px,18svh,200px) var(--edge) clamp(70px,14svh,160px)}
 .useful-head{display:grid;grid-template-columns:1.2fr 1fr 22px;gap:18px 30px;align-items:end;margin-bottom:clamp(40px,8svh,92px)}
-.useful h2{font-size:clamp(46px,min(6.6vw,12.6svh),122px);letter-spacing:-.056em;line-height:.98;max-width:8.5ch}
+.useful h2{font-size:clamp(46px,min(6.6vw,12.6svh),122px);letter-spacing:-.056em;line-height:.98;max-width:7ch}
 .useful-head p{margin-bottom:.5em;font-size:clamp(17px,1.4vw,23px);max-width:27ch;color:var(--soft);text-wrap:balance}
 .tools{border-bottom:1px solid var(--line)}
 .tools li{border-top:1px solid var(--line)}
