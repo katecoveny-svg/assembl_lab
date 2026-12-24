@@ -272,7 +272,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=6')
+  const m=await import('./moonrise/moonrise.min.js?v=7')
   const scene=await m.opening(lens,low,{front:true,hour:lateHour?0:1})
   // The still stays up until the same picture is ready to move.
   await scene.settle()

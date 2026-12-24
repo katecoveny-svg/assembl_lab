@@ -39,7 +39,7 @@ function frame(t){
 function wake(){if(!job)job=requestAnimationFrame(frame)}
 async function open(){
  if(navigator.connection?.saveData)return
- try{const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=6'),import('/agency-home/showcase/boat.js?v=1')]),s=await m.opening(canvas,low,{front:'boat'});s.aboard(b.boat(low));scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};wake()}
+ try{const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=7'),import('/agency-home/showcase/boat.js?v=1')]),s=await m.opening(canvas,low,{front:'boat'});s.aboard(b.boat(low));scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};wake()}
  catch(e){console.warn('Opening shown as a still',e)}
 }
 function setMotion(value){
