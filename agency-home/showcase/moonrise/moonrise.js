@@ -18,7 +18,7 @@ import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk3'
+const ISSUE='?r=dusk4'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 let seed=41;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
 // Half the width of a stroke, in the logo's own units: the same weight as the logo in the header.
@@ -46,7 +46,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
  const key=new T.DirectionalLight(0xe4edff,1.15),back=new T.DirectionalLight(0xcfe0ff,4.2);key.position.set(-9,12,10);scene.add(key,back)
  const body=pearl(sky,sky.clock,air),letters=new T.Mesh(new T.BufferGeometry(),body.m);letters.frustumCulled=false;scene.add(letters);letters.visible=false
- const stars=dust(renderer,sky,real?(low?70000:210000):(low?26000:80000));scene.add(stars.o)
+ const stars=dust(renderer,sky,lab?64:real?(low?70000:210000):(low?26000:80000));scene.add(stars.o)
  await sea.start()
 
  // Light that is brighter than the screen spills a little, the way it does in a lens.
@@ -184,7 +184,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   const k=-o.y/d.y;if(k<90)sea.touch(o.x+d.x*k,o.z+d.z*k,amount)
  }
  let vessel=null,shown=-1,built=0
- function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low);if(!home)stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
+ function aboard(boat){if(vessel)return;vessel=moored(scene,sky,boat,low);if(!home&&!lab)stars.hull(boat.lines(stars.count,rand));vessel.at.value.copy(berth)}
  // Bring in the house: its rooms, the light traced through them, and the drawing the dust follows.
  async function settle(base=new URL('./house/',import.meta.url).href){
   if(home)return

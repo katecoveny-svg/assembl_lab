@@ -48,6 +48,9 @@ for p in me.polygons:
             h=T.ray_cast(o,r,l)
             if h[0] is None:seen[p.index]=True;break
         if seen[p.index]:break
+# every floor board counts, however short: a missing one is a black hole
+for p in me.polygons:
+    if p.normal[2]>.9 and slots[p.material_index] in('oak_floor','deck','bluestone','oak_up'):seen[p.index]=True
 log('seen',int(seen.sum()),'of',len(P))
 for p in me.polygons:p.select=not bool(seen[p.index])
 bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_mode(type='FACE');bpy.ops.object.mode_set(mode='OBJECT')

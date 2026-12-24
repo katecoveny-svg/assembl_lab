@@ -52,6 +52,10 @@ def solid(name,P,N,T,sky,lamp,tone,uv):
 WP=[];
 for i in range(n):
     nm=str(C[f'name{i}']);P,N,T,s,l=C[f'p{i}'],C[f'n{i}'],C[f't{i}'],C[f's{i}'],C[f'l{i}']
+    if i<2:
+        # A corner that happens to sit under a leaf turns a whole piece of wall black. Each one is held close to its neighbours.
+        from scipy.spatial import cKDTree
+        d,j=cKDTree(np.concatenate([P,N*.6],1)).query(np.concatenate([P,N*.6],1),k=13);s,l=[np.maximum(a*.6+np.median(a[j],1)*.4,np.median(a[j],1)*.80) for a in(s,l)]
     if 'stem_' in nm:
         lu=C[f'lu{i}'];key=np.concatenate([T.reshape(-1,1),np.round(lu*2048).astype(int)],1);_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);v=T.reshape(-1)[first];solid('stem_'+nm.split('stem_')[1].split('.')[0],P[v],N[v],inv.reshape(-1,3),s[v]*TINT,l[v]*.6,np.ones(len(v)),lu[first])
     elif i<2:

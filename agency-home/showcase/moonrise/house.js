@@ -45,7 +45,8 @@ export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
    m.maskNode=mask.and(p.x.lessThan(9.3).or(p.z.greaterThan(3.54)).or(p.z.lessThan(.99)).or(p.y.greaterThan(4.2)))
   }else if(f.name==='core')m.colorNode=vec3(.0022,.0024,.0030)
   else if(f.glow){
-   const[r,gr,b,e]=f.glow;m.colorNode=vec3(r,gr,b).mul(Math.min(3.6,e**.62)).mul(glow).add(seam);m.side=T.DoubleSide
+   // Opal glass and paper glow, but they still have a shape: brightest where they face you.
+   const[r,gr,b,e]=f.glow,form=f.name==='shade'?mix(float(.40),float(1),pow(abs(dot(normalWorld,v)),.8)).mul(1.75):float(Math.min(3.6,e**.62));m.colorNode=vec3(r,gr,b).mul(form).mul(glow).add(seam);m.side=T.DoubleSide
   }else{
    const k=f.name,base=k==='boucle'?fabric:vec3(...f.color)
    let c=base.mul(tone)

@@ -14,7 +14,7 @@ export function boat(low,cabin){
   const start=new T.Vector3(...a),end=new T.Vector3(...b),mesh=add(new T.CylinderGeometry(r,r,start.distanceTo(end),low?6:12),m,...start.clone().lerp(end,.5).toArray())
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());return mesh
  }
- const state={...initial(),style:'Sport cruiser',light:'Blue hour',hull:'Titanium',glass:'Smoke'}
+ const state={...initial(),...(cabin?{top:'Travertine'}:{}),style:'Sport cruiser',light:'Blue hour',hull:'Titanium',glass:'Smoke'}
  createYacht(cabin)(state,{scene,root,add,rod,sun,ambient,sky,camera,finish:material,inlet:true,compact:low})
  root.updateMatrixWorld(true)
  const finishes=[],known=new Map(),pictures=new Map(),parts=[]
@@ -37,8 +37,8 @@ export function boat(low,cabin){
   for(let p=o.parent;p&&p!==root;p=p.parent)if(!p.visible)return
   const list=[o.material].flat(),g=o.geometry
   if(list.some(m=>!m||m.isShaderMaterial))return
-  // Fitted out, she comes with neighbours at anchor. They stay behind.
-  if(cabin){g.computeBoundingSphere();if(a.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).length()>16)return}
+  // Fitted out, she comes with neighbours at anchor and a deck crane nobody has placed yet. They stay behind.
+  if(cabin){if(g.attributes.position.array.some(v=>v!==v))return;g.computeBoundingSphere();if(a.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).length()>16)return}
   const attributes={};for(const k of ['position','normal','uv','color'])if(g.attributes[k]&&!g.attributes[k].isInterleavedBufferAttribute)attributes[k]={array:g.attributes[k].array,size:g.attributes[k].itemSize,normalized:g.attributes[k].normalized}
   parts.push({attributes,index:g.index?.array||null,groups:Array.isArray(o.material)?g.groups:null,finish:list.map(finish),matrix:o.matrixWorld.toArray(),count:o.isInstancedMesh?o.count:0,instances:o.isInstancedMesh?o.instanceMatrix.array:null,tints:o.instanceColor?.array||null,order:o.renderOrder,cast:o.castShadow,receive:o.receiveShadow})
  })
