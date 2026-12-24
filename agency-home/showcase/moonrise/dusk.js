@@ -1,6 +1,8 @@
-// The sky over the house. One real dusk, photographed all the way round in high dynamic range (Poly Haven, CC0), laid out so most of
-// its detail sits where the page looks. It is the picture behind everything and the light on everything. In front of it stands the
-// land you would really see from here: Rangitoto and the shores of the gulf, as high as they are, from open height data (LINZ).
+// The sky over the house, made in code. Sunlight is scattered through real air, and three sheets of cloud stand in it at their real
+// heights, each lit by what is left of the sun after its long way in (tools/house-on-the-water/sky). That takes minutes to work out, so
+// it is kept as a picture; the clouds in it are carried along here, near ones faster than far ones, over a glow that stays where it is.
+// It is behind everything and mirrored in everything. In front of it stands the land you would really see from here: Rangitoto and the
+// shores of the gulf, as high as they are, from open height data (LINZ).
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,max,min,pow,log,sqrt,atan,asin,clamp,fwidth,normalize,sin,exp2} from 'three/tsl'
 const K=2,SK=Math.sinh(K)
@@ -9,7 +11,7 @@ export async function firmament(base,low,issue=''){
  return {picture,land:new Uint16Array(land),light:new Uint16Array(light)}
 }
 export function dusk({picture,land,light},noise,clock){
- const face=uniform(0),show=uniform(1)
+ const face=uniform(0),wind=uniform(new T.Vector3())
  picture.colorSpace=T.NoColorSpace;picture.wrapS=T.RepeatWrapping;picture.wrapT=T.ClampToEdgeWrapping;picture.generateMipmaps=true;picture.minFilter=T.LinearMipmapLinearFilter;picture.magFilter=T.LinearFilter;picture.anisotropy=1;picture.flipY=false;picture.needsUpdate=true
  // The light itself is a small picture in 16 bits; the large one only says how much brighter or darker the cloud is than that.
  const BW=256,BH=64,lum=new Uint16Array(BW*BH*4);for(let i=0;i<BW*BH;i++){for(let k=0;k<3;k++)lum[i*4+k]=T.DataUtils.toHalfFloat((light[i*3+k]/65535)**2*32);lum[i*4+3]=15360}
@@ -18,9 +20,12 @@ export function dusk({picture,land,light},noise,clock){
  const line=new T.DataTexture(v,n,1,T.RGBAFormat,T.HalfFloatType);line.wrapS=T.RepeatWrapping;line.magFilter=line.minFilter=T.LinearFilter;line.needsUpdate=true
  const turn=d=>{const a=atan(d.x,d.z.negate()).sub(face).add(Math.PI*3);return a.sub(a.div(Math.PI*2).floor().mul(Math.PI*2)).sub(Math.PI)}
  const lift=d=>asin(clamp(d.y,-1,1)).mul(180/Math.PI)
- const tap=(phi,el,lod)=>{const x=phi.mul(SK/Math.PI),s=log(abs1(x).add(sqrt(x.mul(x).add(1)))).div(K).mul(sign1(x)),e=max(el,.12),t=e.lessThan(45).select(e.div(45).mul(.8),e.sub(45).div(45).mul(.2).add(.8));const at=vec2(s.mul(.5).add(.5),float(1).sub(t)).toVar();return texture(body,at).level(0).rgb.mul(exp2(texture(picture,at).level(lod).rgb.sub(.5).mul(4)))}
  const abs1=x=>x.abs(),sign1=x=>x.lessThan(0).select(float(-1),float(1))
- const air=(d,lod=0)=>Fn(()=>tap(turn(d),lift(d),float(lod)))()
+ const spot=(phi,el)=>{const x=phi.mul(SK/Math.PI),s=log(abs1(x).add(sqrt(x.mul(x).add(1)))).div(K).mul(sign1(x)),e=max(el,.12),t=e.lessThan(45).select(e.div(45).mul(.8),e.sub(45).div(45).mul(.2).add(.8));return vec2(s.mul(.5).add(.5),float(1).sub(t))}
+ // Where the cloud now in direction d stood when the picture was made: on a flat sheet overhead, a little way upwind.
+ const upwind=d=>normalize(d.add(wind.mul(max(d.y,0))))
+ const tap=(phi,el,lod,from)=>{const at=spot(phi,el).toVar(),to=from?spot(turn(from),lift(from)).toVar():at;return texture(body,at).level(0).rgb.mul(exp2(texture(picture,to).level(lod).rgb.sub(.5).mul(4)))}
+ const air=(d,lod=0)=>Fn(()=>tap(turn(d),lift(d),float(lod),upwind(d).toVar()))()
  // Three lines of land, the nearest darkest, with evening haze lying along the water in front of each.
  const shoreline=(c,phi,el,soft)=>{
   const h=texture(line,vec2(phi.div(Math.PI*2).add(.5),.5)).level(0).rgb,haze=tap(phi,float(1.6),float(4)),far=exp(max(el,0).mul(-2.6)),grit=texture(noise,vec2(phi.mul(9),.37)).level(0).g.sub(.5).mul(.05)
@@ -28,9 +33,11 @@ export function dusk({picture,land,light},noise,clock){
   put(h.b,vec3(.128,.120,.160),.42);put(h.g.add(grit.mul(.7)),vec3(.060,.064,.092),.34);put(h.r.add(grit),vec3(.036,.042,.056),.16)
   return out
  }
- const whole=Fn(([d])=>{const phi=turn(d),el=lift(d);return shoreline(tap(phi,el,float(0)),phi,el,max(fwidth(el),.012))})
- const seen=(d,lod=1)=>Fn(()=>{const phi=turn(d),el=lift(d);return shoreline(tap(phi,el,float(lod)),phi,el,float(.05))})()
+ const whole=Fn(([d])=>{const phi=turn(d),el=lift(d);return shoreline(tap(phi,el,float(0),upwind(d).toVar()),phi,el,max(fwidth(el),.012))})
+ const seen=(d,lod=1)=>Fn(()=>{const phi=turn(d),el=lift(d);return shoreline(tap(phi,el,float(lod),upwind(d).toVar()),phi,el,float(.05))})()
  return {face,air,whole,seen,line,picture,
+  // Out of the right and the distance, slowly: the wind drops, turns and comes back over ten minutes, so the cloud is never drawn thin.
+  blow(seconds){const far=.55*Math.sin(seconds*Math.PI/300),s=Math.sin(face.value),c=Math.cos(face.value);wind.value.set((c*.86+s*.5)*far,0,(s*.86-c*.5)*far)},
   // The same sky as a small picture of everything around, for paint and chrome: water below, land at its edge.
   around(){
    const w=512,h=256,cw=1024,ch=256,c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(picture.image,0,0,cw,ch);const px=x.getImageData(0,0,cw,ch).data,half=T.DataUtils.toHalfFloat,o=new Uint16Array(w*h*4)

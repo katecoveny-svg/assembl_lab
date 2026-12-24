@@ -15,9 +15,10 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-The dusk sky, the bark and the leaf floor of the garden. Every plant is grown in code.
-Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept here so anyone can check them.
-  Sky     https://polyhaven.com/a/belfast_sunset_puresky  (photographed in high dynamic range, re-laid and rebalanced here)
+The sky is made in code (agency-home/tools/house-on-the-water/sky). Every plant is grown in code.
+From Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept here so anyone can check them.
+  The light on the house, the garden and the boat was traced under a real evening, photographed in high dynamic range, and the broad
+  colours of the sky lean towards it   https://polyhaven.com/a/belfast_sunset_puresky
   Leaf floor of the beds  https://polyhaven.com/a/forest_leaves_03
   Ponga bark              https://polyhaven.com/a/palm_bark
   Nīkau bark              https://polyhaven.com/a/palm_tree_bark

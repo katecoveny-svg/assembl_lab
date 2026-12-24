@@ -2,14 +2,17 @@
    floor plan, the plan becomes a drawing on paper, and the paper carries on as the list of everything else. */
 html{background:#f9f6f2;color-scheme:light;scroll-padding-top:0}
 body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#f9f6f2;--lib-rose:#855a62}
-.lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#33212f73,transparent);border:0;color:#fff;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s,background .4s}
+.lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#fff7ef6b,transparent);border:0;color:#33212f;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s,background .4s}
 .lib-home.tucked:not(:has(.lib-nav :focus-visible)) .lib-nav{translate:0 -110%}
-.lib-home .lib-mark{filter:brightness(0) invert(1);transition:filter .4s}
+.lib-home .lib-mark{transition:filter .4s}
 .lib-home .lib-word__lab{color:inherit}
 .lib-home .lib-nav a:not(.lib-word):not(.lib-btn),.lib-home .motion{display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.2vw,18px);text-decoration:none;letter-spacing:-.01em}
 .lib-home .lib-btn{border:1px solid currentColor;border-radius:99px;padding:.3em 1.25em;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:background .35s,color .35s}
-@media(hover:hover){.lib-home .lib-btn:hover{background:#fff;color:#33212f!important}}
-/* Over the paper the header turns to ink. */
+@media(hover:hover){.lib-home .lib-btn:hover{background:#33212f;color:#fff!important}}
+/* The header is ink over sky and paper, and light under a ceiling. */
+.indoors .lib-nav{color:#fff;background:linear-gradient(#33212f73,transparent)}
+.lib-home.indoors .lib-mark{filter:brightness(0) invert(1)}
+@media(hover:hover){.lib-home.indoors .lib-btn:hover{background:#fff;color:#33212f!important}}
 .on-paper .lib-nav{color:#33212f;background:#f9f6f2e6}
 .lib-home.on-paper .lib-mark{filter:none}
 @media(hover:hover){.lib-home.on-paper .lib-btn:hover{background:#33212f;color:#fff!important}}

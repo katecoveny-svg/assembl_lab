@@ -1,4 +1,5 @@
-# The photographed dusk, re-laid for the page: more pixels where the camera looks, height straight up to 45 degrees, then squeezed.
+# The photographed dusk that lit the rooms, the garden and the boat, and was the picture behind them until ../sky/ took its place.
+# Re-laid for the page: more pixels where the camera looks, height straight up to 45 degrees, then squeezed.
 import numpy as np,cv2,sys
 AZ=float(sys.argv[1]) if len(sys.argv)>1 else 28.;EV=float(sys.argv[2]) if len(sys.argv)>2 else .415
 im=cv2.imread('/home/claude/ph/hdr/belfast_16k.hdr',cv2.IMREAD_UNCHANGED)

@@ -43,6 +43,8 @@ function frame(t){
  if(!paused){if(scrollY<laid-1)at=Math.min(at,OVER-.01);else at=Math.max(at,OVER+.01)}
  const ink=1-ease((at-3.59)/.11);paper.style.setProperty('--ink',ink);paper.style.visibility=ink<.02?'hidden':''
  body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40&&ink>.5||list.top<40)
+ // Whether there is sky behind the header, or a ceiling.
+ const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.85&&place<1.38||place>2.35&&place<3.85)
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
  for(const [i,s] of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i===3?3.95:i+1-.27))/(i===3?.05:.13))*(i<3?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
@@ -66,7 +68,7 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=32'),import('/agency-home/showcase/boat.js?v=4')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=33'),import('/agency-home/showcase/boat.js?v=4')])
   const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,undefined,true)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}
