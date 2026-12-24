@@ -1,30 +1,28 @@
-# Moonrise: the opening of assembl.co.nz and the lab
+# Moonrise: the evening the homepage and the lab share
 
-One real-time scene in three.js 0.188 on WebGPU. The homepage (`front:true`) lands on a finished house on still water at dusk.
-A still of exactly that view (`home-wide.webp`, `home-tall.webp`) shows at once, and the live scene fades in over it only when
-everything has loaded. Scrolling turns the house into its drawing and back, walks along the deck, and crosses to a yacht.
+One real-time scene in three.js 0.188 on WebGPU (WebGL 2 where a browser has no WebGPU yet): a house on still water at dusk, its rooms,
+its garden and a boat. Each page has its own way through it, driven by the scroll. Nothing that has been made ever comes apart: things
+are only ever put together.
 
 | File | What it does |
 |---|---|
-| `moonrise.js` | The scene, the camera move, bounced light and the picture sent to the screen |
-| `house.js`, `house/` | The house on the water: geometry, its traced light, curtains and glass. Made by `tools/house-on-the-water/` |
-| `fire.js` | The fire: a small gas simulation on the graphics card, coloured by temperature |
-| `clouds.js` | Volumetric clouds grown from thermals and lit by the hidden moon, redrawn a strip at a time (after Phenomena, MIT) |
-| `sky.js` | Night sky and glow in TSL, and the light the pearl and paint reflect |
+| `moonrise.js` | The scene, the camera and the picture sent to the screen. `opening(canvas, low, {front, boat})`, then `settle()`, then `draw(clock, place, dx, dy, hull)` |
+| `stroll.js` | The homepage's way: the water, in through the door, the sofa, the table (which lays itself), the boat (which rises from the waterline) |
+| `voyage.js` | The lab's way: the boat, the garden, the room, then overhead for the drawing and down as the house goes up out of it |
+| `house.js`, `house/` | The house and the table laid for six: geometry, traced light, curtains, glass, candles. Made by `tools/house-on-the-water/` |
+| `fire.js` | The two wood fires, their embers and the firebox |
+| `garden.js`, `garden/` | New Zealand planting, grown in code |
+| `sky.js`, `dusk.js`, `sky/` | The evening sky, its light, and the line of the far shore |
 | `sea.js`, `ocean/` | The sea: a wave spectrum turned into waves on the graphics card every frame (after Poseidon, MIT) |
-| `letters.js` | The logo drawing at its own weight, in polished white metal under real thin-film colour (after Phenomena, MIT) |
-| `dust.js` | Up to 210,000 specks moved by a compute shader. They write the word, vanish once it is solid, then draw the house (or the boat, in the lab) |
-| `yacht.js`, `../boat.js` | Yacht Studio's boat, with materials for this light |
-| `../tide.js` | The dive under the surface, in its own small WebGL canvas |
+| `yacht.js`, `../boat.js` | The boat, with materials for this light |
 
-**Light.** Everything is worked out in high dynamic range. On desktop, light leaving the water, lamps, letters and paint is
-gathered again each frame from what the camera can see (screen-space global illumination) and fed back as indirect light. It
-can't include things outside the picture. The house carries its own light, traced once through every room and loaded with it. On an HDR screen, highlights are sent brighter than white.
+Whole numbers are the places you stop. The page turns the scroll into a place (`../home.js`, `lab/ui/home.js`) and shows a still of each
+one until the scene is running, or where it can't. The stills and the first frame must match: shoot them again after changing a view.
 
-**When a device is slow.** Bounced light goes first, then resolution. Phones skip bounced light and use 70,000 specks.
-Without WebGPU, three.js draws the same scene in WebGL 2 with simpler waves, painted clouds, a simpler fire and no dust.
+**Light.** The house carries its own light, traced once through every room. Plain surfaces where a compressed picture would show its
+blocks (the painting) and soft things hold their light at their corners instead. Everything is worked out in high dynamic range.
+
+**When a device is slow.** The mirror in the water is drawn smaller, then the picture. Phones start with smaller pictures and fewer flames.
 
 **Build.** `moonrise.min.js` is made from these files with esbuild and three 0.188.0:
 `esbuild moonrise.js --bundle --minify --format=esm --target=es2022 --outfile=moonrise.min.js`
-
-`moon.webp` is NASA data and is only fetched when the moon itself is shown, which it isn't at the moment.

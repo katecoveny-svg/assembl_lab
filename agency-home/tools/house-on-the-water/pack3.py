@@ -45,8 +45,10 @@ kind={'oak_floor':'oak','oak_up':'oak','cedar_up':'cedar','cedar_soffit':'cedar'
 names=[kind.get(s,s) for s in slots]
 POTS=dict(np.load(f'/home/claude/house/pots{SIZE}.npz')) if os.path.exists(f'/home/claude/house/pots{SIZE}.npz') else {}
 for name in dict.fromkeys(names):
-    if name+'_p' in POTS:continue
-    sel=np.isin(tm,[i for i,s in enumerate(names) if s==name]);t=tl.reshape(-1,3)[sel].ravel()
+    if name+'_p' in POTS or name=='canvas':continue
+    sel=np.isin(tm,[i for i,s in enumerate(names) if s==name])
+    if name=='oak':q_=co[lv[TL]];sel&=~((q_[:,:,0]>5.49).all(1)&(q_[:,:,0]<8.51).all(1)&(q_[:,:,1]>.01).all(1)&(q_[:,:,1]<1.05).all(1)&(q_[:,:,2]>house.F+.69).all(1)&(q_[:,:,2]<house.F+.745).all(1))   # the table top has a light picture of its own (table.py)
+    t=tl.reshape(-1,3)[sel].ravel()
     if not len(t):continue
     dark=np.repeat(gap[tp[sel]],3)[:,None]
     T=tone[lv[t]]*np.where(dark==1,.42,1.0);U=uv[t].copy();U[:,1]=1-U[:,1]
@@ -78,9 +80,30 @@ for k in [f[:-2] for f in Q if f.endswith('_p')]:
     if k in('linen_blue','linen_rust') and art.any():
         P_[art,1]=4.244 if k=='linen_blue' else 4.240;N_[art]=(0,-1,0)
         for a in(S_,L_):a[art]=np.median(a[art],0)
+    if k=='cloth':q_=P_[T_];T_=T_[~((q_[:,:,0]>5.49).all(1)&(q_[:,:,0]<8.51).all(1)&(q_[:,:,1]>.3).all(1)&(q_[:,:,1]<.75).all(1)&(q_[:,:,2]>house.F+.742).all(1)&(q_[:,:,2]<house.F+.744).all(1))]   # and so has the runner lying on it
     u_,T2=np.unique(T_,return_inverse=True);T2=T2.reshape(-1);P_,N_,C_,S_,L_=[a[u_] for a in(P_,N_,C_,S_,L_)];S_=S_*np.array([1.035,1.01,.95]);n_=len(P_);enc=lambda a,M:np.round(np.sqrt(np.clip(a/M,0,1))*255)
     e={'name':k,'count':int(n_),'index':int(len(T2)),'corner':1};pad=lambda a,v:np.concatenate([a,np.full((n_,1),v)],1)
     e['pos']=put(pad(np.round(three(P_)*1000),0).astype(np.int16));e['nor']=put(pad(np.round(three(N_)*127),0).astype(np.int8));e['tone']=put(pad(np.clip(np.round(C_*128),0,255),255).astype(np.uint8));e['sky']=put(pad(enc(S_,SM),0).astype(np.uint8));e['lamp']=put(pad(enc(L_,LM),0).astype(np.uint8));e['wide']=bool(n_>65535);e['idx']=put(T2.astype(np.uint32 if n_>65535 else np.uint16));meta['finishes'].append(e);print(k,n_,len(T2)//3,'dark',int(dark.sum()))
+# The painting's canvas is one plain surface, where a compressed picture of the light shows its blocks. Its light is held at a fine grid
+# of points instead, read from the traced light before it was compressed.
+def canvas(step=.075,soft=7):
+    t_=TL[cv];q_=co[lv[t_]];n_=no[t_][:,0];front=n_[:,1]<-.9;a_,b_=t_[front][0],t_[front].reshape(-1);X=co[lv[b_]];U=np.stack([uv[b_][:,0]*SIZE-.5,(1-uv[b_][:,1])*SIZE-.5],1)
+    A=np.linalg.lstsq(np.stack([X[:,0],X[:,2],np.ones(len(X))],1),U,rcond=None)[0]
+    (x0,_,z0),(x1,_,z1)=X.min(0),X.max(0);y0=float(X[:,1].mean());lo=np.floor(U.min(0)).astype(int)-24;lo=np.maximum(lo,0);hi=np.minimum(np.ceil(U.max(0)).astype(int)+24,SIZE)
+    m=np.zeros((hi[1]-lo[1],hi[0]-lo[0]),np.float32);e0,e1=np.ceil(U.min(0)+1.5).astype(int)-lo,np.floor(U.max(0)-1.5).astype(int)-lo;m[e0[1]:e1[1]+1,e0[0]:e1[0]+1]=1
+    nx,nz=int(np.ceil((x1-x0)/step)),int(np.ceil((z1-z0)/step));gx,gz=np.meshgrid(np.linspace(x0,x1,nx+1),np.linspace(z0,z1,nz+1));P_=np.stack([gx.ravel(),np.full(gx.size,y0),gz.ravel()],1);at=(np.stack([P_[:,0],P_[:,2],np.ones(len(P_))],1)@A-lo).astype(np.float32);out=[]
+    for n in('sky','lamp'):
+        L=np.asarray(np.load(f'/home/claude/house/{n}{SIZE}.npy',mmap_mode='r')[lo[1]:hi[1],lo[0]:hi[0]]).astype(np.float32);L=cv2.GaussianBlur(L*m[...,None],(0,0),soft)/np.maximum(cv2.GaussianBlur(m,(0,0),soft),1e-5)[...,None];out.append(cv2.remap(L,at[:,0].reshape(-1,1),at[:,1].reshape(-1,1),cv2.INTER_LINEAR).reshape(-1,3))
+    S_,L_=out;S_=S_*np.array([1.035,1.01,.95]);i=(np.arange(nz)[:,None]*(nx+1)+np.arange(nx)).ravel();T_=np.stack([i,i+1,i+nx+2,i,i+nx+2,i+nx+1],1).ravel();N_=np.tile([0,-1.,0],(len(P_),1))
+    # its thin edges, lit as the canvas is beside them
+    for ax,val,nn in((0,x0,(-1.,0,0)),(0,x1,(1.,0,0)),(2,z0,(0,0,-1.)),(2,z1,(0,0,1.))):
+        k=np.nonzero(np.abs(P_[:len(gx.ravel()),ax]-val)<1e-6)[0];o=len(P_);E=P_[k].copy();F=E.copy();F[:,1]=y0+.012;P_=np.concatenate([P_,E,F]);N_=np.concatenate([N_,np.tile(nn,(2*len(k),1))]);S_=np.concatenate([S_,S_[k]*.8,S_[k]*.5]);L_=np.concatenate([L_,L_[k]*.8,L_[k]*.5]);c=len(k)
+        for j in range(c-1):
+            q=[o+j,o+j+1,o+c+j+1,o+c+j];w=np.cross(P_[q[1]]-P_[q[0]],P_[q[2]]-P_[q[0]]);q=q if w@np.array(nn)>0 else q[::-1];T_=np.concatenate([T_,[q[0],q[1],q[2],q[0],q[2],q[3]]])
+    n_=len(P_);C_=np.tile(tone[lv[a_]].mean(0),(n_,1));pad=lambda a,v:np.concatenate([a,np.full((n_,1),v)],1);enc=lambda a,M:np.round(np.sqrt(np.clip(a/M,0,1))*255)
+    e={'name':'canvas','count':int(n_),'index':int(len(T_)),'corner':1};e['pos']=put(pad(np.round(three(P_)*1000),0).astype(np.int16));e['nor']=put(pad(np.round(three(N_)*127),0).astype(np.int8));e['tone']=put(pad(np.clip(np.round(C_*128),0,255),255).astype(np.uint8))
+    e['sky']=put(pad(enc(S_,SM),255).astype(np.uint8));e['lamp']=put(pad(enc(L_,LM),255).astype(np.uint8));e['wide']=False;e['idx']=put(T_.astype(np.uint16));meta['finishes'].append(e);print('canvas held at',n_,'points; lamp',L_.min().round(3),L_.max().round(3))
+canvas()
 P=[];Nn=[]
 def quads(V,faces):
     for q in faces:
@@ -102,28 +125,8 @@ for e in meta['finishes']:
     k=e['name']
     if k in GLOW:e['glow']=[*GLOW[k][0],GLOW[k][1]]
     elif k not in('glass','core'):c,r,m=FIN[k];e['color'],e['rough'],e['metal']=list(c),r,m
-# a drawing of the house for the dust: long edges first, then finer ones
-E=[]
-W={'concrete':1.6,'render':1.5,'bronze':1.3,'boardmark':.5,'walnut':.5,'stone':.9,'leather':.4,'boucle':.12,'oak':.6,'cedar_front':.10,'cedar_side':.10,'deck':.06,'oak_floor':.05,'cedar_soffit':.07,'curtain':.10,'black':.4,'brass':1.0,'log':.6,'concrete_dark':.9,'linen_white':.06}
-rng=np.random.default_rng(5)
-for k,w in W.items():
-    p=parts[k]
-    if p is None:continue
-    V=np.concatenate(p.v);cnt={}
-    for a in p.f:
-        for q in a:
-            u=V[list(q)];n=np.cross(u[1]-u[0],u[2]-u[0]);l=np.linalg.norm(n)
-            if l<1e-12:continue
-            n/=l
-            for i in range(len(q)):
-                a_,b_=q[i],q[(i+1)%len(q)];ka=tuple(np.round(V[a_],3));kb=tuple(np.round(V[b_],3));kk=(ka,kb) if ka<kb else (kb,ka);cnt.setdefault(kk,[]).append(n)
-    for (a_,b_),ns in cnt.items():
-        L=np.linalg.norm(np.subtract(a_,b_))
-        if L<.05 and k not in('leather','brass','log'):continue
-        if len(ns)>1 and min(float(np.dot(ns[0],m)) for m in ns[1:])>.8:continue
-        E.append((*a_,*b_,L*w,1 if k in('walnut','oak','cedar_front','cedar_side','cedar_soffit','leather','brass','log','deck','oak_floor') else 0))
-E=np.array(E);cum=np.cumsum(E[:,6]);N=36000;at=np.searchsorted(cum,(np.arange(N)+rng.random(N))/N*cum[-1]);at=np.minimum(at,len(E)-1);t=rng.random((N,1));pts=E[at,:3]*(1-t)+E[at,3:6]*t+rng.normal(0,.006,(N,3));rng.shuffle(o:=np.arange(N))
-q=np.concatenate([np.round(three(pts)*1000),E[at,7:8]],1)[strata(pts,8)].astype(np.int16);open(D+'lines.bin','wb').write(gzip.compress(fold(q)[0],9));meta['points']=N
+if os.environ.get('SHAPES'):
+    meta['light']={'sky':4.,'lamp':16.};json.dump(meta,open(D+'house.json','w'),separators=(',',':'));print({f:round(os.path.getsize(D+f)/1024) for f in sorted(os.listdir(D))},'KB', sum(e['index'] for e in meta['finishes'])//3,'tris');sys.exit()
 from pyoidn.denoise import denoise
 # Fill between the pieces first, so nothing dark creeps in at an edge, then clean the light with Intel's Open Image Denoise.
 def used():
@@ -153,4 +156,4 @@ for name,M,big,small,qb,qs in(('sky',4.,2048,1024,90,84),('lamp',16.,4096,2048,9
         a=L if s_==SIZE else cv2.resize(L,(s_,s_),interpolation=cv2.INTER_AREA);v=np.clip(np.sqrt(np.clip(a/M,0,1)),0,1)**.75
         cv2.imwrite(D+t+'.webp',np.round(v*255).astype(np.uint8)[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,qv])
 json.dump(meta,open(D+'house.json','w'),separators=(',',':'))
-print({f:round(os.path.getsize(D+f)/1024) for f in sorted(os.listdir(D))},'KB', sum(e['index'] for e in meta['finishes'])//3,'tris',len(E),'edges')
+print({f:round(os.path.getsize(D+f)/1024) for f in sorted(os.listdir(D))},'KB', sum(e['index'] for e in meta['finishes'])//3,'tris')

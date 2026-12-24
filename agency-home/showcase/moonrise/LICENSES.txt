@@ -15,16 +15,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-moon.webp: NASA's Scientific Visualization Studio, CGI Moon Kit (public domain).
-
-Thin-film colour in letters.js, cloud growth and lighting in clouds.js and the fire model in fire.js after Phenomena by pradeepxkapoor (https://github.com/pradeepxkapoor/phenomena) - MIT License -
-Copyright (c) 2026 pradeepxkapoor. The MIT permission notice above applies.
-
-rocks.js — the rock shapes follow RockBuilder from LAAS (github.com/Vodkadav/minecraft3d), MIT licence.
-starfield.js and sky/stars.bin — the star list is the Yale Bright Star Catalogue as packed by
-  @takram/three-atmosphere (github.com/takram-design-engineering/three-geospatial), MIT licence.
-shore.js — the plants are grown by this repository's own generators in shared/garden.
-
 The dusk sky, the bark and the leaf floor of the garden. Every plant is grown in code.
 Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept here so anyone can check them.
   Sky     https://polyhaven.com/a/belfast_sunset_puresky  (photographed in high dynamic range, re-laid and rebalanced here)
