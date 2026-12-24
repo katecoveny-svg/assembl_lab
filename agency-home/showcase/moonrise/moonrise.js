@@ -129,7 +129,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
    if(lab){
     const g=trip.grown(u);place.grow.value=g;for(const o of place.plants)o.visible=g>0
     // Cut through while it goes up, a wall is solid ink, as it was on the drawing.
-    home.cap.visible=top>1.3&&top<4.2;home.cap.position.y=top-.012
+    home.cap.visible=top>1.3&&top<4.05;home.cap.position.y=top-.012
    }
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
