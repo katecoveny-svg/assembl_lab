@@ -11,11 +11,21 @@ export async function nursery(base,low,issue=''){
  bark.wrapS=bark.wrapT=T.RepeatWrapping
  return {meta,bytes,leaf,bark,flower}
 }
-export function garden(scene,sky,{meta,bytes,leaf,bark,flower},{low=false}={}){
- const root=new T.Group(),used=[leaf,bark,flower],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
+export function garden(scene,sky,{meta,bytes,leaf,bark,flower},{low=false,growing=false}={}){
+ const root=new T.Group(),used=[leaf,bark,flower],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),grow=uniform(1),plants=[]
  const at=(o,C,n)=>new C(bytes,o,n),dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
  const eyeward=Fn(()=>{const v=normalize(cameraPosition.sub(positionWorld)),c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))})
  const noise=p=>texture(sky.noise,p)
+ // Where each plant stands, found from the foot of its trunk, so it can grow from there. The nearest to the water come up first.
+ const feet=[]
+ if(growing)for(const e of meta.solids){
+  if(e.name!=='trunk'&&!e.name.startsWith('stem_'))continue
+  const p=at(e.pos,Int16Array,e.n*4),kind=e.name==='trunk'?'leaf':e.name==='stem_shaft'?'nk':e.name.slice(5);if(e.name==='stem_shaft')continue
+  for(let i=0;i<e.n;i++){const x=p[i*4]/500,y=p[i*4+1]/500,z=p[i*4+2]/500;if(y>.72)continue;const f=feet.find(f=>f.kind===kind&&Math.hypot(f.x/f.n-x,f.z/f.n-z)<1.1);if(f){f.x+=x;f.z+=z;f.n++}else feet.push({kind,x,z,n:1})}
+ }
+ for(const f of feet){f.x/=f.n;f.z/=f.n}
+ const late=(x,z)=>Math.min(1,Math.hypot(x-34,z-11)/58),foot=(kind,x,z,y=1e3)=>{let best=null,d=y<1.7?-1:y<1e2?7:1e9;for(const f of feet)if(f.kind===kind){const q=Math.hypot(f.x-x,f.z-z);if(q<d){d=q;best=f}}return best?[best.x,.42,best.z,late(best.x,best.z)]:[x,.42,z,late(x,z)]}
+ const risen=w=>smoothstep(w.mul(.5),w.mul(.5).add(.5),grow)
  // --- walls, ground and trunks: their light sits at their corners -------------------------------------------------------
  for(const e of meta.solids){
   const g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/500
@@ -33,21 +43,27 @@ export function garden(scene,sky,{meta,bytes,leaf,bark,flower},{low=false}={}){
    // Tī kōuka: pale corky bark. Nīkau: a smooth green-grey trunk ringed where old fronds fell, under a bright green shaft. Ponga: dark fibre.
    const kind=e.name.slice(5),grain=noise(map.mul(vec2(.9,.35))).r.mul(.6).add(noise(map.mul(vec2(3.1,1.3))).g.mul(.4)).sub(.5),ring=kind==='nk'?smoothstep(.34,.5,abs(fract(map.y.mul(9.5)).sub(.5))).mul(.42).oneMinus():float(1)
    c=vec3(...{tk:[.23,.205,.165],nk:[.17,.175,.125],shaft:[.115,.150,.062],pf:[.062,.047,.036]}[kind]).mul(grain.mul(kind==='shaft'?.35:kind==='nk'?.5:1.5).add(1)).mul(ring)
-  }else c=vec3(.045,.040,.030).mul(noise(map.mul(.7)).g.add(.4))
-  m.colorNode=c.mul(light);const o=new T.Mesh(g,m);o.frustumCulled=false;root.add(o);used.push(g,m)
+  }else c=vec3(.105,.080,.058).mul(noise(map.mul(.7)).g.add(.35)).mul(noise(map.mul(3.7)).b.mul(1.1).add(.45))
+  m.colorNode=c.mul(light)
+  if(growing&&(e.name==='trunk'||e.name.startsWith('stem_'))){
+   const kind=e.name==='trunk'?'leaf':e.name==='stem_shaft'?'nk':e.name.slice(5),b=new Float32Array(e.n*4);for(let i=0;i<e.n;i++)b.set(foot(kind,q[i*3],q[i*3+2]),i*4)
+   g.setAttribute('foot',new T.BufferAttribute(b,4));const f=attribute('foot','vec4');m.positionNode=f.xyz.add(positionGeometry.sub(f.xyz).mul(risen(f.w)))
+  }
+  const o=new T.Mesh(g,m);o.frustumCulled=false;root.add(o);used.push(g,m)
  }
  // --- plants: one shape, many places -----------------------------------------------------------------------------------
- const total=meta.shapes.reduce((s,e)=>s+e.count,0),W=1020,rows=Math.ceil(total*6/W),store=new Float32Array(W*rows*4);let cursor=0
+ const total=meta.shapes.reduce((s,e)=>s+e.count,0),each=growing?7:6,W=each*170,rows=Math.ceil(total*each/W),store=new Float32Array(W*rows*4);let cursor=0
  const table=new T.DataTexture(store,W,rows,T.RGBAFormat,T.FloatType);used.push(table)
  for(const e of meta.shapes){
   e.first=cursor;const b=new DataView(bytes,e.at,e.count*28)
   for(let i=0;i<e.count;i++,cursor++){
-   const o=i*28,k=cursor*24,u16=n=>b.getUint16(o+n,true)/65535,i8=n=>b.getInt8(o+n)/127,u8=n=>b.getUint8(o+n)/255
+   const o=i*28,k=cursor*each*4,u16=n=>b.getUint16(o+n,true)/65535,i8=n=>b.getInt8(o+n)/127,u8=n=>b.getUint8(o+n)/255
    for(let a=0;a<3;a++)store[k+a]=meta.lo[a]+u16(a*2)*meta.size[a];store[k+3]=u16(6)*8
    for(let a=0;a<4;a++)store[k+4+a]=i8(8+a)
    const S=[0,1,2].map(a=>u8(12+a)**2*meta.sky),L=u8(15)**2*meta.lamp
    store.set([...S,L],k+8)
    for(let d=0;d<3;d++){for(let a=0;a<3;a++)store[k+12+d*4+a]=i8(16+d*3+a)*3*S[a];store[k+15+d*4]=i8(25+d)*3*L}
+   if(growing){const n=e.name.startsWith('reed')?'reed':e.name.split('_')[0];store.set(foot(['leaf','branch','flower'].includes(n)?'leaf':n,store[k],store[k+2],store[k+1]),k+24)}
   }
  }
  table.needsUpdate=true
@@ -56,15 +72,17 @@ export function garden(scene,sky,{meta,bytes,leaf,bark,flower},{low=false}={}){
   const reed=e.name.startsWith('reed'),kind=reed?'reed':e.name.split('_')[0],own_=!!e.col,g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/32767*e.k
   g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Float32Array,e.n*2),2));if(own_)g.setAttribute('col',new T.BufferAttribute(at(e.col,Uint8Array,e.n*4),4,true));if(reed)g.setAttribute('side',new T.BufferAttribute(at(e.side,Int8Array,e.n*4),4,true));g.setIndex(new T.BufferAttribute(at(e.idx,Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.maskNode=dry
-  const id=int(instanceIndex).add(e.first),tap=n=>{const k=id.mul(6).add(n);return textureLoad(table,ivec2(k.mod(W),k.div(W)))}
+  const id=int(instanceIndex).add(e.first),tap=n=>{const k=id.mul(each).add(n);return textureLoad(table,ivec2(k.mod(W),k.div(W)))}
   const A=tap(0).toVar(),Q=tap(1).toVar(),L0=tap(2).toVar(),LX=tap(3).toVar(),LY=tap(4).toVar(),LZ=tap(5).toVar()
   const own=hash(instanceIndex.add(e.first)),n0=normalize(turn(Q,normalGeometry))
   // Air moving through: the whole branch leans a little, each sprig trembles on its own.
   const size=A.w,rel=turn(Q,positionGeometry).mul(size),ph=A.x.mul(.31).add(A.z.mul(.27)),reachUp=smoothstep(.5,6,A.y).mul(.05),gust=sin(clock.mul(.74).add(ph)).mul(.6).add(sin(clock.mul(1.63).add(ph.mul(2.7))).mul(.4))
   const tip=reed||kind==='hk'?positionGeometry.y.mul(positionGeometry.y).mul(kind==='hk'?.018:.10):length(rel).mul(own_?.028:.16),shiver=sin(clock.mul(2.9).add(own.mul(40))).mul(tip).mul(.35)
-  let place=A.xyz.add(rel).add(vec3(gust.mul(reachUp.add(tip.mul(.5))).add(shiver),shiver.mul(.3),gust.mul(reachUp.add(tip.mul(.3))).mul(.6)))
+  // Growing: a plant comes up from its foot, and its leaves open once the branches are there to hold them.
+  const F=growing?tap(6).toVar():null,up=growing?risen(F.w).toVar():null,root_=growing?(reed||kind==='hk'?A.xyz:F.xyz.add(A.xyz.sub(F.xyz).mul(up))):A.xyz,open_=growing?(reed||kind==='hk'?up:smoothstep(.30,1,up)):float(1)
+  let place=root_.add(growing?rel.mul(open_):rel).add(vec3(gust.mul(reachUp.add(tip.mul(.5))).add(shiver),shiver.mul(.3),gust.mul(reachUp.add(tip.mul(.3))).mul(.6)))
   // A rush is thinner than a pixel from across the water, so its width never falls below most of one.
-  if(reed){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(float(.0030).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(wide))}
+  if(reed){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(float(.0030).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(growing?wide.mul(open_):wide))}
   m.positionNode=place
   const light=n=>{const d=vec4(1,n.mul(2/3));return vec4(max(L0.x.add(LX.x.mul(d.y)).add(LY.x.mul(d.z)).add(LZ.x.mul(d.w)),L0.x.mul(.12)),max(L0.y.add(LX.y.mul(d.y)).add(LY.y.mul(d.z)).add(LZ.y.mul(d.w)),L0.y.mul(.12)),max(L0.z.add(LX.z.mul(d.y)).add(LY.z.mul(d.z)).add(LZ.z.mul(d.w)),L0.z.mul(.12)),max(L0.w.add(LX.w.mul(d.y)).add(LY.w.mul(d.z)).add(LZ.w.mul(d.w)),L0.w.mul(.12)))}
   const glow=v=>v.rgb.add(WARM.mul(min(v.a,1.55)).mul(lamps))
@@ -85,9 +103,9 @@ export function garden(scene,sky,{meta,bytes,leaf,bark,flower},{low=false}={}){
   const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;root.add(o);plants.push(o);used.push(g,m)
  }
  root.visible=false;scene.add(root)
- return {root,below,lamps,pixel,plants,share:low?.55:1,
+ return {root,below,lamps,pixel,grow,plants,share:low?.55:1,
   place(p,t){root.position.copy(p);root.rotation.y=t;spin.value=t;root.updateMatrixWorld(true)},
   // In the water a tree needs half its leaves. On a slow machine it can spare some in the air as well.
-  thin(k){for(const o of plants)o.count=Math.ceil(o.userData.all*(!['leaf','flower'].includes(o.userData.kind)&&k>.4?1:k))},
+  thin(k){for(const o of plants)o.count=Math.ceil(o.userData.all*(['nk','pf','tk','branch'].includes(o.userData.kind)&&k>.4?1:['reed','hk'].includes(o.userData.kind)?Math.min(1,k*(low?1.25:1)):k))},
   dispose(){scene.remove(root);for(const x of used)x.dispose()}}
 }

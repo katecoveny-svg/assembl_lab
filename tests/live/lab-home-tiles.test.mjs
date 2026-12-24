@@ -11,12 +11,20 @@ const js = read('lab/ui/home.js');
 const data = JSON.parse(read('catalogue/tools.json'));
 const hrefs = markup => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m => m[1]);
 
-test('home opens on the yacht, shows four tools a screen each, then lists the rest', () => {
+test('home is one journey: the yacht, four places to stop with a tool at each, then the rest as a list', () => {
   assert.equal(html, homePage(data));
   assert.deepEqual(check(root.pathname), []);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.match(html, /<h1 id="lab-h">assembl lab\.<\/h1>/);
-  assert.equal((html.match(/<div class="act\b/g) || []).length, 4);
+  const stops = html.match(/<section class="stop"[\s\S]*?<\/section>/g) || [];
+  assert.equal(stops.length, 4);
+  // Every stop names its tool, links to it, and has a still for when the live scene can't run.
+  for (const stop of stops) {
+    assert.match(stop, /<h2 id="s\d">[^<]+<\/h2>/);
+    assert.equal(hrefs(stop).length, 1);
+    assert.match(stop, /<picture class="still">[\s\S]*<img\b[^>]*alt="[^"]+"/);
+  }
+  assert.doesNotMatch(html, /have a play/i);
   assert.match(html, /design by Chris Tate, approximate reconstruction/i);
   assert.doesNotMatch(html, /data-row|lib-tile|data-index|class="lib-row"/);
   assert.match(html, /<a class="lib-skip" href="\/catalogue\/"/);

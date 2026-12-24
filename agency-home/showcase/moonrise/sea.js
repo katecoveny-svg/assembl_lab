@@ -15,7 +15,7 @@ function grid(rings,spokes,spread){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(at,3));g.setIndex(index);return g
 }
 
-export function water(renderer,sky,mirror,low){
+export function water(renderer,sky,mirror,low,around=false){
  const real=!!renderer.backend.isWebGPUBackend
  let ocean=null
  if(real){ocean=new Ocean(renderer,{...wind,N:low?128:256,cascades:low?2:3,lengthScales:low?[90,11]:wind.lengthScales})}
@@ -84,7 +84,7 @@ export function water(renderer,sky,mirror,low){
  })()
  // The same waves, for the pass that gathers bounced light.
  m.normalNode=Fn(()=>{const view=cameraPosition.sub(positionWorld),far=length(view),q=slope(rest,far.mul(pixel).div(sqrt(max(view.y.div(far),.004)))).s.mul(heft);return transformNormalToView(normalize(vec3(q.x.negate(),1,q.y.negate())))})()
- const mesh=new T.Mesh(grid(low?150:260,low?110:240,1.06),m);mesh.frustumCulled=false
+ const mesh=new T.Mesh(around?grid(low?120:220,low?220:480,Math.PI):grid(low?150:260,low?110:240,1.06),m);mesh.frustumCulled=false
  let cursor=0
  return {mesh,dive,eye,clock,pixel,heft,calm,still,limit,glint,taps,real,
   async start(){if(ocean)for(const c of ocean.cascades){renderer.compute(c.kInitial);renderer.compute(c.kConjugate)}},

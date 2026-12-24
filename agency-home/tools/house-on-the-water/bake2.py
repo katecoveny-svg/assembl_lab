@@ -1,10 +1,18 @@
 # joins the solid parts, unwraps them once, bakes traced light into one HDR picture and writes the house as one small file
 import bpy,sys,math,json,numpy as np,time
+import house,everyday
 import scene,terrace,land
+scene.FIN.update(everyday.FIN_EXTRA)
 from scene import build,cycles,GLOW,FIN
 sys.path.insert(0,'/home/claude/ph')
 SIZE=int(sys.argv[1]);SPP=int(sys.argv[2]);t0=time.time()
 S,obs=build(glass=True)
+for k in everyday.SMOOTH:
+    if k in obs:
+        m=obs[k].data
+        for q in m.polygons:q.use_smooth=True
+        try:m.set_sharp_from_angle(angle=math.radians(50))
+        except Exception:pass
 LAMPS=1.1;GARDEN=16.6
 for o in list(S.objects):
     if o.type=='LIGHT':
@@ -25,6 +33,9 @@ from mathutils.bvhtree import BVHTree
 import random;rr=random.Random(3)
 V=[v.co.copy() for v in me.vertices];P=[tuple(p.vertices) for p in me.polygons];T=BVHTree.FromPolygons(V,P)
 eyes=[Vector((-13.4,-31,1.65)),Vector((-12.2,-26,1.75)),Vector((-8.6,-17.5,2.1)),Vector((-1.2,-13,2.3)),Vector((-14.5,-42,2)),Vector((-1.5,-15,2.5)),Vector((-5,-15,2.2)),Vector((4,-14,2.3))]+[Vector((x,y,z)) for x in(-34,-20,-8,4,16,32) for y,z in((-52,3.2),(-30,1.4),(-30,8),(-14,2.6))]+[Vector((x,-11,z)) for x in(-10,-2,6,12) for z in(1.7,5.5)]+[Vector((x,-40,-3.2)) for x in(-24,0,24)]+[Vector((x,-18,-2)) for x in(-14,0,14)]+[Vector((46,-12,4)),Vector((-46,-12,4))]
+# the walk from the boat: over the water, in at the open end, through the rooms, then up through the roof to look down on the plan
+eyes+=[Vector(q) for q in((40,-20,3),(30,-14,3.2),(24,-9,3.2),(18,-6,3),(15.5,-4.2,2.9),(12,-2.8,2.75),(9.4,-2.3,2.65),(7.5,-2.2,2.6),(5,-2,2.5),(2.5,-1.6,2.5),(1,-1.4,2.6),(-.8,-1.2,2.8),(-1.6,-.6,3.4),(-6.5,-2.6,2.6),(-4.9,1.9,2.6),(-3.6,3.4,2.4))]
+eyes+=[Vector((x,y,4.05)) for x in(-8.6,-6.2,-4.6,-1.4,1,3.4,5.8,8.6) for y in(-2.8,.2,2.9)]+[Vector((x,y,7.5)) for x in(2,6,10) for y in(-3.6,-.6,2.4)]+[Vector((6,-9,6.3)),Vector((-11.5,-2,3.9)),Vector((-10.6,3,3.9)),Vector((10.8,2,3.9)),Vector((10.8,-5,3.9)),Vector((0,-5.6,4.1)),Vector((-8,-5.6,4.1)),Vector((6,-5.6,4.1)),Vector((0,0,30)),Vector((6,0,30)),Vector((-8,0,30))]
 seen=np.zeros(len(P),bool)
 for p in me.polygons:
     vs=[V[i] for i in p.vertices];c=p.center;no_=p.normal;pts=[c]+[c.lerp(q,.82) for q in vs[:4]]

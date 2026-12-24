@@ -5,7 +5,7 @@ import {initial} from '/architecture/yacht/src/model.mjs'
 import {daylight,material} from '/shared/garden/surface.mjs'
 
 export const paints=[0x78868d,0xd7e3e5,0x095351,0x132434,0x967255]
-export function boat(low){
+export function boat(low,cabin){
  const scene=new T.Scene(),root=new T.Group(),camera=new T.PerspectiveCamera(),sun=daylight(scene)
  const sky=scene.children.find(o=>o.isMesh),ambient=new T.HemisphereLight()
  scene.add(root)
@@ -15,7 +15,7 @@ export function boat(low){
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());return mesh
  }
  const state={...initial(),style:'Sport cruiser',light:'Blue hour',hull:'Titanium',glass:'Smoke'}
- createYacht()(state,{scene,root,add,rod,sun,ambient,sky,camera,finish:material,inlet:true,compact:low})
+ createYacht(cabin)(state,{scene,root,add,rod,sun,ambient,sky,camera,finish:material,inlet:true,compact:low})
  root.updateMatrixWorld(true)
  const finishes=[],known=new Map(),pictures=new Map(),parts=[]
  const picture=t=>{
@@ -26,16 +26,19 @@ export function boat(low){
  const finish=m=>{
   if(!known.has(m)){
    known.set(m,finishes.length)
-   finishes.push({kind:m.isMeshPhysicalMaterial?'physical':m.isMeshBasicMaterial?'basic':'standard',hull:!!m.isMeshPhysicalMaterial&&m.color.getHex()===paints[0],color:m.color.toArray(),roughness:m.roughness,metalness:m.metalness,clearcoat:m.clearcoat,clearcoatRoughness:m.clearcoatRoughness,
+   finishes.push({cloth:m.color?.getHex()===0xfff4e2&&!!m.map,kind:m.isMeshPhysicalMaterial?'physical':m.isMeshBasicMaterial?'basic':'standard',hull:!!m.isMeshPhysicalMaterial&&m.color.getHex()===paints[0],color:m.color.toArray(),roughness:m.roughness,metalness:m.metalness,clearcoat:m.clearcoat,clearcoatRoughness:m.clearcoatRoughness,
     emissive:m.emissive?.toArray(),emissiveIntensity:m.emissiveIntensity,opacity:m.opacity,transparent:m.transparent,side:m.side,depthWrite:m.depthWrite,vertexColors:m.vertexColors,blending:m.blending,map:picture(m.map),bump:picture(m.bumpMap),bumpScale:m.bumpScale,normal:picture(m.normalMap),alphaTest:m.alphaTest})
   }
   return known.get(m)
  }
+ const a=new T.Vector3()
  root.traverse(o=>{
   if(!o.isMesh||!o.visible||!o.geometry?.attributes.position)return
   for(let p=o.parent;p&&p!==root;p=p.parent)if(!p.visible)return
   const list=[o.material].flat(),g=o.geometry
   if(list.some(m=>!m||m.isShaderMaterial))return
+  // Fitted out, she comes with neighbours at anchor. They stay behind.
+  if(cabin){g.computeBoundingSphere();if(a.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).length()>16)return}
   const attributes={};for(const k of ['position','normal','uv','color'])if(g.attributes[k]&&!g.attributes[k].isInterleavedBufferAttribute)attributes[k]={array:g.attributes[k].array,size:g.attributes[k].itemSize,normalized:g.attributes[k].normalized}
   parts.push({attributes,index:g.index?.array||null,groups:Array.isArray(o.material)?g.groups:null,finish:list.map(finish),matrix:o.matrixWorld.toArray(),count:o.isInstancedMesh?o.count:0,instances:o.isInstancedMesh?o.instanceMatrix.array:null,tints:o.instanceColor?.array||null,order:o.renderOrder,cast:o.castShadow,receive:o.receiveShadow})
  })
@@ -75,5 +78,5 @@ export function boat(low){
   for(let i=count-1;i>0;i--){const j=Math.floor(rand()*(i+1));for(let q=0;q<4;q++){const t=out[i*4+q];out[i*4+q]=out[j*4+q];out[j*4+q]=t}}
   return out
  }
- return {parts,finishes,lines}
+ return {parts,finishes,lines,fitted:!!cabin}
 }

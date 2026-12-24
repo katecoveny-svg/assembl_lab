@@ -68,6 +68,34 @@ drift([(-17.95,-11.2),(-17.95,-6.6),(-20,-6.8),(-26.5,-10),(-26.8,-14.8)],95,G,1
 drift([(16.95,-11.2),(16.95,-6.2),(24,-3.5),(43,1),(43,-1),(28,-8.2)],115,G,1.0,.30)
 for x,y,r,h,n in((-18.9,-1.2,1.0,.75,150),(-20.6,.8,1.3,.9,170),(-23.2,-2.0,1.2,.8,150),(24.0,4.4,1.3,.85,150),(27.2,5.0,1.4,.9,150),(32,5.6,1.6,1.0,160),(36.5,6.5,1.8,1.1,160),(41,9,2.0,1.2,160)):shrub((x,y,G-.1),r,h,n,1.35)
 for i in range(16):shrub((-16+2.35*i+rng.normal(0,.3),9.8+rng.normal(0,.5),G-.1),1.1,.62+.16*rng.random(),70,1.5)
+# --- the bed on the point, planted in layers: rengarenga in drifts, sedge between, ferns under the nīkau, low coprosma behind
+def inside_(P,q):
+    c=False;j=len(P)-1
+    for i in range(len(P)):
+        if (P[i][1]>q[1])!=(P[j][1]>q[1]) and q[0]<(P[j][0]-P[i][0])*(q[1]-P[i][1])/(P[j][1]-P[i][1])+P[i][0]:c=not c
+        j=i
+    return c
+BED=[(17.2,-10.8),(17.2,-5.6),(17.3,7.0),(26,8.6),(43.4,8.6),(43.0,-.9),(28,-7.9)]
+TALL=[(17.9,-5.2),(19.3,-7.9),(23.2,-7.0),(26.6,-6.6),(30.2,-5.0),(34.4,-3.0),(38.6,-1.0),(18.4,2.6),(20.6,5.0),(22.6,2.2),(17.7,-.7),(20.4,-1.3),(19.3,7.6),(25.6,-1.6),(28.4,1.6),(35.2,1.4)]
+taken=[(x,y,.75) for x,y in TALL]
+def place(n,r,where,near=None):
+    # n places at least r apart that keep clear of everything already standing there
+    got=[];P=np.array(BED);lo,hi=P.min(0),P.max(0);t=0
+    while len(got)<n and t<n*400:
+        t+=1;q=lo+(hi-lo)*rng.random(2)
+        if not inside_(BED,q) or not where(q):continue
+        if any((q[0]-a)**2+(q[1]-b)**2<(r+c)**2 for a,b,c in taken):continue
+        got.append(q);taken.append((q[0],q[1],r))
+    return got
+wave=lambda q:math.sin(q[0]*.62+1.3*math.sin(q[1]*.45))+math.sin(q[1]*.83-q[0]*.21)
+for x,y,r,h in((24.6,-3.9,.85,.55),(27.9,-3.5,.95,.6),(31.2,-1.9,.95,.6),(33.6,.6,1.0,.62),(22.9,-.4,.8,.5),(26.6,1.0,.95,.6),(30.6,2.6,1.05,.66),(37.6,1.6,1.05,.62),(40.4,2.4,1.0,.6),(21.5,-4.3,.75,.48),(18.9,-3.2,.62,.42),(24.6,6.2,1.0,.7),(20.9,1.0,.6,.42)):
+    shrub((x,y,G-.12),r,h,44,1.62);taken.append((x,y,r*.8))
+def fern(x,y,k):
+    n=8;t0=rng.random()*360
+    for i in range(n):rz=t0+i*360/n+rng.normal(0,9);add('pf',M((x,y,G-.02),rz,k*(.85+.3*rng.random()),-(30+22*rng.random()),rz+90))
+for x,y in((18.9,.9),(19.9,3.2),(21.6,3.7),(18.0,4.6),(21.9,.6),(23.9,3.4),(19.0,-1.9),(22.2,6.2)):fern(x,y,.40+.10*rng.random());taken.append((x,y,.55))
+for q in place(74,.27,lambda q:wave(q)>.25 and q[1]<5.5):add('hk_1',M((q[0],q[1],G-.03),rng.random()*360,.36+.16*rng.random()))
+for q in place(130,.17,lambda q:wave(q)<=.35 and q[1]<6.5):reeds(q[0],q[1],G,.50+.22*rng.random())
 def spare(k,a):
     # what stands further off is made of fewer, larger clusters: the same crown for less than half the work
     if not k.startswith('leaf'):return a
