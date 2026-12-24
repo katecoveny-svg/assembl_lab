@@ -15,15 +15,14 @@ const out=await p.evaluate(async([who,low])=>{
  if(window.GPUDevice)for(const n of ['createRenderPipeline','createRenderPipelineAsync','createComputePipeline','createComputePipelineAsync','createShaderModule']){const f=GPUDevice.prototype[n];GPUDevice.prototype[n]=function(d){made.push([at,n,d?.label||'']);return f.call(this,d)}}
  const m=await import('/moonrise.min.js'),{boat}=await import('/agency-home/showcase/boat.js'),wait=ms=>new Promise(r=>setTimeout(r,ms))
  const cabin=who==='lab'?(await import('/architecture/yacht/src/cabin.mjs?v=qa2')).cabin:undefined
- const o=window.o=await m.opening(document.querySelector('canvas'),low,{front:who==='lab'?'lab':true,boat:()=>boat(low,cabin)})
- const step=async(c,u)=>{who==='lab'?o.draw(c,1,0,0,0,-1,0,0,1,0,1,1,u):o.draw(c,.6,0,0,0,-1,0,0,0,0,1,1,u.t,u.d);await o.renderer.backend.device?.queue.onSubmittedWorkDone()}
+ const o=window.o=await m.opening(document.querySelector('canvas'),low,{front:who==='lab'?'lab':'home',boat:()=>boat(low,cabin)})
+ const step=async(c,u)=>{o.draw(c,u);await o.renderer.backend.device?.queue.onSubmittedWorkDone()}
  let t0=performance.now()
- await o.settle('/house/')
+ await o.settle()
  const ready=performance.now()-t0;o.resize(innerWidth,innerHeight,1)
- at='first frame';t0=performance.now();await step(1,who==='lab'?0:{t:0,d:0});const first=performance.now()-t0
- for(let i=0;i<=46;i++){const s=i/46,e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
-  const u=who==='lab'?s*4.6:{t:s,d:e((s*3.6-.42)/.42)*(1-e((s*3.6-1.12)/.46))};at='at '+(who==='lab'?u.toFixed(1):s.toFixed(2));await step(2+i*.05,u)}
- at='back';await step(5,who==='lab'?0:{t:0,d:0})
+ at='first frame';t0=performance.now();await step(1,0);const first=performance.now()-t0
+ for(let i=0;i<=46;i++){const u=i/10;at='at '+u.toFixed(1);await step(2+i*.05,u)}
+ at='back';await step(5,0)
  const by={};for(const [a,n] of made){(by[a]??={});by[a][n]=(by[a][n]||0)+1}
  return {ready:Math.round(ready),first:Math.round(first),real:o.real??!!o.renderer.backend.isWebGPUBackend,by}
 },[WHO,PH]);

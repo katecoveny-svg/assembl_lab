@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>assembl · the agentic marketing agency, Auckland</title>
-  <meta name="description" content="Useful AI for New Zealand businesses. assembl builds agents that answer your enquiries and 3D tools that help your customers choose." />
-  <meta name="theme-color" content="#1c3350" />
+  <meta name="description" content="AI for New Zealand businesses that want to be home for dinner. Enquiries answered, quotes put together and 3D your customers can walk through. assembl, Auckland." />
+  <meta name="theme-color" content="#d9bacb" />
   <link rel="icon" type="image/png" href="/pavilion/assets/brand-favicon.png" />
   <meta property="og:image" content="/img/og.jpg" />
   <link rel="preconnect" href="https://lab.assembl.co.nz" />
@@ -13,17 +13,17 @@
   <meta name="business-profile-verification" content="4CynZ_1dqT4zTYTN9_g5QhXMHF0FXK3tlTTsGsrKm9k">
 
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="/showcase/tools.css?v=52">
-<link rel="modulepreload" href="/showcase/moonrise/moonrise.min.js?v=26">
-<link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
+<link rel="stylesheet" href="/showcase/home.css?v=1">
+<link rel="preload" as="image" href="/showcase/moonrise/home-wide.webp?v=25" media="(min-aspect-ratio:1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="/showcase/moonrise/home-tall.webp?v=25" media="(max-aspect-ratio:1/1)" fetchpriority="high">
+<link rel="preload" as="font" href="/showcase/inlet.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="/pavilion/assets/instrument.woff" type="font/woff" crossorigin>
-<link rel="modulepreload" href="/showcase/tools.js?v=59">
+<link rel="modulepreload" href="/showcase/moonrise/moonrise.min.js?v=27">
+<link rel="modulepreload" href="/showcase/boat.js?v=3">
+<link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
+<link rel="modulepreload" href="/showcase/home.js?v=1">
 <link rel="modulepreload" href="/showcase/sound.js?v=1">
 <link rel="modulepreload" href="/showcase/world/brief.js?v=work9">
-<link rel="modulepreload" href="/showrooms/shared/coastal.mjs">
-<link rel="modulepreload" href="/showrooms/shared/decision.mjs">
-<link rel="modulepreload" href="/showrooms/shared/journeys.mjs">
-<link rel="modulepreload" href="/showrooms/shared/specification.mjs">
 </head>
 <body data-tools-journey>
 <a class="skip" href="#ask">Skip to enquiry</a>
@@ -38,80 +38,69 @@
     </a>
 
 <nav><a href="/work/" id="examples">Work</a><a href="https://lab.assembl.co.nz/">Lab ↗</a><a class="pill" href="#ask">Contact</a></nav></header>
-<div id="stage" aria-hidden="true"></div>
 <main>
-<div id="intro">
- <span id="coast"></span>
- <div class="opening">
-  <picture class="afterglow"><source media="(max-aspect-ratio:1/1)" srcset="/showcase/moonrise/home-tall.webp?v=24" width="980" height="2130"><img src="/showcase/moonrise/home-wide.webp?v=24" width="2560" height="1600" fetchpriority="high" alt="A long glass house beside still water at dusk, with a pōhutukawa in flower, nīkau and tī kōuka around it and Rangitoto on the horizon under a rose and gold sky"></picture>
+<div class="journey" id="intro">
+ <div class="hold">
+  <picture><source media="(max-aspect-ratio:1/1)" srcset="/showcase/moonrise/home-tall.webp?v=25" width="980" height="2130"><img class="poster" src="/showcase/moonrise/home-wide.webp?v=25" width="2560" height="1600" fetchpriority="high" alt="A long glass house beside still water at dusk, its lamps lit, with a pōhutukawa in flower, nīkau around it and Rangitoto on the horizon under a rose and gold sky"></picture>
   <canvas id="threshold" aria-hidden="true"></canvas>
-  <div class="intro-copy">
-    <h1>assembl <span>what’s possible.</span></h1>
-    <p>Useful AI for New Zealand businesses. We build the agents that answer your enquiries and the 3D tools that help your customers choose.</p>
-    <button id="services" aria-haspopup="dialog" aria-controls="offer">What we do <span aria-hidden="true">↗</span></button>
-  </div>
-  <section id="house" class="offstage" aria-labelledby="house-h" inert>
-   <div><h2 id="house-h">See it before<br>it’s made.</h2>
-   <p>Homes, interiors and boats your clients can look around while they’re still a drawing. The lamps go on, the curtains move and the fire’s lit.</p>
-   <div class="actions"><a class="pill" href="https://lab.assembl.co.nz/architecture/house/?house=tent&amp;view=exterior&amp;time=dusk">Walk around a house ↗</a></div></div>
-  </section>
-  <div class="intro-foot"><a href="#coast"><i aria-hidden="true">↓</i> Scroll to explore</a><a href="#architecture">Architecture ↗</a></div>
  </div>
+ <section class="arrival" aria-labelledby="home-h">
+  <h1 id="home-h">assembl <span>what’s possible.</span></h1>
+  <p>AI for New Zealand businesses that want to be home for dinner.</p>
+  <button id="services" aria-haspopup="dialog" aria-controls="offer">What we do</button>
+  <a class="go" href="#garden"><i aria-hidden="true">↓</i> Come on in</a>
+ </section>
+ <section class="stop" id="garden" aria-labelledby="walk-h"><span id="architecture"></span><span id="house"></span><span id="coast"></span>
+  <div class="view"><picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/showcase/journey/1-tall.webp?v=1" width="980" height="2130"><img loading="lazy" decoding="async" src="/showcase/journey/1-wide.webp?v=1" width="2240" height="1400" alt="Just inside the open door: a fire in a concrete wall, a long cream sofa and lit bookshelves"></picture>
+   <div class="say"><h2 id="walk-h">assembl the house</h2>
+   <p>Your client walks through it on their phone, while changes are still cheap.</p>
+   <div class="actions"><a class="pill" href="https://lab.assembl.co.nz/showrooms/summer/?scene=pool">Walk through one ↗</a><a class="plain" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Use your own plan ↗</a></div></div>
+  </div>
+ </section>
+ <section class="stop" id="inside" aria-labelledby="choose-h">
+  <div class="view"><picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/showcase/journey/2-tall.webp?v=1" width="980" height="2130"><img loading="lazy" decoding="async" src="/showcase/journey/2-wide.webp?v=1" width="2240" height="1400" alt="The living room at night, with the sofa beside the fire"></picture>
+   <div class="say"><h2 id="choose-h">assembl the look</h2>
+   <p>They pick the fabric, the timber and the lights. You get the order, priced and ready to check.</p>
+   <div class="choose" hidden><div class="try" role="group" aria-label="Sofa fabric"><button type="button" aria-pressed="true" style="--c:#d9d2c5" data-rgb=".66,.62,.56">Oat</button><button type="button" aria-pressed="false" style="--c:#a8502c" data-rgb=".36,.105,.040">Rust</button><button type="button" aria-pressed="false" style="--c:#5c6b45" data-rgb=".105,.120,.062">Moss</button></div>
+   <p class="note" aria-live="polite">On the quote: sofa in <span id="picked">Oat</span></p></div>
+   <div class="actions"><a class="pill" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Choose the finishes ↗</a></div></div>
+  </div>
+ </section>
+ <section class="stop" id="detail" aria-labelledby="dinner-h">
+  <div class="view"><picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/showcase/journey/3-tall.webp?v=1" width="980" height="2130"><img loading="lazy" decoding="async" src="/showcase/journey/3-wide.webp?v=1" width="2240" height="1400" alt="A table laid for dinner by candlelight, facing the garden and the last of the sunset"></picture>
+   <div class="say"><h2 id="dinner-h">assembl the reply</h2>
+   <p>An enquiry lands while you’re eating. AI asks what’s missing and has an answer ready for your okay.</p>
+   <div class="actions"><a class="pill" href="/work/?service=journeys#plan">Hand over enquiries ↗</a></div></div>
+  </div>
+ </section>
+ <section class="stop" id="daylight" aria-labelledby="boat-h"><span id="inlet"></span>
+  <div class="view"><picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/showcase/journey/4-tall.webp?v=1" width="980" height="2130"><img loading="lazy" decoding="async" src="/showcase/journey/4-wide.webp?v=1" width="2240" height="1400" alt="A motor boat on still water beside the garden at sunset"></picture>
+   <div class="say"><h2 id="boat-h">assembl the boat</h2>
+   <p>Buyers build theirs on screen and you get a spec you can quote. Works for kitchens, caravans and utes too.</p>
+   <div class="actions"><a class="pill" id="aboard" href="https://lab.assembl.co.nz/architecture/yacht/?view=exterior&amp;time=sunset&amp;palette=bay-linen&amp;hull=Pacific%20pearl">Build your boat ↗</a><button hidden id="trim">Hull · Pacific pearl</button></div></div>
+  </div>
+ </section>
 </div>
 <div id="playback">
  <button id="audio" type="button" aria-pressed="false" aria-label="Sound" hidden><span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="audio-state">Sound off</span></button>
  <button id="motion" type="button" aria-label="Pause motion" title="Pause motion"><span aria-hidden="true"></span></button>
 </div>
-<section id="daylight" data-view="yacht">
- <div><p class="over"></p>
- <!-- Public service name. Keep the location in the terrain credit and the marine location selector. -->
- <h2>Product configurators</h2>
- <p>Your customers choose the hull, the fabric and the light, and see it change as they go. Your team gets a brief they can quote from.</p>
- <div class="actions"><button hidden id="trim">Hull · Pacific pearl</button><a class="pill" id="aboard" href="https://lab.assembl.co.nz/architecture/yacht/?view=exterior&amp;time=sunset&amp;palette=bay-linen&amp;hull=Pacific%20pearl">Configure the yacht ↗</a></div>
- <a class="down" id="next-sea" href="#inlet">↓　Keep exploring</a></div>
-</section>
-<aside id="inlet" aria-label="Ocean Studio, an interactive underwater experience by Assembl" inert>
- <div>
- <div class="actions"><button hidden id="follow">Follow jellyfish</button><a class="pill" id="ocean" href="https://lab.assembl.co.nz/ocean/?mode=reef&amp;fish=aurelia">Explore the reef ↗</a></div>
- </div>
-</aside>
-<section id="garden" data-view="pool"><span id="architecture"></span>
- <div><p class="over"></p>
- <h2>Walk through it<br>before you build</h2>
- <p>We turn your drawings into a home your client can walk through on their phone, with every material in place.</p>
- <div class="actions"><button hidden id="stripe">View from inside</button><a class="pill" href="https://lab.assembl.co.nz/showrooms/summer/?scene=pool">Open walkthrough ↗</a></div>
- <a class="down" href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Try it with a floor plan ↗</a></div>
-</section>
-<section id="inside" data-view="pool">
- <div><p class="over"></p>
- <h2>Every choice,<br>priced as you go</h2>
- <p>Change a fabric or a finish and see it in the room, day or night. The schedule and the allowances keep up.</p>
- <div class="actions"><button hidden class="pill" id="fabric" data-fabric="0" aria-label="Change fabric colour. Selected Linen"><span aria-live="polite">Linen</span></button><button hidden id="table">Dining view</button><button hidden id="light">View at dusk</button></div>
- <a class="down" href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/">Compare finishes ↗</a></div>
-</section>
-<section id="detail" data-view="roof">
- <div><p class="over"></p>
- <h2>Enquiries sorted<br>while you’re at dinner</h2>
- <p>Our agents read each one, ask for what’s missing and draft the reply. Nothing goes out until your team says yes.</p>
- <div class="actions"><button hidden id="up">Look up</button><button hidden id="tilt">Close blades</button><a class="pill" href="/work/?service=journeys#plan">Put an agent to work ↗</a></div>
- <a class="down" href="https://lab.assembl.co.nz/louvre-studio/?example=deck">Or configure this roof ↗</a></div>
-</section>
 </main>
 <section class="useful" id="useful" aria-labelledby="useful-h">
-  <div class="useful-head"><h2 id="useful-h">Put it<br>to work.</h2><p>Start with the job that eats your team’s week. We’ll build something that does it.</p></div>
-  <img class="plan" src="/showcase/plan-ink.webp?v=2" width="3600" height="1600" loading="lazy" decoding="async" alt="The floor plan of the house on the water, drawn in ink">
+  <div class="useful-head"><h2 id="useful-h">assembl yours.</h2><p>Start with the job you’d most like off your plate.</p></div>
   <ul class="tools" role="list">
-    <li><a href="/work/?service=journeys#plan"><strong>Answer every enquiry</strong><span>An agent reads it, asks for what’s missing and drafts the reply. Your team says yes before it goes.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></li>
-    <li><a href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><strong>Quote while they choose</strong><span>Customers pick the options and the price adds up. You get the full list, ready to check.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-room.webp" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
-    <li><a href="https://lab.assembl.co.nz/plan-studio/twins/drop/"><strong>Walk clients through the plans</strong><span>Drop in a floor plan and they can walk through it on their phone.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-plan.webp" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
-    <li><a href="https://lab.assembl.co.nz/architecture/yacht/?view=saloon&amp;palette=bay-linen&amp;time=dusk"><strong>Sell anything with options</strong><span>A configurator on your own site, so customers see their version before they buy it.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/play-saloon-2.webp" width="3200" height="1451" loading="lazy" decoding="async" alt=""></a></li>
-    <li><a href="/work/?service=delivery#plan"><strong>Run the campaign as well</strong><span>One team for the strategy, the creative and the follow-up.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></li>
+    <li><a href="/work/?service=journeys#plan"><strong>Answer enquiries overnight</strong><span>Wake up to replies that only need your okay.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></li>
+    <li><a href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"><strong>Quote while they choose</strong><span>Customers pick the options. You get the list, priced.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-room.webp" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="https://lab.assembl.co.nz/plan-studio/twins/drop/"><strong>Show them before you build</strong><span>Drop in a floor plan and your client can walk through it tonight.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-plan.webp" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="https://lab.assembl.co.nz/architecture/yacht/?view=saloon&amp;palette=bay-linen&amp;time=dusk"><strong>Sell anything with options</strong><span>Boats, kitchens, caravans. Customers put theirs together on your website.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/play-saloon-2.webp" width="3200" height="1451" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="/work/?service=delivery#plan"><strong>Get the word out</strong><span>The idea, the campaign and the follow-up, all from one team.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg></a></li>
   </ul>
   <a class="pill" href="https://lab.assembl.co.nz/">See more in the lab ↗</a>
 </section>
-<div class="end">    <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
-      <h2 id="ask-h"><span>Tell us</span> <span>what you need.</span></h2>
-      <p>Tell us what your customers can’t picture yet, or what your team never gets round to.</p>
+<div class="end"><span id="contact"></span><span id="enquire"></span>
+    <form class="ask" id="ask" data-beat="ask" data-rail="Enquire" method="dialog" aria-labelledby="ask-h">
+      <h2 id="ask-h">What would you like to assembl?</h2>
+      <p>The thing your customers can’t picture yet, or the job your team never gets round to.</p>
       <div id="context" hidden></div>
       <div class="chips" role="group" aria-label="Project interests">
         <button type="button" class="chip-btn" aria-pressed="false">Agents</button>
@@ -132,15 +121,15 @@
 <footer><a href="mailto:assembl@assembl.co.nz">assembl@assembl.co.nz</a><a href="/work/">Build a brief ↗</a><a href="https://lab.assembl.co.nz/catalogue/#everything">All tools ↗</a><a href="/privacy/">Privacy</a></footer></div>
   <dialog class="buyer" id="offer" aria-labelledby="offer-title">
     <div class="dialog-head"><h2 id="offer-title">What we do</h2><button class="close" aria-label="Close services">×</button></div>
-    <a href="/work/?service=journeys#plan">Agents that follow up<small>They read enquiries, flag missing details and draft replies for your team to approve.</small></a>
-    <a href="https://lab.assembl.co.nz/">3D your customers can play with<small>Configurators, showrooms and live maps that open in any browser.</small></a>
-    <a href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Plans you can walk through<small>We turn drawings into a place your client can explore before you build.</small></a>
-    <a href="/work/?service=delivery#plan">Campaigns and strategy<small>We find the idea worth making first, build it, and help people hear about it.</small></a>
+    <a href="/work/?service=journeys#plan">Agents for the busy work<small>They read enquiries, chase the missing details and draft replies for your okay.</small></a>
+    <a href="https://lab.assembl.co.nz/">3D your customers can play with<small>Showrooms, configurators and live maps that open in any browser.</small></a>
+    <a href="https://lab.assembl.co.nz/plan-studio/twins/drop/">Plans you can walk through<small>Your drawings become a place your client can explore before you build.</small></a>
+    <a href="/work/?service=delivery#plan">Campaigns and strategy<small>We find the idea worth making first, then get people talking about it.</small></a>
   </dialog>
   <dialog class="buyer" id="buyer" aria-labelledby="buyer-title">
     <div class="dialog-head"><h2 id="buyer-title">Selected work</h2><button class="close" aria-label="Close examples">×</button></div>
     <div class="work-grid">
-      <a class="scene" href="https://lab.assembl.co.nz/architecture/yacht/?view=saloon&amp;palette=bay-linen&amp;time=sunset"><img loading="lazy" decoding="async" src="/showcase/stills/saloon.webp" alt="">Aboard the yacht<b aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 17L17 3M4 3H17V16"/></svg></b></a>
+      <a class="scene" href="https://lab.assembl.co.nz/architecture/yacht/?view=saloon&amp;palette=bay-linen&amp;time=sunset"><img loading="lazy" decoding="async" src="/showcase/stills/saloon.webp" alt="">Aboard the boat<b aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 17L17 3M4 3H17V16"/></svg></b></a>
       <a class="scene" href="https://lab.assembl.co.nz/showrooms/ridge/?view=1&amp;open=1&amp;dusk=0"><img loading="lazy" decoding="async" src="/showcase/stills/waiheke.webp" alt="">Inside a Waiheke home<b aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 17L17 3M4 3H17V16"/></svg></b></a>
       <a class="scene" href="https://lab.assembl.co.nz/bloom/"><img loading="lazy" decoding="async" src="/showcase/stills/bloom-wide.webp" alt="">Plant a garden<b aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 17L17 3M4 3H17V16"/></svg></b></a>
       <a class="scene" href="https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves"><img loading="lazy" decoding="async" src="/showcase/stills/cave-wide.webp" alt="">Waitomo by boat<b aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 17L17 3M4 3H17V16"/></svg></b></a>
@@ -155,4 +144,4 @@
   </dialog>
 
 
-<script type="module" src="/showcase/tools.js?v=59"></script></body></html>
+<script type="module" src="/showcase/home.js?v=1"></script></body></html>
