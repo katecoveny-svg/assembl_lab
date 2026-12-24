@@ -1,88 +1,100 @@
-/* The lab home: the homepage's evening. It opens on the same sea, then shows each tool a full screen at a time. */
-html{background:#04070e;color-scheme:dark;scroll-padding-top:0}
-body.lib-home{background:#04070e;color:#f4f8f5;--lib-paper:#04070e;--lib-ink:#f4f8f5;--lib-body:#a9bcb6;--lib-line:#ffffff26;--lib-chalk:#04070e;--lib-rose:#9fe8d6}
-.lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#03060ca6,transparent);border:0;transition:translate .45s cubic-bezier(.3,.7,.2,1)}
+/* The lab home: one evening, one unbroken shot. A single live scene stays behind while its captions pass over it. It ends on a
+   floor plan, the plan becomes a drawing on paper, and the paper carries on as the list of everything else. */
+html{background:#fbf8f5;color-scheme:light;scroll-padding-top:0}
+body.lib-home{background:#fbf8f5;color:#33212f;--lib-paper:#fbf8f5;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#fbf8f5;--lib-rose:#855a62}
+.lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#33212f73,transparent);border:0;color:#fff;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s,background .4s}
 .lib-home.tucked:not(:has(.lib-nav :focus-visible)) .lib-nav{translate:0 -110%}
-.lib-home .lib-mark{filter:brightness(0) invert(1)}
-.lib-home .lib-word__lab{color:#f4f8f5}
+.lib-home .lib-mark{filter:brightness(0) invert(1);transition:filter .4s}
+.lib-home .lib-word__lab{color:inherit}
 .lib-home .lib-nav a:not(.lib-word):not(.lib-btn),.lib-home .motion{display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.2vw,18px);text-decoration:none;letter-spacing:-.01em}
-.lib-home .lib-btn{border:1px solid #ffffff66;border-radius:99px;padding:.3em 1.25em;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:background .35s,color .35s}
-@media(hover:hover){.lib-home .lib-btn:hover{background:#fff;color:#0b1614!important}}
+.lib-home .lib-btn{border:1px solid currentColor;border-radius:99px;padding:.3em 1.25em;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:background .35s,color .35s}
+@media(hover:hover){.lib-home .lib-btn:hover{background:#fff;color:#33212f!important}}
+/* Over the paper the header turns to ink. */
+.on-paper .lib-nav{color:#33212f;background:#fbf8f5e6}
+.lib-home.on-paper .lib-mark{filter:none}
+@media(hover:hover){.lib-home.on-paper .lib-btn:hover{background:#33212f;color:#fff!important}}
 
-/* Arrival */
-.arrival{height:300svh}
-.arrival{position:relative}
-.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#1c3350}
+/* The scene stays put. Everything else scrolls over it. */
+.journey{position:relative}
+.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#d8b7bb}
 .hold.past{visibility:hidden}
-.hold .poster,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hold .poster,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .hold canvas{opacity:0;transition:opacity 1.1s}
 .hold.live canvas{opacity:1}
-.hold .poster,.hold canvas{object-position:50% 36%}
-.hold:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#2a1c2a99 0,transparent 24%),linear-gradient(180deg,#33212f59 0,transparent 24%)}
-.title{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,14svh) var(--lib-gut) max(96px,14svh);font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1);translate:0 var(--rise,0);pointer-events:none}
-.lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;margin:0;color:#33212f}
-.title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;color:#33212f}
-.go{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:max(24px,4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1)}
-.quiet .arrival{height:100svh}
-.quiet .hold{position:absolute}
 
-/* A full screen each. One holds while the next slides over it. */
-.acts{position:relative;z-index:2;opacity:.999}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
-.arrival+.acts{margin-top:-100svh}
-.quiet .arrival+.acts{margin-top:0}
-.act{height:200svh;margin-bottom:-100svh;view-timeline:--act}
-.act.last{height:100svh;margin-bottom:0}
-.act a{position:sticky;top:0;display:block;height:100svh;overflow:hidden;text-decoration:none;background:#04070e;contain:paint}
-.act picture{position:absolute;inset:0;display:block;overflow:hidden}
-.act img{display:block;width:100%;height:112%;object-fit:cover;object-position:50% 40%}
-.act a:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#03060cf2,#03060c80 24%,transparent 48%),linear-gradient(180deg,#03060c8c,transparent 20%)}
-.act span{position:absolute;z-index:1;left:var(--lib-gut);right:var(--lib-gut);bottom:clamp(38px,8svh,92px);display:grid;grid-template-columns:1fr auto;column-gap:40px;align-items:end;font-size:clamp(16px,1.25vw,20px);line-height:1.45;color:#c5d3ce}
-.act b{grid-column:1/-1;display:block;font-weight:450;font-size:clamp(36px,min(5vw,9.4svh),92px);line-height:1.02;letter-spacing:-.05em;margin-bottom:.22em;color:#fff;max-width:18ch;text-wrap:balance}
-.act i{font-style:normal;color:#fff;border:1px solid #ffffff66;border-radius:99px;padding:.72em 1.25em;transition:background .35s,color .35s;white-space:nowrap}
-.act em{font-style:normal;letter-spacing:-.022em}
-@media(hover:hover){.act a:hover i{background:#fff;color:#0b1614}}
-.lib .act a:focus-visible{outline:2px solid #fff;outline-offset:-8px}
-@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
- body:not(.quiet) .act img{animation:act-pan linear both;animation-timeline:--act}
- body:not(.quiet) .act a:before{content:'';position:absolute;inset:0;z-index:2;background:#03060c;pointer-events:none;opacity:0;animation:act-dim linear both;animation-timeline:--act}
- body:not(.quiet) .act.last a:before{animation:none}
- body:not(.quiet) .act b{animation:act-rise linear both;animation-timeline:--act;animation-range:cover 14% cover 32%}
- body:not(.quiet) .act.last b{animation-range:cover 22% cover 48%}
- @keyframes act-pan{0%{translate:0 -10.7%;scale:1.12}34%{translate:0 -5%;scale:1}67%,100%{translate:0 -10.7%;scale:1}}
- @keyframes act-dim{0%,36%{opacity:0}66%,100%{opacity:.72}}
- @keyframes act-rise{from{translate:0 90px;opacity:0}to{translate:0 0;opacity:1}}
-}}
+.arrival{position:relative;z-index:2;height:100svh;pointer-events:none}
+.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,13svh) var(--lib-gut) 0;font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1)}
+.lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
+.title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-wrap:balance}
+.go{position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;padding:0 1.3em;border-radius:99px;background:#33212f8c;color:#fff;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1);pointer-events:auto}
+.lib .go{color:#fff}
+
+/* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
+.stop{position:relative;z-index:2;height:180svh;margin-top:64svh;pointer-events:none}
+.view{position:sticky;top:0;height:100svh;overflow:hidden}
+.view:before{content:'';position:absolute;inset:0;background:radial-gradient(120% 92% at 0 100%,#2b1a28d9,#2b1a2873 34%,transparent 64%);opacity:var(--say,1)}
+.say{position:absolute;left:var(--lib-gut);right:var(--lib-gut);bottom:clamp(34px,8svh,92px);color:#fff;font-size:clamp(17px,1.35vw,22px);line-height:1.42;opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
+.say h2{font-weight:380;font-size:clamp(42px,min(5.6vw,10.4svh),104px);line-height:.98;letter-spacing:-.052em;max-width:12ch;text-wrap:balance}
+.say p{margin:.75em 0 0;max-width:34ch;text-wrap:pretty}
+.say .open,.say .try{pointer-events:auto}
+.say .open{display:inline-flex;align-items:center;gap:.55em;min-height:50px;margin-top:1.15em;padding:0 1.35em;border-radius:99px;background:#fff;color:#33212f;text-decoration:none;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:background .35s,color .35s}
+@media(hover:hover){.lib .say .open:hover{background:#33212f;color:#fff}}
+.lib .say .open:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.try{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.1em}
+.try button{display:inline-flex;align-items:center;gap:.6em;min-height:44px;padding:0 1.05em 0 .5em;border:1px solid #ffffff73;border-radius:99px;color:#fff;font-size:15px;background:#33212f66;transition:background .3s,border-color .3s}
+.try button:before{content:'';width:28px;height:28px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #ffffff52}
+.try button[aria-pressed=true]{border-color:#fff;background:#33212fd9}
+.lib .try button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* Until the scene is running, or where it can't, each place shows a still of the same view. */
+.still{position:absolute;inset:0;z-index:-1;transition:opacity .9s,visibility .9s}
+.still img{width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.live~.stop .still{opacity:0;visibility:hidden}
+.quiet .stop.stop{height:100svh;margin-top:0}
+.quiet .stop .say,.quiet .view:before{opacity:1;translate:none}
+
+/* The plan again, in ink. The paper comes up over the lit rooms and the lines land where the walls were. */
+.stop[data-stop='4']{height:270svh}
+.sheet{position:relative;z-index:3;height:170svh;margin-top:-100svh;clip-path:inset(0);background:#fbf8f5;opacity:.999}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
+.paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#fbf8f5;opacity:var(--ink,1)}
+.paper img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;translate:-50% 0}
+.paper:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(74% 66% at 0 100%,#fbf8f5 46%,#fbf8f5d9 64%,transparent)}
+.paper .say{z-index:2;color:#33212f;opacity:1;translate:none}
+.paper .say p{color:#5d4b58}
+.paper .open{background:#33212f;color:#fff}
+.quiet .sheet{display:none}
 
 /* The rest, as a list you can read. A picture follows the pointer. */
-.more{position:relative;z-index:3;background:#04070e;padding:clamp(100px,22svh,230px) var(--lib-gut) clamp(60px,12svh,130px)}
-.lib-home .more h2{font-size:clamp(52px,min(9vw,17svh),168px);font-weight:430;letter-spacing:-.06em;line-height:.94;margin-bottom:clamp(36px,8svh,96px)}
+.more{position:relative;z-index:4;background:#fbf8f5;padding:clamp(70px,14svh,150px) var(--lib-gut) clamp(60px,12svh,130px)}
+.lib-home .more h2{font-size:clamp(46px,min(7.4vw,14svh),132px);font-weight:340;letter-spacing:-.056em;line-height:.96;margin-bottom:clamp(32px,7svh,84px);max-width:9ch}
 .more ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--lib-line)}
 .more li{border-top:1px solid var(--lib-line)}
 .more li a{position:relative;display:grid;grid-template-columns:1.2fr 1fr auto;gap:6px 30px;align-items:center;padding:clamp(16px,2.6svh,28px) 0;text-decoration:none;transition:padding .5s cubic-bezier(.2,.8,.2,1)}
-.more strong{font-weight:430;font-size:clamp(25px,2.9vw,50px);line-height:1.08;letter-spacing:-.045em}
-.more li a>span{color:#a9bcb6;font-size:clamp(15px,1.2vw,19px);line-height:1.4}
+.more strong{font-weight:400;font-size:clamp(25px,2.7vw,46px);line-height:1.08;letter-spacing:-.043em}
+.more li a>span{color:#756771;font-size:clamp(15px,1.2vw,19px);line-height:1.4}
 .more svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.3}
 .more li img{position:fixed;left:0;top:0;width:min(27vw,430px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px;pointer-events:none;opacity:0;visibility:hidden;translate:var(--x,0) var(--y,0);scale:.94;transition:opacity .3s,scale .5s cubic-bezier(.2,.8,.2,1),visibility .3s;z-index:5}
-@media(hover:hover) and (min-width:900px){.more li a:hover{padding-left:22px}.more ul:hover a:not(:hover){opacity:.5}.more li a:hover img{opacity:1;visibility:visible;scale:1}}
+@media(hover:hover) and (min-width:900px){.more li a:hover{padding-left:22px}.more ul:hover a:not(:hover){opacity:.45}.more li a:hover img{opacity:1;visibility:visible;scale:1}}
 @media(hover:none),(max-width:899px){.more li img{display:none}.more li a{grid-template-columns:1fr auto}.more li a>span{grid-column:1;grid-row:2}.more li a>svg{grid-row:1/3;grid-column:2}}
-.everything{display:inline-flex;align-items:center;min-height:52px;margin-top:clamp(30px,6svh,60px);padding:0 1.6em;border:1px solid #ffffff66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px)}
-@media(hover:hover){.lib .everything:hover{background:#fff;color:#0b1614}}
+.everything{display:inline-flex;align-items:center;min-height:52px;margin-top:clamp(30px,6svh,60px);padding:0 1.6em;border:1px solid #33212f66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:background .35s,color .35s}
+@media(hover:hover){.lib .everything:hover{background:#33212f;color:#fff}}
 
-.lib-home .lib-close{position:relative;z-index:3;background:#04070e;border-top:0;padding-top:clamp(60px,12svh,140px)}
+.lib-home .lib-close{position:relative;z-index:4;background:#f1eae9;border-top:0;padding-top:clamp(60px,12svh,140px)}
 .lab-contact{display:grid;gap:20px;justify-items:start;margin-bottom:clamp(50px,10svh,110px)}
-.lib-home .lib-close h2{font-size:clamp(46px,min(7vw,14svh),130px);font-weight:430;letter-spacing:-.055em;line-height:.98;max-width:12ch}
-.lab-contact p{margin:0;color:#a9bcb6;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
-.lab-contact .lib-btn{min-height:54px;padding:0 1.7em;background:#f4f8f5;color:#0b1614!important}
+.lib-home .lib-close h2{font-size:clamp(44px,min(6.6vw,13svh),120px);font-weight:340;letter-spacing:-.055em;line-height:.98;max-width:12ch}
+.lab-contact p{margin:0;color:#5d4b58;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
+.lab-contact .lib-btn{min-height:54px;padding:0 1.7em;background:#33212f;border-color:#33212f;color:#fff!important}
 
-@media(max-height:560px) and (min-aspect-ratio:1/1){.title{padding-bottom:64px}.title p{display:none}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){.title p{display:none}.say p{display:none}}
 @media(max-aspect-ratio:1/1){
- .title{padding:max(96px,13svh) var(--lib-gut) max(104px,14.5svh)}
+ .title{padding:max(92px,12.5svh) var(--lib-gut) 0}
  .lib-home .title h1{font-size:min(15.5vw,9.2svh)}
- .title p{margin:1.9svh auto 0;max-width:31ch}
- .hold:after{background:linear-gradient(0deg,#2a1c2ab3 0,transparent 32%),linear-gradient(180deg,#33212f4d 0,transparent 20%)}
- .act picture{bottom:39%}.act img{object-position:50% 50%}
- .act a:after{inset:auto 0 39%;height:24%;background:linear-gradient(0deg,#04070e,transparent)}
- .act span{top:61%;bottom:auto;padding-top:16px;grid-template-columns:1fr;gap:0}
- .act b{font-size:min(10vw,5.6svh)}.act i{justify-self:start;margin-top:16px}
+ .title p{margin:1.8svh auto 0;max-width:31ch}
+ .stop{height:168svh;margin-top:56svh}
+ .stop[data-stop='4']{height:260svh}
+ .paper:before{background:linear-gradient(0deg,#fbf8f5 27%,#fbf8f5d9 38%,transparent 50%)}
+ .view:before{background:linear-gradient(0deg,#2b1a28e0,#2b1a288c 26%,transparent 54%)}
+ .say{bottom:max(26px,4.6svh)}
+ .say h2{font-size:min(12.6vw,7.2svh);max-width:10ch}
 }
 @media(max-width:620px){.lib-home .motion,.lib-home .home-link{display:none!important}}

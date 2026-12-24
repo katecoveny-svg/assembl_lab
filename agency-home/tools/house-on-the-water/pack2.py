@@ -2,9 +2,10 @@
 import numpy as np,json,sys,cv2
 sys.path.insert(0,'/home/claude/house')
 SIZE=int(sys.argv[1]);D='/home/claude/assembl_lab/agency-home/showcase/moonrise/house/';import os;os.makedirs(D,exist_ok=True)
-import house,terrace
+import house,everyday,terrace
 from kit import parts
 from scene import FIN,GLOW
+FIN.update(everyday.FIN_EXTRA)
 g=np.load(f'/home/claude/house/geo{SIZE}.npz');tl,tm,lv,co,no,tone,uv,slots,gap,tp=[g[k] for k in('tl','tm','lv','co','no','tone','uv','slots','gap','tp')]
 three=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1)
 buf=bytearray();meta={'scale':1/1000,'finishes':[]}
@@ -105,7 +106,7 @@ def fill(a,m):
     _,lab=cv2.distanceTransformWithLabels((m==0).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
     ys,xs=np.nonzero(m);look=np.zeros((lab.max()+1,2),np.int32);look[lab[ys,xs]]=np.stack([ys,xs],1);p=look[lab];return a[p[...,0],p[...,1]]
 mask,whole=used();print('used',(mask>0).mean());meta['light']={}
-for name,M,big,small,qb,qs in(('sky',4.,2048,1024,90,84),('lamp',16.,4096,1536,92,86)):
+for name,M,big,small,qb,qs in(('sky',4.,2048,1024,90,84),('lamp',16.,4096,2048,90,84)):
     L=np.minimum(np.load(f'/home/claude/house/{name}{SIZE}.npy').astype(np.float32),40)*(np.array([1.035,1.01,.95],np.float32) if name=='sky' else 1)   # TINT
     L=L.astype(np.float32);w=whole.astype(np.float32);soft=None
     for sg in(1.6,4,12,40):

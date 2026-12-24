@@ -183,7 +183,7 @@ async function load(name){
  try{
   let view
   if(name==='yacht'){
-   const {boat}=await import('./boat.js?v=1')
+   const {boat}=await import('./boat.js?v=2')
    if(!land)throw new Error('No opening')
    land.aboard(boat(low))
    view=land
@@ -272,7 +272,7 @@ async function init(){
  if(starting||land||noLand)return
  starting=true
  try{
-  const m=await import('./moonrise/moonrise.min.js?v=21')
+  const m=await import('./moonrise/moonrise.min.js?v=22')
   const scene=await m.opening(lens,low,{front:true})
   // The still stays up until the same picture is ready to move.
   await scene.settle()

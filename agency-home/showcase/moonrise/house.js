@@ -13,15 +13,15 @@ export async function survey(base,low,issue=''){
  return {meta,bytes,lines:new Int16Array(lines),day,lamp}
 }
 export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
- const root=new T.Group(),used=[day,lamp],hide=uniform(-1),below=uniform(0),glow=uniform(1),spin=uniform(0),clock=sky.clock
+ const root=new T.Group(),used=[day,lamp],hide=uniform(-1),below=uniform(0),glow=uniform(1),spin=uniform(0),tear=uniform(1),fabric=uniform(new T.Color(...(meta.finishes.find(f=>f.name==='boucle')?.color||[1,1,1]))),clock=sky.clock
  for(const t of[day,lamp]){t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
  const p=positionLocal,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
  // Light was traced twice: once from the evening sky, once from the lamps and the fire, so the lamps can come on by themselves.
  const open=(t,range)=>pow(texture(t,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(range),warm=open(lamp,meta.light.lamp).toVar(),lit=open(day,meta.light.sky).add(mix(warm,vec3(dot(warm,vec3(.36,.50,.14))),.20).mul(glow))
  const noise=(at)=>texture(sky.noise,at)
  // Drawn from the floor plan up.
- const ragged=noise(p.xz.mul(.05)).g.sub(.5).mul(.22),mask=p.y.add(ragged).lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
- const seam=smoothstep(.16,0,hide.sub(p.y.add(ragged))).mul(vec3(.50,.85,1.3)).mul(.8)
+ const ragged=noise(p.xz.mul(.05)).g.sub(.5).mul(.22).mul(tear),mask=p.y.add(ragged).lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
+ const seam=smoothstep(.16,0,hide.sub(p.y.add(ragged))).mul(tear).mul(vec3(...(sky.seam||[.50,.85,1.3]))).mul(.8)
  const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.21)).add(step(abs(p.x.sub(5.7)),5.35).mul(step(abs(p.z.sub(.6)),4.30)).mul(step(4.71,p.y)).mul(step(p.y,7.74))).min(1)
  // A floor under the roof mirrors the room beside it, not the sky behind the house.
  const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(max(smoothstep(.4,.8,normalLocal.y),step(4.13,p.y).mul(smoothstep(-.4,-.8,normalLocal.y)))),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
@@ -47,7 +47,7 @@ export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
   else if(f.glow){
    const[r,gr,b,e]=f.glow;m.colorNode=vec3(r,gr,b).mul(Math.min(3.6,e**.62)).mul(glow).add(seam);m.side=T.DoubleSide
   }else{
-   const base=vec3(...f.color),k=f.name
+   const k=f.name,base=k==='boucle'?fabric:vec3(...f.color)
    let c=base.mul(tone)
    if(k==='oak'||k==='deck'||k==='cedar'||k==='walnut'){
     const flat=abs(normalLocal.y),across=mix(p.y,p.x,flat),n=k==='walnut'||k==='cedar'?mix(grainAlong(p.y,p.x.add(p.z)),grainAlong(p.x,p.z),smoothstep(.5,.9,flat)):grainAlong(p.x,p.z)
@@ -81,8 +81,17 @@ export function dwelling(scene,sky,{meta,bytes,day,lamp,lines},fire,low){
   const q=new T.Mesh(new T.PlaneGeometry(1.0*s,1.5*s).translate(0,.75*s-.04,0),m);m.colorNode=fire.colour(x*.31).mul(glow).max(0)
   q.position.set(x,y,z);q.renderOrder=5;q.userData.flame=true;root.add(q);used.push(q.geometry,m)
  }
+ // Cut through, a wall is solid ink, the way it is on a plan.
+ let cap=null
+ if(sky.seam){
+  const at=[],box=(x0,x1,y0,y1)=>{for(const[x,y]of[[x0,y0],[x1,y0],[x1,y1],[x0,y0],[x1,y1],[x0,y1]])at.push(x,0,-y)}
+  box(-4.5,-2.7,-1.7,2.7);box(-9.6,9.6,4.36,4.62);box(-9.2,-4.8,3.9,4.36)
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.colorNode=vec3(.022,.011,.020)
+  cap=new T.Mesh(g,m);cap.visible=false;root.add(cap);used.push(g,m)
+ }
  root.visible=false;scene.add(root)
- return {root,hide,below,glow,spin,
+ return {root,hide,below,glow,spin,tear,cap,covers:null,
+  dress(r,g,b){this.covers=new T.Color(r,g,b)},settle(dt){if(this.covers)fabric.value.lerp(this.covers,1-Math.exp(-dt*7))},
   // Where the dust draws it: x, y, z in metres, and a warm or a cool speck.
   lines(count,rand){const n=lines.length/4,out=new Float32Array(count*4),j=()=>(rand()+rand()+rand()-1.5)*.012;for(let i=0;i<count;i++){const k=i%n*4;out.set([lines[k]/1000+j(),lines[k+1]/1000+j(),lines[k+2]/1000+j(),lines[k+3]],i*4)}return out},
   face(camera){const a=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z)-root.rotation.y;for(const o of root.children)if(o.userData.flame)o.rotation.y=a},

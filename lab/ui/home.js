@@ -1,65 +1,97 @@
-// The lab lands on the yacht you can fit out next, in the homepage's bay. A still of that view shows at once and the live
-// scene takes over when it has loaded.
-// Reduced motion or a data saver keeps the still picture. Everything below the opening is plain links and CSS.
-const arrival=document.querySelector('.arrival'),hold=arrival.querySelector('.hold'),canvas=hold.querySelector('canvas')
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion')
+// The lab's front page is one live scene (moonrise.js, 'lab') and one long camera move through it, driven by the scroll.
+// A still of each view shows first and the scene takes over when it has loaded. Reduced motion, a data saver or a browser that
+// can't draw it keeps the stills, and every place is a plain link either way.
+const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
+const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),more=document.querySelector('.more')
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
-let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.matches
-let dx=0,dy=0,px=0,py=0,before=scrollY
+let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.matches,at=null
+let dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 
-const put=(k,v)=>hold.style.setProperty('--'+k,v)
-function progress(){return clamp(-arrival.getBoundingClientRect().top/Math.max(1,arrival.offsetHeight-innerHeight*2))}
+// Where each place holds, in pixels down the page. Between them the camera travels.
+function measure(){
+ const h=innerHeight,top=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}
+ marks=[[0,0]]
+ for(const [i,s] of stops.entries()){const y=top(s),long=s.offsetHeight-h;marks.push([y,i+1-.12],[y+Math.max(1,long),i+1+.12])}
+ marks.push([top(sheet),4.6])
+}
+function where(y){
+ let i=0;while(i<marks.length-2&&y>marks[i+1][0])i++
+ const [a,u]=marks[i],[b,v]=marks[i+1];return u+(v-u)*clamp((y-a)/Math.max(1,b-a))
+}
 function frame(t){
  job=0
- const box=arrival.getBoundingClientRect()
- // The first tool covers the opening one screen before the section ends.
- const past=!paused&&box.bottom<innerHeight*1.02
+ const h=innerHeight,cover=sheet.getBoundingClientRect(),list=more.getBoundingClientRect()
+ const past=!paused&&cover.top<=0
  hold.classList.toggle('past',past)
- if(document.hidden||past||box.bottom<0)return
+ body.classList.toggle('on-paper',cover.top<40&&!paused||list.top<40)
+ paper.style.setProperty('--ink',clamp((list.top-h*.25)/(h*.45)))
+ if(document.hidden)return
  const dt=last?Math.min(.09,(t-last)*.001):.016,took=t-last;last=t
- const q=paused?0:progress()
- put('fade',1-ease((q-.07)/.17));put('rise',(-innerHeight*.05*ease(q/.45))+'px')
+ const goal=paused?0:where(scrollY)
+ // The camera glides to where the page is, so a wheel's steps never show.
+ at=at===null||Math.abs(goal-at)>1.4?goal:at+(goal-at)*(1-Math.exp(-dt*7))
+ arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
+ for(const [i,s] of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i+1-.27))/.13)*(i<3?1-ease((at-(i+1+.13))/.12):1))
+ if(past)return
  if(scene&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
-  if(took<400){slow=took>34?slow+1:Math.max(0,slow-.5);if(slow>30){if(scene.bouncing)scene.bouncing=false;else scale=Math.max(.64,scale-.1);slow=0}}
+  if(took<400){slow=took>34?slow+1:Math.max(0,slow-.5);if(slow>30){if(scene.lean<2)scene.lean++;else scale=Math.max(.64,scale-.1);size='';slow=0}}
  }
  if(scene){
-  const w=innerWidth,h=hold.clientHeight,key=w+'x'+h+'@'+scale
-  if(key!==size){scene.resize(w,h,scale);size=key}
-  const k=1-Math.exp(-dt*6.8);px+=(dx-px)*k;py+=(dy-py)*k
+  const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
+  if(key!==size){scene.resize(w,H,scale);size=key}
+  const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
-  try{scene.draw(clock,q,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,0,-1,0,0,1,0,1,1);hold.classList.add('live')}
-  catch(e){console.warn('Opening shown as a still',e);scene.dispose();scene=null;hold.classList.remove('live')}
+  try{scene.draw(clock,1,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,0,-1,0,0,1,0,1,1,at);hold.classList.add('live')}
+  catch(e){console.warn('Journey shown as stills',e);scene.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
 }
 function wake(){if(!job)job=requestAnimationFrame(frame)}
 async function open(){
- if(navigator.connection?.saveData)return
- try{const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=21'),import('/agency-home/showcase/boat.js?v=1')]),s=await m.opening(canvas,low,{front:'boat'});s.aboard(b.boat(low));scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};wake()}
- catch(e){console.warn('Opening shown as a still',e)}
+ if(asked||navigator.connection?.saveData||calm.matches)return
+ asked=true
+ try{
+  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=22'),import('/agency-home/showcase/boat.js?v=2'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
+  const s=await m.opening(canvas,low,{front:'lab'});s.aboard(b.boat(low,c.cabin));await s.settle()
+  scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
+ }catch(e){console.warn('Journey shown as stills',e)}
 }
 function setMotion(value){
- paused=value;document.body.classList.toggle('quiet',value)
- motion.textContent=value?'Play motion':'Pause motion';motion.setAttribute('aria-pressed',value);last=0;wake()
+ paused=value;body.classList.toggle('quiet',value)
+ motion.textContent=value?'Play motion':'Pause motion';motion.setAttribute('aria-pressed',value);last=0
+ if(!value&&!scene)open()
+ measure();wake()
 }
 motion.onclick=()=>setMotion(!paused)
 calm.addEventListener('change',()=>setMotion(calm.matches))
-hold.addEventListener('pointermove',e=>{
+addEventListener('pointermove',e=>{
  if(paused||e.pointerType==='touch')return
  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
 },{passive:true})
-hold.addEventListener('pointerleave',()=>{dx=dy=0})
-hold.addEventListener('pointerdown',e=>{if(!paused&&!e.target.closest('a'))scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5)})
+document.documentElement.addEventListener('pointerleave',()=>{dx=dy=0})
+addEventListener('pointerdown',e=>{if(!paused&&at<.6&&!e.target.closest('a,button'))scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5)})
 addEventListener('scroll',()=>{
  const step=scrollY-before
- if(Math.abs(step)>6){document.body.classList.toggle('tucked',step>0&&scrollY>innerHeight*1.6);before=scrollY}
+ if(Math.abs(step)>6){body.classList.toggle('tucked',step>0&&scrollY>innerHeight*1.2);before=scrollY}
  wake()
 },{passive:true})
-addEventListener('resize',wake)
+addEventListener('resize',()=>{measure();wake()})
+addEventListener('load',()=>{measure();wake()})
 document.addEventListener('visibilitychange',()=>{last=0;wake()})
+
+// Try a fabric. It changes in the scene, and the yacht opens with the one you chose.
+for(const group of document.querySelectorAll('.try'))group.addEventListener('click',e=>{
+ const pick=e.target.closest('button');if(!pick)return
+ for(const b of group.children)b.setAttribute('aria-pressed',b===pick)
+ if(group.dataset.room==='yacht'){
+  scene?.dress('yacht',parseInt(pick.dataset.hex,16))
+  const link=group.parentElement.querySelector('.open'),url=new URL(link.href);url.searchParams.set('palette',pick.dataset.palette);link.href=url.href
+ }else scene?.dress('house',pick.dataset.rgb.split(',').map(Number))
+})
 
 // In the list, the picture of a tool follows the pointer.
 for(const row of document.querySelectorAll('.more li a')){
@@ -71,5 +103,4 @@ for(const row of document.querySelectorAll('.more li a')){
   picture.style.setProperty('--y',Math.min(innerHeight-h-20,Math.max(20,e.clientY-h*.6))+'px')
  },{passive:true})
 }
-setMotion(paused)
-open()
+paused=!paused;setMotion(!paused)
