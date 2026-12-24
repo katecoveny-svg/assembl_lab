@@ -29,6 +29,10 @@ The dusk sky, the pōhutukawa trunk, its branch and leaf shapes, and the bark
 Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept here so anyone can check them.
   Sky     https://polyhaven.com/a/belfast_sunset_puresky  (photographed in high dynamic range, re-laid and rebalanced here)
   Tree    https://polyhaven.com/a/island_tree_02  (trunk, twigs, leaf pictures; the crown, the flowers and all other plants are grown in code)
+  Leaf floor of the beds  https://polyhaven.com/a/forest_leaves_03
+  Ponga bark              https://polyhaven.com/a/palm_bark
+  Nīkau bark              https://polyhaven.com/a/palm_tree_bark
+  Tī kōuka bark           https://polyhaven.com/a/bark_brown_02
 
 The line of the far shore, with Rangitoto
 Heights from the AWS Terrain Tiles open data set (https://registry.opendata.aws/terrain-tiles/), which uses LINZ data in New Zealand:

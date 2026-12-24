@@ -1,9 +1,21 @@
-# The house on the water
+# The house on the water, and its garden
 
-The house in the homepage opening, modelled in Python at real sizes and lit by tracing light through its rooms.
+The evening the homepage and the lab share: a house, its rooms and a New Zealand garden, modelled in Python at real sizes and lit
+by tracing light through them. An assembl design, not a client's. The scripts are kept as they were run, so the folder names inside
+them point at the build machine (`/home/claude/house` and `/home/claude/ph`). Change those before running them anywhere else.
 
-1. `house.py` builds every board, chair and lamp (`kit.py` holds the shapes, `scene.py` the finishes and lamps). An assembl design, not a client's.
-2. `python3 bake.py 3072 16` unwraps what can be seen, traces direct and bounced light with Blender's Cycles, and saves it.
-3. `python3 pack.py 3072` cleans the light with Intel's Open Image Denoise and writes `showcase/moonrise/house/` for the browser.
+## The house
+1. `house.py` builds every board, chair and lamp. `everyday.py` puts the ordinary things in the rooms. `kit.py` holds the shapes, `scene.py` the finishes and lamps.
+2. `python3 bake2.py 4096 28` traces direct and bounced light with Blender's Cycles: a light picture for flat things, light at every corner for soft ones.
+3. `ONLY=soft python3 bake2.py 4096 28` gives the upholstery finer light. `ONLY=soft KINDS=ceramic,clay,fruit,bisque RAYS=300 python3 bake2.py 4096 28` does the pots.
+4. `python3 pack2.py 4096` cleans the light with Intel's Open Image Denoise and writes `showcase/moonrise/house/`.
+5. `python3 plan.py wide tall`, then `python3 ink.py`, draws the ink floor plan through the same camera the live scene ends on.
 
-Needs `pip install bpy pyoidn opencv-python numpy`. The browser side is `showcase/moonrise/house.js`.
+## The garden (`garden/`)
+1. `nz.py` grows each plant at real size: nīkau, ponga, tī kōuka, harakeke, toetoe, rengarenga, kiokio, sedge and the low mats. `reeds.py` and `sprigs.py` do the rushes and the pōhutukawa.
+2. `lay.py` holds the lie of the ground and the garden lamps. `flora.py` is the planting plan.
+3. `leaflight.py` works out how much sky and lamplight reaches every plant. `corners.py q 48` traces the walls, ground and trunks.
+4. `skin.py` makes the bark and leaf-floor pictures. `pack_garden.py q` writes `showcase/moonrise/garden/`.
+
+`fold.py` packs the numbers small; `showcase/moonrise/fold.js` unpacks them. Needs `pip install bpy pyoidn opencv-python numpy scipy numba`.
+The browser side is `house.js`, `garden.js` and `moonrise.js` in `showcase/moonrise/`. Sources and licences are in `showcase/moonrise/LICENSES.txt`.

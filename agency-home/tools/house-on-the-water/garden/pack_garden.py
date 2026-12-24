@@ -3,10 +3,8 @@ import numpy as np,json,gzip,sys,math,cv2,os
 sys.path.insert(0,'/home/claude/ph');import reeds as RD,nz,pickle
 SIZE=sys.argv[1];D='/home/claude/assembl_lab/agency-home/showcase/moonrise/garden/';os.makedirs(D,exist_ok=True)
 T3=np.array([[1,0,0],[0,0,1],[0,-1,0]],float);three=lambda a:np.asarray(a,float)@T3.T
-buf=bytearray();meta={'shapes':[],'solids':[]}
-def put(a):
-    while len(buf)%4:buf.append(0)
-    o=len(buf);buf.extend(a.tobytes());return o
+sys.path.insert(0,'/home/claude/house');from fold import packer,strata
+meta={'shapes':[],'solids':[]};buf,put=packer(meta)
 F=np.load('/home/claude/ph/flora.npz');LL=np.load('/home/claude/ph/leaflight.npz');keys=LL['keys'].tolist();ks=LL['ks'];SP=np.load('/home/claude/ph/sprigs.npz');rng=np.random.default_rng(3)
 def dome():
     P=[[0,0,.030]]+[[.052*math.cos(i*math.pi/4),.052*math.sin(i*math.pi/4),.004] for i in range(8)];T=[[0,1+i,1+(i+1)%8] for i in range(8)];U=[[.25,.5]]+[[.25+.2401*math.cos(i*math.pi/4),.5+.4802*math.sin(i*math.pi/4)] for i in range(8)]
@@ -27,7 +25,7 @@ for i,k in enumerate(keys):
     m=F[k];S,W=LL['S'][ks==i],LL['W'][ks==i];x=m[:,0,3]
     if k.startswith('branch'):keep=(x>-27)&(x<-9)
     else:keep=np.ones(len(m),bool)
-    m,S,W=m[keep],S[keep]*TINT,W[keep];o=rng.permutation(len(m));m,S,W=m[o],S[o],W[o]
+    m,S,W=m[keep],S[keep]*TINT,W[keep];o=strata(m[:,:3,3]);m,S,W=m[o],S[o],W[o]
     if k.startswith('leaf'):
         P,N,U,T=SP[k[-1]+'_p'],SP[k[-1]+'_n'],SP[k[-1]+'_u'],SP[k[-1]+'_t']
     elif k in nz.SHAPES:P,N,col,T=nz.SHAPES[k];U=np.zeros((len(P),2))
@@ -38,7 +36,8 @@ for i,k in enumerate(keys):
         b=np.load('/home/claude/ph/branches.npz');P,N,T=b[k[-1]+'_p'],b[k[-1]+'_n'],b[k[-1]+'_t'];U=np.full((len(P),2),-1.)
     e=shape(k,P,N,U,T)
     if k in nz.SHAPES:e['col']=put(np.concatenate([np.round(np.sqrt(np.clip(col[:,:3],0,1))*255),np.round(np.clip(col[:,3:],0,1)*255)],1).astype(np.uint8))
-    if k.startswith('reed'):e['side']=put(np.concatenate([np.round(three(side)*127),np.zeros((len(P),1))],1).astype(np.int8))
+    if k in nz.SIDES:side=nz.SIDES[k]
+    if k.startswith('reed') or k in nz.SIDES:e['side']=put(np.concatenate([np.round(three(side)*127),np.zeros((len(P),1))],1).astype(np.int8))
     R=m[:,:3,:3].astype(float);sc=np.cbrt(np.abs(np.linalg.det(R)));R=R/sc[:,None,None];R3=T3@R@T3.T;q=quat(R3);p=(three(m[:,:3,3])-lo)/(hi-lo)
     a=np.sqrt(np.clip(S[:,0]/SM,0,1));av=np.maximum(S[:,0],1e-5)[:,None,:];b=np.clip(S[:,1:]/av/3,-1,1)            # three directions by three colours
     b3=np.stack([b[:,0],b[:,2],-b[:,1]],1);w0=np.sqrt(np.clip(W[:,0]/WM,0,1));wb=np.clip(W[:,1:]/np.maximum(W[:,:1],1e-6)/3,-1,1);wb3=np.stack([wb[:,0],wb[:,2],-wb[:,1]],1)
@@ -66,5 +65,5 @@ open(D+'garden.pack','wb').write(gzip.compress(bytes(buf),9));json.dump(meta,ope
 # leaves, bark and the flower, as pictures
 X='/home/claude/ph/assets/island_tree_02/textures/island_tree_02_';im=cv2.imread(X+'leaves_diff_2k.png')
 hsv=cv2.cvtColor(im.astype(np.float32)/255,cv2.COLOR_BGR2HSV);hsv[:,:,0]=(hsv[:,:,0]+5.4)%360;hsv[:,:,1]*=.80;im=np.clip(cv2.cvtColor(hsv,cv2.COLOR_HSV2BGR)*255,0,255).astype(np.uint8)
-cv2.imwrite(D+'leaf.webp',cv2.resize(im,(1024,1024),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,82]);cv2.imwrite(D+'bark.webp',cv2.resize(cv2.imread(X+'diff_2k.jpg'),(1024,1024),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,78]);cv2.imwrite(D+'flower.webp',cv2.imread('/home/claude/ph/flower.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88])
+cv2.imwrite(D+'leaf.webp',cv2.resize(im,(1024,1024),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,82]);cv2.imwrite(D+'bark.webp',cv2.resize(cv2.imread(X+'diff_2k.jpg'),(640,640),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,74]);cv2.imwrite(D+'flower.webp',cv2.imread('/home/claude/ph/flower.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88])
 print({f:os.path.getsize(D+f)//1024 for f in sorted(os.listdir(D))},'KB; plant triangles',total,'solids',[(e['name'],e['t']//3) for e in meta['solids']])

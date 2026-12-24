@@ -18,7 +18,7 @@ import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk4'
+const ISSUE='?r=dusk5'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 let seed=41;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
 // Half the width of a stroke, in the logo's own units: the same weight as the logo in the header.
@@ -36,7 +36,7 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  const real=!!renderer.backend.isWebGPUBackend
  renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=!low;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
- const here=n=>new URL(n,import.meta.url).href,coming=ashore?[nursery(here('./garden/'),low,ISSUE),survey(here('./house/'),low,ISSUE)]:null,evening_=front?await firmament(here('./sky/'),low,ISSUE):null
+ const here=n=>new URL(n,import.meta.url).href,coming=ashore?[nursery(here('./garden/'),low,ISSUE),survey(here('./house/'),low,ISSUE,!lab)]:null,evening_=front?await firmament(here('./sky/'),low,ISSUE):null
  const sky=heavens(real&&!front&&globalThis.CLOUDS!==0?(moon)=>cumulus(renderer,moon,low||globalThis.CLOUDS===1):null,front,evening_),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  if(front){sky.blue.value=1;sky.show.value=0;sky.moon.value.set(.3,.35,-1).normalize()}
  const sea=water(renderer,sky,mirror.texture,low||!real,lab)
@@ -64,11 +64,11 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   const clean=temporalDenoise(vec4(gather.getGINode().rgb,gather.getAONode().r),{depth,normal,camera:cam,velocity:guide.getTextureNode('velocity'),alpha:true}).getTextureNode().sample(screenUV)
   indirect=builtinIndirectDiffuseContext(vec4(clean.rgb.mul(Math.PI),clean.a.oneMinus()));frame.contextNode=indirect
  }
- const light=frame.getTextureNode('output'),halo=bloom(light,.22,.42,front?2.2:.95),expose=uniform(1.12),room=uniform(vivid?(front?1.22:1.9):1),pale=front?.22:.55
+ const light=frame.getTextureNode('output'),halo=bloom(light,.22,.42,front?2.2:.95),expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),room=uniform(vivid?(front?1.22:1.9):1),pale=front?.22:.55
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
  const tone=Fn(([c])=>{
   // Keep a highlight's own colour as it rolls off.
-  const x=c.mul(expose).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
+  const x=c.mul(expose).mul(balance).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
   const y=x.mul(to.div(max(peak,.0001)))
   return mix(y,vec3(to),smoothstep(1.4,7,peak).mul(pale))
  })
@@ -235,6 +235,12 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
     const g=trip.grown(tour),top=trip.roof(tour);place.grow.value=g;for(const o of place.plants)o.visible=g>0
     home.tear.value=1-smooth((tour-3.36)/.16);home.cap.visible=top<4&&home.tear.value<.5;home.cap.position.y=top-.012
    }
+  }
+  if(front){
+   // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
+   let k=0;if(home){const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));k=1-smooth(d/3.4);if(lab)k=Math.max(k,.85*smooth((tour-3.2)/.2))}
+   if(lab)k=Math.max(k,.55*trip.at(tour,tall).aboard)
+   balance.value.set(1-.09*k,1+.02*k,1+.23*k)
   }
   halo.strength.value=lean>1?0:front?.022*(place&&!lab?1-.75*smooth((tour-.66)/.08)*(1-smooth((tour-.9)/.05)):1):lerp(.22,.16,near);back.intensity=front?0:lerp(4.2,1.7,near);key.intensity=front?.25:lerp(1.15,.35,near);if(front){key.intensity=0;if(vessel)vessel.lamp.intensity=0}
   if(skim<1){sea.step(t,dt);if(lit||t>0)sky.real?.step(dt,!!api.instant)}

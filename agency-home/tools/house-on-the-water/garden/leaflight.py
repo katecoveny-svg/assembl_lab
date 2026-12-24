@@ -1,9 +1,10 @@
 # Light for every sprig, flower and clump: how much sky, sunset and lamp reaches it through the leaves around it. Traced once, kept as
 # an average and a direction (first-order spherical harmonics), so each leaf can still be lit by which way it faces.
-import numpy as np,numba as nb,cv2,math,time
+import numpy as np,numba as nb,cv2,math,time,sys
+sys.path.insert(0,'/home/claude/ph');import nz,lay
 F=np.load('/home/claude/ph/flora.npz');keys=[k for k in F.files if not k.startswith('trunk')];t0=time.time()
 P=np.concatenate([F[k][:,:3,3] for k in keys]).astype(np.float32);ks=np.concatenate([np.full(len(F[k]),i) for i,k in enumerate(keys)]);sc=np.concatenate([np.linalg.norm(F[k][:,:3,1],axis=1) for k in keys])
-area={'leaf_a':.0105,'leaf_b':.0125,'leaf_c':.024,'flower':.004,'reed_0':.30,'reed_1':.30,'reed_2':.30,'reed_3':.30,'tk':0,'nk':0,'pf':0,'hk_0':0,'hk_1':0}
+area={'leaf_a':.0105,'leaf_b':.0125,'leaf_c':.024,'leaf_d':.0095,'flower':.004,'reed_0':.30,'reed_1':.30,'reed_2':.30,'reed_3':.30,**dict.fromkeys(nz.SHAPES,0)}
 A=np.array([area.get(k,.004) for k in keys])[ks]*sc**2
 H=.16;lo=P.min(0)-1;hi=P.max(0)+1.6;N=np.ceil((hi-lo)/H).astype(int);D=np.zeros(N,np.float32);print('grid',N,D.nbytes>>20,'MB')
 SELF=np.zeros(len(P),np.float32)
@@ -17,15 +18,15 @@ for dx in(0,1):
     for dy in(0,1):
         for dz in(0,1):
             w=(f[:,0] if dx else 1-f[:,0])*(f[:,1] if dy else 1-f[:,1])*(f[:,2] if dz else 1-f[:,2]);np.add.at(D,(b[:,0]+dx,b[:,1]+dy,b[:,2]+dz),(A*w/H**3*.5).astype(np.float32))   # leaf area per cubic metre times one half: how fast light is lost
-import sys;sys.path.insert(0,'/home/claude/ph');import nz
+import sys;sys.path.insert(0,'/home/claude/ph');import nz,lay
 for i,k in enumerate(keys):
     if k in nz.SHAPES:
         p_,n_,c_,t_=nz.SHAPES[k];tc=p_[t_].mean(1);ta=np.linalg.norm(np.cross(p_[t_[:,1]]-p_[t_[:,0]],p_[t_[:,2]]-p_[t_[:,0]]),axis=1)/2
         for m in F[k]:
             w=tc@m[:3,:3].T+m[:3,3];ix=np.floor((w-lo)/H).astype(int);ok=((ix>=0)&(ix<N)).all(1);np.add.at(D,tuple(ix[ok].T),(ta[ok]*np.linalg.norm(m[:3,1])**2/H**3*.5).astype(np.float32))
-        mid={'tk':[0,0,.10],'nk':[0,1.35,0],'pf':[0,1.1,.12],'hk':[0,0,.95]}[k[:2]];ks_=ks==i;C[ks_]=(F[k][:,:3,:3]@np.array(mid))+F[k][:,:3,3]
+        mid,own=nz.middle(k);ks_=ks==i;C[ks_]=(F[k][:,:3,:3]@np.array(mid))+F[k][:,:3,3]
         # a cluster should not hide the light from its own middle
-        SELF[ks_]={'tk':.30,'nk':.25,'pf':.25,'hk':.45}[k[:2]]
+        SELF[ks_]=own
 print('density',np.percentile(D[D>0],[50,90,99]),D.max())
 BOX=np.array([[-15,15,-6.6,6.6,.4,1.05],[-12.4,11.4,-6.3,5.4,4.2,4.49],[.4,11,-5,3.8,4.49,8],[-4.5,-2.7,-1.7,2.7,1,8.4],[-9.6,9.6,4.3,4.6,1,4.2],[-90,110,-6.0,40,-2,.45]],np.float32)
 # the sky, eight degrees at a time
@@ -35,7 +36,7 @@ TH=math.degrees(math.atan2(11.2,28.8));blur=cv2.GaussianBlur(cv2.resize(im,(512,
 def sky(d):
     a=np.degrees(np.arctan2(d[:,0],d[:,1]))-TH+28;e=np.degrees(np.arcsin(np.clip(d[:,2],-1,1)));return blur[np.clip(((.5-e/180)*256).astype(int),0,255),(((a/360+.5)%1)*512).astype(int)%512]
 L=sky(dirs);below=dirs[:,2]<0;m=dirs.copy();m[:,2]=np.abs(m[:,2]);L=np.where(below[:,None],sky(m)*np.array([.30,.32,.34]),L).astype(np.float32)     # water and pale stone send some of the sky back up
-LAMP=[(-17.75,-7.2,.62,900,.02,.42,85),(-15.9,-5.75,.2,800,-.30,.10,80),(-20.6,-6.6,.62,650,.25,.35,80),(19.6,1.2,.62,330,-.10,.24,75),(21.9,4.2,.62,260,-.06,.05,70),(26.6,-3.4,.62,330,-.10,.24,60),(29.6,8.6,.62,900,.05,.2,80),(35.6,-.6,.62,240,0,.2,60),(41.5,10.5,.62,800,.1,.2,80)]
+LAMP=[(x,y,lay.gz(x,y)+up,e,ax,ay,dg) for x,y,up,e,ax,ay,dg in lay.LAMP]
 LA=[];
 for x,y,z_,e,ax,ay,dg in LAMP:
     a=np.array([ax,ay,1.]);a/=np.linalg.norm(a);LA.append([x,y,z_,*a,math.cos(math.radians(dg/2)),e*16.6/(4*math.pi)/math.pi*1.0])

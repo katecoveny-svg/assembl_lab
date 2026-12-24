@@ -32,7 +32,7 @@ def dome():
     return np.array(P,np.float32),np.array(T,np.int32),np.array(U,np.float32)
 D={}
 lm=leafmat()
-for k in'abc':D['leaf_'+k]=mesh('leaf_'+k,SP[k+'_p'],SP[k+'_t'],SP[k+'_u'],None,SP[k+'_n']);D['leaf_'+k].materials.append(lm)
+for k in'abcd':D['leaf_'+k]=mesh('leaf_'+k,SP[k+'_p'],SP[k+'_t'],SP[k+'_u'],None,SP[k+'_n']);D['leaf_'+k].materials.append(lm)
 dp,dt,du=dome();D['flower']=mesh('flower',dp,dt,du);D['flower'].materials.append(flowermat())
 rm=reedmat()
 for i in range(4):
@@ -47,7 +47,7 @@ def nzmat():
     M=bpy.data.materials.new('nz');M.use_nodes=True;N=M.node_tree.nodes;L=M.node_tree.links;b=next(n for n in N if n.type=='BSDF_PRINCIPLED');o=next(n for n in N if n.type=='OUTPUT_MATERIAL');a=N.new('ShaderNodeVertexColor');a.layer_name='c';L.new(a.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.45;t=N.new('ShaderNodeBsdfTranslucent');L.new(a.outputs[0],t.inputs[0]);x=N.new('ShaderNodeMixShader');x.inputs[0].default_value=.28;L.new(b.outputs[0],x.inputs[1]);L.new(t.outputs[0],x.inputs[2]);L.new(x.outputs[0],o.inputs[0]);return M
 nm=nzmat()
 for k,(p_,n_,c_,t_) in nz.SHAPES.items():D[k]=mesh('nz_'+k,p_,t_,None,c_[:,:3]);D[k].materials.append(nm)
-TINT_={'tk':(.21,.185,.15),'nk':(.16,.165,.12),'shaft':(.115,.150,.062),'pf':(.055,.042,.032)}
+TINT_={'tk':(.21,.185,.15),'nk':(.16,.165,.12),'shaft':(.115,.150,.062),'pf':(.075,.052,.036)}
 for i,(k,pa,ra) in enumerate(pickle.load(open('/home/claude/ph/stems.pkl','rb'))):
     v_,nn_,u_,t_=nz.stem(pa,ra,12,.05 if k in('tk','pf') else .0,i);m=mesh(f'stem_{k}',v_,t_,u_);m.materials.append(plainmat('stem_'+k,TINT_[k],.85));o=bpy.data.objects.new(f'stem_{k}',m);S.collection.objects.link(o)
 from mathutils import Matrix
@@ -70,4 +70,5 @@ for j,(R0,col) in enumerate(((1500,(.030,.034,.045)),(2200,(.050,.052,.070)),(32
 # garden lights: a low warm lamp under each tree, pointing up into the leaves
 def up(x,y,z,e,aim=(0,0,1),deg=70,col=(1,.74,.46)):
     d=bpy.data.lights.new('up','SPOT');d.energy=e*g('garden',12.);d.color=col;d.spot_size=math.radians(deg);d.spot_blend=.8;d.shadow_soft_size=.05;o=bpy.data.objects.new('up',d);o.location=(x,y,z);o.rotation_euler=Vector(aim).to_track_quat('-Z','Y').to_euler();S.collection.objects.link(o)
-for x,y,ax,ay,e,dg in((-17.75,-7.2,.02,.42,900,85),(-15.9,-5.75,-.30,.10,800,80),(-20.6,-6.6,.25,.35,650,80),(19.6,1.2,-.10,.24,330,75),(21.9,4.2,-.06,.05,260,70),(26.6,-3.4,-.10,.24,330,60),(29.6,8.6,.05,.2,900,80),(35.6,-.6,0,.2,240,60),(41.5,10.5,.1,.2,800,80)):up(x,y,.62 if abs(x)>17.6 else .2,e,(ax,ay,1),dg)
+import lay
+for x,y,h_,e,ax,ay,dg in lay.LAMP:up(x,y,lay.gz(x,y)+h_,e,(ax,ay,1),dg)

@@ -22,7 +22,21 @@ for k in GLOW:
     if k in bpy.data.materials:
         b=next(n for n in bpy.data.materials[k].node_tree.nodes if n.type=='BSDF_PRINCIPLED');b.inputs['Emission Strength'].default_value*=LAMPS
 log=lambda *a:print('##',round(time.time()-t0),*a,flush=True)
-solid=[o for k,o in obs.items() if k not in GLOW and k!='glass'];names=[o.name for o in solid]
+# Soft things carry their light at their corners: welded, divided until no edge is longer than 6 cm, and traced at every point. No charts, so no seams.
+import bmesh
+# Upholstery and cloth, or whatever is named in KINDS: small round things lose their shape in a light picture, so pots go this way too.
+import os as os_
+SOFT=[k for k in(os_.environ['KINDS'].split(',') if 'KINDS' in os_.environ else('boucle','linen_white','linen_blue','linen_rust','leather','cloth')) if k in obs]
+for k in SOFT:
+    o=obs[k];bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-4)
+    if k=='linen_white':
+        bm.to_mesh(o.data);d=o.modifiers.new('d','DECIMATE');d.ratio=.5;q_=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=q_;bm.free();bm=bmesh.new();bm.from_mesh(o.data)
+    for _ in range(3):
+        e=[e for e in bm.edges if e.calc_length()>.06]
+        if e:bmesh.ops.subdivide_edges(bm,edges=e,cuts=1,use_grid_fill=True)
+    bmesh.ops.triangulate(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free();o.data.update()
+    for q in o.data.polygons:q.use_smooth=True
+solid=[o for k,o in obs.items() if k not in GLOW and k!='glass' and k not in SOFT];names=[o.name for o in solid]
 for o in bpy.context.selected_objects:o.select_set(False)
 for o in solid:o.select_set(True)
 bpy.context.view_layer.objects.active=solid[0];bpy.ops.object.join();H=bpy.context.view_layer.objects.active;H.name='house';me=H.data
@@ -31,7 +45,9 @@ slots=[m.name for m in me.materials];log('joined',len(me.polygons),slots)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import random;rr=random.Random(3)
-V=[v.co.copy() for v in me.vertices];P=[tuple(p.vertices) for p in me.polygons];T=BVHTree.FromPolygons(V,P)
+V=[v.co.copy() for v in me.vertices];P=[tuple(p.vertices) for p in me.polygons];VA=list(V);PA=list(P)
+for k in SOFT:b_=len(VA);m_=obs[k].data;VA+=[v.co.copy() for v in m_.vertices];PA+=[tuple(i+b_ for i in p.vertices) for p in m_.polygons]
+T=BVHTree.FromPolygons(VA,PA)
 eyes=[Vector((-13.4,-31,1.65)),Vector((-12.2,-26,1.75)),Vector((-8.6,-17.5,2.1)),Vector((-1.2,-13,2.3)),Vector((-14.5,-42,2)),Vector((-1.5,-15,2.5)),Vector((-5,-15,2.2)),Vector((4,-14,2.3))]+[Vector((x,y,z)) for x in(-34,-20,-8,4,16,32) for y,z in((-52,3.2),(-30,1.4),(-30,8),(-14,2.6))]+[Vector((x,-11,z)) for x in(-10,-2,6,12) for z in(1.7,5.5)]+[Vector((x,-40,-3.2)) for x in(-24,0,24)]+[Vector((x,-18,-2)) for x in(-14,0,14)]+[Vector((46,-12,4)),Vector((-46,-12,4))]
 # the walk from the boat: over the water, in at the open end, through the rooms, then up through the roof to look down on the plan
 eyes+=[Vector(q) for q in((40,-20,3),(30,-14,3.2),(24,-9,3.2),(18,-6,3),(15.5,-4.2,2.9),(12,-2.8,2.75),(9.4,-2.3,2.65),(7.5,-2.2,2.6),(5,-2,2.5),(2.5,-1.6,2.5),(1,-1.4,2.6),(-.8,-1.2,2.8),(-1.6,-.6,3.4),(-6.5,-2.6,2.6),(-4.9,1.9,2.6),(-3.6,3.4,2.4))]
@@ -48,6 +64,19 @@ for p in me.polygons:
             h=T.ray_cast(o,r,l)
             if h[0] is None:seen[p.index]=True;break
         if seen[p.index]:break
+def shown(m):
+    r_=np.zeros(len(m.polygons),bool)
+    for p in m.polygons:
+        c=p.center;no_=p.normal;pts=[c]+[c.lerp(m.vertices[i].co,.8) for i in p.vertices]
+        for e in eyes:
+            d=e-c
+            if d.dot(no_)<=0:continue
+            for q in pts:
+                r=e-q;l=r.length;r/=l
+                if T.ray_cast(q+no_*.0006+r*.0004,r,l)[0] is None:r_[p.index]=True;break
+            if r_[p.index]:break
+    return r_
+SEEN={k:shown(obs[k].data) for k in SOFT};log('soft',{k:(len(v),int(v.sum())) for k,v in SEEN.items()})
 # every floor board counts, however short: a missing one is a black hole
 for p in me.polygons:
     if p.normal[2]>.9 and slots[p.material_index] in('oak_floor','deck','bluestone','oak_up'):seen[p.index]=True
@@ -197,22 +226,36 @@ def only(o):
 VL={}
 for name,on in(('sky',False),('lamp',True)):
     lamps(on);bg.inputs[1].default_value=0 if on else EV
-    only(H);S.render.bake.target='IMAGE_TEXTURES';S.cycles.samples=SPP if on else max(16,SPP*2//3);bpy.ops.object.bake(type='DIFFUSE')
-    px=np.empty(SIZE*SIZE*4,np.float32);img.pixels.foreach_get(px);px=px.reshape(SIZE,SIZE,4)[::-1,:,:3];np.save(f'/home/claude/house/{name}{SIZE}.npy',px.astype(np.float16));log(name,'stats',np.percentile(px,[50,90,99,99.9]),px.max())
+    import os;FINE=os.environ.get('ONLY')=='soft'
+    if not FINE:only(H);S.render.bake.target='IMAGE_TEXTURES';S.cycles.samples=SPP if on else max(16,SPP*2//3);bpy.ops.object.bake(type='DIFFUSE')
+    if not FINE:
+        px=np.empty(SIZE*SIZE*4,np.float32);img.pixels.foreach_get(px);px=px.reshape(SIZE,SIZE,4)[::-1,:,:3];np.save(f'/home/claude/house/{name}{SIZE}.npy',px.astype(np.float16));log(name,'stats',np.percentile(px,[50,90,99,99.9]),px.max())
     S.render.bake.target='VERTEX_COLORS';S.cycles.samples=SPP*2
-    for i,o in enumerate(V_):
+    for i,o in enumerate([] if FINE else V_):
         m=o.data
         if 'bake' not in m.color_attributes:m.color_attributes.new('bake','FLOAT_COLOR','POINT')
         m.color_attributes.active_color=m.color_attributes['bake'];m.color_attributes.render_color_index=list(m.color_attributes.keys()).index('bake');only(o);bpy.ops.object.bake(type='DIFFUSE');a=np.empty(len(m.vertices)*4,np.float32);m.color_attributes['bake'].data.foreach_get('color',a);VL[(i,name)]=a.reshape(-1,4)[:,:3]
+    # few corners, so each can afford many rays
+    S.cycles.samples=int(os.environ.get('RAYS',420))
+    for k in SOFT:
+        o=obs[k];m=o.data
+        if 'bake' not in m.color_attributes:m.color_attributes.new('bake','FLOAT_COLOR','POINT')
+        m.color_attributes.active_color=m.color_attributes['bake'];m.color_attributes.render_color_index=list(m.color_attributes.keys()).index('bake');only(o);bpy.ops.object.bake(type='DIFFUSE');a=np.empty(len(m.vertices)*4,np.float32);m.color_attributes['bake'].data.foreach_get('color',a);VL[(k,name)]=a.reshape(-1,4)[:,:3]
     log(name,'corners done')
 O={}
-for i,o in enumerate(V_):
+for i,o in enumerate([] if FINE else V_):
     m=o.data;m.calc_loop_triangles();n=len(m.loop_triangles);tv=np.empty(n*3,np.int32);m.loop_triangles.foreach_get('vertices',tv);tl_=np.empty(n*3,np.int32);m.loop_triangles.foreach_get('loops',tl_);c=np.empty(len(m.vertices)*3,np.float32);m.vertices.foreach_get('co',c);nn=np.empty(len(m.vertices)*3,np.float32);m.vertices.foreach_get('normal',nn)
     O[f'p{i}']=c.reshape(-1,3);O[f'n{i}']=nn.reshape(-1,3);O[f't{i}']=tv.reshape(-1,3);O[f's{i}']=VL[(i,'sky')];O[f'l{i}']=VL[(i,'lamp')];O[f'name{i}']=o.name
     if i<2:q=(wall_o,soil_o)[i];O[f'n{i}']=np.array(q['n'],np.float32);O[f'k{i}']=np.array(q['t'],np.float32);O[f'u{i}']=np.array(q['u'],np.float32)
     else:
         uvl=m.uv_layers[0].data;u=np.empty(len(m.loops)*2,np.float32);uvl.foreach_get('uv',u);O[f'lu{i}']=u.reshape(-1,2)[tl_]
-np.savez(f'/home/claude/house/corners{SIZE}.npz',**O);log('corners saved',len(V_))
+if not FINE:np.savez(f'/home/claude/house/corners{SIZE}.npz',**O);log('corners saved',len(V_))
+Q={}
+for k in SOFT:
+    m=obs[k].data;n=len(m.polygons);t=np.empty(n*3,np.int32);m.polygons.foreach_get('vertices',t);c=np.empty(len(m.vertices)*3,np.float32);m.vertices.foreach_get('co',c);nn=np.empty(len(m.vertices)*3,np.float32);m.vertices.foreach_get('normal',nn);tn=np.empty(len(m.vertices)*4,np.float32);m.color_attributes['tone'].data.foreach_get('color',tn)
+    Q[k+'_p']=c.reshape(-1,3);Q[k+'_n']=nn.reshape(-1,3);Q[k+'_t']=t.reshape(-1,3)[SEEN[k]];Q[k+'_c']=tn.reshape(-1,4)[:,:3];Q[k+'_s']=VL[(k,'sky')];Q[k+'_l']=VL[(k,'lamp')]
+np.savez(f"/home/claude/house/{'pots' if 'KINDS' in os_.environ else 'soft'}{SIZE}.npz",**Q)
+if FINE:log('soft only, done');sys.exit()
 # geometry, flat list per finish
 me=full;me.calc_loop_triangles();n=len(me.loop_triangles);tl=np.empty(n*3,np.int32);me.loop_triangles.foreach_get('loops',tl);tm=np.empty(n,np.int32);me.loop_triangles.foreach_get('material_index',tm)
 uv=np.empty(len(me.loops)*2,np.float32);me.uv_layers['light'].data.foreach_get('uv',uv);uv=uv.reshape(-1,2);gp=np.empty(len(me.polygons),np.int32);me.attributes['gap'].data.foreach_get('value',gp);tp=np.empty(n,np.int32);me.loop_triangles.foreach_get('polygon_index',tp)
