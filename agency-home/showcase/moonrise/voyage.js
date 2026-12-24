@@ -64,7 +64,7 @@ export function voyage(local){
   },
   way:[1,0],band:.55,bow:()=>1e4,
   // The house goes up out of its drawing: the floor first, then the rooms and the walls, the roof, and the floor above.
-  roof:u=>u<TURN?1e4:u>=3.95?1e4:u<3.80?lerp(1.5,4.1,smooth((u-3.62)/.18)):lerp(4.1,8.6,smooth((u-3.80)/.14)),
+  roof:u=>{if(u<TURN||u>=3.96)return 1e4;let top=1.85;for(const[from,span,by]of[[3.62,.16,1.85],[3.78,.09,1.6],[3.865,.09,4.1]])top+=by*smooth((u-from)/span);return top},
   grown:u=>clamp((u-1.52)/.50),
   drawn:()=>0}
 }

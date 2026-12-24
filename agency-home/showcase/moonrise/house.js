@@ -15,7 +15,7 @@ export async function survey(base,low,issue=''){
  return {meta,bytes,table,set,day,lamp,cloth}
 }
 export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth},low){
- const root=new T.Group(),used=[day,lamp,cloth],laid=uniform(0),hide=uniform(-1),below=uniform(0),glow=uniform(1),spin=uniform(0),tear=uniform(1),fabric=uniform(new T.Color(...(meta.finishes.find(f=>f.name==='boucle')?.color||[1,1,1]))),clock=sky.clock
+ const root=new T.Group(),used=[day,lamp,cloth],laid=uniform(0),hide=uniform(-1),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...(meta.finishes.find(f=>f.name==='boucle')?.color||[1,1,1]))),clock=sky.clock
  for(const t of[day,lamp,cloth]){t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
  const p=positionLocal,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
  // Light was traced twice: once from the evening sky, once from the lamps and the fire, so the lamps can come on by themselves.
@@ -24,8 +24,9 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth},low){
  // Soft things carry their light at their corners.
  const lampAt=attribute('lamp','vec4').rgb,skyAt=attribute('sky','vec4').rgb,warmAt=lampAt.mul(lampAt).mul(meta.corner?.lamp||1),held=varying(skyAt.mul(skyAt).mul(meta.corner?.sky||1).add(mix(warmAt,vec3(dot(warmAt,vec3(.36,.50,.14))),.20).mul(glow)))
  // It goes up from the floor plan: only what lies below this height has been built.
- const ragged=noise(p.xz.mul(.05)).g.sub(.5).mul(.22).mul(tear),mask=p.y.add(ragged).lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
- const seam=smoothstep(.12,0,hide.sub(p.y.add(ragged))).mul(smoothstep(.8,.3,abs(normalLocal.y))).mul(vec3(...sky.seam)).mul(.55)
+ // It goes up along a gentle slope, one end of the house a little ahead of the other, so a floor or a roof is laid across, not all at once.
+ const RAKE=.06,cut=p.y.add(p.x.mul(RAKE)),mask=cut.lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
+ const seam=smoothstep(.10,0,hide.sub(cut)).mul(smoothstep(.8,.3,abs(normalLocal.y))).mul(vec3(...sky.seam)).mul(.55)
  const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.21)).add(step(abs(p.x.sub(5.7)),5.35).mul(step(abs(p.z.sub(.6)),4.30)).mul(step(4.71,p.y)).mul(step(p.y,7.74))).min(1)
  // A floor under the roof mirrors the room beside it, not the sky behind the house.
  const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(max(smoothstep(.4,.8,normalLocal.y),step(4.13,p.y).mul(smoothstep(-.4,-.8,normalLocal.y)))),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
@@ -130,7 +131,7 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth},low){
   const at=[],mid=[],idx=[],R=.115
   for(const[i,[x,y,z,h,lit]]of flames.entries()){for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){at.push(a*R,b*R,i);mid.push(x,y,z,h)}const k=i*4;idx.push(k,k+1,k+2,k,k+2,k+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('foot',new T.Float32BufferAttribute(mid,4));g.setIndex(idx)
-  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});m.fog=false;m.maskNode=attribute('foot','vec4').y.lessThan(hide)
+  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});m.fog=false;m.maskNode=attribute('foot','vec4').y.add(attribute('foot','vec4').x.mul(RAKE)).lessThan(hide)
   const q=positionGeometry,foot=attribute('foot','vec4'),aside=uniform(0),X=varying(q.x),Y=varying(q.y.add(foot.w.mul(.5))),h=varying(foot.w),n=varying(q.z)
   m.positionNode=foot.xyz.add(vec3(q.x.mul(cos(aside)),q.y.add(foot.w.mul(.5)),q.x.mul(sin(aside)).negate()))
   const lit=flames.reduce((s,_,i)=>s.add(burn(i).mul(gutter(i)).mul(step(abs(n.sub(i)),.5))),float(0)).toVar()
@@ -146,11 +147,11 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth},low){
  {
   const at=[],box=(x0,x1,y0,y1)=>{for(const[x,y]of[[x0,y0],[x1,y0],[x1,y1],[x0,y0],[x1,y1],[x0,y1]])at.push(x,0,-y)}
   box(-4.5,-2.7,-1.7,2.7);box(-9.6,9.6,4.36,4.62);box(-9.2,-4.8,3.9,4.36)
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.colorNode=vec3(.022,.011,.020)
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.colorNode=vec3(.022,.011,.020);m.positionNode=positionLocal.sub(vec3(0,positionLocal.x.mul(RAKE),0))
   cap=new T.Mesh(g,m);cap.visible=false;root.add(cap);used.push(g,m)
  }
  root.visible=false;scene.add(root)
- return {root,hide,below,glow,spin,tear,laid,cap,covers:null,
+ return {root,hide,below,glow,spin,laid,cap,covers:null,
   dress(r,g,b){this.covers=new T.Color(r,g,b)},settle(dt){if(this.covers)fabric.value.lerp(this.covers,1-Math.exp(-dt*7))},
   face(camera){const a=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z)-root.rotation.y;for(const o of root.children){if(o.userData.flame)o.rotation.y=a;if(o.userData.aside)o.userData.aside.value=a}},
   dispose(){scene.remove(root);for(const x of used)x.dispose()}}
