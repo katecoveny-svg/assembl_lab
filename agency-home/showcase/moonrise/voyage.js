@@ -8,7 +8,7 @@ const AWAY=2.566,HOME=1.606           // the way she lies when you find her, and
 const swing=u=>{const x=clamp((u-.80)/.44);return lerp(AWAY,HOME,x*x*x*(x*(6*x-15)+10))}
 
 // A curve through every key, whatever the distance between them, without a jolt at any of them.
-function curve(keys,u,at){
+export function curve(keys,u,at){
  const n=keys.length;let i=0;while(i<n-2&&u>keys[i+1][0])i++
  const t=k=>keys[k][0],v=k=>keys[k][at],slope=k=>{
   if(k<=0||k>=n-1)return 0
@@ -62,7 +62,7 @@ export function voyage(local){
    return {eye:[BERTH[0]+x*C+z*S,q(2),BERTH[2]-x*S+z*C],yaw:q(4)+a,pitch:q(5),fov:q(6),line:q(7),aboard:smooth((u-.62)/.16)*(1-smooth((u-1.44)/.14))}
   },
   // Everything ahead of this many metres along her deck has come apart.
-  bow:u=>u<1.22?1e4:lerp(10.9,-3.6,smooth((u-1.22)/.24)),
+  way:[1,0],band:.55,bow:u=>u<1.22?1e4:lerp(10.9,-3.6,smooth((u-1.22)/.24)),
   // The house stands up to here.
   roof:u=>u<3.14?1e4:lerp(9.2,3.42,smooth((u-3.14)/.20)),
   grown:u=>clamp((u-1.52)/.50),

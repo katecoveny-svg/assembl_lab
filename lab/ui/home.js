@@ -45,7 +45,7 @@ function frame(t){
   if(key!==size){scene.resize(w,H,scale);size=key}
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
-  try{scene.draw(clock,1,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,0,-1,0,0,1,0,1,1,at);hold.classList.add('live')}
+  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake);hold.classList.add('live')}
   catch(e){console.warn('Journey shown as stills',e);scene.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
@@ -55,7 +55,7 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=26'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
+  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=27'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
   const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,c.cabin)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}

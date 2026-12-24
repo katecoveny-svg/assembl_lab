@@ -17,9 +17,9 @@ const show = resolve(here, '../showcase');
 const problems = [];
 
 // 1. every module parses (node --check reads a file as a module only when it ends in .mjs, so check a copy)
-// tools.js is the page the homepage serves today, and moonrise/ is its opening scene: on 24 Dec 2026 a twice-declared name in tools.js
+// home.js is the page the homepage serves today, and moonrise/ is its scene: on 24 Dec 2026 a twice-declared name in the page's script
 // passed this check because only main.js and world/ were read.
-const modules = ['main.js', 'tools.js', ...readdirSync(join(show, 'world')).filter((f) => f.endsWith('.js')).map((f) => `world/${f}`), ...readdirSync(join(show, 'moonrise')).filter((f) => f.endsWith('.js') && !f.endsWith('.min.js')).map((f) => `moonrise/${f}`)];
+const modules = ['main.js', 'home.js', ...readdirSync(join(show, 'world')).filter((f) => f.endsWith('.js')).map((f) => `world/${f}`), ...readdirSync(join(show, 'moonrise')).filter((f) => f.endsWith('.js') && !f.endsWith('.min.js')).map((f) => `moonrise/${f}`)];
 const tmp = mkdtempSync(join(tmpdir(), 'assembl-home-syntax-'));
 try {
   for (const rel of modules) {

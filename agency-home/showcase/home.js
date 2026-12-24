@@ -1,0 +1,139 @@
+// The homepage is one live scene (moonrise/) and one long camera move through it, driven by the scroll. Stills of the same views show
+// until the scene has loaded; reduced motion, a data saver or a browser that can't draw it keeps the stills, and every word and link
+// is there either way. The enquiry is always a local draft (world/brief.js).
+import {createSound} from './sound.js?v=1'
+import {contact} from './world/brief.js?v=work9'
+const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
+contact(()=>$('ask').scrollIntoView({block:'start'}))
+const offer=$('offer')
+$('services').onclick=()=>{offer.showModal();offer.scrollTop=0}
+offer.querySelector('.close').onclick=()=>offer.close()
+if(location.hash==='#what')$('services').click()
+
+const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold'),arrival=journey.querySelector('.arrival'),stops=[...journey.querySelectorAll('.stop')],sheet=$('useful'),body=document.body
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),low=matchMedia('(pointer:coarse)').matches||innerWidth<780
+let scene=null,asked=false,paused=calm.matches,job=0,last=0,clock=0,entry=0,at=null,size='',scale=1,slow=0,paint=1
+let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[]
+
+// Where each place holds, in pixels down the page. Between them the camera travels.
+function measure(){
+ const h=innerHeight,top=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}
+ marks=[[0,0]]
+ for(const[i,s]of stops.entries()){const y=top(s);marks.push([y,i+1-.12],[y+Math.max(1,s.offsetHeight-h),i+1+.12])}
+ marks.push([top(sheet),stops.length+.6])
+}
+function where(y){
+ let i=0;while(i<marks.length-2&&y>marks[i+1][0])i++
+ const[a,u]=marks[i],[b,v]=marks[i+1];return u+(v-u)*clamp((y-a)/Math.max(1,b-a))
+}
+function wake(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
+function frame(t){
+ job=0
+ const h=innerHeight,cover=sheet.getBoundingClientRect().top,past=!paused&&cover<=0,talking=!!document.querySelector('dialog[open]')
+ hold.classList.toggle('past',past)
+ body.classList.toggle('contacting',cover<Math.max(h*.1,84))
+ body.classList.toggle('asking',$('ask').getBoundingClientRect().top<h*.2)
+ const took=t-last,dt=last?Math.min(.09,took*.001):.016;last=t
+ const goal=paused?0:where(scrollY)
+ // The camera glides to where the page is, so a wheel's steps never show.
+ at=at===null||Math.abs(goal-at)>1.4?goal:at+(goal-at)*(1-Math.exp(-dt*7))
+ arrival.style.setProperty('--fade',paused?1:1-ease((at-.06)/.16))
+ for(const[i,s]of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i+1-.25))/.12)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
+ sound.shift(clamp(at/stops.length)*.5)
+ if(past)return
+ if(scene&&!talking){
+  if(!paused){
+   clock+=dt;entry=Math.min(5,entry+dt)
+   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
+   if(took<400){slow=took>34?slow+1:Math.max(0,slow-.5);if(slow>30){if(scene.lean<2)scene.lean++;else scale=Math.max(.64,scale-.1);size='';slow=0}}
+  }
+  const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
+  if(key!==size){scene.resize(w,H,scale);size=key}
+  const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
+  // It starts exactly where the still is, then begins to breathe.
+  const wakes=paused?0:ease(entry/3)
+  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wakes,(py+.10*Math.sin(clock*.37))*wakes,paint);hold.classList.add('live')}
+  catch(e){console.warn('Shown as stills',e);scene.dispose();scene=null;hold.classList.remove('live')}
+  gauge(dt)
+ }
+ if(!paused&&!talking)wake()
+}
+// ?debug=1 shows what this device is actually drawing.
+let meter=null,frames=0,span=0
+function gauge(dt){
+ if(!/[?&]debug=1/.test(location.search)||!scene)return
+ if(!meter){meter=document.createElement('output');meter.className='meter';body.append(meter)}
+ frames++;span+=dt;if(span<.5)return
+ const[pw,ph,ratio]=scene.pixels
+ meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(scene.real?'WebGPU':'WebGL 2')+'\neffects step '+scene.lean+' of 2 · sharpness '+Math.round(scale*100)+'% · place '+at.toFixed(2);frames=0;span=0
+}
+async function open(){
+ if(asked||navigator.connection?.saveData||calm.matches)return
+ asked=true
+ try{
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=27'),import('./boat.js?v=3')])
+  const s=await m.opening(canvas,low,{boat:()=>boat(low)});await s.settle()
+  scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
+ }catch(e){console.warn('Shown as stills',e)}
+}
+
+const motion=$('motion'),audio=$('audio'),sound=createSound();let on=false
+function setMotion(value){
+ paused=value;body.classList.toggle('still',value);last=0
+ motion.title=value?'Play motion':'Pause motion';motion.setAttribute('aria-label',motion.title)
+ if(!value)open()
+ measure();wake()
+}
+motion.onclick=()=>setMotion(!paused)
+calm.addEventListener('change',()=>setMotion(calm.matches))
+function mute(){on=false;sound.stop();audio.setAttribute('aria-pressed','false');$('audio-state').textContent='Sound off'}
+audio.hidden=!(window.AudioContext||window.webkitAudioContext)
+audio.onclick=async()=>{
+ if(on){mute();return}
+ try{on=true;await sound.play();if(on){audio.setAttribute('aria-pressed','true');$('audio-state').textContent='Sound on'}}catch{mute();audio.hidden=true}
+}
+addEventListener('pagehide',mute)
+
+// The view leans with the pointer, and the water answers it.
+addEventListener('pointermove',e=>{
+ if(paused||e.pointerType==='touch')return
+ dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
+ if(at<.5&&dy>.08&&e.timeStamp-ripple>160&&!e.target.closest('a,button')){scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,.52);ripple=e.timeStamp}
+},{passive:true})
+document.documentElement.addEventListener('pointerleave',()=>{dx=dy=0})
+addEventListener('pointerdown',e=>{
+ if(paused||at>=.6&&at<3.7||e.target.closest('a,button,dialog,#useful,.end'))return
+ scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5);sound.touch(e.clientX/innerWidth)
+})
+addEventListener('scroll',()=>{
+ const step=scrollY-before
+ if(Math.abs(step)>6){body.classList.toggle('tucked',step>0&&scrollY>innerHeight*1.2);before=scrollY}
+ wake()
+},{passive:true})
+for(const e of['resize','load'])addEventListener(e,()=>{measure();wake()})
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)mute();else wake()})
+document.addEventListener('close',()=>{last=0;wake()},true)
+
+// Choose a fabric or a hull and it changes in the scene. The hull goes with you to the boat's configurator.
+for(const group of document.querySelectorAll('.try'))group.addEventListener('click',e=>{
+ const pick=e.target.closest('button');if(!pick)return
+ for(const b of group.children)b.setAttribute('aria-pressed',b===pick)
+ scene?.dress('house',pick.dataset.rgb.split(',').map(Number));$('picked').textContent=pick.textContent
+})
+const HULLS=['Titanium','Pacific pearl','Deep jade','Midnight','Kauri bronze']
+$('trim').onclick=()=>{
+ paint=(paint+1)%HULLS.length;$('trim').textContent='Hull · '+HULLS[paint]
+ const link=$('aboard'),url=new URL(link.href);url.searchParams.set('hull',HULLS[paint]);link.href=url.href;wake()
+}
+// In the list, the picture of a job follows the pointer.
+for(const row of document.querySelectorAll('.tools a')){
+ const picture=row.querySelector('img')
+ if(!picture)continue
+ row.addEventListener('pointermove',e=>{
+  const w=picture.offsetWidth,h=picture.offsetHeight,line=row.getBoundingClientRect(),above=line.top-h-12
+  picture.style.setProperty('--x',Math.min(innerWidth-w-20,Math.max(20,e.clientX+28))+'px')
+  // Above the line being read, or below it when there is no room, so the words stay clear.
+  picture.style.setProperty('--y',(above>90?above:line.bottom+12)+'px')
+ },{passive:true})
+}
+setMotion(paused)
