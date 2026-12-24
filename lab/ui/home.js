@@ -20,7 +20,6 @@ function frame(t){
  const dt=last?Math.min(.09,(t-last)*.001):.016,took=t-last;last=t
  const q=paused?0:progress()
  put('fade',1-ease((q-.07)/.17));put('rise',(-innerHeight*.05*ease(q/.45))+'px')
- put('cross',ease((q-.46)/.2))
  if(scene&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
