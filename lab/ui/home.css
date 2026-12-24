@@ -26,7 +26,7 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,13svh) var(--lib-gut) 0;font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1)}
 .lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
 .title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-wrap:balance}
-.go{position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;padding:0 1.3em;border-radius:99px;background:#33212f8c;color:#fff;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1);pointer-events:auto}
+.go{white-space:nowrap;position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;padding:0 1.3em;border-radius:99px;background:#33212f8c;color:#fff;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1);pointer-events:auto}
 .lib .go{color:#fff}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
@@ -53,10 +53,11 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .quiet .stop.stop{height:100svh;margin-top:0}
 .quiet .stop .say,.quiet .view:before{opacity:1;translate:none}
 
-/* The plan again, in ink. The paper comes up over the lit rooms and the lines land where the walls were. */
-.stop[data-stop='4']{height:270svh}
-.sheet{position:relative;z-index:3;height:170svh;margin-top:-100svh;clip-path:inset(0);background:#f9f6f2;opacity:.999}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
+/* The house on paper first. The sheet slides over the room, then clears while the real house goes up in the same place. */
+.sheet{position:relative;z-index:3;height:206svh;margin-top:34svh;clip-path:inset(0);opacity:.999;pointer-events:none}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
+.stop[data-stop='4']{margin-top:58svh}
 .paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#f9f6f2;opacity:var(--ink,1)}
+.paper .open{pointer-events:auto}
 .paper img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;translate:-50% 0}
 .paper:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(74% 66% at 0 100%,#f9f6f2 46%,#f9f6f2d9 64%,transparent)}
 .paper .say{z-index:2;color:#33212f;opacity:1;translate:none}
@@ -91,7 +92,6 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
  .lib-home .title h1{font-size:min(15.5vw,9.2svh)}
  .title p{margin:1.8svh auto 0;max-width:31ch}
  .stop{height:168svh;margin-top:56svh}
- .stop[data-stop='4']{height:260svh}
  .paper:before{background:linear-gradient(0deg,#f9f6f2 27%,#f9f6f2d9 38%,transparent 50%)}
  .view:before{background:linear-gradient(0deg,#2b1a28e0,#2b1a288c 26%,transparent 54%)}
  .say{bottom:max(26px,4.6svh)}

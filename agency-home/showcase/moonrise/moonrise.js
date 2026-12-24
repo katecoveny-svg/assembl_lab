@@ -7,7 +7,6 @@ import {heavens} from './sky.js'
 import {water} from './sea.js'
 import {moored} from './yacht.js'
 import {survey,dwelling} from './house.js'
-import {hearth} from './fire.js'
 import {nursery,garden} from './garden.js'
 import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
@@ -102,8 +101,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  // Bring in the house, with the light traced through its rooms, and the yacht.
  async function settle(){
   if(home)return
-  const flame=hearth(renderer,sky,real&&!low),made=dwelling(scene,sky,await plan,flame,low);flame.warm?.(150)
-  made.flame=flame;made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned
+  const made=dwelling(scene,sky,await plan,low);made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned
   vessel=moored(scene,sky,hull);vessel.at.value.copy(berth);vessel.way.value.fromArray(trip.way);vessel.band.value=trip.band
   await prepare(made.root,place.root,vessel.root)
   home=made;return made
@@ -120,21 +118,21 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   if(vessel){
    const to=trip.bow(u),angle=trip.heading(u)-(lab?0:.012*Math.sin(t*.29))
    if(lab||still)bow=to;else{const[from,full]=trip.hull;bow=Math.max(bow,from,Math.min(to,bow+dt*trip.rate));if(bow>=full)bow=1e4}
-   vessel.root.visible=lab?u<1.52:bow>trip.hull[0]+.01;vessel.hide.value=bow
+   vessel.root.visible=lab||bow>trip.hull[0]+.01;vessel.hide.value=bow
    vessel.root.position.set(berth.x,berth.y+.022*Math.sin(t*.83)+.012*Math.sin(t*1.31+1),berth.z);vessel.root.rotation.set(.0075*Math.sin(t*.71)+.004*Math.sin(t*1.13+2),angle,.0022*Math.sin(t*.57+1))
    vessel.at.value.copy(vessel.root.position);vessel.turn.value=angle;vessel.settle(dt)
    if(paint!==shown){vessel.colour(HULLS[paint]);shown=paint}
   }
   if(home){
-   const top=trip.roof(u);home.root.visible=true;home.hide.value=top;home.face(cam);home.flame.step(dt);home.settle(dt)
+   const top=trip.roof(u);home.root.visible=true;home.hide.value=top;home.face(cam);home.settle(dt)
    laid=still||lab?(lab?1:trip.laid(u)):Math.max(laid,Math.min(trip.laid(u),laid+dt*.42));home.laid.value=laid
    if(lab){
     const g=trip.grown(u);place.grow.value=g;for(const o of place.plants)o.visible=g>0
-    home.tear.value=1-smooth((u-3.36)/.16);home.cap.visible=top<4&&home.tear.value<.5;home.cap.position.y=top-.012
+    // Cut through while it goes up, a wall is solid ink, as it was on the drawing.
+    home.cap.visible=top>1.3&&top<4.2;home.cap.position.y=top-.012
    }
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
-   if(lab)c=Math.max(c,.85*smooth((u-3.2)/.2),.55*k.aboard)
    balance.value.set(1-.09*c,1+.02*c,1+.23*c)
   }
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.

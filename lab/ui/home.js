@@ -7,14 +7,22 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.queryS
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
 let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.matches,at=null
-let dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
+let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 
-// Where each place holds, in pixels down the page. Between them the camera travels.
+// Where each place holds, in pixels down the page. Between them the camera travels. After the room, a sheet of paper slides over with
+// the house drawn on it; behind it the camera goes overhead, and the paper clears as the house goes up out of its own drawing.
+const OVER=3.44 // where moonrise/voyage.js changes view
+let laid=0
 function measure(){
  const h=innerHeight,top=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}
  marks=[[0,0]]
- for(const [i,s] of stops.entries()){const y=top(s),long=s.offsetHeight-h;marks.push([y,i+1-.12],[y+Math.max(1,long),i+1+.12])}
- marks.push([top(sheet),4.6])
+ laid=top(sheet)
+ for(const [i,s] of stops.entries()){
+  const y=top(s),long=s.offsetHeight-h
+  if(i===3)marks.push([laid-h,3.20],[laid,OVER+.02],[laid+h*.55,3.60],[laid+h,3.72])
+  marks.push([y,i+1-(i===3?.05:.12)],[y+Math.max(1,long),i+1+.12])
+ }
+ marks.push([top(more),4.6])
 }
 function where(y){
  let i=0;while(i<marks.length-2&&y>marks[i+1][0])i++
@@ -23,17 +31,20 @@ function where(y){
 function frame(t){
  job=0
  const h=innerHeight,cover=sheet.getBoundingClientRect(),list=more.getBoundingClientRect()
- const past=!paused&&cover.top<=0
+ const past=!paused&&list.top<=0
  hold.classList.toggle('past',past)
- body.classList.toggle('on-paper',cover.top<40&&!paused||list.top<40)
- paper.style.setProperty('--ink',clamp((list.top-h*.25)/(h*.45)))
  if(document.hidden)return
  const dt=last?Math.min(.09,(t-last)*.001):.016,took=t-last;last=t
  const goal=paused?0:where(scrollY)
  // The camera glides to where the page is, so a wheel's steps never show.
  at=at===null||Math.abs(goal-at)>1.4?goal:at+(goal-at)*(1-Math.exp(-dt*7))
+
+ // The view changes only while the paper hides it.
+ if(!paused){if(scrollY<laid-1)at=Math.min(at,OVER-.01);else at=Math.max(at,OVER+.01)}
+ const ink=1-ease((at-3.59)/.11);paper.style.setProperty('--ink',ink);paper.style.visibility=ink<.02?'hidden':''
+ body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40&&ink>.5||list.top<40)
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
- for(const [i,s] of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i+1-.27))/.13)*(i<3?1-ease((at-(i+1+.13))/.12):1))
+ for(const [i,s] of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i===3?3.95:i+1-.27))/(i===3?.05:.13))*(i<3?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
  if(scene&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
@@ -45,7 +56,7 @@ function frame(t){
   if(key!==size){scene.resize(w,H,scale);size=key}
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
-  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake);hold.classList.add('live')}
+  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,paint);hold.classList.add('live')}
   catch(e){console.warn('Journey shown as stills',e);scene.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
@@ -55,8 +66,8 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b,c]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=27'),import('/agency-home/showcase/boat.js?v=3'),import('/architecture/yacht/src/cabin.mjs?v=qa2')])
-  const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,c.cabin)});await s.settle()
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=28'),import('/agency-home/showcase/boat.js?v=3')])
+  const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}
 }
@@ -83,13 +94,13 @@ addEventListener('resize',()=>{measure();wake()})
 addEventListener('load',()=>{measure();wake()})
 document.addEventListener('visibilitychange',()=>{last=0;wake()})
 
-// Try a fabric. It changes in the scene, and the yacht opens with the one you chose.
+// Try a hull or a fabric. It changes in the scene, and the boat opens in the colour you chose.
 for(const group of document.querySelectorAll('.try'))group.addEventListener('click',e=>{
  const pick=e.target.closest('button');if(!pick)return
  for(const b of group.children)b.setAttribute('aria-pressed',b===pick)
- if(group.dataset.room==='yacht'){
-  scene?.dress('yacht',parseInt(pick.dataset.hex,16))
-  const link=group.parentElement.querySelector('.open'),url=new URL(link.href);url.searchParams.set('palette',pick.dataset.palette);link.href=url.href
+ if(group.dataset.room==='hull'){
+  paint=+pick.dataset.paint
+  const link=group.parentElement.querySelector('.open'),url=new URL(link.href);url.searchParams.set('hull',pick.dataset.hull);link.href=url.href;wake()
  }else scene?.dress('house',pick.dataset.rgb.split(',').map(Number))
 })
 
