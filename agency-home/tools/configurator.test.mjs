@@ -8,7 +8,7 @@ test('The published marine chapter identifies the service and carries the chosen
   const html = read('../../' + page)
   const chapter = html.match(/<section\b[^>]*\bid="daylight"[^>]*>([\s\S]*?)<\/section>/)?.[1]
   const title = chapter?.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/)?.[1]
-  assert.equal(title?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), 'assembl the boat')
+  assert.equal(title?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), 'reassembl.')
   const target = chapter.match(/id="aboard"[^>]*href="([^"]+)"/)?.[1]
   const url = new URL(target.replaceAll('&amp;', '&'))
   assert.equal(url.origin + url.pathname, 'https://lab.assembl.co.nz/architecture/yacht/')
