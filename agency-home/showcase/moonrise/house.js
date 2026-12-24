@@ -40,9 +40,11 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
   if(f.name==='glass'){
    const F=float(.045).add(float(.955).mul(pow(float(1).sub(abs(dot(normalWorld,v))),5)))
    m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.colorNode=night.mul(1.15).add(seam);m.opacityNode=F.add(.012)
+   // The front pane of the end wall stands open: the way out to the far deck.
+   m.maskNode=mask.and(p.x.lessThan(9.3).or(p.z.greaterThan(3.54)).or(p.z.lessThan(.99)).or(p.y.greaterThan(4.2)))
   }else if(f.name==='core')m.colorNode=vec3(.0022,.0024,.0030)
   else if(f.glow){
-   const[r,gr,b,e]=f.glow;m.colorNode=vec3(r,gr,b).mul(Math.min(9,e**.62)).mul(glow).add(seam);m.side=T.DoubleSide
+   const[r,gr,b,e]=f.glow;m.colorNode=vec3(r,gr,b).mul(Math.min(3.6,e**.62)).mul(glow).add(seam);m.side=T.DoubleSide
   }else{
    const base=vec3(...f.color),k=f.name
    let c=base.mul(tone)
@@ -64,13 +66,15 @@ export function dwelling(scene,sky,{meta,bytes,light,lines},fire,low){
     const hang=smoothstep(4.13,1.1,p.y).mul(p.y.lessThan(4.4).select(1,.5)),breath=sin(clock.mul(.55).add(p.x.mul(.9)).add(p.z)).mul(.5).add(sin(clock.mul(.91).add(p.x.mul(2.3))).mul(.3)).add(.3)
     m.positionNode=p.add(vec3(sin(clock.mul(.7).add(p.y.mul(1.6)).add(p.x)).mul(.018),0,breath.mul(.085)).mul(hang))
    }
-   m.colorNode=out.mul(glow).add(seam)
+   // In the lighter hour the sky lights the outside of the house as well.
+   const open=mix(vec3(.15,.18,.25),vec3(.42,.34,.32),smoothstep(-.3,.7,normalWorld.y.mul(.6).sub(normalWorld.x.mul(.4)))).mul(mix(float(1),float(.10),max(inside,roofed)))
+   m.colorNode=out.mul(glow).add(c.mul(open).mul(sky.dawn)).add(seam)
   }
   const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:0;root.add(o);used.push(g,m)
  }
  for(const[x,y,z,s]of[[-9.4,1.44,5.05,1.15],[-3.12,1.60,-.45,.86]]){
   const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});m.fog=false;m.maskNode=mask
-  const q=new T.Mesh(new T.PlaneGeometry(1.0*s,1.5*s).translate(0,.75*s-.04,0),m);m.colorNode=fire.colour(x*.31).mul(glow)
+  const q=new T.Mesh(new T.PlaneGeometry(1.0*s,1.5*s).translate(0,.75*s-.04,0),m);m.colorNode=fire.colour(x*.31).mul(glow).max(0)
   q.position.set(x,y,z);q.renderOrder=5;q.userData.flame=true;root.add(q);used.push(q.geometry,m)
  }
  root.visible=false;scene.add(root)
