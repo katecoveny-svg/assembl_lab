@@ -105,7 +105,10 @@ def used():
 def fill(a,m):
     _,lab=cv2.distanceTransformWithLabels((m==0).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
     ys,xs=np.nonzero(m);look=np.zeros((lab.max()+1,2),np.int32);look[lab[ys,xs]]=np.stack([ys,xs],1);p=look[lab];return a[p[...,0],p[...,1]]
-mask,whole=used();print('used',(mask>0).mean());meta['light']={}
+mask,whole=used()
+# Where one cushion sits inside another no light arrives at all. Those spots are never seen, but their black creeps out along the seam, so they take the light beside them.
+none=sum(np.load(f'/home/claude/house/{n}{SIZE}.npy').astype(np.float32).sum(2) for n in('sky','lamp'))<1e-6;buried=(cv2.boxFilter(none.astype(np.float32),-1,(3,3))>.86).astype(np.uint8);buried=cv2.dilate(buried,np.ones((5,5),np.uint8))
+print('buried',float((buried&mask).mean()));whole=whole&(1-buried);mask=mask&(1-buried);print('used',(mask>0).mean());meta['light']={}
 for name,M,big,small,qb,qs in(('sky',4.,2048,1024,90,84),('lamp',16.,4096,2048,90,84)):
     L=np.minimum(np.load(f'/home/claude/house/{name}{SIZE}.npy').astype(np.float32),40)*(np.array([1.035,1.01,.95],np.float32) if name=='sky' else 1)   # TINT
     L=L.astype(np.float32);w=whole.astype(np.float32);soft=None

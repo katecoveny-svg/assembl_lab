@@ -101,7 +101,20 @@ def tube(mat,path,r,sides=10,tone=1.0,cap=True):
             k=(j+1)%sides;fs.append([i*sides+j,i*sides+k,(i+1)*sides+k,(i+1)*sides+j])
     if cap:fs.append(list(range(sides))[::-1]);fs.append([ (n-1)*sides+j for j in range(sides)])
     out(mat,vs,[tuple(q) for q in fs],tone)
+def curve(P,k,corner=50):
+    # a smooth line through every point, still sharp where it turns a real corner
+    P=np.asarray(P,float);n=len(P)
+    if n<3:return P
+    d=np.diff(P,axis=0);L=np.linalg.norm(d,axis=1);d=d/np.maximum(L,1e-9)[:,None];turn=np.degrees(np.arccos(np.clip((d[1:]*d[:-1]).sum(1),-1,1)));brk=[0]+[i+1 for i,t in enumerate(turn) if t>corner]+[n-1];out_=[]
+    for a,b in zip(brk,brk[1:]):
+        for i in range(a,b):
+            p1,p2=P[i],P[i+1];p0=P[i-1] if i>a else 2*p1-p2;p3=P[i+2] if i+2<=b else 2*p2-p1
+            if b-a<2:out_.append(p1);continue
+            for j in range(k):
+                t=j/k;out_.append(.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
+    return np.array(out_+[P[-1]])
 def lathe(mat,c,prof,sides=28,tone=1.0):
+    if mat in('ceramic','clay','glassware','brass','shade'):prof=[tuple(q) for q in curve(prof,4)];sides=max(sides,40 if mat in('ceramic','clay','shade') else 28)
     # the outside always runs bottom to top, so every turned piece faces outwards
     if sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(prof,prof[1:]+prof[:1]))<0:prof=prof[::-1]
     vs=[];fs=[];m=len(prof)
