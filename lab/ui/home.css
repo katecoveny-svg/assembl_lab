@@ -1,7 +1,7 @@
 /* The lab home: one evening, one unbroken shot. A single live scene stays behind while its captions pass over it. It ends on a
    floor plan, the plan becomes a drawing on paper, and the paper carries on as the list of everything else. */
-html{background:#fbf8f5;color-scheme:light;scroll-padding-top:0}
-body.lib-home{background:#fbf8f5;color:#33212f;--lib-paper:#fbf8f5;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#fbf8f5;--lib-rose:#855a62}
+html{background:#f9f6f2;color-scheme:light;scroll-padding-top:0}
+body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#f9f6f2;--lib-rose:#855a62}
 .lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#33212f73,transparent);border:0;color:#fff;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s,background .4s}
 .lib-home.tucked:not(:has(.lib-nav :focus-visible)) .lib-nav{translate:0 -110%}
 .lib-home .lib-mark{filter:brightness(0) invert(1);transition:filter .4s}
@@ -10,7 +10,7 @@ body.lib-home{background:#fbf8f5;color:#33212f;--lib-paper:#fbf8f5;--lib-ink:#33
 .lib-home .lib-btn{border:1px solid currentColor;border-radius:99px;padding:.3em 1.25em;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:background .35s,color .35s}
 @media(hover:hover){.lib-home .lib-btn:hover{background:#fff;color:#33212f!important}}
 /* Over the paper the header turns to ink. */
-.on-paper .lib-nav{color:#33212f;background:#fbf8f5e6}
+.on-paper .lib-nav{color:#33212f;background:#f9f6f2e6}
 .lib-home.on-paper .lib-mark{filter:none}
 @media(hover:hover){.lib-home.on-paper .lib-btn:hover{background:#33212f;color:#fff!important}}
 
@@ -55,17 +55,17 @@ body.lib-home{background:#fbf8f5;color:#33212f;--lib-paper:#fbf8f5;--lib-ink:#33
 
 /* The plan again, in ink. The paper comes up over the lit rooms and the lines land where the walls were. */
 .stop[data-stop='4']{height:270svh}
-.sheet{position:relative;z-index:3;height:170svh;margin-top:-100svh;clip-path:inset(0);background:#fbf8f5;opacity:.999}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
-.paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#fbf8f5;opacity:var(--ink,1)}
+.sheet{position:relative;z-index:3;height:170svh;margin-top:-100svh;clip-path:inset(0);background:#f9f6f2;opacity:.999}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
+.paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#f9f6f2;opacity:var(--ink,1)}
 .paper img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;translate:-50% 0}
-.paper:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(74% 66% at 0 100%,#fbf8f5 46%,#fbf8f5d9 64%,transparent)}
+.paper:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(74% 66% at 0 100%,#f9f6f2 46%,#f9f6f2d9 64%,transparent)}
 .paper .say{z-index:2;color:#33212f;opacity:1;translate:none}
 .paper .say p{color:#5d4b58}
 .paper .open{background:#33212f;color:#fff}
 .quiet .sheet{display:none}
 
 /* The rest, as a list you can read. A picture follows the pointer. */
-.more{position:relative;z-index:4;background:#fbf8f5;padding:clamp(70px,14svh,150px) var(--lib-gut) clamp(60px,12svh,130px)}
+.more{position:relative;z-index:4;background:#f9f6f2;padding:clamp(70px,14svh,150px) var(--lib-gut) clamp(60px,12svh,130px)}
 .lib-home .more h2{font-size:clamp(46px,min(7.4vw,14svh),132px);font-weight:340;letter-spacing:-.056em;line-height:.96;margin-bottom:clamp(32px,7svh,84px);max-width:9ch}
 .more ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--lib-line)}
 .more li{border-top:1px solid var(--lib-line)}
@@ -92,7 +92,7 @@ body.lib-home{background:#fbf8f5;color:#33212f;--lib-paper:#fbf8f5;--lib-ink:#33
  .title p{margin:1.8svh auto 0;max-width:31ch}
  .stop{height:168svh;margin-top:56svh}
  .stop[data-stop='4']{height:260svh}
- .paper:before{background:linear-gradient(0deg,#fbf8f5 27%,#fbf8f5d9 38%,transparent 50%)}
+ .paper:before{background:linear-gradient(0deg,#f9f6f2 27%,#f9f6f2d9 38%,transparent 50%)}
  .view:before{background:linear-gradient(0deg,#2b1a28e0,#2b1a288c 26%,transparent 54%)}
  .say{bottom:max(26px,4.6svh)}
  .say h2{font-size:min(12.6vw,7.2svh);max-width:10ch}

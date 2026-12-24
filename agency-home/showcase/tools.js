@@ -458,6 +458,7 @@ function frame(t){
  tour=place.tour
  const end=$('useful').getBoundingClientRect().top<Math.max(h*.14,110)
  document.body.classList.toggle('contacting',end)
+ document.body.classList.toggle('asking',end&&$('ask').getBoundingClientRect().top<h*.2)
  const step=scrollY-tuckY
  if(Math.abs(step)>6||!end){document.body.classList.toggle('tucked',end&&step>0);tuckY=scrollY}
  if(opening.hidden!==(edge<=0))opening.hidden=edge<=0
@@ -644,3 +645,15 @@ window.visualViewport?.addEventListener('resize',layoutChanged)
 schedule()
 
 import('/shared/rendering/arrival.mjs?v=20').then(m=>m.prepareWalkthrough()).catch(()=>{})
+
+// In the list, the picture of a tool follows the pointer.
+for(const row of document.querySelectorAll('.tools a')){
+ const picture=row.querySelector('img')
+ row.addEventListener('pointermove',e=>{
+  const w=picture.offsetWidth,h=picture.offsetHeight
+  picture.style.setProperty('--x',Math.min(innerWidth-w-20,Math.max(20,e.clientX+28))+'px')
+  // Above the row being read, or below it when there is no room, so the words stay clear.
+  const line=row.getBoundingClientRect(),above=line.top-h-12
+  picture.style.setProperty('--y',(above>90?above:line.bottom+12)+'px')
+ },{passive:true})
+}
