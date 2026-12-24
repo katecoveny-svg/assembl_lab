@@ -335,7 +335,7 @@ function submerge(w,h,amount,quality=1,paint){
 function fly(q,w,h,still,dt,s=0){
  submerge(w,h,0)
  // Without motion, the house simply stands there finished.
- const stroll=still?(q<.675?0:1):tour,drawn=still?0:ease((s-.42)/.42)*(1-ease((s-1.12)/.46))
+ const stroll=still?(q<.675?0:1):tour,drawn=0 // The house never comes apart.
  if(!land)init()
  if(land){
   try{
