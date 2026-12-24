@@ -60,13 +60,13 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
   const clean=temporalDenoise(vec4(gather.getGINode().rgb,gather.getAONode().r),{depth,normal,camera:cam,velocity:guide.getTextureNode('velocity'),alpha:true}).getTextureNode().sample(screenUV)
   indirect=builtinIndirectDiffuseContext(vec4(clean.rgb.mul(Math.PI),clean.a.oneMinus()));frame.contextNode=indirect
  }
- const light=frame.getTextureNode('output'),halo=bloom(light,.22,.42,front?2.2:.95),expose=uniform(1.12),room=uniform(vivid?1.9:1)
+ const light=frame.getTextureNode('output'),halo=bloom(light,.22,.42,front?2.2:.95),expose=uniform(1.12),room=uniform(vivid?(front?1.22:1.9):1),pale=front?.22:.55
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
  const tone=Fn(([c])=>{
   // Keep a highlight's own colour as it rolls off.
   const x=c.mul(expose).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
   const y=x.mul(to.div(max(peak,.0001)))
-  return mix(y,vec3(to),smoothstep(1.4,7,peak).mul(.55))
+  return mix(y,vec3(to),smoothstep(1.4,7,peak).mul(pale))
  })
  pipe.outputNode=renderOutput(vec4(tone(light.rgb.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true)
 
@@ -85,7 +85,8 @@ export async function opening(canvas,low,{webgl=false,figure=null,bounce=!low,fr
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
  let line=.5,home=null,since=0
  const grown=front===true?garden(scene,sky,await nursery(here('./garden/'),low,ISSUE),{low}):null,place=grown
- if(front){const a=front===true?local(-13.4,0,31):[0,0,0],b=front===true?local(-2.2,0,2.2):[-.16,0,-1];sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
+ // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
+ if(front===true){const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}else if(front)sky.bearing.value=.30
  if(place){place.place(site,turned);place.root.visible=true}
  // Where the camera goes once the house is built: [how far, eye, what it faces, field of view, height of the horizon].
  // The first frame is also a still (home-wide, home-tall), so its shape is fixed and it fills the screen the way that picture does.

@@ -15,7 +15,7 @@ nav{gap:clamp(14px,2vw,36px)}
 .skip:focus{top:0}
 #stage,#stage canvas,#stage:after{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #stage{background:center/cover no-repeat}
-#stage[data-stop=daylight]{background-image:url('/showcase/tool-posters/yacht-wide.webp')}
+#stage[data-stop=daylight]{background-image:url('/showcase/tool-posters/yacht-wide.webp?v=2')}
 #stage:after{content:'';background:linear-gradient(65deg,#0a1023df,transparent 65%),linear-gradient(0deg,#04181c77,transparent 40%)}
 #stage canvas{opacity:0;transition:opacity .55s}
 #stage canvas.live{opacity:1}
@@ -59,7 +59,7 @@ small{display:block;color:#654a4e}
 
 .credit{font-size:13px;max-width:70ch;opacity:.8;margin-top:45px}
 .credit a{text-decoration:underline}
-@media(max-width:700px){#stage[data-stop=daylight]{background-image:url('/showcase/tool-posters/yacht-tall.webp')}}
+@media(max-width:700px){#stage[data-stop=daylight]{background-image:url('/showcase/tool-posters/yacht-tall.webp?v=2')}}
 @media(min-width:701px){h1{font-size:clamp(54px,min(6vw,10vh),116px)}}
 
 #garden{position:relative}
@@ -562,3 +562,5 @@ body:not(.night) .opening:after{background:none}
 body:not(.night) #intro h1{color:#33212f}
 @media(min-aspect-ratio:1/1){body:not(.night) #intro .intro-copy p{color:#33212f}}
 @media(max-aspect-ratio:1/1){body:not(.night) #intro .intro-copy{justify-content:flex-start}body:not(.night) #intro .intro-copy h1{margin-bottom:0}body:not(.night) #intro .intro-copy p{color:#33212f;text-shadow:none;margin:1.9svh auto 0;max-width:31ch}body:not(.night) #intro #services{margin:auto 0 0}}
+/* Behind the yacht's words: a light plum shade in the corner, so the trees and the evening stay visible. */
+#stage[data-stop=daylight]:after{background:linear-gradient(62deg,#2b1a28bd,transparent 45%),linear-gradient(0deg,#2b1a284d,transparent 28%)}
