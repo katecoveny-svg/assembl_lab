@@ -9,7 +9,8 @@ them point at the build machine (`/home/claude/house` and `/home/claude/ph`). Ch
 2. `python3 bake2.py 4096 28` traces direct and bounced light with Blender's Cycles: a light picture for flat things, light at every corner for soft ones.
 3. `ONLY=soft python3 bake2.py 4096 28` gives the upholstery finer light. `ONLY=soft KINDS=ceramic,clay,fruit,bisque RAYS=300 python3 bake2.py 4096 28` does the pots.
 4. `python3 pack3.py 4096` cleans the light with Intel's Open Image Denoise and writes `showcase/moonrise/house/`. `SHAPES=1` skips the light pictures when only the geometry changed. The painting's canvas holds its light at a grid of points, because a compressed picture shows its blocks on a plain surface.
-5. `python3 plan.py wide tall`, then `python3 ink.py`, draws the ink floor plan through the same camera the live scene ends on.
+5. `python3 storey.py write` marks every piece with the part of the build it belongs to, for `showcase/moonrise/raise.js`: hearth, rooms, roof, floor above, hanging lamps. Run it after each `pack3.py`.
+6. `python3 drawing.py` draws the floor plan to scale: two sheets for the lab page and one, without words, that lies on the real deck. The page's sheet and the deck line up exactly, so the paper can slide off one and leave the other.
 
 ## The living room (`lounge/`)
 The sofa, the throw, the blanket, the rug, the coffee table, the leather chairs, the chairs at the table and the books are a set of their

@@ -8,7 +8,7 @@ import {vec2,vec3,float,uv,mix,smoothstep,max,abs,pow,sin,texture,positionLocal}
 export const heat=t=>vec3(1.0,.235,.030).mul(pow(t,1.7)).mul(1.5).add(vec3(1.0,.50,.11).mul(pow(t,3.6)).mul(3.4)).add(vec3(1,.80,.42).mul(pow(t,8)).mul(4.2))
 const chance=(a,b)=>{const x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x)}
 
-export function fires(sky,{hide,glow,low}){
+export function fires(sky,{lit,glow,low}){
  const clock=sky.clock,grain=(a,b)=>texture(sky.noise,vec2(a,b))
  // One row of tongues. X runs along the logs and Y up from them, in metres.
  const row=(X,Y,seed,count,half,tall,fat=1)=>{
@@ -28,7 +28,7 @@ export function fires(sky,{hide,glow,low}){
   }
   return clear.oneMinus().mul(.40).add(hot.mul(.72)).clamp(0,1.02)
  }
- const material=()=>{const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});m.fog=false;m.maskNode=hide.greaterThan(1.95);return m}
+ const material=()=>{const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});m.fog=false;m.maskNode=lit;return m}
  const made=[],add=(g,m,x,y,z,order=5)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.renderOrder=order;made.push(o);return o}
  // The hearth: rows along the logs, front to back.
  for(const[x,seed,tall]of low?[[-3.17,1,.42],[-3.05,2,.36]]:[[-3.22,1,.44],[-3.13,2,.50],[-3.03,3,.30]]){
@@ -40,7 +40,7 @@ export function fires(sky,{hide,glow,low}){
  const o=add(new T.PlaneGeometry(W,H).translate(0,H/2,0),m,-9.4,1.47,5.05);o.userData.flame=true}
  // Embers under them: lumps of coal, dark on top and glowing between.
  for(const[x,y,z,a,b,round]of[[-3.12,1.60,-.45,.46,1.24,0],[-9.4,1.505,5.05,.84,.84,1]]){
-  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});m.fog=false;m.maskNode=hide.greaterThan(1.62)
+  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});m.fog=false;m.maskNode=lit
   const p=positionLocal.xz,n=grain(p.x.mul(1.9).add(x),p.y.mul(1.9)).r,f=grain(p.x.mul(5.3),p.y.mul(5.3).add(x)).g,lump=smoothstep(.045,0,abs(n.sub(.5))).mul(.5).add(smoothstep(.56,.80,f).mul(.62)).add(.16)
   const edge=round?smoothstep(.42,.24,p.length()):smoothstep(.62,.44,abs(p.y)).mul(smoothstep(.23,.13,abs(p.x))),pulse=sin(clock.mul(1.7).add(n.mul(19))).mul(.16).add(sin(clock.mul(3.9).add(f.mul(23))).mul(.09)).add(.80)
   m.colorNode=vec3(.030,.024,.021).add(heat(lump.mul(pulse).mul(edge).clamp(0,.86)).mul(1.15).mul(glow));m.opacityNode=smoothstep(0,.35,edge)
@@ -49,13 +49,13 @@ export function fires(sky,{hide,glow,low}){
  // The firebox: a sooty steel back and the underside of the lintel, both lit from below by what is burning.
  const near=(d,k)=>pow(max(d.mul(-1/k).add(1),0),2),breath=sin(clock.mul(11.3)).mul(.05).add(sin(clock.mul(7.1).add(1.3)).mul(.07)).add(sin(clock.mul(23.7)).mul(.03)).add(1),warm=vec3(1,.40,.13)
  for(const[g,x,y,back]of[[new T.PlaneGeometry(1.598,.745).rotateY(Math.PI/2),-3.488,1.925,1],[new T.PlaneGeometry(.795,1.598).rotateX(Math.PI/2),-3.1,2.292,0]]){
-  const m=new T.MeshBasicNodeMaterial();m.fog=false;m.maskNode=hide.greaterThan(back?2.3:2.31)
+  const m=new T.MeshBasicNodeMaterial();m.fog=false;m.maskNode=lit
   const p=positionLocal,soot=grain(p.z.mul(.7),p.y.mul(1.1).add(p.x)).g.mul(.5).add(.75),across=abs(p.z).div(.8),panel=smoothstep(.010,.004,abs(p.z.add(.8).div(.4).fract().sub(.5)).mul(.4))
   m.colorNode=back?vec3(.050,.043,.038).mul(panel.mul(-.5).add(1)).mul(soot).mul(warm.mul(near(p.y.add(.36),1.0)).mul(across.mul(across).mul(-.7).add(1)).mul(5.2).mul(breath).add(.10)).mul(glow):vec3(.20,.185,.17).mul(soot).mul(warm.mul(across.mul(across).mul(-.75).add(1)).mul(1.35).mul(breath).add(.05)).mul(glow)
   add(g,m,x,y,-.45,0)
  }
  // Nothing shows through the joint above the opening.
- {const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.colorNode=vec3(.0022,.0024,.0030);m.maskNode=hide.greaterThan(2.31);add(new T.PlaneGeometry(1.786,4.38).rotateX(Math.PI/2),m,-3.597,2.2985,-.5,0)}
+ {const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.colorNode=vec3(.0022,.0024,.0030);m.maskNode=lit;add(new T.PlaneGeometry(1.786,4.38).rotateX(Math.PI/2),m,-3.597,2.2985,-.5,0)}
  return made
 }
 // Logs that have been burning for a while: charred through, with fire in the cracks and along their undersides.

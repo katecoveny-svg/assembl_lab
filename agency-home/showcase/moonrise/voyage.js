@@ -1,7 +1,7 @@
 // The lab's journey: one evening, and nothing in it ever comes apart. From the water beside the boat, round her stern and in through
-// the open doors to her saloon; out again and over the water; the garden grows as you reach it; in at the open end of the house to its living room. Then a sheet of paper with the house drawn
-// on it (the page does that part), and from that same spot overhead the walls and the roof go up out of the drawing while you come
-// down to the water in front of the finished house.
+// the open doors to her saloon; out again and over the water to the garden; in at the open end of the house to its living room. Then a
+// sheet of paper with the house drawn on it slides across (the page does that part) and leaves the same drawing lying on the bare deck.
+// You come down to the water in front, and there the house goes up out of it at full size (raise.js).
 // Whole numbers are the places you stop: 0 the water, 1 the boat, 2 the garden, 3 the living room, 4 the house. 3.5 is the drawing.
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 export const BERTH=[13.3,0,17]
@@ -54,13 +54,15 @@ export function voyage(local){
   key(2.90,H(5.6,-1.60,2.52),H(-.6,2.1,0),f(54,66),f(.56,.36))
   key(3.12,H(4.5,-1.45,2.48),H(-1.2,2.2,0),f(54,66),f(.56,.36))
   key(3.60,H(3.6,-1.30,2.48),H(-1.8,2.3,0),f(54,66),f(.56,.36))
-  // Overhead the view is square to the plan and holds still, so the ink drawing (tools/house-on-the-water/plan.py) lies exactly over it.
+  // Overhead the view is square to the plan and holds still, so the drawing on the page (tools/house-on-the-water/drawing.py) lies
+  // exactly over the one on the deck. Then down to the water in front, to stand there while the house goes up.
   const over=H(f(-1.6,2.6),f(-2.2,-.7),f(27,35)),square=f(.375,1.946)
   b.key(3.40,over,[0,0,0],f(40,46),.5,-Math.PI/2,square)
-  b.key(3.70,over,[0,0,0],f(40,46),.5,-Math.PI/2,square)
-  b.key(3.79,H(f(-4,-2),f(-12,-14),f(21,26)),H(f(-1.6,-.6),0,0),f(42,50),f(.50,.48),f(-1.02,-1.06))
-  b.key(3.90,H(f(-7.6,-6),f(-24,-28),f(9,11)),H(f(-2.4,-.4),0,0),f(44,52),f(.54,.44),f(-.30,-.30))
-  b.key(4.02,H(f(-9.4,-8.2),f(-28.6,-36),f(3.1,3.6)),H(f(-3.4,1.5),0,0),f(45,53),f(.50,.38),f(-.03,-.03))
+  b.key(3.63,over,[0,0,0],f(40,46),.5,-Math.PI/2,square)
+  b.key(3.70,H(f(-2.6,-.6),f(-11,-13),f(22,27)),H(f(-1.2,-.4),0,0),f(42,50),f(.50,.48),f(-1.06,-1.08))
+  b.key(3.765,H(f(-3.4,-3.4),f(-24,-29),f(9.5,11)),H(f(-1.2,-.2),0,0),f(44,52),f(.52,.45),f(-.36,-.33))
+  b.key(3.82,H(f(-5.6,-5),f(-28.6,-35),f(4.0,4.6)),H(f(-1.8,.6),0,0),f(45,53),f(.51,.40),f(-.09,-.08))
+  b.key(3.90,H(f(-8.2,-7.2),f(-29.0,-36.2),f(2.7,3.0)),H(f(-3,1),0,0),f(45,53),f(.50,.38),f(-.012,-.01))
   b.key(4.6,H(f(-10.6,-9.4),f(-29.4,-37),f(2.1,2.4)),H(f(-3.8,1.3),0,0),f(45,53),f(.50,.38))
   return [a.keys,b.keys]
  })
@@ -70,8 +72,6 @@ export function voyage(local){
    return {eye:[q(1),q(2),q(3)],yaw:q(4),pitch:q(5),fov:q(6),line:q(7),aboard:smooth((u-.78)/.12)*(1-smooth((u-1.22)/.12)),near:Math.max(smooth((u-.70)/.16)*(1-smooth((u-1.40)/.16)),smooth((u-2.62)/.2)*(1-smooth((u-TURN)/.01)))}
   },
   way:[1,0],band:.55,bow:()=>1e4,
-  // The house goes up out of its drawing: the floor first, then the rooms and the walls, the roof, and the floor above.
-  roof:u=>{if(u<TURN||u>=3.96)return 1e4;let top=1.85;for(const[from,span,by]of[[3.62,.16,1.85],[3.78,.09,1.6],[3.865,.09,4.1]])top+=by*smooth((u-from)/span);return top},
-  grown:u=>clamp((u-1.52)/.50),
-  drawn:()=>0}
+  // When the house goes up out of its drawing (raise.js), and from where on the way that is.
+  built:u=>u<TURN?1:clamp((u-3.765)/.205),turns:TURN}
 }

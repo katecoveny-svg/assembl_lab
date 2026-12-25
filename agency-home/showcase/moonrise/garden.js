@@ -13,21 +13,11 @@ export async function nursery(base,low,issue=''){
  for(const t of [floor,ponga,nikau,cabbage])t.wrapS=t.wrapT=T.RepeatWrapping
  return {meta,bytes,flower,skins:{soil:floor,pf:ponga,nk:nikau,tk:cabbage}}
 }
-export function garden(scene,sky,{meta,bytes,flower,skins},{low=false,growing=false}={}){
- const root=new T.Group(),used=[flower,...Object.values(skins)],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),grow=uniform(1),plants=[]
+export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
+ const root=new T.Group(),used=[flower,...Object.values(skins)],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
  const at=(o,C,n)=>new C(bytes,o,n),dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
  const eyeward=Fn(()=>{const v=normalize(cameraPosition.sub(positionWorld)),c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))})
  const noise=p=>texture(sky.noise,p)
- // Where each plant stands, found from the foot of its trunk, so it can grow from there. The nearest to the water come up first.
- const feet=[]
- if(growing)for(const e of meta.solids){
-  if(!e.name.startsWith('stem_'))continue
-  const p=at(e.pos,Int16Array,e.n*4),kind=e.name.slice(5);if(kind==='shaft')continue
-  for(let i=0;i<e.n;i++){const x=p[i*4]/500,y=p[i*4+1]/500,z=p[i*4+2]/500;if(y>.72)continue;const f=feet.find(f=>f.kind===kind&&Math.hypot(f.x/f.n-x,f.z/f.n-z)<(kind==='pt'?2.2:1.1));if(f){f.x+=x;f.z+=z;f.n++}else feet.push({kind,x,z,n:1})}
- }
- for(const f of feet){f.x/=f.n;f.z/=f.n}
- const late=(x,z)=>Math.min(1,Math.hypot(x-34,z-11)/58),foot=(kind,x,z,y=1e3)=>{let best=null,d=y<1.4?-1:y<1e2?9:1e9;for(const f of feet)if(f.kind===kind){const q=Math.hypot(f.x-x,f.z-z);if(q<d){d=q;best=f}}return best?[best.x,.42,best.z,late(best.x,best.z)]:[x,.42,z,late(x,z)]}
- const risen=w=>smoothstep(w.mul(.5),w.mul(.5).add(.5),grow)
  // --- walls, ground and trunks: their light sits at their corners -------------------------------------------------------
  for(const e of meta.solids){
   const g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/500
@@ -49,18 +39,16 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false,growing=fa
    // The floor of the beds: fallen leaves and small green growth, broken up so the picture never repeats at a glance.
    const a=texture(skins.soil,map.mul(.86)).rgb,b=texture(skins.soil,map.yx.mul(.53).add(.37)).rgb,k=smoothstep(.42,.58,noise(map.mul(.11)).r)
    c=mix(a,b,k).mul(noise(map.mul(.07)).g.mul(.7).add(.65))
+   // Bark and leaf litter, not lawn.
+   c=mix(c,vec3(1.16,.92,.70).mul(dot(c,vec3(.33,.45,.22))),.82).mul(.62)
    // Down at the water the leaves give way to wet stones and sand.
    const y=positionWorld.y.add(noise(map.mul(.21)).b.sub(.5).mul(.16)),stone=noise(map.mul(2.3)).r.mul(.55).add(noise(map.mul(6.1)).g.mul(.45));c=mix(c,vec3(.150,.132,.112).mul(stone.mul(1.5).add(.25)).mul(mix(float(.42),float(1),smoothstep(.02,.12,y))),smoothstep(.34,.20,y))
   }
   m.colorNode=c.mul(light)
-  if(growing&&e.name.startsWith('stem_')){
-   const kind=e.name==='stem_shaft'?'nk':e.name.slice(5),b=new Float32Array(e.n*4);for(let i=0;i<e.n;i++)b.set(foot(kind,q[i*3],q[i*3+2]),i*4)
-   g.setAttribute('foot',new T.BufferAttribute(b,4));const f=attribute('foot','vec4');m.positionNode=f.xyz.add(positionGeometry.sub(f.xyz).mul(risen(f.w)))
-  }
   const o=new T.Mesh(g,m);o.frustumCulled=false;root.add(o);used.push(g,m)
  }
  // --- plants: one shape, many places -----------------------------------------------------------------------------------
- const total=meta.shapes.reduce((s,e)=>s+e.count,0),each=growing?7:6,W=each*170,rows=Math.ceil(total*each/W),store=new Float32Array(W*rows*4);let cursor=0
+ const total=meta.shapes.reduce((s,e)=>s+e.count,0),each=6,W=each*170,rows=Math.ceil(total*each/W),store=new Float32Array(W*rows*4);let cursor=0
  const table=new T.DataTexture(store,W,rows,T.RGBAFormat,T.FloatType);used.push(table)
  for(const e of meta.shapes){
   e.first=cursor;const b=new DataView(bytes,e.at,e.count*28)
@@ -71,7 +59,6 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false,growing=fa
    const S=[0,1,2].map(a=>u8(12+a)**2*meta.sky),L=u8(15)**2*meta.lamp
    store.set([...S,L],k+8)
    for(let d=0;d<3;d++){for(let a=0;a<3;a++)store[k+12+d*4+a]=i8(16+d*3+a)*3*S[a];store[k+15+d*4]=i8(25+d)*3*L}
-   if(growing){const n=e.name.startsWith('reed')?'reed':e.name.split('_')[0];store.set(foot({po:'pt',flower:'pt',nkf:'nk',tkf:'tk',pfd:'pf',pfk:'pf',pfs:'pf'}[n]??n,store[k],store[k+2],store[k+1]),k+24)}
   }
  }
  table.needsUpdate=true
@@ -86,11 +73,9 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false,growing=fa
   // Air moving through: the whole branch leans a little, each sprig trembles on its own.
   const size=A.w,rel=turn(Q,positionGeometry).mul(size),ph=A.x.mul(.31).add(A.z.mul(.27)),reachUp=smoothstep(.5,6,A.y).mul(.05),gust=sin(clock.mul(.74).add(ph)).mul(.6).add(sin(clock.mul(1.63).add(ph.mul(2.7))).mul(.4))
   const tip=low_?positionGeometry.y.max(0).pow2().mul({hk:.018,tt:.026,cx:.16,rr:.10,fn:.07,mt:.0}[kind]??.10):length(rel).mul(kind==='po'||kind==='cb'?.10:own_?kind==='pfs'?0:.028:.16),shiver=sin(clock.mul(2.9).add(own.mul(40))).mul(tip).mul(.35)
-  // Growing: a plant comes up from its foot, and its leaves open once the branches are there to hold them.
-  const F=growing?tap(6).toVar():null,up=growing?risen(F.w).toVar():null,root_=growing?(low_?A.xyz:F.xyz.add(A.xyz.sub(F.xyz).mul(up))):A.xyz,open_=growing?(low_?up:smoothstep(.30,1,up)):float(1)
-  let place=root_.add(growing?rel.mul(open_):rel).add(vec3(gust.mul(reachUp.add(tip.mul(.5))).add(shiver),shiver.mul(.3),gust.mul(reachUp.add(tip.mul(.3))).mul(.6)))
+  let place=A.xyz.add(rel).add(vec3(gust.mul(reachUp.add(tip.mul(.5))).add(shiver),shiver.mul(.3),gust.mul(reachUp.add(tip.mul(.3))).mul(.6)))
   // A rush is thinner than a pixel from across the water, so its width never falls below most of one.
-  if(fine){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(float(reed?.0030:.0022).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(growing?wide.mul(open_):wide))}
+  if(fine){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(float(reed?.0030:.0022).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(wide))}
   m.positionNode=place
   const light=n=>{const d=vec4(1,n.mul(2/3));return vec4(max(L0.x.add(LX.x.mul(d.y)).add(LY.x.mul(d.z)).add(LZ.x.mul(d.w)),L0.x.mul(.12)),max(L0.y.add(LX.y.mul(d.y)).add(LY.y.mul(d.z)).add(LZ.y.mul(d.w)),L0.y.mul(.12)),max(L0.z.add(LX.z.mul(d.y)).add(LY.z.mul(d.z)).add(LZ.z.mul(d.w)),L0.z.mul(.12)),max(L0.w.add(LX.w.mul(d.y)).add(LY.w.mul(d.z)).add(LZ.w.mul(d.w)),L0.w.mul(.12)))}
   const glow=v=>v.rgb.add(WARM.mul(min(v.a,1.55)).mul(lamps))
@@ -109,7 +94,7 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false,growing=fa
   const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;root.add(o);plants.push(o);used.push(g,m)
  }
  root.visible=false;scene.add(root)
- return {root,below,lamps,pixel,grow,plants,share:low?.55:1,
+ return {root,below,lamps,pixel,plants,share:low?.55:1,
   place(p,t){root.position.copy(p);root.rotation.y=t;spin.value=t;root.updateMatrixWorld(true)},
   // In the water a tree needs half its leaves. On a slow machine it can spare some in the air as well.
   thin(k){for(const o of plants)o.count=Math.ceil(o.userData.all*(['nk','nkf','pf','pfd','pfk','pfs','tk','tkf','branch'].includes(o.userData.kind)&&k>.4?1:['reed','hk','tt','cx','rr','fn'].includes(o.userData.kind)?Math.min(1,k*(low?1.25:1)):k))},

@@ -124,6 +124,24 @@ for q in place(420,.17,lambda q:q[0]<36 and inl(q)<11):tile(q,False)
 for q in place(250,.185,lambda q:q[0]<29 and inl(q)>=9.5):tile(q,False)
 for q in place(150,.20,lambda q:q[0]>=30):tile(q,False)
 for q in place(60,.18,lambda q:True,LEFT):tile(q,False)
+# --- the ground beside the deck on the left, under the big tree, and behind the house, so no earth is left bare
+WEST=[(-28.0,-14.2),(-26.4,-14.2),(-17.95,-10.8),(-17.75,-5.75),(-15.15,-5.75),(-15.15,9.4),(-28.0,9.4)]
+SIDE=[(-17.6,-5.7),(-15.2,-5.7),(-15.2,9.0),(-17.6,9.0)];BACK=[(-15.1,6.78),(16.4,6.78),(16.4,9.7),(-15.1,9.7)]
+taken+=[(-20.7,-4.5,.5),(-23.6,1.5,.3)]
+for x,y,k,t in((-17.0,7.9,.95,0),(-22.2,5.2,1.0,1),(-25.6,3.6,.95,0),(-26.0,-3.4,1.0,1)):hk(x,y,k,bool(t));taken.append((x,y,.40*k))
+tt(-24.3,6.4,.95);taken.append((-24.3,6.4,.4))
+for q in place(38,.215,lambda q:wave(q)>-.6,SIDE):lily(q)
+for q in place(13,.31,lambda q:True,SIDE):on(f'fn_{rng.integers(2)}',q[0],q[1],.84+.40*rng.random(),0,0,-.02)
+for q in place(20,.34,lambda q:q[0]>-24.5 and q[1]<5,WEST):on(f'fn_{rng.integers(2)}',q[0],q[1],.95+.42*rng.random(),0,0,-.02)
+for q in place(34,.24,lambda q:wave(q)>.1,WEST):lily(q)
+for q in place(24,.26,lambda q:wave(q)<.3,WEST):sedge(q)
+for q in place(16,.26,lambda q:True,BACK):sedge(q)
+for q in place(22,.25,lambda q:True,BACK):lily(q)
+low_=[(a,b,c*(.35 if c>.12 else 1)) for a,b,c in taken];taken[:]=low_
+def spread(q):on(f'mt_{rng.integers(2)}',q[0],q[1],1.85+.55*rng.random(),0,0,-.014)
+for q in place(230,.17,lambda q:True,SIDE):tile(q,False)
+for q in place(620,.225,lambda q:True,WEST):spread(q)
+for q in place(300,.225,lambda q:True,BACK):spread(q)
 if __name__=='__main__':
     o={k:np.concatenate(v) for k,v in out.items()};np.savez('/home/claude/ph/flora.npz',**o);import pickle;pickle.dump(STEMS,open('/home/claude/ph/stems.pkl','wb'))
     n={k:len(v)*(len(nz.SHAPES[k][3]) if k in nz.SHAPES else 12 if k=='flower' else 640) for k,v in o.items()};print({k:len(v) for k,v in o.items()},'triangles',sum(n.values()))

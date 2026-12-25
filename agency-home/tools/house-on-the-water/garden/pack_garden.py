@@ -53,7 +53,10 @@ for i in range(n):
     if 'stem_' in nm:
         lu=C[f'lu{i}'];key=np.concatenate([T.reshape(-1,1),np.round(lu*2048).astype(int)],1);_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);v=T.reshape(-1)[first];solid('stem_'+nm.split('stem_')[1].split('.')[0],P[v],N[v],inv.reshape(-1,3),s[v]*TINT,l[v]*.6,np.ones(len(v)),lu[first])
     elif i<2:
-        keep=(np.abs(P[T][:,:,0]).max(1)<64)&(P[T][:,:,1].max(1)<26);T=T[keep];u,inv=np.unique(T,return_inverse=True);solid(nm,P[u],N[u],inv.reshape(-1,3),s[u]*TINT,l[u],C[f'k{i}'][u],C[f'u{i}'][u])
+        if nm=='soil':
+            # On the left the land runs down into the water just past the big tree.
+            P=P.copy();e_=np.clip((P[:,0]+30.2)/3.6,0,1);P[:,2]=-.45+(P[:,2]+.45)*e_*e_*(3-2*e_)
+        keep=(P[T][:,:,2].max(1)>-.40)&(np.abs(P[T][:,:,0]).max(1)<64)&(P[T][:,:,1].max(1)<26);T=T[keep];u,inv=np.unique(T,return_inverse=True);solid(nm,P[u],N[u],inv.reshape(-1,3),s[u]*TINT,l[u],C[f'k{i}'][u],C[f'u{i}'][u])
     else:
         lu=C[f'lu{i}'];key=np.concatenate([T.reshape(-1,1),np.round(lu*2048).astype(int)],1);_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);v=T.reshape(-1)[first];solid('trunk',P[v],N[v],inv.reshape(-1,3),s[v]*TINT,l[v]*.42,np.ones(len(v)),np.stack([lu[first][:,0],1-lu[first][:,1]],1))
 open(D+'garden.pack','wb').write(gzip.compress(bytes(buf),9));json.dump(meta,open(D+'garden.json','w'),separators=(',',':'))
