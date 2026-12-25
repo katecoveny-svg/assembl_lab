@@ -46,5 +46,5 @@ export function stroll(local){
   laid:u=>clamp((u-2.42)/.46),
   // She is built from the waterline up, her bow a little ahead, so every part has something under it. Metres, and metres a second.
   way:[-.05,1],band:.14,rate:3.2,hull:[-.7,6],bow:u=>u>=4?1e4:lerp(-.7,6,smooth((u-3.60)/.33)),
-  roof:()=>1e4,grown:()=>1,drawn:()=>0}
+  built:()=>1,turns:-1}
 }

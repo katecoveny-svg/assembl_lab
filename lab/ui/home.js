@@ -10,7 +10,8 @@ let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.m
 let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 
 // Where each place holds, in pixels down the page. Between them the camera travels. After the room, a sheet of paper slides over with
-// the house drawn on it; behind it the camera goes overhead, and the paper clears as the house goes up out of its own drawing.
+// the house drawn on it. Behind it the camera goes overhead, and when the paper slides on, the same drawing lies underneath it on the
+// real deck, line for line. Then down to the water, and the house goes up.
 const OVER=3.44 // where moonrise/voyage.js changes view
 let laid=0
 function measure(){
@@ -19,8 +20,8 @@ function measure(){
  laid=top(sheet)
  for(const [i,s] of stops.entries()){
   const y=top(s),long=s.offsetHeight-h
-  if(i===3)marks.push([laid-h,3.20],[laid,OVER+.02],[laid+h*.55,3.60],[laid+h,3.72])
-  marks.push([y,i+1-(i===3?.05:.12)],[y+Math.max(1,long),i+1+.12])
+  if(i===3){const gone=laid+sheet.offsetHeight;marks.push([laid-h,3.20],[laid,OVER+.02],[gone-h,OVER+.05],[gone,3.63],[gone+(y-gone)*.33,3.765])}
+  marks.push([y,i+1-(i===3?.028:.12)],[y+Math.max(1,long),i+1+.12])
  }
  marks.push([top(more),4.6])
 }
@@ -41,12 +42,12 @@ function frame(t){
 
  // The view changes only while the paper hides it.
  if(!paused){if(scrollY<laid-1)at=Math.min(at,OVER-.01);else at=Math.max(at,OVER+.01)}
- const ink=1-ease((at-3.59)/.11);paper.style.setProperty('--ink',ink);paper.style.visibility=ink<.02?'hidden':''
- body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40&&ink>.5||list.top<40)
+ paper.style.visibility=cover.bottom<0||cover.top>h?'hidden':''
+ body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40||list.top<40)
  // Whether there is sky behind the header, or a ceiling.
- const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.85&&place<1.38||place>2.35&&place<3.85)
+ const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.85&&place<1.38||place>2.35&&place<3.735)
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
- for(const [i,s] of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i===3?3.95:i+1-.27))/(i===3?.05:.13))*(i<3?1-ease((at-(i+1+.13))/.12):1))
+ for(const [i,s] of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i===3?3.945:i+1-.27))/(i===3?.03:.13))*(i<3?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
  if(scene&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
@@ -68,7 +69,7 @@ async function open(){
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=33'),import('/agency-home/showcase/boat.js?v=4')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=34'),import('/agency-home/showcase/boat.js?v=4')])
   const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,undefined,true)});await s.settle()
   scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as stills',e)}

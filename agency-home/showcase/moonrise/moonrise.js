@@ -14,7 +14,7 @@ import {stroll} from './stroll.js'
 import {fitout,saloon} from './saloon.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk9'
+const ISSUE='?r=dusk10'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -31,7 +31,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  const real=!!renderer.backend.isWebGPUBackend
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
- const here=n=>new URL(n,import.meta.url).href,plants=nursery(here('./garden/'),low,ISSUE),plan=survey(here('./house/'),low,ISSUE),arriving=firmament(here('./sky/'),low,ISSUE)
+ const here=n=>new URL(n,import.meta.url).href,plants=nursery(here('./garden/'),low,ISSUE),plan=survey(here('./house/'),low,ISSUE,lab),arriving=firmament(here('./sky/'),low,ISSUE)
  const aboard=lab?fitout(here('./saloon/'),low,'?r=boat2'):null;aboard?.catch(()=>{})
  // The yacht is shaped while the files are on their way, so it costs no waiting.
  const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
@@ -65,7 +65,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
- const place=garden(scene,sky,await plants,{low,growing:lab}),trip=lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
+ const place=garden(scene,sky,await plants,{low}),trip=lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
  // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
  {const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
  place.place(site,turned);place.root.visible=true
@@ -110,7 +110,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   home=made;return made
  }
  // What has been put together stays together: the table and the yacht only ever move towards being finished.
- let laid=0,bow=-1e4
+ let laid=0,bow=-1e4,up=0
  function draw(t,u,dx=0,dy=0,paint=1){
   const still=!!api.instant,dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   // The view is never still: a slow drift from the moment the scene takes over, so the shore, the house and the island slide against each other.
@@ -127,13 +127,10 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
    if(paint!==shown){vessel.colour(HULLS[paint]);shown=paint}
   }
   if(home){
-   const top=trip.roof(u);home.root.visible=true;home.hide.value=top;home.face(cam);home.settle(dt)
+   // On the lab the house goes up once more at the end, from its drawing. The scroll says how far, and it never goes back down in view.
+   const to=trip.built(u);up=u<trip.turns?0:still?to:Math.max(up,Math.min(to,up+dt*.42))
+   home.root.visible=true;home.raise(u<trip.turns?1:up);home.face(cam);home.settle(dt)
    laid=still||lab?(lab?1:trip.laid(u)):Math.max(laid,Math.min(trip.laid(u),laid+dt*.42));home.laid.value=laid
-   if(lab){
-    const g=trip.grown(u);place.grow.value=g;for(const o of place.plants)o.visible=g>0
-    // Cut through while it goes up, a wall is solid ink, as it was on the drawing.
-    home.cap.visible=top>1.3&&top<4.05;home.cap.position.y=top-.012
-   }
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
    c=Math.max(c,k.aboard);balance.value.set(1-.09*c,1+.02*c,1+.23*c)

@@ -2,7 +2,7 @@
 // fifty books. Modelled in code at real sizes, the upholstery stuffed by a cloth simulation, and lit by tracing the evening and the lamps
 // through the finished house. They belong to the house and are measured from it. Made by tools/house-on-the-water/lounge.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,float,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,max,dot,pow,mix,smoothstep,abs,step,varying,length,fract,dFdx,dFdy} from 'three/tsl'
+import {Fn,vec2,vec3,float,attribute,texture,positionGeometry,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,max,dot,pow,mix,smoothstep,abs,step,varying,length,fract,dFdx,dFdy} from 'three/tsl'
 import {unfold} from './fold.js'
 import {close,weave} from './weave.js'
 
@@ -13,12 +13,12 @@ export async function furnish(base,low,issue=''){
 }
 // Where the lamps are that a polished thing could mirror: place, size, and how bright.
 const LAMPS=[[2.1,3.03,-1.45,.05,[132,87,47]],[2.1,2.99,-1.45,.24,[9.5,6.7,4]]]
-export function lounge(root,sky,{meta,bytes,light},{mask,seam,glow,fabric,back,local,hearth}){
+export function lounge(root,sky,{meta,bytes,light},{up,glow,fabric,back,local,hearth}){
  const used=[light];light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
- const p=positionLocal,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0),noise=q=>texture(sky.noise,q)
+ const p=up.place,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0),noise=q=>texture(sky.noise,q)
  // Two pictures, one above the other: what the evening gives, and what the lamps give.
  const at=attribute('uv','vec2'),open=(row,range)=>pow(texture(light,vec2(at.x,at.y.add(row).mul(.5))).rgb,vec3(2/.75)).mul(range),calm=c=>mix(c,vec3(dot(c,vec3(.36,.50,.14))),.20)
- const mapped=open(0,meta.light[0]).add(calm(open(1,meta.light[1])).mul(glow)),sq=(k,m)=>{const a=attribute(k,'vec4').rgb;return a.mul(a).mul(m)},held=varying(sq('sky',meta.corner[0]).add(calm(sq('lamp',meta.corner[1])).mul(glow)))
+ const mapped=up.under(open(0,meta.light[0])).add(calm(open(1,meta.light[1])).mul(glow)),sq=(k,m)=>{const a=attribute(k,'vec4').rgb;return a.mul(a).mul(m)},held=varying(up.under(sq('sky',meta.corner[0])).add(calm(sq('lamp',meta.corner[1])).mul(glow)))
  const tint=attribute('col','vec4').rgb.mul(255/184),base=tint.mul(tint),fin=attribute('fin','vec4'),own=fin.w
  // The evening through the glass along the front and at the end by the table, the lamps, and otherwise the room.
  const mirrored=(lit,rough)=>Fn(()=>{
@@ -68,7 +68,7 @@ export function lounge(root,sky,{meta,bytes,light},{mask,seam,glow,fabric,back,l
  }
  const made=new Map(),look=(kind,charted)=>{
   const k=kind+charted;if(made.has(k))return made.get(k)
-  const m=new T.MeshBasicNodeMaterial({side:charted||kind!=='wool'?T.FrontSide:T.DoubleSide});m.fog=false;m.maskNode=mask;m.colorNode=surface(kind,charted?mapped:held).add(seam);made.set(k,m);used.push(m);return m
+  const m=new T.MeshBasicNodeMaterial({side:charted||kind!=='wool'?T.FrontSide:T.DoubleSide});m.fog=false;m.positionNode=up.rooms.at(positionGeometry);m.maskNode=up.rooms.shown;m.colorNode=surface(kind,charted?mapped:held);made.set(k,m);used.push(m);return m
  }
  for(const f of meta.parts){
   const g=new T.BufferGeometry(),take=(o,C,n)=>new C(bytes,o,n),q=take(f.pos,Int16Array,f.count*4),xyz=new Float32Array(f.count*3)

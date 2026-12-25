@@ -58,10 +58,10 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .resting .stop .still{opacity:1;visibility:visible}
 .resting .try{display:none}
 
-/* The house on paper first. The sheet slides over the room, then clears while the real house goes up in the same place. */
-.sheet{position:relative;z-index:3;height:206svh;margin-top:34svh;clip-path:inset(0);opacity:.999;pointer-events:none}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
+/* The house on paper first. The sheet slides over the room and on again, and the same drawing lies under it on the real deck. */
+.sheet{position:relative;z-index:3;height:134svh;margin:34svh 0 270svh;clip-path:inset(0);opacity:.999;pointer-events:none}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
 .stop[data-stop='4']{margin-top:58svh}
-.paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#f9f6f2;opacity:var(--ink,1)}
+.paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#f9f6f2}
 .paper .open{pointer-events:auto}
 .paper img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;translate:-50% 0}
 .paper:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(74% 66% at 0 100%,#f9f6f2 46%,#f9f6f2d9 64%,transparent)}
