@@ -7,9 +7,9 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 
 ## 1. Ground and colour
 
-- Chrome is paper `#FFFDFB`; the one quiet band is chalk `#F5F1F2`. No dark page grounds, no plum sections, no
+- Chrome is paper `#F9F6F2`; the one quiet band is blush `#F1EAE9`. No dark page grounds, no plum sections, no
   gradients, no glass (`backdrop-filter`), no tinted wash over a 3D scene.
-- Deep plum `#240B21`: headlines, names, buttons, active states. Muted plum `#654A4E`: secondary words on paper.
+- Plum ink `#33212F`: headlines, names, buttons, active states. Muted plum `#5D4B58`: secondary words on paper.
   Dusty rose `#916A70`: focus ring and the active-shelf mark only. The colour on screen comes from the 3D itself.
 
 ## 2. The feature and the catalogue cards

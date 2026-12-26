@@ -53,7 +53,7 @@
  "tools": [
   {
    "slug": "coastal-showroom",
-   "title": "Assembl Specification Studio",
+   "title": "assembl Specification Studio",
    "promise": "Compare two schemes in Coastal House. Export a selections schedule with NZD allowances where available.",
    "group": "architecture",
    "url": "/showrooms/coastal-house/specification/",

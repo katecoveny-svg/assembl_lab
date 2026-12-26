@@ -182,7 +182,7 @@ const head = ({ home = false, title, desc, canonical, preload = [] }) => `<!doct
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
   <meta property="og:url" content="${canonical}">
-  <meta name="theme-color" content="#FFFDFB">
+  <meta name="theme-color" content="#f9f6f2">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
   <link rel="canonical" href="${canonical}">
@@ -190,7 +190,7 @@ ${home ? `  <link rel="preload" as="font" type="font/woff" crossorigin href="/la
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/lab/v3/plex-mono.woff2">
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/lab/ui/library.css?v=index8">
+  <link rel="stylesheet" href="/lab/ui/library.css?v=index9">
   <script type="importmap">
 {"imports":${home
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
