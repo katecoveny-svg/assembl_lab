@@ -24,7 +24,7 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
   g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('sky',new T.BufferAttribute(at(e.sky,Uint8Array,e.n*4),4,true));g.setAttribute('lamp',new T.BufferAttribute(at(e.lamp,Uint8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Uint16Array,e.n*2),2,true));g.setIndex(new T.BufferAttribute(at(e.idx,e.wide?Uint32Array:Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial();m.fog=false;m.maskNode=dry
   const s=attribute('sky','vec4'),l=attribute('lamp','vec4').rgb,light=vertexStage(s.rgb.mul(s.rgb).mul(meta.sky).add(l.mul(l).mul(meta.lamp).mul(lamps)))
-  const map=uv().mul(vec2(...e.uv1)).add(vec2(...e.uv0))
+  const map=uv().mul(uniform(new T.Vector2(...e.uv1))).add(uniform(new T.Vector2(...e.uv0)))
   let c
   if(e.name==='walls'){
    // Smooth concrete: faint clouding, pinholes, and a darker line where the water has been.
@@ -34,7 +34,7 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
    // Tī kōuka: deep corky bark. Nīkau: ringed where old fronds fell, under a smooth green shaft drawn with fine lines. Ponga: matted fibre.
    const kind=e.name.slice(5)
    if(kind==='shaft'){const line=noise(map.mul(vec2(2.4,.05))).g.sub(.5);c=mix(vec3(.150,.205,.070),vec3(.255,.300,.120),smoothstep(.1,1.2,map.y.mul(1.6))).mul(line.mul(.5).add(1))}
-   else c=texture(skins[kind==='pt'?'tk':kind],map.mul(vec2(...{tk:[1,1.7],nk:[1,2],pf:[1,2.1],pt:[1,1.25]}[kind]))).rgb.mul(...(kind==='pt'?[vec3(.86,.78,.70)]:[1.1]))
+   else c=texture(skins[kind==='pt'?'tk':kind],map.mul(uniform(new T.Vector2(...{tk:[1,1.7],nk:[1,2],pf:[1,2.1],pt:[1,1.25]}[kind])))).rgb.mul(uniform(new T.Vector3(...(kind==='pt'?[.86,.78,.70]:[1.1,1.1,1.1]))))
   }else{
    // The floor of the beds: fallen leaves and small green growth, broken up so the picture never repeats at a glance.
    const a=texture(skins.soil,map.mul(.86)).rgb,b=texture(skins.soil,map.yx.mul(.53).add(.37)).rgb,k=smoothstep(.42,.58,noise(map.mul(.11)).r)
@@ -63,19 +63,23 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
  }
  table.needsUpdate=true
  const turn=(q,v)=>v.add(cross(q.xyz,cross(q.xyz,v).add(v.mul(q.w))).mul(2))
+ // What differs between one plant and the next is only numbers, and those are handed to the shader. So thirty kinds of plant share five shaders,
+ // and a phone has five to build before it can show them.
+ const num=(x,type)=>uniform(x,type)
  for(const e of meta.shapes){
   const reed=e.name.startsWith('reed'),kind=reed?'reed':e.name.split('_')[0],own_=!!e.col,fine=e.side!==undefined,low_=reed||['hk','rr','cx','tt','mt','fn'].includes(kind),g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/32767*e.k
   g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Float32Array,e.n*2),2));if(own_)g.setAttribute('col',new T.BufferAttribute(at(e.col,Uint8Array,e.n*4),4,true));if(fine)g.setAttribute('side',new T.BufferAttribute(at(e.side,Int8Array,e.n*4),4,true));g.setIndex(new T.BufferAttribute(at(e.idx,Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.maskNode=dry
-  const id=int(instanceIndex).add(e.first),tap=n=>{const k=id.mul(each).add(n);return textureLoad(table,ivec2(k.mod(W),k.div(W)))}
+  const nth=instanceIndex.add(num(e.first,'uint')),id=int(nth),tap=n=>{const k=id.mul(each).add(n);return textureLoad(table,ivec2(k.mod(W),k.div(W)))}
   const A=tap(0).toVar(),Q=tap(1).toVar(),L0=tap(2).toVar(),LX=tap(3).toVar(),LY=tap(4).toVar(),LZ=tap(5).toVar()
-  const own=hash(instanceIndex.add(e.first)),n0=normalize(turn(Q,normalGeometry))
+  const own=hash(nth),n0=normalize(turn(Q,normalGeometry))
   // Air moving through: the whole branch leans a little, each sprig trembles on its own.
   const size=A.w,rel=turn(Q,positionGeometry).mul(size),ph=A.x.mul(.31).add(A.z.mul(.27)),reachUp=smoothstep(.5,6,A.y).mul(.05),gust=sin(clock.mul(.74).add(ph)).mul(.6).add(sin(clock.mul(1.63).add(ph.mul(2.7))).mul(.4))
-  const tip=low_?positionGeometry.y.max(0).pow2().mul({hk:.018,tt:.026,cx:.16,rr:.10,fn:.07,mt:.0}[kind]??.10):length(rel).mul(kind==='po'||kind==='cb'?.10:own_?kind==='pfs'?0:.028:.16),shiver=sin(clock.mul(2.9).add(own.mul(40))).mul(tip).mul(.35)
+  // Low plants bend more the higher up them you go, and sprigs in a tree the further out they reach.
+  const tip=positionGeometry.y.max(0).pow2().mul(num(low_?{hk:.018,tt:.026,cx:.16,rr:.10,fn:.07,mt:.0}[kind]??.10:0)).add(length(rel).mul(num(low_?0:kind==='po'||kind==='cb'?.10:own_?kind==='pfs'?0:.028:.16))),shiver=sin(clock.mul(2.9).add(own.mul(40))).mul(tip).mul(.35)
   let place=A.xyz.add(rel).add(vec3(gust.mul(reachUp.add(tip.mul(.5))).add(shiver),shiver.mul(.3),gust.mul(reachUp.add(tip.mul(.3))).mul(.6)))
   // A rush is thinner than a pixel from across the water, so its width never falls below most of one.
-  if(fine){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(float(reed?.0030:.0022).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(wide))}
+  if(fine){const far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),wide=max(far.mul(pixel).mul(.42).sub(num(reed?.0030:.0022).mul(size)),0);place=place.add(turn(Q,attribute('side','vec4').xyz).mul(wide))}
   m.positionNode=place
   const light=n=>{const d=vec4(1,n.mul(2/3));return vec4(max(L0.x.add(LX.x.mul(d.y)).add(LY.x.mul(d.z)).add(LZ.x.mul(d.w)),L0.x.mul(.12)),max(L0.y.add(LX.y.mul(d.y)).add(LY.y.mul(d.z)).add(LZ.y.mul(d.w)),L0.y.mul(.12)),max(L0.z.add(LX.z.mul(d.y)).add(LY.z.mul(d.z)).add(LZ.z.mul(d.w)),L0.z.mul(.12)),max(L0.w.add(LX.w.mul(d.y)).add(LY.w.mul(d.z)).add(LZ.w.mul(d.w)),L0.w.mul(.12)))}
   const glow=v=>v.rgb.add(WARM.mul(min(v.a,1.55)).mul(lamps))
@@ -91,8 +95,8 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
    m.colorNode=c.mul(near.mul(.7).add(through.mul(.5))).mul(shade).add(near.mul(pow(max(float(1).sub(abs(toward)),1e-4),4)).mul(.05).mul(h))
   }else if(own_){
    // Leaves modelled one by one: their colour, and how deep in the clump they sit, come with the shape. Ponga is silver underneath.
-   const q=attribute('col','vec4'),c0=q.rgb.mul(q.rgb).mul(mix(float(.86),float(1.18),pick)),c=kind==='pf'?mix(c0,vec3(.30,.335,.285),toward.lessThan(0).select(float(.72),float(0))):kind==='po'?mix(c0,vec3(.205,.232,.178),toward.lessThan(0).select(float(.46),float(0))):c0,deep=q.a.mul(q.a.mul(.5).add(.5))
-   m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(fine?1.0:.55))).add(near.min(vec3(.75)).mul(pow(max(float(1).sub(abs(toward)),1e-4),5).mul(.45).mul(gloss).add(kind==='nk'||kind==='tk'?.045:kind==='mt'||kind==='po'||kind==='cb'?.05:.03))).mul(deep)
+   const q=attribute('col','vec4'),c0=q.rgb.mul(q.rgb).mul(mix(float(.86),float(1.18),pick)),under=kind==='pf'?[.30,.335,.285,.72]:kind==='po'?[.205,.232,.178,.46]:[0,0,0,0],c=mix(c0,uniform(new T.Vector3(...under.slice(0,3))),toward.lessThan(0).select(num(under[3]),float(0))),deep=q.a.mul(q.a.mul(.5).add(.5))
+   m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(fine?1.0:.55))).add(near.min(vec3(.75)).mul(pow(max(float(1).sub(abs(toward)),1e-4),5).mul(.45).mul(gloss).add(num(kind==='nk'||kind==='tk'?.045:kind==='mt'||kind==='po'||kind==='cb'?.05:.03)))).mul(deep)
   }else m.colorNode=vec3(.075,.060,.048).mul(near)
   m.colorNode=clamp(m.colorNode,vec3(0),vec3(6))
   const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;root.add(o);plants.push(o);used.push(g,m)

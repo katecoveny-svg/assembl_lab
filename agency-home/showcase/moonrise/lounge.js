@@ -77,7 +77,7 @@ export function lounge(root,sky,{meta,bytes,light},{up,glow,fabric,back,local,he
   for(const k of['col','fin','sky','lamp','leaf'])if(f[k]!==undefined)g.setAttribute(k,new T.BufferAttribute(take(f[k],Uint8Array,f.count*4),4,true))
   if(f.uv!==undefined)g.setAttribute('uv',new T.BufferAttribute(take(f.uv,Uint16Array,f.count*2),2,true))
   g.setIndex(new T.BufferAttribute(take(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
-  root.add(new T.Mesh(g,look(f.kind,f.uv!==undefined)));used.push(g)
+  const o=new T.Mesh(g,look(f.kind,f.uv!==undefined));o.userData.small=!['boucle','wood','book'].includes(f.kind)||f.kind==='boucle'&&f.uv===undefined;root.add(o);used.push(g)
  }
  return used
 }
