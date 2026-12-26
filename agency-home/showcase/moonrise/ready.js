@@ -80,5 +80,9 @@ export function blank(canvas){
 }
 // The next moment the page is in front of someone.
 export const facing=()=>new Promise(done=>{const look=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',look);done()};document.addEventListener('visibilitychange',look);look()})
-// Hand the page back for a moment, so nothing holds it up for long.
-export const breathe=()=>globalThis.scheduler?.yield?scheduler.yield():new Promise(done=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();done()};c.port2.postMessage(0)})
+// Hand the page back, so nothing holds it up for long. With something on show, wait until the next frame has been drawn; before that a moment is
+// enough. (scheduler.yield would come straight back here, ahead of the frame.)
+export const breathe=shown=>new Promise(done=>{
+ if(shown&&!document.hidden){let once=()=>{once=()=>{};done()};requestAnimationFrame(()=>setTimeout(()=>once(),0));setTimeout(()=>once(),120)}
+ else{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();done()};c.port2.postMessage(0)}
+})

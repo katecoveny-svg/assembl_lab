@@ -138,7 +138,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  // Nothing is drawn until the shaders it needs have been built. Left alone, each would be built the moment it came into view, and the picture
  // would catch. live: something is on show already, so the page is given back after every short stretch of work.
  let live=false,since_=performance.now()
- const pause=async()=>{if(performance.now()-since_<(live?9:24))return;await breathe();since_=performance.now()}
+ const pause=async()=>{if(performance.now()-since_<(live?8:24))return;await breathe(live);since_=performance.now()}
  const check=()=>{if(gone)throw gone;if(closed)throw new Error('Closed')}
  // Ask for one object's shaders the way three.js will, first as the camera sees it, then as the water mirrors it.
  function listed(some,start){
@@ -182,7 +182,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   if(!parts[n]){await make[order(n)]();await pause();check()}
   await prepare(parts[n])
   // WebGL finishes a shader only when it is first used, and the page waits while it does. So there they are shown one at a time.
-  for(const o of parts[n]){o.visible=true;if(!real){if(live)await new Promise(requestAnimationFrame);else{draw(0,at());await breathe()}check()}}
+  for(const o of parts[n]){o.visible=true;if(!real){if(!live)draw(0,at());await breathe(live);check()}}
   done.add(n)
  }
  async function first(){
