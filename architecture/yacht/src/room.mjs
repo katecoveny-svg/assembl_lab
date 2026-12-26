@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {unfold} from '/agency-home/showcase/moonrise/fold.js?v=1'
 
-const base='/agency-home/showcase/moonrise/saloon/',issue='?r=boat2'
+const base='/agency-home/showcase/moonrise/saloon/',issue='?r=boat3'
 const get=async n=>{const r=await fetch(base+n+issue);if(!r.ok)throw new Error(n);return r}
 let loading=null
 export const room=compact=>loading??=load(compact).catch(e=>{loading=null;throw e})
@@ -58,7 +58,7 @@ void main(){
 const fragment=`
 uniform sampler2D light,grain;
 uniform vec2 range;
-uniform vec3 fabric,joinery,stone,sun,low,high;
+uniform vec3 fabric,joinery,slab,sun,low,high;
 uniform float glow;
 varying vec3 vP,vN,vW,vWN,vC;varying vec4 vF;varying vec2 vU;
 #ifdef CORNER
@@ -99,6 +99,9 @@ void main(){
   float flat_=smoothstep(.5,.8,abs(vN.y)),a=mix(vP.y,vP.x,flat_),q=mix(vP.x+vP.z,vP.z,flat_);
   c=mix(c*joinery,c,smoothstep(.10,.16,dot(c,vec3(.33))));
   c*=(n3(vec2(a*.13+vF.w*7.3,q*2.1+vF.w)).r*.55+n3(vec2(a*.37+vF.w*3.1,q*7.3)).g*.45-.5)*.66+1.;
+  // The boards let into the table give way to stone when one is chosen: soft beds of colour, and here and there a pit.
+  float bed=n3(vec2(vP.x*.42+vP.z*.16,vP.z*1.5+vP.y)).r*.6+n3(vec2(vP.x*1.9,vP.z*4.1)).g*.4;
+  c=mix(c,slab*((bed-.5)*.62+1.)*mix(1.,.78,smoothstep(.76,.84,n3(vec2(vP.x*5.1,vP.z*8.3)).b)),vF.z*step(0.,slab.x));
   #elif KIND==1
   // Linen: threads of uneven thickness both ways, laid along whichever way the cloth faces, and up close the weave itself.
   vec3 N=abs(vN);vec2 aq=mix(mix(vP.xy,vP.zy,step(N.z,N.x)),vP.xz,step(max(N.x,N.z),N.y));
@@ -107,9 +110,10 @@ void main(){
     +sin(a*k+sin(q*31.)*.6)*sin(q*k+sin(a*27.)*.6)*near*.10+(n3(aq*2.3).r-.5)*.12;
   float loops=fine(vec2(vP.x*5.3+vP.z*.7,vP.z*4.9-vP.x*.6),5.3,5.2)*1.5+(n3(vP.xz*1.7).r-.5)*.20;
   c=mix(c,c*fabric,vF.z)*(mix(linen,loops,vF.y)+1.)*(pow(1.-facing,2.6)*.36+.95);
-  #else
-  float bed=n3(vec2(vP.x*.42+vP.z*.16,vP.z*1.5+vP.y)).r*.6+n3(vec2(vP.x*1.9,vP.z*4.1)).g*.4;
-  c=mix(c,c*stone*((bed-.5)*.62+1.)*mix(1.,.78,smoothstep(.76,.84,n3(vec2(vP.x*5.1,vP.z*8.3)).b)),vF.z);
+  #elif KIND==3
+  // Hide: a fine pebble in the grain, and softer where it is sat on.
+  vec3 N=abs(vN);vec2 aq=mix(mix(vP.xy,vP.zy,step(N.z,N.x)),vP.xz,step(max(N.x,N.z),N.y));
+  c*=(n3(aq*vec2(7.3,6.9)).g-.5)*.16+(n3(aq*.9).r-.5)*.14+1.;
   #endif
   vec3 o=c*lit;
   #if KIND!=1
@@ -132,7 +136,7 @@ async function load(compact){
     new T.TextureLoader().loadAsync(base+'saloon'+(compact?'-s':'')+'.webp'+issue)])
   unfold(bytes,meta.fold)
   light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
-  const uniforms={light:{value:light},grain:{value:grain()},range:{value:new T.Vector2(...meta.light)},fabric:{value:new T.Color(1,1,1)},joinery:{value:new T.Color(1,1,1)},stone:{value:new T.Color(1,1,1)},
+  const uniforms={light:{value:light},grain:{value:grain()},range:{value:new T.Vector2(...meta.light)},fabric:{value:new T.Color(1,1,1)},joinery:{value:new T.Color(1,1,1)},slab:{value:new T.Vector3(-1,-1,-1)},
     sun:{value:new T.Color(1,1,1)},low:{value:new T.Color(1,.6,.3)},high:{value:new T.Color(.4,.35,.5)},glow:{value:1}}
   const group=new T.Group(),sides=new T.Group(),roof=new T.Group(),made=new Map()
   group.add(sides,roof)
@@ -140,7 +144,7 @@ async function load(compact){
     const key=kind+corner
     if(!made.has(key)){
       const m=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,side:kind==='leaf'||kind==='glow'||kind==='cloth'&&corner?T.DoubleSide:T.FrontSide,
-        defines:{KIND:{wood:0,cloth:1}[kind]??2,...(corner?{CORNER:''}:{}),...(kind==='glow'?{GLOW:''}:{})}})
+        defines:{KIND:{wood:0,cloth:1,hide:3}[kind]??2,...(corner?{CORNER:''}:{}),...(kind==='glow'?{GLOW:''}:{})}})
       made.set(key,m)
     }
     return made.get(key)
@@ -168,14 +172,14 @@ async function load(compact){
     }
   }
   const covers={Oyster:[1,1,1],Saddle:[.56,.235,.105],Sage:[.36,.50,.40],Marine:[.052,.165,.30]}
-  const tops={Travertine:[1,1,1],Carrara:[1.18,1.30,1.50],'Pietra grey':[.20,.215,.25]}
+  const tops={Travertine:[.60,.525,.43],Carrara:[.71,.68,.645],'Pietra grey':[.12,.113,.108]}
   return {
     group,
     // The room follows the page's choices: fabric, joinery, stone, the hour, the lamps, and whether the roof is on.
     set(s){
       uniforms.fabric.value.setRGB(...covers[s.fabric]??covers.Oyster)
       uniforms.joinery.value.setRGB(...s.trim==='Oak'?[2.9,3.3,3.3]:[1,1,1])
-      uniforms.stone.value.setRGB(...tops[s.top]??(s.trim==='Oak'?[.78,.62,.46]:[.30,.21,.16]))
+      uniforms.slab.value.set(...tops[s.top]??[-1,-1,-1])
       const [sun,low,high,lamps]={Afternoon:[[3.3,3.5,3.7],[1.5,1.7,1.9],[.65,.95,1.4],.38],Sunset:[[1.25,1.15,1.05],[1.35,.74,.36],[.42,.40,.56],.95],'Blue hour':[[.62,.72,.95],[.40,.36,.46],[.10,.16,.30],1.12]}[s.light]??[[1,1,1],[1,.6,.3],[.4,.35,.5],1]
       // More of the sky comes in with the roof off. The open express has no roof, window posts or doors to begin with.
       const express=s.style==='Open express',open=express||s.cut

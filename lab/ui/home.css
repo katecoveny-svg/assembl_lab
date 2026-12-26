@@ -21,7 +21,8 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .journey{position:relative}
 .hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#d8b7bb}
 .hold.past{visibility:hidden}
-.hold .poster,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.hold .poster,.hold .layer,.hold .layer img,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.hold .poster,.hold .layer{transform-origin:50% 42%;will-change:opacity,scale}
 .hold canvas{opacity:0;transition:opacity 1.1s}
 .hold.live canvas{opacity:1}
 
@@ -49,10 +50,10 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .try button[aria-pressed=true]{border-color:#fff;background:#33212fd9}
 .lib .try button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
-/* Until the scene is running, or where it can't, each place shows a still of the same view. */
+/* With the motion paused, each place is a picture of its own. While the page moves they lie behind it instead (views.js). */
 .still{position:absolute;inset:0;z-index:-1;transition:opacity .9s,visibility .9s}
 .still img{width:100%;height:100%;object-fit:cover;object-position:50% 36%}
-.live~.stop .still{opacity:0;visibility:hidden}
+.moving .stop .still{display:none}
 .resting .stop.stop{height:100svh;margin-top:0}
 .resting .stop .say,.resting .view:before{opacity:1;translate:none}
 .resting .stop .still{opacity:1;visibility:visible}

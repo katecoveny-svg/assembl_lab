@@ -1,6 +1,6 @@
 // Only the standalone studio opts into the detailed interior.
 export const schemes={
-  'Bay linen':{fabric:'Oyster',trim:'Walnut',top:'Travertine',glass:'Smoke'},
+  'Bay linen':{fabric:'Oyster',trim:'Walnut',top:'Matching timber',glass:'Smoke'},
   'Soundings':{fabric:'Marine',trim:'Oak',top:'Carrara',glass:'Azure'},
   'Cognac':{fabric:'Saddle',trim:'Walnut',top:'Pietra grey',glass:'Smoke'},
   'Pōhutukawa bay':{fabric:'Sage',trim:'Oak',top:'Travertine',glass:'Azure'}

@@ -32,7 +32,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  const here=n=>new URL(n,import.meta.url).href,plants=nursery(here('./garden/'),low,ISSUE),plan=survey(here('./house/'),low,ISSUE,lab),arriving=firmament(here('./sky/'),low,ISSUE)
- const aboard=lab?fitout(here('./saloon/'),low,'?r=boat2'):null;aboard?.catch(()=>{})
+ const aboard=lab?fitout(here('./saloon/'),low,'?r=boat3'):null;aboard?.catch(()=>{})
  // The yacht is shaped while the files are on their way, so it costs no waiting.
  const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  // Where something is being put together, its edge glows rose gold.
@@ -135,7 +135,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
    laid=still||lab?(lab?1:trip.laid(u)):Math.max(laid,Math.min(trip.laid(u),laid+dt*.42));home.laid.value=laid
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
-   lamplit.value=Math.max(c,k.aboard*.35);const b=k.aboard;balance.value.set(1-.12*c-.09*b,1+.055*c+.01*b,1+.28*c+.25*b)
+   lamplit.value=Math.max(c,k.aboard*.35);balance.value.set(1-.12*c,1+.055*c,1+.28*c)
   }
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
