@@ -19,7 +19,7 @@ export async function nursery(base,issue,plotted){
  unfold(bytes,(await plotted).meta.near);return {bytes,flower,skins:{pf,nk,tk}}
 }
 // pause: a chance to hand the page back, so that planting it never holds the page up.
-export async function garden(scene,sky,{meta,bytes,soil},{low=false,pause=()=>{}}={}){
+export async function garden(scene,sky,scan,{meta,bytes,soil},{low=false,pause=()=>{}}={}){
  const root=new T.Group(),put=o=>{o.visible=false;root.add(o)},used=[soil],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
  const dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
  const eyeward=Fn(()=>{const v=normalize(cameraPosition.sub(positionWorld)),c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))})
@@ -36,7 +36,7 @@ export async function garden(scene,sky,{meta,bytes,soil},{low=false,pause=()=>{}
   if(e.name==='walls'){
    // Smooth concrete: faint clouding, pinholes, and a darker line where the water has been.
    const w=positionWorld,n=noise(map.mul(vec2(.23,.31))).r.mul(.55).add(noise(map.mul(1.35)).g.mul(.3)).add(noise(map.mul(5.1)).b.mul(.15))
-   c=vec3(.33,.325,.315).mul(s.a.mul(2)).mul(n.sub(.5).mul(.55).add(1)).mul(mix(float(.45),float(1),smoothstep(.02,.16,w.y)))
+   c=vec3(.33,.325,.315).mul(s.a.mul(2)).mul(n.sub(.5).mul(.55).add(1)).mul(scan.wall(map,.8)).mul(mix(float(.45),float(1),smoothstep(.02,.16,w.y)))
   }else if(e.name.startsWith('stem_')){
    // Tī kōuka: deep corky bark. Nīkau: ringed where old fronds fell, under a smooth green shaft drawn with fine lines. Ponga: matted fibre.
    const kind=e.name.slice(5)
@@ -47,9 +47,9 @@ export async function garden(scene,sky,{meta,bytes,soil},{low=false,pause=()=>{}
    const a=texture(soil,map.mul(.86)).rgb,b=texture(soil,map.yx.mul(.53).add(.37)).rgb,k=smoothstep(.42,.58,noise(map.mul(.11)).r)
    c=mix(a,b,k).mul(noise(map.mul(.07)).g.mul(.7).add(.65))
    // Bark and leaf litter, not lawn.
-   c=mix(c,vec3(1.16,.92,.70).mul(dot(c,vec3(.33,.45,.22))),.82).mul(.62)
+   c=mix(c,vec3(1.16,.92,.70).mul(dot(c,vec3(.33,.45,.22))),.70).mul(1.5)
    // Down at the water the leaves give way to wet stones and sand.
-   const y=positionWorld.y.add(noise(map.mul(.21)).b.sub(.5).mul(.16)),stone=noise(map.mul(2.3)).r.mul(.55).add(noise(map.mul(6.1)).g.mul(.45));c=mix(c,vec3(.150,.132,.112).mul(stone.mul(1.5).add(.25)).mul(mix(float(.42),float(1),smoothstep(.02,.12,y))),smoothstep(.34,.20,y))
+   const y=positionWorld.y.add(noise(map.mul(.21)).b.sub(.5).mul(.16)),stone=noise(map.mul(2.3)).r.mul(.55).add(noise(map.mul(6.1)).g.mul(.45));c=mix(c,vec3(.27,.235,.195).mul(stone.mul(1.5).add(.25)).mul(mix(float(.42),float(1),smoothstep(.02,.12,y))),smoothstep(.34,.20,y))
   }
   m.colorNode=c.mul(light)
   const o=new T.Mesh(g,m);o.frustumCulled=false;put(o);used.push(g,m)

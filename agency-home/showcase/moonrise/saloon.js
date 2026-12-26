@@ -10,7 +10,7 @@ export async function fitout(base,low,issue=''){
  const [meta,bytes,light]=await Promise.all([get('saloon.json').then(r=>r.json()),get('saloon.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),new T.TextureLoader().loadAsync(base+'saloon'+(low?'-s':'')+'.webp'+issue)])
  unfold(bytes,meta.fold);return {meta,bytes,light}
 }
-export async function saloon(boat,sky,{meta,bytes,light},pause=()=>{}){
+export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{}){
  const root=new T.Group(),used=[light],glow=uniform(1.3),fabric=uniform(new T.Color(1,1,1)),clock=sky.clock
  light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=positionLocal,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0)
@@ -34,23 +34,18 @@ export async function saloon(boat,sky,{meta,bytes,light},pause=()=>{}){
   let c=base
   if(kind==='wood'){
    // Grain runs along the boards underfoot and overhead, and up and down the joinery.
-   const flat=smoothstep(.5,.8,abs(normalLocal.y)),a=mix(p.y,p.x,flat),q=mix(p.x.add(p.z),p.z,flat),g=noise(vec2(a.mul(.13).add(own.mul(7.3)),q.mul(2.1).add(own))).r.mul(.55).add(noise(vec2(a.mul(.37).add(own.mul(3.1)),q.mul(7.3))).g.mul(.45))
-   c=c.mul(g.sub(.5).mul(.66).add(1))
+   const flat=smoothstep(.5,.8,abs(normalLocal.y)),a=mix(p.y,p.x,flat),q=mix(p.x.add(p.z),p.z,flat)
+   c=c.mul(scan.oak(q.add(own.mul(17.3)),a.add(own.mul(31.7)),1.05)).mul(noise(vec2(a.mul(.13).add(own.mul(7.3)),q.mul(2.1).add(own))).r.sub(.5).mul(.4).add(1))
   }else if(kind==='cloth'){
-   // Linen: threads of uneven thickness both ways. The rug (marked where a metal would be) is looped wool. Both catch a little light at
-   // the edge of every shape.
-   // Only the fine part of the noise is used, so no pattern can be seen repeating, and up close the weave itself shows.
-   const N=abs(normalLocal),lies=step(max(N.x,N.z),N.y),aq=mix(mix(p.xy,p.zy,step(N.z,N.x)),p.xz,lies).toVar(),a=aq.x,q=aq.y,span=max(length(dFdx(p)),length(dFdy(p))).toVar(),fine=(u,most,l)=>{const at=span.mul(512*.30*most).max(1).log2();return texture(sky.noise,u).level(at).r.sub(texture(sky.noise,u).level(at.max(l)).r)}
-   const step_=float(Math.PI*2/.0056),near=smoothstep(.62,.22,span.div(.0028)),threads=sin(a.mul(step_).add(sin(q.mul(31)).mul(.6))).mul(sin(q.mul(step_).add(sin(a.mul(27)).mul(.6)))).mul(near).mul(.10)
-   const linen=fine(vec2(a.mul(1.3).add(q.mul(.21)),q.mul(23.7)),23.7,4.6).add(fine(vec2(a.mul(22.9),q.mul(1.2).sub(a.mul(.17))),22.9,4.6)).mul(1.25).add(threads).add(noise(aq.mul(2.3)).r.sub(.5).mul(.12)),loops=fine(vec2(p.x.mul(5.3).add(p.z.mul(.7)),p.z.mul(4.9).sub(p.x.mul(.6))),5.3,5.2).mul(1.5).add(noise(p.xz.mul(1.7)).r.sub(.5).mul(.20));c=mix(c,c.mul(fabric),fin.z)
-   c=c.mul(mix(linen,loops,metal).add(1)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95))
+   // Linen, and the rug (marked where a metal would be) is looped wool. Both catch a little light at the edge of every shape.
+   c=c.mul(mix(scan.face('linen',p,normalLocal),scan.face('loop',p,normalLocal),metal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95))
   }else if(kind==='plain'){
    // Travertine: soft beds of colour, and here and there a pit.
    const bed=noise(vec2(p.x.mul(.42).add(p.z.mul(.16)),p.z.mul(1.5).add(p.y))).r.mul(.6).add(noise(vec2(p.x.mul(1.9),p.z.mul(4.1))).g.mul(.4)),pit=smoothstep(.76,.84,noise(vec2(p.x.mul(5.1),p.z.mul(8.3))).b);c=mix(c,c.mul(bed.sub(.5).mul(.62).add(1)).mul(mix(float(1),float(.78),pit)),fin.z)
   }
   if(kind==='hide'){
    // Hide: a fine pebble in the grain, and softer where it is sat on.
-   const N=abs(normalLocal),a=mix(mix(p.xy,p.zy,step(N.z,N.x)),p.xz,step(max(N.x,N.z),N.y)),grain=noise(a.mul(vec2(7.3,6.9))).g.sub(.5).mul(.16).add(noise(a.mul(.9)).r.sub(.5).mul(.14));c=c.mul(grain.add(1))
+   c=c.mul(mix(float(1),scan.face('hide',p,normalLocal),.6))
   }
   const F=pow(float(1).sub(facing),5),shine=float(1).sub(rough),gloss=shine.mul(shine).mul(1.25).add(.05)
   if(kind==='cloth')return c.mul(lit)

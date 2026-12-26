@@ -44,7 +44,7 @@ export function stroll(local){
    return {eye:[q(1),q(2),q(3)],yaw:q(4),pitch:q(5),fov:q(6),line:q(7),aboard:0,near:smooth((u-.62)/.2)*(1-smooth((u-3.5)/.2))}
   },
    // What can be seen from each place, so that it is there before you are. From the water a wide screen takes in the trees beside the house.
-  needs:(u,tall)=>u<.62?tall?['house','ground']:['house','ground','garden']:u<2.35?['house','ground','rooms']:u<3.45?['house','ground','rooms','garden']:['house','ground','rooms','garden','boat'],
+  needs:(u,tall)=>u<.62?tall?['house','ground']:['house','ground','garden']:u<2.35?['house','ground','surfaces','rooms']:u<3.45?['house','ground','surfaces','rooms','garden']:['house','ground','surfaces','rooms','garden','boat'],
   laid:u=>clamp((u-2.42)/.46),
   // She is built from the waterline up, her bow a little ahead, so every part has something under it. Metres, and metres a second.
   way:[-.05,1],band:.14,rate:3.2,hull:[-.7,6],bow:u=>u>=4?1e4:lerp(-.7,6,smooth((u-3.60)/.33)),

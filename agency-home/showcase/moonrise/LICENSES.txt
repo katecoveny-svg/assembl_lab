@@ -23,6 +23,14 @@ From Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are
   Ponga bark              https://polyhaven.com/a/palm_bark
   Nīkau bark              https://polyhaven.com/a/palm_tree_bark
   Tī kōuka, pōhutukawa bark  https://polyhaven.com/a/bark_brown_02
+  Surfaces in the rooms, the boat and the garden walls (agency-home/tools/house-on-the-water/scans.py): each is evened out and used as how
+  much lighter or darker a thing is at a point than its own colour
+    Oak                   https://polyhaven.com/a/oak_veneer_01  https://polyhaven.com/a/red_oak_veneer
+    The rug               https://polyhaven.com/a/dirty_carpet
+    The sofa              https://polyhaven.com/a/curly_teddy_natural
+    Linen                 https://polyhaven.com/a/rough_linen
+    Leather               https://polyhaven.com/a/fabric_leather_02
+    Concrete              https://polyhaven.com/a/concrete_layers_02  https://polyhaven.com/a/wood_textured_concrete
 
 The line of the far shore, with Rangitoto
 Heights from the AWS Terrain Tiles open data set (https://registry.opendata.aws/terrain-tiles/), which uses LINZ data in New Zealand:
@@ -30,4 +38,4 @@ sourced from the LINZ Data Service, CC BY 4.0. Only the outline of the land is u
 
 saloon/ (the room inside the boat)
 An assembl design, modelled in code at real sizes and lit by tracing. Cushions, pillows and the blanket were stuffed and draped with
-Blender's cloth simulation. Nothing in it comes from outside.
+Blender's cloth simulation. Only the surfaces listed above come from outside.

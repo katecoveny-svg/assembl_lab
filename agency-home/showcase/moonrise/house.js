@@ -4,7 +4,6 @@ import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,exp,length,positionGeometry,dFdx,dFdy,faceDirection} from 'three/tsl'
 import {unfold} from './fold.js'
 import {fires,charred} from './fire.js'
-import {close,weave} from './weave.js'
 import {furnish,lounge} from './lounge.js'
 import {raising} from './raise.js'
 
@@ -26,7 +25,7 @@ export async function contents(base,issue,surveyed){
  return {inside,set,more,cloth}
 }
 // pause: a chance to hand the page back, so that building it never holds the page up.
-export async function dwelling(scene,sky,{meta,bytes,table,day,lamp,things,plan},low,pause=()=>{}){
+export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,plan},low,pause=()=>{}){
  let cloth=null
  const root=new T.Group(),used=[],put=o=>{o.visible=false;root.add(o)},laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
  const keep=t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;used.push(t);return t}
@@ -44,7 +43,8 @@ export async function dwelling(scene,sky,{meta,bytes,table,day,lamp,things,plan}
  const back=reflect(v.negate(),normalWorld),night=sky.seen(normalize(vec3(back.x,abs(back.y).add(.002),back.z)),1.5)
  const backL=vec3(back.x.mul(cos(spin)).sub(back.z.mul(sin(spin))),back.y,back.x.mul(sin(spin)).add(back.z.mul(cos(spin))))
  const tone=attribute('tone','vec4').rgb.mul(255/128)
- const grainAlong=(a,b)=>noise(vec2(a.mul(.11).add(tone.r.mul(7.3)),b.mul(1.9))).r.mul(.6).add(noise(vec2(a.mul(.31).add(tone.g.mul(3.1)),b.mul(6.1))).g.mul(.4))
+ // Every board is cut from a different part of the tree. a: along it, b: across it.
+ const grain=(a,b,sharp)=>scan.oak(b.add(tone.r.mul(68.3)).add(tone.b.mul(21.7)),a.add(tone.g.mul(43.1)).add(tone.r.mul(9.3)),sharp).mul(noise(vec2(a.mul(.11).add(tone.r.mul(7.3)),b.mul(1.9))).r.sub(.5).mul(.5).add(1))
  const flicker=float(1).add(sin(clock.mul(11.3)).mul(.05)).add(sin(clock.mul(7.1).add(1.3)).mul(.07)).add(sin(clock.mul(23.7)).mul(.03))
  // The fires, breathing on everything near them.
  const hearth=c=>c.mul(vec3(1,.36,.09)).mul(flicker.sub(.9)).mul(exp(length(p.sub(vec3(-9.4,1.9,5.05))).mul(-.55)).mul(2.2).add(exp(length(p.sub(vec3(-3.1,1.8,-.45))).mul(-.95)).mul(1.5))).mul(glow)
@@ -96,23 +96,20 @@ export async function dwelling(scene,sky,{meta,bytes,table,day,lamp,things,plan}
    let c=base.mul(tone)
    if(wood){
     // Boards that stand up have their grain running up them.
-    const upright=num(k==='walnut'||k==='cedar'?1:0),n=mix(grainAlong(p.y,p.x.add(p.z)),grainAlong(p.x,p.z),max(smoothstep(.5,.9,abs(normalLocal.y)),upright.oneMinus()))
-    c=c.mul(n.sub(.5).mul(1.15).add(1))
+    // A thick top shows its boards from the side too.
+    const flat=smoothstep(.5,.9,abs(normalLocal.y)),lies=max(flat,num(k==='walnut'||k==='cedar'?1:0).oneMinus()),top=f.name==='tabletop'
+    c=c.mul(grain(top?mix(p.x.add(p.z),p.x,flat):mix(p.y,p.x,lies),top?mix(p.y,p.z,flat):mix(p.x.add(p.z),p.z,lies),num({oak:1.05,deck:1.1,cedar:1.2,walnut:1.7}[k])))
    }else if(k==='concrete'||k==='boardmark'||k==='concrete_dark'||k==='render'){
-    const n=noise(vec2(p.x.add(p.z.mul(.7)),p.y.add(p.z.mul(.3))).mul(.33)).r.mul(.6).add(noise(vec2(p.x.sub(p.z),p.y.add(p.x.mul(.2))).mul(1.7)).g.mul(.4));c=c.mul(n.sub(.5).mul(num(k==='render'?.25:.7)).add(1))
-    if(k==='boardmark'){
-     // Cast against sawn boards: their grain is printed along each one, there is sand in the face, and here and there a bubble of air.
-     const {at,fine}=close(sky.noise,p,normalLocal),wall=smoothstep(.6,.3,abs(normalLocal.y)),print=fine(vec2(at.x.mul(.83).add(tone.r.mul(3)),at.y.mul(13.7)),13.7,4.6),sand=fine(at.mul(vec2(4.7,4.3)),4.7,3.8),hole=smoothstep(.785,.82,noise(at.mul(4.9).add(at.yx.mul(vec2(.7,-.6)))).b)
-     c=c.mul(print.mul(wall).mul(1.0).add(sand.mul(.8)).add(1)).mul(mix(float(1),float(.52),hole.mul(wall)))
-    }
+    // Cast against sawn boards: their print, the stains of the pour, and here and there a bubble of air.
+    const n=noise(vec2(p.x.add(p.z.mul(.7)),p.y.add(p.z.mul(.3))).mul(.33)).r;c=c.mul(n.sub(.5).mul(num(k==='render'?.12:.36)).add(1)).mul(mix(float(1),scan.face('cast',p,normalLocal),num({boardmark:1,render:.3}[k]??.75)))
    }else if(k==='bluestone'){
-    const n=noise(p.xz.mul(vec2(.41,.63)).add(tone.r.mul(5))).r.mul(.5).add(noise(p.xz.mul(1.9)).g.mul(.3)).add(noise(p.xz.mul(7.3)).b.mul(.2));c=c.mul(n.sub(.5).mul(.75).add(1))
+    const n=noise(p.xz.mul(vec2(.41,.63)).add(tone.r.mul(5))).r.mul(.5).add(noise(p.xz.mul(1.9)).g.mul(.3)).add(noise(p.xz.mul(7.3)).b.mul(.2));c=c.mul(n.sub(.5).mul(.55).add(1)).mul(scan.wall(p.xz.add(tone.rg.mul(vec2(31.7,17.9))),.55))
    }else if(k==='ceramic'||k==='clay'||k==='bisque'){
     // Thrown on a wheel: faint rings, and a speckle in the glaze.
     const ring=noise(vec2(p.x.add(p.z).mul(.35),p.y.mul(5.3))).g.sub(.5),fleck=noise(vec2(p.x.add(p.z.mul(.8)),p.y).mul(9.7)).b;c=c.mul(ring.mul(float(.26).mul(float(1).sub(abs(normalLocal.y)))).add(1)).mul(mix(float(1),float(.72),smoothstep(.70,.80,fleck)))
    }else if(['linen_white','linen_blue','linen_rust','cloth'].includes(k)){
     // Cloth: the threads show up close, and the fuzz on it brightens towards the edge of every shape.
-    c=c.mul(weave(k==='cloth'?'wool':'linen',sky.noise,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.42).add(.94))
+    c=c.mul(scan.face(k==='cloth'?'wool':'linen',p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.42).add(.94))
     if(k==='cloth'){
      // The tubs on the bottom shelf are woven: rush, over and under.
      const tub=step(abs(p.z.add(4.15)),.17).mul(step(p.y,1.44)).mul(step(1.145,p.y)).mul(step(abs(p.x.sub(1.2)),3.4)),row=p.y.div(.0135),turn=row.floor().mod(2).mul(Math.PI),over=sin(p.x.add(p.z).mul(Math.PI/.017).add(turn)).mul(.5).add(.5),cord=sin(row.fract().mul(Math.PI))
@@ -153,7 +150,7 @@ export async function dwelling(scene,sky,{meta,bytes,table,day,lamp,things,plan}
    }
    if(k==='curtain'){
     // Linen lets some light through and goes darker down in the folds.
-    const turn=abs(normalWorld.x.mul(.38).add(normalWorld.z.mul(.92)));out=out.mul(mix(float(.60),float(1.12),smoothstep(.15,.95,turn))).mul(weave('linen',sky.noise,p,normalLocal).sub(1).mul(1.7).add(1))
+    const turn=abs(normalWorld.x.mul(.38).add(normalWorld.z.mul(.92)));out=out.mul(mix(float(.60),float(1.12),smoothstep(.15,.95,turn))).mul(scan.face('linen',p,normalLocal).sub(1).mul(1.4).add(1))
     const hang=smoothstep(4.13,1.1,p.y).mul(p.y.lessThan(4.4).select(1,.5)),breath=sin(clock.mul(.55).add(p.x.mul(.9)).add(p.z)).mul(.5).add(sin(clock.mul(.91).add(p.x.mul(2.3))).mul(.3)).add(.3)
     m.positionNode=part.at(positionGeometry.add(vec3(sin(clock.mul(.7).add(p.y.mul(1.6)).add(p.x)).mul(.018),0,breath.mul(.085)).mul(hang)))
    }
@@ -172,9 +169,9 @@ export async function dwelling(scene,sky,{meta,bytes,table,day,lamp,things,plan}
  for(const f of meta.finishes)if(!f.in)await build(f,bytes)
  if(plan){
   // Under where the walls will stand the slab is closed over, so the bare deck has no gaps in it.
-  const g=new T.PlaneGeometry(19.28,8.36).rotateX(-Math.PI/2).translate(0,1.081,-.52),m=new T.MeshBasicNodeMaterial();g.setAttribute('tone',new T.BufferAttribute(new Uint8Array(16).fill(128),4,true));m.fog=false;m.maskNode=up.bare;m.colorNode=up.drawing(up.under(vec3(0)).mul(vec3(.20,.125,.082)).mul(grainAlong(p.x,p.z).sub(.5).mul(1.1).add(1)));put(new T.Mesh(g,m));used.push(g,m)
+  const g=new T.PlaneGeometry(19.28,8.36).rotateX(-Math.PI/2).translate(0,1.081,-.52),m=new T.MeshBasicNodeMaterial();g.setAttribute('tone',new T.BufferAttribute(new Uint8Array(16).fill(128),4,true));m.fog=false;m.maskNode=up.bare;m.colorNode=up.drawing(up.under(vec3(0)).mul(vec3(.20,.125,.082)).mul(grain(p.x,p.z,1)));put(new T.Mesh(g,m));used.push(g,m)
  }
- const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth},pause);await suite.add(things.bytes)
+ const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth,scan},pause);await suite.add(things.bytes)
  // The rest of what is in the rooms, and the fire.
  async function fill({inside,set,more,cloth:c}){
   cloth=keep(c)

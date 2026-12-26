@@ -1,6 +1,7 @@
-// What cloth, wool, leather and concrete look like close up. Everything here is drawn only as fine as the screen can show at that
+// What wood, cloth, leather and concrete look like close up. Everything here is drawn only as fine as the screen can show at that
 // distance, so it never shimmers from far off and never smears from near.
-import {vec2,float,texture,abs,max,mix,step,sin,smoothstep,length,dFdx,dFdy} from 'three/tsl'
+import {Texture,ImageLoader,SRGBColorSpace,RepeatWrapping,LinearMipmapLinearFilter} from 'three/webgpu'
+import {vec2,vec3,float,texture,uniform,abs,max,mix,pow,step,length,dFdx,dFdy} from 'three/tsl'
 
 // p: where a point is, in metres. n: which way its face looks. Both as the thing was made, before anything is turned.
 export function close(map,p,n){
@@ -10,18 +11,23 @@ export function close(map,p,n){
  const fine=(u,most,coarse)=>{const l=span.mul(512*.30*most).max(1).log2();return texture(map,u).level(l).r.sub(texture(map,u).level(l.max(coarse)).r)}
  return {at,span,fine,broad:u=>texture(map,u).r.sub(.5)}
 }
-const MADE={
- // Linen: threads of uneven thickness both ways, and up close the weave itself.
- linen({at,span,fine,broad}){
-  const a=at.x,q=at.y,k=float(Math.PI*2/.0056),near=smoothstep(.62,.22,span.div(.0028)),threads=sin(a.mul(k).add(sin(q.mul(31)).mul(.6))).mul(sin(q.mul(k).add(sin(a.mul(27)).mul(.6)))).mul(near).mul(.10)
-  return fine(vec2(a.mul(1.3).add(q.mul(.21)),q.mul(23.7)),23.7,4.6).add(fine(vec2(a.mul(22.9),q.mul(1.2).sub(a.mul(.17))),22.9,4.6)).mul(1.25).add(threads).add(broad(at.mul(2.3)).mul(.12))
- },
- // Wool: a soft nap, brushed one way.
- wool({at,fine,broad}){const a=at.x,q=at.y;return fine(vec2(a.mul(9.1).add(q.mul(1.3)),q.mul(8.7).sub(a.mul(1.1))),9.1,4.7).mul(1.7).add(fine(vec2(a.mul(2.1),q.mul(17)),17,4.6).mul(1.0)).add(broad(at.mul(1.9)).mul(.16))},
- // Bouclé: small curls, dark between them.
- boucle({at,fine,broad}){const a=at.x,q=at.y,c=fine(vec2(a.mul(5.1).add(q.mul(.9)),q.mul(4.7).sub(a.mul(.8))),5.1,4.4),d=fine(vec2(a.mul(11.3).sub(q.mul(1.7)),q.mul(10.9).add(a.mul(1.3))),11.3,4.4);return c.mul(1.25).add(d.mul(.8)).sub(abs(c).mul(.35)).add(broad(at.mul(1.7)).mul(.09))},
- // A rug: looped pile, laid in rows.
- loop({at,fine,broad}){const a=at.x,q=at.y;return fine(vec2(a.mul(5.3).add(q.mul(.7)),q.mul(4.9).sub(a.mul(.6))),5.3,5.2).mul(1.5).add(broad(at.mul(1.7)).mul(.20))}
+// Real surfaces, photographed flat and evened out (tools/house-on-the-water/scans.py): oak, leather, concrete, and three kinds of cloth. They arrive with what lies
+// about in the rooms, and until then a thing is only its own colour, which is all of it that can be seen from the water. MEAN is how light each
+// picture is on average, as scans.py found it.
+const MEAN={oak:[.3651,.2132,.0996],pile:[.3001],curl:[.3605],linen:[.3408],hide:[.3307],cast:[.3406]}
+const FACE={linen:['linen',.27,1.5],wool:['linen',.40,1.2],boucle:['curl',.34,1.1],loop:['pile',.60,1],hide:['hide',.25,1],cast:['cast',2,.95]}
+export async function photographed(base,low,issue=''){
+ const get=n=>new ImageLoader().loadAsync(base+n+'.webp'+issue),names=Object.keys(MEAN),all=await Promise.all(names.map(n=>get(n==='oak'&&low?'oak-s':n)))
+ return Object.fromEntries(names.map((n,i)=>[n,all[i]]))
 }
-// How much lighter or darker the cloth is at a point than its own colour: 1 is the colour itself.
-export const weave=(kind,map,p,n)=>MADE[kind](close(map,p,n)).add(1)
+export function scans(){
+ const here=uniform(0),maps={};for(const n of Object.keys(MEAN)){const t=maps[n]=new Texture();t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.flipY=false;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=LinearMipmapLinearFilter}
+ const of=(n,u,k)=>{const x=texture(maps[n],u).rgb,m=MEAN[n];return m[2]?pow(x.div(vec3(...m)),vec3(k)):pow(x.r.div(m[0]),k)}
+ return {maps,here,show(images){for(const n in images){maps[n].image=images[n];maps[n].needsUpdate=true}here.value=1},dispose(){for(const n in maps)maps[n].dispose()},
+  // Oak, along and across its grain, in metres. sharp: how strongly it is marked.
+  oak:(across,along,sharp)=>mix(vec3(1),of('oak',vec2(across,along).div(1.83),sharp),here),
+  // Concrete and stone by their own measure, in metres.
+  wall:(u,sharp)=>mix(float(1),of('cast',u.div(2),sharp),here),
+  // How much lighter or darker a thing is at a point than its own colour: 1 is the colour itself.
+  face(kind,p,n){const[map,size,k]=FACE[kind],N=abs(n),at=mix(mix(p.xy,p.zy,step(N.z,N.x)),p.xz,step(max(N.x,N.z),N.y));return mix(float(1),of(map,at.div(size),k),here)}}
+}

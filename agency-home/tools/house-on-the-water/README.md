@@ -29,7 +29,15 @@ own, made and lit like the boat's saloon (`../boat-saloon/`) and drawn by `showc
 4. `AO=96 RAYS=256 python3 light.py bake 1536 64` traces the light twice (evening, lamps), then which way every surface faces and how deep in a fold it lies. About half an hour on two cores.
 5. `python3 pack.py 1536` cleans the light by those two and writes `showcase/moonrise/house/lounge.*`.
 
-How cloth, wool, leather and concrete look close up is drawn in the browser, by `showcase/moonrise/weave.js`.
+## Surfaces close up
+Oak, linen, looped wool, bouclé, leather and concrete are real ones, photographed flat (Poly Haven, CC0; the list is in `LICENSES.txt`).
+`python3 scans.py [folder with the downloads]` evens each one out, so that no part of it stands out where it repeats, writes it small to
+`showcase/moonrise/house/` and puts its average into `showcase/moonrise/weave.js`. There it only makes a thing lighter or darker than its own
+colour, so the light that was traced still holds. Every board, chair and cushion takes its own part of the picture.
+
+## What arrives first
+`python3 parcel.py` is the last step before a release. It sorts the house, the living room and the garden into what shows from the water
+and what lies about inside or grows, each with a file of its own, so a phone has less than half as much to fetch before the scene starts.
 
 ## The table
 `dinner.py` lays the table for six and says when each thing is put down. `python3 table.py bake 2048 64` traces it, empty and laid, under the sky and under the lamps; `python3 table.py pack 2048` writes `showcase/moonrise/house/table.*`. `python3 table.py look out.jpg ...` draws a quick picture of it.
