@@ -1,6 +1,6 @@
 /* The lab home: one evening, one unbroken shot. A single live scene stays behind while its captions pass over it. It ends on a
    floor plan, the plan becomes a drawing on paper, and the paper carries on as the list of everything else. */
-html{background:#f9f6f2;color-scheme:light;scroll-padding-top:0}
+html{background:#f9f6f2;color-scheme:light;scroll-padding-top:0;--bars:calc(100lvh - 100svh)}
 body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#f9f6f2;--lib-rose:#855a62}
 .lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#fff7ef6b,transparent);border:0;color:#33212f;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s,background .4s}
 .lib-home.tucked:not(:has(.lib-nav :focus-visible)) .lib-nav{translate:0 -110%}
@@ -17,9 +17,10 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .lib-home.on-paper .lib-mark{filter:none}
 @media(hover:hover){.lib-home.on-paper .lib-btn:hover{background:#33212f;color:#fff!important}}
 
-/* The scene stays put. Everything else scrolls over it. */
+/* The scene stays put. Everything else scrolls over it. It fills the screen as it is once a phone's browser bars have slid away (lvh), and
+   the words keep to the part that always shows (svh), so nothing stops short and nothing moves when the bars do. --bars is the difference. */
 .journey{position:relative}
-.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#d8b7bb}
+.hold{position:fixed;inset:0 0 auto;height:100lvh;overflow:hidden;background:#d8b7bb}
 .hold.past{visibility:hidden}
 .hold .poster,.hold .layer,.hold .layer img,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .hold .poster,.hold .layer{transform-origin:50% 42%;will-change:opacity,scale}
@@ -34,10 +35,10 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .lib .go{color:#fff}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
-.stop{position:relative;z-index:2;height:180svh;margin-top:64svh;pointer-events:none}
-.view{position:sticky;top:0;height:100svh;overflow:hidden}
+.stop{position:relative;z-index:2;height:calc(180svh + var(--bars));margin-top:64svh;pointer-events:none}
+.view{position:sticky;top:0;height:calc(100svh + var(--bars));overflow:hidden}
 .view:before{content:'';position:absolute;inset:0;background:radial-gradient(120% 92% at 0 100%,#2b1a28d9,#2b1a2873 34%,transparent 64%);opacity:var(--say,1)}
-.say{position:absolute;left:var(--lib-gut);right:var(--lib-gut);bottom:clamp(34px,8svh,92px);color:#fff;font-size:clamp(17px,1.35vw,22px);line-height:1.42;opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
+.say{position:absolute;left:var(--lib-gut);right:var(--lib-gut);bottom:calc(var(--bars) + clamp(34px,8svh,92px));color:#fff;font-size:clamp(17px,1.35vw,22px);line-height:1.42;opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
 .say h2{font-weight:380;font-size:clamp(42px,min(5.6vw,10.4svh),104px);line-height:.98;letter-spacing:-.052em;max-width:12ch;text-wrap:balance}
 .say p{margin:.75em 0 0;max-width:34ch;text-wrap:pretty}
 .say .open,.say .try{pointer-events:auto}
@@ -57,12 +58,13 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .resting .stop.stop{height:100svh;margin-top:0}
 .resting .stop .say,.resting .view:before{opacity:1;translate:none}
 .resting .stop .still{opacity:1;visibility:visible}
+.resting .stop{--bars:0px}
 .resting .try{display:none}
 
 /* The house on paper first. The sheet slides over the room and on again, and the same drawing lies under it on the real deck. */
-.sheet{position:relative;z-index:3;height:134svh;margin:34svh 0 270svh;clip-path:inset(0);opacity:.999;pointer-events:none}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
+.sheet{position:relative;z-index:3;height:calc(134svh + var(--bars));margin:34svh 0 270svh;clip-path:inset(0);opacity:.999;pointer-events:none}/* Under 1 on purpose: an opaque cover makes Chrome cull the canvas beneath it upside down. */
 .stop[data-stop='4']{margin-top:58svh}
-.paper{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:#f9f6f2}
+.paper{position:fixed;inset:0 0 auto;height:100lvh;overflow:hidden;background:#f9f6f2}
 .paper .open{pointer-events:auto}
 .paper img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;translate:-50% 0}
 .paper:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(74% 66% at 0 100%,#f9f6f2 46%,#f9f6f2d9 64%,transparent)}
@@ -97,10 +99,10 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
  .title{padding:max(92px,12.5svh) var(--lib-gut) 0}
  .lib-home .title h1{font-size:min(15.5vw,9.2svh)}
  .title p{margin:1.8svh auto 0;max-width:31ch}
- .stop{height:168svh;margin-top:56svh}
+ .stop{height:calc(168svh + var(--bars));margin-top:56svh}
  .paper:before{background:linear-gradient(0deg,#f9f6f2 27%,#f9f6f2d9 38%,transparent 50%)}
  .view:before{background:linear-gradient(0deg,#2b1a28e0,#2b1a288c 26%,transparent 54%)}
- .say{bottom:max(26px,4.6svh)}
+ .say{bottom:calc(var(--bars) + max(26px,4.6svh))}
  .say h2{font-size:min(12.6vw,7.2svh);max-width:10ch}
 }
 @media(max-width:620px){.lib-home .motion,.lib-home .home-link{display:none!important}}

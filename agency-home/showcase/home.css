@@ -4,7 +4,7 @@
 @font-face{font-family:Plex;src:url('/pavilion/assets/plex-mono.woff2');font-display:swap}
 @font-face{font-family:Inlet;font-weight:300;src:url('/showcase/inlet.woff2') format('woff2');font-display:swap}/* Inter Display Light, Latin subset: inlet-OFL.txt */
 *{box-sizing:border-box}
-:root{--paper:#f9f6f2;--ink:#33212f;--soft:#5d4b58;--mute:#756771;--line:#33212f24;--blush:#eadcdf;--edge:clamp(20px,4.6vw,64px);--base:max(2.5svh,env(safe-area-inset-bottom),12px);--big:Inlet,Instrument,Arial,sans-serif;--mono:Plex,ui-monospace,monospace;font:17px/1.42 Instrument,Arial,sans-serif;color:var(--ink);background:var(--paper);color-scheme:light}
+:root{--paper:#f9f6f2;--ink:#33212f;--soft:#5d4b58;--mute:#756771;--line:#33212f24;--blush:#eadcdf;--edge:clamp(20px,4.6vw,64px);--bars:calc(100lvh - 100svh);--base:max(2.5svh,env(safe-area-inset-bottom) - var(--bars),12px);--big:Inlet,Instrument,Arial,sans-serif;--mono:Plex,ui-monospace,monospace;font:17px/1.42 Instrument,Arial,sans-serif;color:var(--ink);background:var(--paper);color-scheme:light}
 body,h1,h2,p,ol,ul{margin:0;padding:0}
 ol,ul{list-style:none}
 a{color:inherit;text-decoration:none}
@@ -28,9 +28,10 @@ body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 .contacting header{color:var(--ink);background:linear-gradient(var(--paper) 62%,#f9f6f200)}
 .asking header{background:linear-gradient(var(--blush) 62%,#eadcdf00)}
 
-/* The scene stays put. Everything else scrolls over it. */
+/* The scene stays put. Everything else scrolls over it. It fills the screen as it is once a phone's browser bars have slid away (lvh), and
+   the words and buttons keep to the part that always shows (svh), so nothing stops short and nothing moves when the bars do. --bars is the difference. */
 .journey{position:relative}
-.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:linear-gradient(#b9b4c6,#ecc9c9 42%,#f7dcc4 58%,#6b5f66 62%,#7d7078)}
+.hold{position:fixed;inset:0 0 auto;height:100lvh;overflow:hidden;background:linear-gradient(#b9b4c6,#ecc9c9 42%,#f7dcc4 58%,#6b5f66 62%,#7d7078)}
 .hold.past{visibility:hidden}
 .hold .poster,.hold .layer,.hold .layer img,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .hold .poster,.hold .layer{transform-origin:50% 42%;will-change:opacity,scale}
@@ -47,14 +48,14 @@ h1 span{white-space:nowrap}
 .go i{font-style:normal}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
-.stop{position:relative;z-index:2;height:184svh;margin-top:var(--way,72svh);pointer-events:none}
+.stop{position:relative;z-index:2;height:calc(184svh + var(--bars));margin-top:var(--way,72svh);pointer-events:none}
 .stop>span{position:absolute;top:0}
 #garden{--way:128svh}/* up the terrace and in through the door */
 #detail{--way:104svh}/* past the shelves */
 #daylight{--way:150svh}/* out past the garden and round the yacht */
-.view{position:sticky;top:0;height:100svh;overflow:hidden}
+.view{position:sticky;top:0;height:calc(100svh + var(--bars));overflow:hidden}
 .view:before{content:'';position:absolute;inset:0;background:radial-gradient(118% 96% at 0 100%,#2b1a28db,#2b1a2880 34%,transparent 64%);opacity:var(--say,1)}
-.say{position:absolute;left:var(--edge);right:var(--edge);bottom:clamp(34px,8svh,92px);color:#fff;font-size:clamp(17px,1.35vw,22px);opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
+.say{position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--bars) + clamp(34px,8svh,92px));color:#fff;font-size:clamp(17px,1.35vw,22px);opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
 .say h2{font-size:clamp(44px,min(6vw,11svh),116px);line-height:1;max-width:12ch;text-wrap:balance}
 .say p{margin-top:.8em;max-width:35ch;text-wrap:pretty}
 .say a,.say button{pointer-events:auto}
@@ -75,10 +76,11 @@ body.resting .stop.stop{height:100svh;margin-top:0}/* one picture after another 
 body.resting .stop .say,body.resting .view:before{opacity:1;translate:none}
 body.resting .stop .still{opacity:1;visibility:visible}
 body.resting .choose,body.resting #trim{display:none}
+body.resting .stop{--bars:0px}
 body.resting *{transition:none!important;animation:none!important}
 
 /* Sound and pause. */
-#playback{position:fixed;right:var(--edge);bottom:var(--base);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:#fff}
+#playback{position:fixed;right:var(--edge);top:calc(100svh - var(--base) - 46px);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:#fff}
 #playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:#33212f8c;transition:background .35s}
 #audio{padding:0 16px!important}
 .waves{display:flex;gap:2px;align-items:center;height:18px}
@@ -153,10 +155,10 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  h1 span{display:block}
  .arrival p{max-width:33ch}
  .view:before{background:linear-gradient(0deg,#2b1a28eb,#2b1a28a8 30%,transparent 60%)}
- .say{bottom:calc(var(--base) - 2px)}/* its last line shares the row with sound and pause */
+ .say{bottom:calc(var(--bars) + var(--base) - 2px)}/* its last line shares the row with sound and pause */
  #services{display:none}
  .say h2{font-size:min(14vw,7.6svh)}
- .stop{height:172svh}
+ .stop{height:calc(172svh + var(--bars))}
  #inside{--way:64svh}
 }
 @media(max-height:760px){.say .note{display:none}}
@@ -169,11 +171,11 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  #audio{padding:0!important}
  #audio-state{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
-@media(max-width:350px){.say{bottom:calc(var(--base) + 56px)}}
+@media(max-width:350px){.say{bottom:calc(var(--bars) + var(--base) + 56px)}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){
  .arrival{padding-top:66px}
  .arrival p,.say p:not(.note),.note{display:none}
- .say{bottom:20px}
+ .say{bottom:calc(var(--bars) + 20px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.waves i{animation:none!important}}
 @media(forced-colors:active){.pill,.try button,.go{border:1px solid}}
