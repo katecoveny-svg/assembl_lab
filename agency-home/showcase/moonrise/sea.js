@@ -1,5 +1,6 @@
 // The sea. On WebGPU the swell is a real spectrum, transformed on the graphics card every frame (Tessendorf's method, after
-// Poseidon by owenyuwono, MIT, see ocean/LICENSE). Without WebGPU the same water is made from a handful of moving waves.
+// Poseidon by owenyuwono, MIT, see ocean/LICENSE). On a phone, and without WebGPU, the same water is made from a handful of moving waves:
+// it lies nearly flat here, and a phone would have to build more than a hundred small programs before it could show any.
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,float,uniform,texture,mix,smoothstep,exp,dot,max,pow,sqrt,abs,normalize,reflect,attribute,cameraPosition,positionWorld,varying,screenUV,sin,cos,length,clamp,Loop,uniformArray} from 'three/tsl'
 import {Ocean} from './ocean/Ocean.js'
@@ -16,9 +17,7 @@ function grid(rings,spokes,spread){
 }
 
 export function water(renderer,sky,mirror,low){
- const real=!!renderer.backend.isWebGPUBackend
- let ocean=null
- if(real){ocean=new Ocean(renderer,{...wind,N:low?128:256,cascades:low?2:3,lengthScales:low?[90,11]:wind.lengthScales})}
+ const real=!!renderer.backend.isWebGPUBackend,ocean=real&&!low?new Ocean(renderer,wind):null
  const eye=uniform(new T.Vector2()),clock=uniform(0),heft=uniform(.11),limit=uniform(400)
  const taps=uniformArray(Array.from({length:5},()=>new T.Vector4(0,0,-99,0)),'vec4')
  // A hand on the water: rings that run out from where it was touched.
@@ -30,7 +29,7 @@ export function water(renderer,sky,mirror,low){
  })
  const waves=[[.86,.5,11.7],[-.35,.93,7.9],[.62,-.78,5.3],[.97,.22,3.1],[-.70,.71,1.9],[.2,.98,1.13],[-.95,.3,.67],[.55,.83,.41],[.8,-.6,.27]]
  function lift(p,span){
-  if(real){
+  if(ocean){
    let y=vec3(0)
    ocean.cascades.forEach((c,i)=>{y=y.add(texture(c.displacement,p.div(c.lengthScale)).level(0).xyz.mul(smoothstep(c.lengthScale/12,c.lengthScale/60,span)))})
    return y
@@ -41,7 +40,7 @@ export function water(renderer,sky,mirror,low){
  // Slope of the surface, and how much of the roughness this pixel is too coarse to show.
  function slope(p,foot){
   let s=vec2(0),lost=float(.00045)
-  if(real)ocean.cascades.forEach((c,i)=>{
+  if(ocean)ocean.cascades.forEach((c,i)=>{
    const d=texture(c.derivatives,p.div(c.lengthScale));s=s.add(d.xy.div(d.zw.add(1).max(.4)));lost=lost.add(smoothstep(c.lengthScale/c.N*1.5,c.lengthScale/8,foot).mul([.0010,.0024,.0040][i]))
   })
   else for(const[x,z,l]of waves){
