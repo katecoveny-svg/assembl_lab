@@ -121,6 +121,8 @@ export interface TailDef {
   vee?: number;
   maxFan: number; // degrees per feather, fully fanned
   color: number;
+  /** a matt tail: none of the green and blue sheen the engine's first bird carries */
+  plain?: boolean;
   /** outer rectrices in another colour: from = 0 (central pair) … 1 (outermost) */
   outer?: { from: number; color: number };
 }

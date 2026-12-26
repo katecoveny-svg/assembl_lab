@@ -210,7 +210,7 @@ function measured(key: string, def: ShellDef, s: MeasuredSpec): Species {
   }
   // no plumage is true black: a little sky always sits on it, and without that the darkest coats
   // lose every feather edge and read as a hole
-  const air = key === 'toutouwai' ? 0.12 : 0.055;
+  const air = key === 'toutouwai' ? 0.24 : 0.055;
   for (const name of Object.keys(looks)) {
     const l = looks[name];
     if (Math.max((l.tip >> 16) & 255, (l.tip >> 8) & 255, l.tip & 255) < 0x40) looks[name] = { ...l, base: mixHex(l.base, 0xb8bcc8, air * 0.5), tip: mixHex(l.tip, 0xb8bcc8, air) };
@@ -293,10 +293,10 @@ const SHELL: Record<string, ShellDef> = {
     outline: [[290, 305, 305, 345], [318, 278, 340, 395], [352, 258, 400, 466], [390, 242, 470, 474], [425, 225, 540, 430], [447, 208, 582, 376], [466, 196, 588, 345], [490, 186, 588, 325], [525, 182, 589, 312], [568, 204, 592, 302], [592, 264, 593, 290]],
     turn: 10, slim: 0.87, width: 0.88, headW: 0.96, headPitch: 0, billDepth: 0.44, billDroop: 0.04, eye: 0.29, tailDroop: 18, tailShape: [1, 1], tailWidth: 0.2, heel: 24, cover: 0.24, toe: 0.75, billProfile: 'insectivore',
   },
-  // toutouwai: upright on long legs, round head, full breast, short tail in line with the back
+  // toutouwai: slim and upright on long legs, a small round head, the belly tucked up, tail in line with the back
   toutouwai: {
-    outline: [[340, 468, 378, 490], [352, 425, 430, 500], [370, 380, 485, 490], [396, 340, 540, 450], [425, 306, 574, 398], [447, 282, 588, 350], [464, 262, 592, 325], [492, 242, 594, 312], [530, 230, 596, 304], [572, 236, 602, 298], [602, 268, 603, 292]],
-    slim: 0.87, width: 0.86, headW: 0.92, headPitch: 0, billDepth: 0.38, billDroop: 0.05, eye: 0.3, tailDroop: 54, tailShape: [1, 0.97], tailWidth: 0.2, heel: 12, cover: 0.06, toe: 0.72, billProfile: 'insectivore',
+    outline: [[285, 505, 318, 540], [294, 475, 375, 532], [303, 445, 435, 518], [318, 405, 490, 480], [338, 362, 528, 425], [362, 318, 541, 370], [385, 268, 537, 318], [415, 218, 532, 295], [462, 195, 527, 284], [525, 205, 545, 268], [553, 232, 552, 254]],
+    slim: 0.94, width: 0.86, headW: 0.9, headPitch: 2, billDepth: 0.38, billDroop: 0.05, eye: 0.3, tailDroop: 60, tailShape: [1, 0.97], tailWidth: 0.2, heel: 10, cover: 0.06, toe: 0.72, billProfile: 'insectivore',
   },
   // hihi: level, with a long sloping black hood and a plump grey belly
   hihi: {
@@ -518,12 +518,14 @@ export const TOUTOUWAI: Species = measured('toutouwai', SHELL.toutouwai, {
   },
   tracts: coat([
     { name: 'slate', look: 'flank', region: { kind: 'band', s: [0, 2.4], phi: [0, 0.45], soft: 0.5 } },
-    { name: 'breast', look: 'breast', region: { kind: 'blob', at: [3.9, 0], r: [1.25, 0.27], soft: 0.6 } },
-    { name: 'throat', look: 'throat', region: { kind: 'band', s: [5.2, 11], phi: [0, 0.4], soft: 0.4 } },
+    { name: 'throat', look: 'throat', region: { kind: 'band', s: [4.1, 11], phi: [0, 0.4], soft: 0.5 } },
+    // the chest is slate right round to the wing; only the low breast is pale
+    { name: 'chest', look: 'throat', region: { kind: 'band', s: [3.9, 6.7], phi: [0, 0.57], soft: 0.3 } },
+    { name: 'breast', look: 'breast', region: { kind: 'blob', at: [2.9, 0], r: [1.5, 0.27], soft: 0.8 } },
     { name: 'spot', look: 'spot', region: { kind: 'blob', at: [9.75, 0.88], r: [0.14, 0.1] } },
   ]),
   wing: { ...base.wing, color: 0x16171a, sheen: 0x3a3c40 },
-  tail: { ...base.tail, rectrices: 6, color: 0x161719 },
+  tail: { ...base.tail, rectrices: 6, color: 0x161719, plain: true },
   legs: { ...base.legs, color: 0x2a2826 },
   behaviour: { ...songbirdBehaviour, holdCalm: [0.6, 2.2], tailEvery: [2, 6], billUp: 5 },
 });
