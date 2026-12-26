@@ -82,6 +82,9 @@ body.mt { margin: 0; background: var(--ivory); color: var(--ink); font: 400 17px
 
 /* --- hero -------------------------------------------------------------------------------------- */
 .mt-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 72px); align-items: start; padding-top: clamp(36px, 6vw, 80px); padding-bottom: clamp(36px, 5vw, 64px); }
+/* the name is sized from its own column, so the longest (Pīwakawaka) never runs under the picture */
+.mt-hero-text { container-type: inline-size; }
+.mt-hero-text h1 { font-size: min(clamp(60px, 9vw, 120px), 18.8cqi); }
 .mt-glance { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 0; }
 .mt-glance div { padding: 12px 0; border-top: 1px solid var(--line); }
 .mt-glance dt { font: 500 10.5px/1.6 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--mauve); }
