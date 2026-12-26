@@ -166,6 +166,7 @@ body.panel-closed #panel {display:none}
     function plain() {
       const said = status.textContent
       const words = said.startsWith('No WebGPU') ? 'Opening the model…'
+        : said.startsWith('Drop a PDF of the plans') ? 'That file will not open here. Choose a PDF or a picture of a plan, a .json plan model, an IFC or a GLB.'
         : /^Ready\b.*\b(orbit|fallback)\b/.test(said) ? 'Ready. ' + (document.documentElement.classList.contains('sample') ? 'This is an example house. ' : '') + how
         : said
       if (words !== said) status.textContent = words
