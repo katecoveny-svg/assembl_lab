@@ -155,9 +155,11 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   const asked=[];for(const o of some){asked.push(seen(o).then(()=>o===dome||o===sea.mesh?null:mirrored(o)));await pause();check()}
   await Promise.all(asked);check()
  }
+ // three.js draws the view once for every frame the browser shows. Before there are any, each one is counted here.
+ const count=()=>renderer._nodes.nodeFrame.update()
  // Go through something without drawing it, so that every shader it would have used is built.
  async function rehearse(act){
-  const asked=[];renderer._nodes.nodeFrame.update();renderer.render=(s,c)=>{asked.push(renderer.compileAsync(s,c))}
+  const asked=[];count();renderer.render=(s,c)=>{asked.push(renderer.compileAsync(s,c))}
   try{act()}finally{delete renderer.render}
   await Promise.all(asked);check()
  }
@@ -185,15 +187,18 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   if(!parts[n]){await make[order(n)]();await pause();check()}
   await prepare(parts[n])
   // WebGL finishes a shader only when it is first used, and the page waits while it does. So there they are shown one at a time.
-  for(const o of parts[n]){o.visible=true;if(!real){if(!live)draw(0,at());await breathe(live);check()}}
+  for(const o of parts[n]){o.visible=true;if(!real){if(!live){count();draw(0,at())}await breathe(live);check()}}
   done.add(n)
  }
  async function first(){
   resize();pose(0,at(),0,0)
   await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]),(async()=>{for(const n of needs(at()))await bring(n)})()])
-  // Look before it is shown.
-  for(let i=0;i<2;i++){draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()}
-  draw(0,at());if(faults)throw new Error('The browser reported '+faults+' faults while drawing');if(blank(canvas))throw new Error('Nothing was drawn')
+  // Look before it is shown, more than once: a browser may hand over a frame or two late.
+  for(let i=0;;i++){
+   count();draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()
+   if(faults)throw new Error('The browser reported '+faults+' faults while drawing')
+   if(i){count();draw(0,at());if(!blank(canvas))break;if(i>7)throw new Error('Nothing was drawn');await breathe(true)}
+  }
   last=-1;since=0;live=true
  }
  let resting=null
