@@ -81,7 +81,7 @@ export function proof({canvas,studio,describe,bar,beforePin,compactActions=false
   // Keep the real actions for wide screens and mirror their current labels on phones.
   if(!bar && compactActions){
     const row=el('.row'), menu=document.createElement('select')
-    menu.setAttribute('aria-label','Yacht actions')
+    menu.setAttribute('aria-label','Boat actions')
     const prompt=new Option('More actions','')
     prompt.disabled=true
     menu.add(prompt)

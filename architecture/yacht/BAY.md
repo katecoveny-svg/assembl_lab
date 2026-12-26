@@ -1,6 +1,6 @@
 # Pēwhairangi · Bay of Islands
 
-Yacht Studio opens off Urupukapuka Island. The selector switches to an [illustrated Waitematā Harbour](WAITEMATA.md) without changing fittings or dimensions. This is **not** the Waitematā tides tool or the motor yacht fleet. No tides, depth, passage, anchorage or weather guidance. All light and water states and the demo instrument faces are invented. The boat is a concept, not a surveyed model of a brokerage listing.
+The studio opens in the Hauraki Gulf, in the evening the front pages share (`src/evening.mjs`). The selector switches to this mooring off Urupukapuka Island, or to an [illustrated Waitematā Harbour](WAITEMATA.md) without changing fittings or dimensions. This is **not** the Waitematā tides tool or the motor yacht fleet. No tides, depth, passage, anchorage or weather guidance. All light and water states and the demo instrument faces are invented. The boat is a concept, not a surveyed model of a brokerage listing.
 
 ## Source and changes
 

@@ -71,15 +71,17 @@ export function skyline(){
   profile.needsUpdate=true
   return profile
 }
-export function bayOfIslands(add,night,warm){
+export function bayOfIslands(add,night,warm,eve){
   terrain??=contours()
   const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   m.onBeforeCompile=sh=>{
+    if(eve)Object.assign(sh.uniforms,eve.uniforms)
     sh.vertexShader='varying vec3 coast;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       coast=position;
     `)
     sh.fragmentShader=`
+      ${eve?eve.glsl:''}
       varying vec3 coast;
       float brush(vec2 uv){
         vec2 q=floor(uv),p=fract(uv);p=p*p*(3.-2.*p);
@@ -107,14 +109,15 @@ export function bayOfIslands(add,night,warm){
       diffuseColor.rgb=mix(diffuseColor.rgb,rock,stone*.67*detail);
       diffuseColor.rgb*=max(.22,1.+grain*detail)*(1.-tidal*.62);
       diffuseColor.rgb*=.75+.45*smoothstep(.16,.85,patchwork);
-      diffuseColor.rgb*=${night?'vec3(.08,.17,.31)':warm?'vec3(1.12,.92,.70)':'vec3(1.,1.03,.97)'};
-      vec3 mist=${night?'vec3(.044,.075,.14)':warm?'vec3(.55,.416,.361)':'vec3(.42,.635,.75)'};
-      float veil=(1.-exp(-max(0.,dist-55.)*.0032))*(.81+.17*exp(-.46*max(0.,coast.y)));
+      diffuseColor.rgb*=${eve?(night?'vec3(.17,.20,.32)':'vec3(.56,.48,.52)'):night?'vec3(.08,.17,.31)':warm?'vec3(1.12,.92,.70)':'vec3(1.,1.03,.97)'};
+      // With the sun behind them, the hills are dark, and further off they take the colour of the sky low down.
+      vec3 mist=${eve?`duskShown(duskTap(duskTurn(normalize(coast-cameraPosition)),1.6,4.)*.5)${night?'*'+eve.blue:''}`:night?'vec3(.044,.075,.14)':warm?'vec3(.55,.416,.361)':'vec3(.42,.635,.75)'};
+      float veil=(1.-exp(-max(0.,dist-55.)*${eve?'.0046':'.0032'}))*(.81+.17*exp(-.46*max(0.,coast.y)));
       diffuseColor.rgb=mix(diffuseColor.rgb,mist,veil);
-      diffuseColor.rgb+=vec3(.18,.19,.175)*smoothstep(.42,.68,foliage*.48+edge*.71)*(1.-smoothstep(.009,.075,coast.y))*${night?'.13':'1.'};
+      diffuseColor.rgb+=vec3(.18,.19,.175)*smoothstep(.42,.68,foliage*.48+edge*.71)*(1.-smoothstep(.009,.075,coast.y))*${night?'.13':eve?'.3':'1.'};
     `)
   }
-  m.customProgramCacheKey=()=>night?'bay-blue':warm?'bay-gold':'bay-day'
+  m.customProgramCacheKey=()=>(eve?'evening-':'')+(night?'bay-blue':warm?'bay-gold':'bay-day')
   // The shared studio disposes each mesh on a finish change. Keep the
   // immutable source geometry, hand over a disposable shallow view.
   const g=new T.BufferGeometry()

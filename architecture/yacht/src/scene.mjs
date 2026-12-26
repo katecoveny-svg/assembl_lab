@@ -9,16 +9,16 @@ import {causticGLSL} from '../../../shared/rendering/focus.mjs'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {cacheMirror,reflectionProgram} from '../../../shared/garden/surface.mjs'
-import {shell,section,station,strip,wing} from './model.mjs'
+import {shell,section,station,strip,wing,locations} from './model.mjs?v=gulf1'
 import {saloonFurniture} from './saloon.mjs?v=tailor11'
-import {bayOfIslands,skyline} from './bay.mjs?v=mooring4'
-import {waitemataHarbour} from './waitemata.mjs'
+import {bayOfIslands,skyline} from './bay.mjs?v=gulf1'
+import {waitemataHarbour} from './waitemata.mjs?v=gulf1'
 
 export const views=['Exterior','Bow','Stern','Above','Saloon','Helm','Harbour','Platform','Foredeck']
 const colours={'Kauri bronze':0x967255,'Deep jade':0x095351,'Pacific pearl':0xd7e3e5,Titanium:0x78868d,Midnight:0x132434,Champagne:0xf6c587,Porcelain:0xf8f6ef,'Harbour blue':0x1c415b,Graphite:0x394451,'Sea mist':0x90b7b3,Ink:0x142336,Silver:0xbec6cc,Copper:0xad6233}
 const vec=p=>new T.Vector3(...p)
 
-function sea(camera,root,wind,light,L,B,sunward){
+function sea(camera,root,wind,light,L,B,sunward,eve,deep){
   const touch=!!globalThis.matchMedia?.('(pointer: coarse)').matches
   const size=camera.aspect<1||touch?512:1024
   const sea=new Reflector(new T.PlaneGeometry(1350,1350),{textureWidth:size,textureHeight:size,multisample:0,clipBias:.002})
@@ -29,10 +29,14 @@ function sea(camera,root,wind,light,L,B,sunward){
   m.uniforms.keel={value:new T.Vector2(L*.50,B*.44)}
   m.uniforms.clock={value:0}
   m.uniforms.sunward={value:sunward}
-  m.uniforms.wind={value:{Calm:.32,Breeze:1,Chop:1.65}[wind]}
+  // Evenings are still, and out in the gulf the water is deep: nothing of the seabed shows.
+  m.uniforms.wind={value:(eve?{Calm:.13,Breeze:.27,Chop:.85}:deep?{Calm:.2,Breeze:.46,Chop:1.2}:{Calm:.32,Breeze:1,Chop:1.65})[wind]}
+  if(eve||deep)m.defines.DEEP=1
+  if(eve){m.defines.EVENING=1;Object.assign(m.uniforms,eve.uniforms)}
   m.uniforms.light={value:light==='Blue hour'?.16:light==='Sunset'?.62:1}
   reflectionProgram(m,`
     ${causticGLSL({mode:'marine',quality:touch?'mobile':'high'})}
+    ${eve?eve.glsl:''}
     uniform float light;
     uniform float clock,wind;
     uniform vec2 keel;
@@ -134,9 +138,12 @@ function sea(camera,root,wind,light,L,B,sunward){
     // length extinguishes red first. The result is a visual approximation.
     // Preserve the distant-water limit without evaluating underwater
     // gravel and transmission where their contribution is identically zero.
-    vec3 colour=vec3(.018,.064,.077);
     float bedGain=1.;
     float shallows=0.,reef=0.,gravel=0.;
+    #ifdef DEEP
+    vec3 colour=${eve?'vec3(.046,.070,.094)':'vec3(.012,.052,.070)'};
+    #else
+    vec3 colour=vec3(.018,.064,.077);
     if(dist<135.){
       vec3 ray=refract(-eye,normal,.75);
       vec2 bed=world.xz+ray.xz*(3.6/max(.55,-ray.y));
@@ -167,6 +174,7 @@ function sea(camera,root,wind,light,L,B,sunward){
       colour*=.84+.22*cosine+1.15*dot(waves,vec2(.61,.79));
       colour=mix(colour,vec3(.018,.064,.077),smoothstep(30.,135.,dist));
     }
+    #endif
     float curl=0.;
     if(wind>1.12||sideDistance<.31)curl=sin(bands.x*2.68+sin(bands.y*.46+clock*.21)*1.3-clock*.8+waves.x*7.9+waves.y*5.8);
     float caps=smoothstep(.94,.999,curl)*smoothstep(1.12,1.64,wind)*(1.-smoothstep(15.,50.,dist));
@@ -177,6 +185,7 @@ function sea(camera,root,wind,light,L,B,sunward){
     if(spot>.95)glint=(pow(spot,186.)*.29+pow(spot,930.)*2.8)*smoothstep(.18,.6,light);
     vec3 sparkle=mix(vec3(1.6,.86,.38),vec3(1.,1.,.94),smoothstep(.65,1.,light));
     vec3 ocean=mix(colour*light*(1.-.65*adjacent),reflectCol,f)+sparkle*glint*light*1.45+vec3(.47,.59,.65)*caps*light*.18;
+    #ifndef DEEP
     // Wind-driven ripples return from the hull. No propulsion wake at anchor.
     float scatter=clamp(.5+waves.y*2.2+.22*drift,0.,1.);
     ocean+=vec3(.022,.14,.16)*adjacent*scatter*(.5+.5*returned)*min(wind,1.4)*(.32+.68*light);
@@ -205,8 +214,14 @@ function sea(camera,root,wind,light,L,B,sunward){
       ocean+=vec3(.084,.173,.147)*aerial*light*lines*(.32+.68*shallows)*(1.-adjacent)*(.32+.68*dappling);
       ocean+=vec3(.007,.024,.026)*aerial*light*max(0.,waves.x-waves.y)*3.7;
     }
+    #endif
     vec3 horizon=mix(vec3(.056,.09,.16),mix(vec3(.61,.505,.438),vec3(.50,.67,.75),smoothstep(.65,1.,light)),smoothstep(.16,.62,light));
-    vec4 base=vec4(mix(ocean,horizon,smoothstep(126.,412.,dist)*.88),1.);
+    float away=smoothstep(126.,412.,dist)*.88;
+    #ifdef EVENING
+    // Far out every ripple is too small to see, and the water only takes the colour of the sky above it.
+    horizon=duskShown(duskTap(duskTurn(-eye),7.,4.))*${light==='Blue hour'?eve?.blue:'1.'};away=smoothstep(60.,420.,dist)*.62;
+    #endif
+    vec4 base=vec4(mix(ocean,horizon,away),1.);
   `)
   cacheMirror(sea,camera)
   root.add(sea)
@@ -285,14 +300,19 @@ function batchHull(root,studio){
 }
 
 export function createYacht(interior){
-  return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky,inlet=false,compact=false,hollow=false}){
+  return function draw(s,{root,scene,camera,add,finish,rod,sun,ambient,sky,inlet=false,compact=false,hollow=false,dusk=null}){
     const night=s.light==='Blue hour',warm=s.light==='Sunset'
-    scene.environmentIntensity=night?.092:warm?.32:.45
+    // Evenings are the one the front pages share, wherever she lies. In the gulf there is only the far shore.
+    const eve=!inlet&&(night||warm)?dusk:null,gulf=!inlet&&s.location===locations[0]
+    if(dusk)dusk.uniforms.duskHills.value=gulf?1:0
+    scene.userData.day??=scene.environment
+    scene.environment=eve?eve.around:scene.userData.day
+    scene.environmentIntensity=eve?(night?.36:.80):night?.092:warm?.32:.45
     // One light direction for warm sky, shadows and water highlights.
     // A March light study at the selected harbour latitude. Keep a soft
     // sky key during blue hour, after the visible sun has set.
-    const latitude=s.location==='Waitematā'?-36.85:-35.22
-    const sunward=night?new T.Vector3(-.89,.11,.44).normalize()
+    const latitude=gulf||s.location==='Waitematā'?-36.85:-35.22
+    const sunward=eve?eve.west.clone():night?new T.Vector3(-.89,.11,.44).normalize()
       :new T.Vector3(...solarStudy(3,warm?17.45:14.15,latitude,7))
     sky.material.uniforms.yachtSun??={value:sunward}
     sky.material.uniforms.yachtSun.value=sunward
@@ -329,15 +349,22 @@ export function createYacht(interior){
       `)
     }
     sky.material.needsUpdate=true
-    scene.fog.density=night?.0027:.00165
+    sky.visible=!eve
+    if(eve)root.add(eve.dome(night))
+    else if(gulf&&dusk)root.add(dusk.shore())
+    scene.fog.density=eve?0:night?.0027:.00165
     scene.fog.color.set(night?0x445779:warm?0xc4aa9c:0xa7c3d2)
-    sun.position.copy(sunward).multiplyScalar(16)
+    sun.position.copy(eve?new T.Vector3(eve.west.x,.24,eve.west.z).normalize():sunward).multiplyScalar(16)
     sun.shadow.radius=2.25
     ambient.color.set(night?0x97bdee:warm?0xdce6fa:0xd7ecff)
     ambient.groundColor.set(night?0x838ea4:warm?0xc89f86:0xc6ccc9)
     coastalLight(sun,ambient,night?'dusk':warm?'low':'day','sea')
     sun.intensity=night?.23:warm?2.85:3.48
     ambient.intensity=night?.47:warm?.62:.89
+    if(eve){
+      sun.color.set(0xffc79c);sun.intensity=night?.12:.95
+      ambient.color.set(0xb4bbe2);ambient.groundColor.set(0x8b7d85);ambient.intensity=night?.36:.30
+    }
     camera.far=820
     camera.updateProjectionMatrix()
     sky.scale.setScalar(10.3)
@@ -478,7 +505,7 @@ export function createYacht(interior){
     glass.onBeforeRender=(_r,_s,cam)=>{glass.opacity=cam.position.length()<7.5?.21:(night?.4:.88)}
     glass.depthWrite=false
     // Keep the horizon reflected across the continuous curved cabin belt.
-    const bay=s.location!=='Waitematā'
+    const bay=!eve&&s.location===locations[1]
     for(const m of [glass,hull,chrome,carbon,bright]){
       const seaView=bay&&(m===glass||m===hull)
       m.onBeforeCompile=sh=>{
@@ -487,6 +514,7 @@ export function createYacht(interior){
           sh.uniforms.baySun={value:sunward}
           sh.fragmentShader='uniform sampler2D ridge; uniform vec3 baySun;\n'+sh.fragmentShader
         }
+        if(eve){Object.assign(sh.uniforms,eve.uniforms);sh.fragmentShader=eve.glsl+sh.fragmentShader}
         if(m===hull){
           sh.uniforms.rippleClock=rippleClock
           sh.vertexShader='varying vec3 plating;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
@@ -498,9 +526,16 @@ export function createYacht(interior){
         sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
           vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz);
           float t=R.y+.017*sin(14.*R.x)+.012*cos(R.z*19.);
-          float level=${night?'.26':warm?'.65':'.98'};
+          ${m===hull&&!inlet&&!eve?'// Over deep water no green comes up onto the paint.\n          outgoingLight*=vec3(1.085,1.,.955);':''}
+          float level=${eve?'1.':night?'.26':warm?'.65':'.98'};
+          ${eve?`
+          // What she mirrors is the evening round her, and below the horizon the same evening on dark water.
+          vec3 ribbon=duskSeen(vec3(R.x,abs(R.y)+.003,R.z),${m===hull?(s.coating==='Satin'?'5.':'2.5'):m===glass?'1.':'2.'})*${night?eve.blue:'1.'};
+          ribbon=mix(ribbon*.45+vec3(.010,.015,.020),ribbon,smoothstep(-.02,.02,R.y));
+          `:`
           vec3 skyBand=mix(vec3(.009,.036,.048),vec3(.27,.4,.54),smoothstep(.013,.067,t))*exp(-max(0.,t)*3.7);
           vec3 ribbon=skyBand+vec3(.75,.77,.68)*exp(-abs(t-.094)*47.);
+          `}
           ${seaView?`
           // Read the actual horizon at the reflected azimuth. A single
           // static polar profile replaces a six-camera environment render.
@@ -520,10 +555,10 @@ export function createYacht(interior){
           // overhead. A warm mirrored sky should not obscure the interior.
           ribbon=mix(ribbon,shoreLight,${m===glass?'.40':'.78'});
           `:''}
-          outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===bright?(s.hardware==='Graphite'?'.42':'.98'):m===chrome?'.88':m===hull?(s.coating==='Satin'?'.095':'.33'):'.25'};
-          ${m===hull?`
+          outgoingLight=outgoingLight*${m===glass?'.28':'1.'}+ribbon*level*${m===glass?'.56':m===bright?(s.hardware==='Graphite'?'.42':'.98'):m===chrome?'.88':m===hull?(s.coating==='Satin'?'.095':eve?'.20':'.33'):'.25'};
+          ${m===hull&&!eve?`
           // Reflected sun on the lower topsides fades above the boot stripe.
-          float bounce=(1.-smoothstep(.08,1.18,plating.y))*level;
+          float bounce=(1.-smoothstep(.08,1.18,plating.y))*level${inlet?'':gulf?'*0.':'*.3'};
           vec2 drift=plating.xz+vec2(.27,.58)*plating.y;
           float swell=sin(dot(drift,vec2(4.12,2.76))+rippleClock*.92);
           float wave=sin(drift.x*7.18+swell+drift.y*3.1-rippleClock*.77);
@@ -533,9 +568,9 @@ export function createYacht(interior){
           ${m===glass?`
           float glancing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
           diffuseColor.a=mix(diffuseColor.a,.92,.65*glancing);
-          outgoingLight+=glancing*.21*level*vec3(.62,.84,1.);
+          outgoingLight+=glancing*.21*level*${eve?'ribbon':'vec3(.62,.84,1.)'};
           `:''}
-          ${m===hull||m===bright?`
+          ${!eve&&(m===hull||m===bright)?`
           float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           vec3 tint=mix(vec3(.34,.49,.61),vec3(1.,.79,.52),smoothstep(.28,.96,R.x));
           outgoingLight+=level*tint*(.045+.45*rim)*(1.0-roughnessFactor);
@@ -544,7 +579,7 @@ export function createYacht(interior){
           #include <opaque_fragment>
         `)
       }
-      m.customProgramCacheKey=()=>s.light+(seaView?'bay':'harbour')+m.type+(m===glass?'glass':m===chrome?'chrome':m===bright?'rail'+s.hardware:m===hull?'paint'+s.coating:'carbon')
+      m.customProgramCacheKey=()=>s.light+(eve?'evening':gulf?'gulf':seaView?'bay':'harbour')+m.type+(m===glass?'glass':m===chrome?'chrome':m===bright?'rail'+s.hardware:m===hull?'paint'+s.coating:'carbon')
     }
     function patch(g,m){
       const geom=new T.BufferGeometry()
@@ -918,12 +953,12 @@ export function createYacht(interior){
     batchHull(root,!!interior)
     // The homepage supplies its own terrain and planar water pass.
     if(!inlet){
-      if(s.location==='Waitematā')waitemataHarbour(add,night,warm)
-      else bayOfIslands(add,night,warm)
+      if(s.location===locations[2])waitemataHarbour(add,night,warm,eve)
+      else if(s.location===locations[1])bayOfIslands(add,night,warm,eve)
     }
     fitOut(detail?{...s,audio:'Standard'}:s,{add,soft,line,rod,chrome,ink,white,carbon,teak,stripe,stern,B,L,station})
-    const moorings=interior?anchorage(T,add,s.location==='Waitematā',s.sea):null
-    const waves=inlet?null:sea(camera,root,s.sea,s.light,L,B,sunward)
+    const moorings=interior&&s.location!==locations[0]?anchorage(T,add,s.location==='Waitematā',s.sea):null
+    const waves=inlet?null:sea(camera,root,s.sea,s.light,L,B,sunward,eve,gulf)
     const animate=(time,dirty)=>{
       rippleClock.value=time*(s.sea==='Calm'?.44:s.sea==='Chop'?1.32:.85)
       moorings?.(time)

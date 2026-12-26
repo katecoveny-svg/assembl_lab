@@ -27,9 +27,10 @@ test('the stem rakes forward and both topsides mirror at every station',()=>{
 })
 
 import {centre,offsets,relief} from './src/bay-grid.mjs'
-test('Bay opens first and a location change does not change the schedule',()=>{
-  assert.equal(initial().location,'Bay of Islands')
-  assert.equal(initial('unknown').location,'Bay of Islands')
+test('The gulf opens first and a location change does not change the schedule',()=>{
+  assert.equal(initial().location,'Hauraki Gulf')
+  assert.equal(initial('unknown').location,'Hauraki Gulf')
+  assert.equal(initial('bay').location,'Bay of Islands')
   assert.equal(initial('waitemata').location,'Waitematā')
   assert.deepEqual(measures(initial()),measures(initial('waitemata')))
 })

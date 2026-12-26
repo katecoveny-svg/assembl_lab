@@ -23,6 +23,6 @@ q=np.clip(np.sqrt(b/32)*65535,0,65535).round().astype(np.uint16);q[:,:,::-1].tof
 def up(w,h):
     u=((np.arange(w)+.5)/w*BW-.5).astype(np.float32)+2;v=np.clip((np.arange(h)+.5)/h*BH-.5,0,BH-1).astype(np.float32);p=cv2.copyMakeBorder(b,0,0,2,2,cv2.BORDER_WRAP);return cv2.remap(p,np.repeat(u[None],h,0),np.repeat(v[:,None],w,1),cv2.INTER_LINEAR)
 rng=np.random.default_rng(1)
-for name,w,h,qv in(('dusk',6144,1536,88),('dusk-s',3072,768,84)):
+for name,w,h,qv in(('dusk',6144,1536,88),):
     c=full if w==6144 else cv2.resize(full,(w,h),interpolation=cv2.INTER_AREA);r=np.log2(np.maximum(c,1e-5)/np.maximum(up(w,h),1e-5));print('beyond range',float((np.abs(r)>1.98).mean()),'std',r.std())
     e=np.clip((.5+r/4)*255+rng.uniform(-.5,.5,r.shape[:2]+(1,)),0,255).round().astype(np.uint8);cv2.imwrite(D+name+'.webp',e,[cv2.IMWRITE_WEBP_QUALITY,qv]);print(name,os.path.getsize(D+name+'.webp')//1024,'KB')

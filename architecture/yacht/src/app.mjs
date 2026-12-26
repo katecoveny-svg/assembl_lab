@@ -1,5 +1,5 @@
-import {exterior} from './framing.mjs'
-import {readChoices,voyage} from './voyage.mjs?v=room2'
+import {exterior} from './framing.mjs?v=gulf1'
+import {readChoices,voyage} from './voyage.mjs?v=gulf1'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
@@ -7,18 +7,19 @@ import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
 import {schemes,tops,moods,presentation} from './palettes.mjs?v=room2'
 import {cabin} from './cabin.mjs?v=room2'
-import {room,stand} from './room.mjs?v=room2'
+import {room,stand} from './room.mjs?v=surfaces1'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs?v=sea3'
-import {createYacht,views} from './scene.mjs?v=room2'
-import {initial,measures,locations} from './model.mjs'
+import {createYacht,views} from './scene.mjs?v=gulf1'
+import {evening} from './evening.mjs'
+import {initial,measures,locations} from './model.mjs?v=gulf1'
 
 const locationPicker=document.getElementById('location')
 for(const where of locations)locationPicker.add(new Option(where))
 const drawYacht=createYacht(cabin)
 const compact=matchMedia('(max-width:800px), (max-height:500px) and (pointer:coarse)')
 // The room inside. If it can't be had, the page falls back to the one it can draw for itself.
-const fitted=await room(compact.matches).catch(e=>{console.warn('Drawing the plain cabin.',e);return null})
+const [fitted,dusk]=await Promise.all([room(compact.matches).catch(e=>{console.warn('Drawing the plain cabin.',e);return null}),evening().catch(e=>{console.warn('Drawing a plain sky.',e);return null})])
 const angle=document.getElementById('angle')
 let currentView, currentKit, bowActive
 let dimensions
@@ -37,7 +38,7 @@ new ResizeObserver(()=>{
 }).observe(canvas)
 function draw(s,kit){
   locationPicker.value=s.location
-  document.getElementById('place').textContent=s.location===locations[0]?'Pēwhairangi · off Urupukapuka Island':'Waitematā Harbour · towards Rangitoto'
+  document.getElementById('place').textContent=['Hauraki Gulf · the far shore as it is','Pēwhairangi · off Urupukapuka Island','Waitematā Harbour · towards Rangitoto'][locations.indexOf(s.location)]
   document.querySelector('#summary strong').textContent=s.size===custom?s.style:s.size
   if(!tour){
     const link=document.getElementById('tour-link')
@@ -53,7 +54,7 @@ function draw(s,kit){
   }
   dimensions=s
   currentKit=kit
-  const output=drawYacht(s,{...kit,hollow:!!fitted})
+  const output=drawYacht(s,{...kit,hollow:!!fitted,dusk})
   if(fitted){
     fitted.set(s)
     kit.root.add(fitted.group)

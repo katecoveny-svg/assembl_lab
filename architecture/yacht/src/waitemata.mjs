@@ -50,14 +50,16 @@ export function harbourGeometry(){
   return geometry
 }
 
-export function waitemataHarbour(add,night,warm){
+export function waitemataHarbour(add,night,warm,eve){
   const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   material.onBeforeCompile=shader=>{
+    if(eve)Object.assign(shader.uniforms,eve.uniforms)
     shader.vertexShader='varying vec3 harbourPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       harbourPoint=position;
     `)
     shader.fragmentShader=`
+      ${eve?eve.glsl:''}
       varying vec3 harbourPoint;
       float bankHash(vec2 st){vec3 p=fract(st.xyx*.1017);p+=dot(p,p.yzx+31.41);return fract((p.x+p.y)*p.z);}
       float bankGrain(vec2 st){vec2 g=floor(st),v=fract(st);v=v*v*(3.-2.*v);return mix(mix(bankHash(g),bankHash(g+vec2(1,0)),v.x),mix(bankHash(g+vec2(0,1)),bankHash(g+vec2(1,1)),v.x),v.y);}
@@ -67,10 +69,12 @@ export function waitemataHarbour(add,night,warm){
       float grain=bankGrain(bank*1.41)*.57+bankGrain(bank*5.78)*.43;
       float fine=1.-smoothstep(90.,350.,length(cameraPosition-harbourPoint));
       diffuseColor.rgb*=1.+(grain-.5)*(.36+.29*fine);
-      diffuseColor.rgb*=${night?'vec3(.108,.22,.34)':warm?'vec3(.89,.79,.70)':'vec3(1.,1.04,.99)'};
+      diffuseColor.rgb*=${eve?(night?'vec3(.17,.20,.32)':'vec3(.50,.45,.52)'):night?'vec3(.108,.22,.34)':warm?'vec3(.89,.79,.70)':'vec3(1.,1.04,.99)'};
+      ${eve?`vec3 way=harbourPoint-cameraPosition;
+      diffuseColor.rgb=mix(diffuseColor.rgb,duskShown(duskTap(duskTurn(normalize(way)),1.6,4.)*.5)${night?'*'+eve.blue:''},(1.-exp(-max(0.,length(way)-55.)*.0034))*(.80+.16*exp(-.3*max(0.,harbourPoint.y))));`:''}
     `)
   }
-  material.customProgramCacheKey=()=>night?'waitemata-blue':warm?'waitemata-warm':'waitemata-day'
+  material.customProgramCacheKey=()=>(eve?'evening-':'')+(night?'waitemata-blue':warm?'waitemata-warm':'waitemata-day')
   const coast=add(harbourGeometry(),material)
   coast.castShadow=coast.receiveShadow=false
 }

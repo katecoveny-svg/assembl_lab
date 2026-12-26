@@ -54,7 +54,7 @@ export function voyage(s,update,view){
     }
     card.replaceChildren()
     const info=node('div','')
-    node('small',end?'ASSEMBL   /   20.4 M':'BAY OF ISLANDS   /   '+String(i+1).padStart(2,'0')+' OF '+String(stops.length-1).padStart(2,'0'),info)
+    node('small',end?'ASSEMBL   /   20.4 M':s.location.toUpperCase()+'   /   '+String(i+1).padStart(2,'0')+' OF '+String(stops.length-1).padStart(2,'0'),info)
     const heading=node('h2',title,info)
     heading.tabIndex=-1
     node('p',copy??fit(s),info)
