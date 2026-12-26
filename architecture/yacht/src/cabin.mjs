@@ -2,7 +2,7 @@ import {pilotChair,upholstery} from './pilot.mjs?v=5'
 import {surfaceDetail} from './finishes.mjs?v=5'
 import * as T from 'three'
 import {foredeck} from './davit.mjs'
-import {lighting} from './palettes.mjs'
+import {lighting} from './palettes.mjs?v=room2'
 
 // Small, seamless, deterministic swatches. Each owns its map so the studio
 // releases GPU memory on a finish change, alongside the two chart displays.

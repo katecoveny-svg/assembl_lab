@@ -1,16 +1,16 @@
 import {exterior} from './framing.mjs'
-import {readChoices,voyage} from './voyage.mjs?v=room1'
+import {readChoices,voyage} from './voyage.mjs?v=room2'
 import {coatings,hardware} from './deck.mjs'
 let journey,upper=false
 import {sizes,changeSize,custom,sizeField} from './sizing.mjs'
 import {startLayout} from './layout.mjs'
 import {planner} from './planner.mjs'
-import {schemes,tops,moods,presentation} from './palettes.mjs'
-import {cabin} from './cabin.mjs?v=room1'
-import {room,stand} from './room.mjs?v=room1'
+import {schemes,tops,moods,presentation} from './palettes.mjs?v=room2'
+import {cabin} from './cabin.mjs?v=room2'
+import {room,stand} from './room.mjs?v=room2'
 import {equipment,craft} from './equipment.mjs'
 import {run} from '../../../shared/design/studio.mjs?v=sea3'
-import {createYacht,views} from './scene.mjs?v=room1'
+import {createYacht,views} from './scene.mjs?v=room2'
 import {initial,measures,locations} from './model.mjs'
 
 const locationPicker=document.getElementById('location')

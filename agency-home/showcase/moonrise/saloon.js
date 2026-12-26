@@ -1,4 +1,4 @@
-// The boat's saloon. Modelled in code at real sizes, its cushions stuffed by a cloth simulation, and lit once by tracing the evening and
+// The boat's saloon, fitted out like one: built in, edged and tied down. Modelled in code at real sizes, and lit once by tracing the evening and
 // its own lamps through it with the hull, the deck and the roof in place. Here it is drawn with that light, and mirrors what is outside.
 // Made by tools/boat-saloon. It belongs to the boat: everything is measured from her, x forward, y up from the waterline, z to starboard.
 import * as T from 'three/webgpu'
@@ -11,7 +11,7 @@ export async function fitout(base,low,issue=''){
  unfold(bytes,meta.fold);return {meta,bytes,light}
 }
 export function saloon(boat,sky,{meta,bytes,light}){
- const root=new T.Group(),used=[light],glow=uniform(1),fabric=uniform(new T.Color(1,1,1)),clock=sky.clock
+ const root=new T.Group(),used=[light],glow=uniform(1.3),fabric=uniform(new T.Color(1,1,1)),clock=sky.clock
  light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=positionLocal,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0)
  // Two pictures, one above the other: what the evening gives, and what her lamps give.
@@ -28,7 +28,7 @@ export function saloon(boat,sky,{meta,bytes,light}){
   const aft=float(-4.36).sub(p.x).div(b.x.min(-.001)).toVar(),ay=p.y.add(b.y.mul(aft)),az=p.z.add(b.z.mul(aft)),as=soft.mul(aft.max(.2).min(5)),doors=step(b.x,-.001).mul(within(ay,float(1.50),float(3.22),as)).mul(within(az,float(-1.34),float(1.84),as))
   const fore=float(2.6).sub(p.x).div(b.x.max(.001)).toVar(),fy=p.y.add(b.y.mul(fore)),fz=p.z.add(b.z.mul(fore)),fs=soft.mul(fore.max(.2).min(6)),screen=step(.001,b.x).mul(within(fy,float(2.12),float(3.26),fs)).mul(within(fz,float(-1.7),float(1.7),fs))
   const out=max(max(pane,doors),screen).clamp(0,1).mul(max(smoothstep(3.402,3.392,p.y),step(p.x,-4.30))),far=sky.seen(normalize(vec3(back.x,abs(back.y).add(.035),back.z)),2.2)
-  return mix(lit.mul(.46).add(vec3(.030,.021,.014).mul(glow)),far.mul(.86),out)
+  return mix(lit.mul(.46).add(vec3(.030,.021,.014).mul(metal.mul(2.2).add(1)).mul(glow)),far.mul(.86),out)
  })()
  const surface=(kind,lit)=>{
   let c=base

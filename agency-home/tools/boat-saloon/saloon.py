@@ -7,14 +7,14 @@ from kit import parts,out,rot,box,soft,tube,lathe,boards,curtain,curve
 import stuffed
 R=np.random.default_rng(2412)
 F0=1.20                                   # the floor: two steps down from the cockpit, which is what gives her headroom
-DOOR=-4.36;FORE=2.30                      # the doors, and the face under the dash
+DOOR=-4.36;FORE=2.30;FACE=2.20                      # the doors, and the face under the dash
 CEIL=3.325;SILL=1.765
 side_at=lambda z:2.0075-.25*max(0,(z-1.73)/1.67)   # half the width at the glass
 AFTX=lambda z:-4.447+1.66*(z-1.73)/1.67;MIDX=lambda t,z:(1-t)*AFTX(z)+t*(4.491-3.12*(z-1.73)/1.67)
 FIN={ # colour (linear), roughness, metal. Mid greys take their colour from the tone at each corner.
-'s_oak':((.47,.335,.205),.42,0),'s_smoke':((.155,.094,.058),.40,0),'s_panel':((.64,.59,.52),.62,0),'s_sofa':((.60,.55,.48),.95,0),'s_cloth':((.50,.50,.50),.95,0),'s_rug':((.56,.52,.455),.95,0),
+'s_oak':((.47,.335,.205),.42,0),'s_smoke':((.155,.094,.058),.40,0),'s_panel':((.64,.59,.52),.62,0),'s_sofa':((.70,.655,.585),.95,0),'s_cloth':((.50,.50,.50),.95,0),'s_rug':((.56,.52,.455),.95,0),
 's_stone':((.60,.525,.43),.30,0),'s_black':((.014,.013,.013),.58,0),'s_bronze':((.16,.105,.060),.32,1),'s_steel':((.60,.59,.57),.18,1),'s_leather':((.235,.125,.085),.48,0),'s_screen':((.006,.006,.008),.07,0),
-'s_print':((.50,.50,.50),.65,0),'s_ceramic':((.66,.63,.58),.32,0),'s_leaf':((.110,.165,.065),.42,0),'s_curtain':((.70,.66,.59),.92,0),'s_suede':((.030,.026,.028),.95,0),'s_glassware':((.6,.6,.6),.03,0),'s_wick':((.30,.02,.03),.8,0)}
+'s_print':((.50,.50,.50),.65,0),'s_ceramic':((.66,.63,.58),.32,0),'s_leaf':((.110,.165,.065),.42,0),'s_curtain':((.70,.66,.59),.92,0),'s_suede':((.030,.026,.028),.95,0),'s_glassware':((.6,.6,.6),.03,0),'s_teak':((.355,.190,.082),.24,0),'s_holly':((.66,.53,.35),.24,0),'s_inset':((.355,.190,.082),.24,0),'s_hide':((.65,.595,.51),.46,0),'s_face':((.72,.70,.64),.30,0),'s_wick':((.30,.02,.03),.8,0),'s_brass':((.62,.42,.18),.24,1)}
 GLOW={'s_led':((1,.66,.36),26),'s_down':((1,.74,.50),46),'s_lamp':((1,.72,.45),7)}
 mid=lambda r,g,b:np.array([r,g,b],float)/.5
 PIECES=[]
@@ -50,8 +50,8 @@ def bar(mat,p,q,w,d,face,tone=1.0,r=.004):
     p,q=np.array(p,float),np.array(q,float);t=q-p;L=np.linalg.norm(t);t/=L;n=np.array(face,float);n-=t*(n@t);n/=np.linalg.norm(n);b=np.cross(t,n)
     v,f=kit.rbox((0,0,0),(L,w,d),r,0);raw(mat,v[:,:1]*t+v[:,1:2]*b+v[:,2:]*n+(p+q)/2,f if np.dot(np.cross(t,b),n)>0 else [x[::-1] for x in f],tone)
 def plate(mat,P,n,th,tone=1.0):
-    # a flat plate with any outline, th thick behind its face; n is the way the face looks
-    P=np.array(P,float);n=np.array(n,float)/np.linalg.norm(n);k=len(P);a=np.cross(P[1]-P[0],P[2]-P[1]);P=P if a@n>0 else P[::-1];V=np.concatenate([P,P-n*th]);raw(mat,V,[tuple(range(k)),tuple(range(2*k-1,k-1,-1))]+[(i,k+i,k+(i+1)%k,(i+1)%k) for i in range(k)],tone)
+    # a flat plate, th thick behind its face; n is the way the face looks. Its first point must be able to see all the others
+    P=np.array(P,float);n=np.array(n,float)/np.linalg.norm(n);k=len(P);a=np.cross(P,np.roll(P,-1,0)).sum(0);P=P if a@n>0 else np.concatenate([P[:1],P[1:][::-1]]);V=np.concatenate([P,P-n*th]);raw(mat,V,[tuple(range(k)),(k,)+tuple(range(2*k-1,k,-1))]+[(i,k+i,k+(i+1)%k,(i+1)%k) for i in range(k)],tone)
 def oval(a,b,n=56,p=2.5):
     t=np.linspace(0,2*math.pi,n,endpoint=False);c,s=np.cos(t),np.sin(t);return np.stack([a*np.sign(c)*np.abs(c)**(2/p),b*np.sign(s)*np.abs(s)**(2/p)],1)
 def stack(mat,rings,tone=1.0,shut=True):
@@ -64,7 +64,21 @@ def stack(mat,rings,tone=1.0,shut=True):
 ring=lambda O,z,dx=0,dy=0:np.concatenate([O+np.array([dx,dy]),np.full((len(O),1),z)],1)
 
 # --- shell --------------------------------------------------------------------------------------------------------
-with piece('floor','chart',150,only=('z',1)):boards('s_oak',DOOR+.02,FORE,-1.94,1.94,F0-.02,F0,w=.129,gap=.003,length=2.3,along='x',r=.002,spread=.20)
+HATCH=(.62,1.24,.50,1.16)
+with piece('floor','chart',150,only=('z',1)):
+    # each board runs the length of the room in a few lengths; the holly between them is let in, not a gap
+    w_=.112;h_=.0085;y=-1.94;k_=0
+    while y<1.94:
+        a,b=y,min(1.94,y+w_-h_);x=DOOR+.02
+        while x<FORE:
+            e=min(FORE,x+R.uniform(1.7,2.9));t_=1+.17*(R.random()*2-1);box('s_teak',x+.0006,e-.0006,a,b,F0-.02,F0,.0006,(t_*1.02,t_,t_*.97));x=e
+        if b<1.94:box('s_holly',DOOR+.02,FORE,b,b+h_,F0-.02,F0,.0003,float(1+.06*R.normal()))
+        y+=w_
+with piece('hatch','corner',div=.12):
+    # a lift-out hatch: its edge, and the ring you lift it by, both flush
+    a,b,c,d=HATCH;q=.004
+    for x0,x1,y0,y1 in((a,b,c,c+q),(a,b,d-q,d),(a,a+q,c,d),(b-q,b,c,d)):box('s_black',x0,x1,y0,y1,F0-.004,F0+.0006,.0003)
+    x,y=a+.075,(c+d)/2;lathe('s_steel',(x,y,F0),[(0,.0008),(.0295,.0008),(.031,.0014),(.033,.0010),(.034,0)],32);tube('s_black',[(x+.0215*math.cos(t),y+.0215*math.sin(t),F0+.0012) for t in np.linspace(0,2*math.pi,33)],.0013,6)
 with piece('beneath','chart',12,only=('z',1)):box('s_black',DOOR,2.215,-1.96,1.96,F0-.06,F0-.021,.002)
 # the step in from the cockpit, a line of light under its nose
 with piece('step','chart',150):
@@ -156,56 +170,80 @@ for i,(x,y,z) in enumerate(OUTDOWNS):
         lathe('s_bronze',(x,y,z-.006),[(.0265,0),(.0335,0),(.0345,.0025),(.0345,.012),(.0265,.012)],28);lathe('s_down',(x,y,z+.001),[(0,0),(.0245,0),(.0245,.004),(0,.004)],24)
 with piece('endwall','chart',80,only=('x',1)):box('s_panel',DOOR-.05,DOOR-.004,1.385,1.96,F0,CEIL,.006)
 
-# --- the sofa: a long side under the glass and a short one across the room ------------------------------------------
-X0,X1=-3.74,-.34;Y0,Y1=-1.905,.36;DEEP=.90
-def cushion(name,c,w,d,h,turn=0,lean=0,roll=0,mat='s_sofa',tone=1.0,dn=230,seed=1,sat=0.,**k):
-    P,F,S,G=stuffed.box_cushion(w,d,h,seed=seed,sat=sat,**k)
-    with piece(name,'chart',dn,turn=turn,lean=lean,roll=roll,at=c) as p:
-        t=np.ones((len(P),3))*tone;raw(mat,P,F,t);
-        for L in stuffed.seams(P,G):tube(mat,L,.0042,6,np.ones(3)*tone*.96,False)
-        p.fine();v,f=stuffed.coarse(P,G);raw(mat,v,f,np.ones((len(v),3))*tone)
-        for L in stuffed.seams(P,G):tube(mat,L[::2] if len(L)%2 else np.concatenate([L[::2],L[-1:]]),.0042,5,np.ones(3)*tone*.96,False)
-BASE=F0+.075
-with piece('sofa-plinth',div=.2):
-    box('s_black',X0+.10,X1-.10,Y0+.05,Y0+DEEP-.10,F0,BASE,.003);box('s_black',X1-DEEP+.10,X1-.10,Y0+DEEP-.12,Y1-.10,F0,BASE,.003)
-with piece('sofa-glow'):
-    box('s_led',X0+.14,X1-DEEP+.02,Y0+DEEP-.088,Y0+DEEP-.080,F0+.050,F0+.058,.001);box('s_led',X1-DEEP+.080,X1-DEEP+.088,Y0+DEEP-.05,Y1-.14,F0+.050,F0+.058,.001)
-# the upholstered frame
-for name,(a,b,c,d) in {'sofa-base-a':(X0,X1-DEEP+.004,Y0,Y0+DEEP),'sofa-base-b':(X1-DEEP,X1,Y0,Y1)}.items():
-    with piece(name,'chart',150):soft('s_sofa',((a+b)/2,(c+d)/2,BASE+.085),(b-a,d-c,.17),.028,1.0,.004,seg=3)
-TOP=BASE+.17
-with piece('sofa-back-a','chart',130):soft('s_sofa',((X0+X1)/2,Y0+.055,TOP+.235),(X1-X0,.11,.47),.045,1.0,.004)
-with piece('sofa-back-b','chart',150):soft('s_sofa',(X1-.055,(Y0+Y1)/2,TOP+.235),(.11,Y1-Y0,.47),.045,1.0,.004)
-with piece('sofa-arm','chart',200):soft('s_sofa',(X0+.10,Y0+DEEP/2+.02,TOP+.15),(.20,DEEP-.04,.32),.060,1.0,.008)
-SEAT=.175;zs=TOP+SEAT/2+.003;sx=[X0+.205,X0+.205+1.120,X0+.205+2.24]
-gy=Y0+.115;dy=DEEP-.115
-cushion('seat1',((sx[0]+sx[1])/2,gy+dy/2,zs),1.112,dy-.004,SEAT,seed=2,sat=.016)
-cushion('seat2',((sx[1]+sx[2])/2,gy+dy/2,zs),1.112,dy-.004,SEAT,seed=5)
-cx0=sx[2];cw=X1-.115-cx0
-cushion('seat3',(cx0+cw/2,gy+dy/2,zs),cw-.006,dy-.004,SEAT,seed=7)
-ry0=Y0+DEEP;rw=Y1-ry0;rx=X1-DEEP
-cushion('seat4',(rx+(DEEP-.115)/2,ry0+rw/2+.002,zs),DEEP-.121,rw-.010,SEAT,seed=11,sat=.014)
-zb=TOP+SEAT+.205
-for i,(a,b) in enumerate(((sx[0]-.02,sx[1]-.01),(sx[1]+.0,sx[2]-.05))):cushion(f'back{i+1}',((a+b)/2,Y0+.215,zb),b-a-.012,.40,.165,lean=74,seed=20+i,up=.034,pull=.045)
-cushion('back3',(cx0+.27,Y0+.215,zb),.62,.40,.165,lean=74,seed=23,up=.034,pull=.045)
-bl=(Y1-.02-(Y0+.40))/2
-for i in range(2):
-    y=Y0+.40+bl*(i+.5);cushion(f'back{4+i}',(X1-.215,y,zb),bl-.012,.40,.165,turn=-90,lean=74,seed=30+i,up=.034,pull=.045)
-def pillow(name,c,w,h,mat,tone,turn,lean,roll=0,seed=1,stripe=None,**k):
-    P,F,S,G=stuffed.scatter(w,h,seed=seed,**k)
-    with piece(name,'chart',300,turn=turn,lean=lean,roll=roll,at=c) as p:
-        def tn(P):
-            t=np.ones((len(P),3))*tone
-            if stripe is not None:q=(np.abs((P[:,0]/w*7)%1-.5)<.13);t[q]=stripe
-            return t
-        raw(mat,P,F,tn(P));p.fine();v,f=stuffed.coarse(P,G);raw(mat,v,f,tn(v))
-ROSE=mid(.42,.215,.205);PLUM=mid(.085,.036,.066);OCHRE=mid(.46,.235,.075);CHALK=mid(.62,.575,.51);BLUSH=mid(.56,.40,.355)
-zp=TOP+SEAT+.20
-pillow('pillow1',(sx[0]+.22,Y0+.45,zp+.03),.52,.50,'s_cloth',ROSE,14,72,4,seed=3)
-pillow('pillow2',(sx[0]+.60,Y0+.47,zp),.46,.44,'s_cloth',CHALK,-7,68,-3,seed=5,stripe=mid(.20,.105,.12))
-pillow('pillow3',(cx0+.36,Y0+.50,zp+.02),.54,.52,'s_cloth',PLUM,-32,70,3,seed=8)
-pillow('pillow4',(X1-.44,Y1-.36,zp+.01),.50,.48,'s_cloth',OCHRE,-101,70,-5,seed=12)
-pillow('pillow5',(X1-.47,Y1-.78,zp-.02),.56,.36,'s_cloth',BLUSH,-86,66,2,seed=14)
+# --- the settee: built in, on lockers, with a fluted seat and back that turn the corner in one piece ---------------------------------
+sys.path[:0]=['/home/claude/soft']
+X0,X1=-3.74,-.34;Y0,Y1=-1.905,.36;DEEP=.90;R0=.16;KX,KY=X1-DEEP-R0,Y0+DEEP+R0;PITCH=.092
+ZB=F0+.292;ZT=F0+.426
+def station(leg,t):
+    # a point on the front edge of the seat, and the way from there to the back of it
+    if leg==0:return np.array([X0+(KX-X0)*t,Y0+DEEP]),np.array([0,-1.])
+    if leg==1:a=math.radians(-90+90*t);o=np.array([math.cos(a),math.sin(a)]);return np.array([KX,KY])+R0*o,o
+    return np.array([X1-DEEP,KY+(Y1-KY)*t]),np.array([1.,0])
+RUNS=((0,int(round((KX-X0)/PITCH))),(1,10),(2,int(round((Y1-KY)/PITCH))))
+def swept(prof,puff=0.,k=6,runs=RUNS,ends=(0,0),soft_=.35):
+    """carries a section along the front edge. prof: (how far back, how high). puff: how proud each flute stands of its seams."""
+    P=np.array(prof,float);T=np.gradient(P,axis=0);T/=np.maximum(np.linalg.norm(T,axis=1,keepdims=True),1e-9);N=np.stack([-T[:,1],T[:,0]],1);fade=np.minimum(np.arange(len(P)),np.arange(len(P))[::-1]);fade=np.clip(fade/2.,0,1);S=[];H=[]
+    for leg,n in runs:
+        for i in range(n):
+            for j in range(k):S.append(station(leg,(i+j/k)/n));H.append(1-abs(2*j/k-1)**2.6)
+    S.append(station(runs[-1][0],1.));H.append(0.);V=[]
+    for (f,o),h in zip(S,H):
+        q=P+N*(puff*h*fade)[:,None];V.append(np.stack([f[0]+o[0]*q[:,0],f[1]+o[1]*q[:,0],q[:,1]],1))
+    V=np.array(V);n,m=V.shape[:2];return V.reshape(-1,3),[(i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j) for i in range(n-1) for j in range(m-1)],(n,m)
+def facing(V,F,way):
+    # turned so that it looks the way it should
+    q=np.array(F);a=np.cross(V[q[:,2]]-V[q[:,0]],V[q[:,3]]-V[q[:,1]]).sum(0);return F if a@np.array(way)>0 else [f[::-1] for f in F]
+def even(P,n):
+    c=curve([tuple(p)+(0,) if len(p)==2 else tuple(p) for p in P],8)[:,:2];L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]);t=np.linspace(0,L[-1],n);return np.stack([np.interp(t,L,c[:,i]) for i in(0,1)],1)
+SEATP=even([(.030,ZB+.002),(.000,ZB+.006),(-.014,ZB+.030),(-.016,ZT-.060),(-.010,ZT-.026),(.012,ZT-.006),(.050,ZT),(.16,ZT+.003),(.32,ZT-.001),(.50,ZT-.009),(.66,ZT-.015),(.80,ZT-.018)],27)
+BACKP=even([(.735,ZT-.040),(.702,ZT-.012),(.690,ZT+.030),(.692,ZT+.09),(.704,ZT+.17),(.722,ZT+.25),(.738,ZT+.318),(.752,ZT+.352),(.778,ZT+.372),(.808,ZT+.370),(.832,ZT+.350),(.842,ZT+.322)],21)
+for n,pf,w,q_ in(('seat',SEATP,(0,0,1),.0110),('squab',BACKP,(0,1,.3),.0150)):
+    with piece('settee-'+n,'corner',div=.2,whole=True):V,Q,_=swept(pf,q_);raw('s_sofa',V,facing(V,Q,w),1.0)
+# a cord along the top of the back and under the lip of the seat
+def cord(d,z,r=.0042,mat='s_sofa',tone=.80,sides=6,k=2):
+    P=[]
+    for leg,n in RUNS:
+        for i in range(n*k if leg==1 else 8):
+            f,o=station(leg,i/(n*k if leg==1 else 8));P.append((f[0]+o[0]*d,f[1]+o[1]*d,z))
+    f,o=station(2,1.);P.append((f[0]+o[0]*d,f[1]+o[1]*d,z));tube(mat,np.array(P),r,sides,np.ones(3)*tone if mat=='s_sofa' else tone,False)
+with piece('settee-cord','corner',div=.10,whole=True):cord(.020,ZB+.004);cord(.846,ZT+.330)
+# the timber rail that caps the back, the same all the way round
+RAIL=[(.848,ZT+.318),(.848,ZT+.352),(.856,ZT+.364),(.872,ZT+.369),(.905,ZT+.369),(.921,ZT+.364),(.929,ZT+.352),(.929,ZT+.318),(.848,ZT+.318)]
+COARSE=((0,6),(1,8),(2,4))
+with piece('settee-cap','corner',div=.20,whole=True):V,Q,_=swept(RAIL,0.,2,COARSE);raw('s_teak',V,facing(V,Q,(0,0,1)) if False else Q,1.0)
+# behind the turn, a shelf fills the corner of the cabin
+with piece('corner-shelf','corner',div=.08):
+    P=[(X1,Y0,ZT+.330)]+[(KX+(R0+.90)*math.cos(a),KY+(R0+.90)*math.sin(a),ZT+.330) for a in np.linspace(-math.pi/2,0,14)];plate('s_smoke',P,(0,0,1),.02)
+# and a panel closes the back of it, towards the helm
+with piece('settee-rear','corner',div=.12):
+    for a,b in((Y0,Y0+(Y1-Y0)/2-.0015),(Y0+(Y1-Y0)/2+.0015,Y1)):box('s_smoke',X1+.004,X1+.024,a,b,F0+.002,ZT+.340,.003,float(1+.08*R.normal()))
+# lockers under the seat: a door every half metre, each with a flush catch; round the turn one bent panel
+def door(p,q,face,z0,z1,mat='s_smoke',tone=1.0,vent=False):
+    p,q=np.array(p,float),np.array(q,float);d=q-p;L=np.linalg.norm(d);d/=L;c=(p+q)/2;face=np.array(face,float);v,f=kit.rbox((0,0,0),(L-.0035,z1-z0,.022),.0045,1);V=np.stack([c[0]+d[0]*v[:,0]+face[0]*(v[:,2]-.011),c[1]+d[1]*v[:,0]+face[1]*(v[:,2]-.011),(z0+z1)/2+v[:,1]],1);raw(mat,V,f if np.cross(np.array([d[0],d[1],0]),[0,0,1])@np.array([face[0],face[1],0])>0 else [x[::-1] for x in f],tone)
+def catch(c,face,r=.0125):
+    # a push catch: a steel ring let into the door, and the button in it
+    c=np.array(c,float);n=np.array([face[0],face[1],0.]);u=np.cross([0,0,1.],n);t=np.linspace(0,2*math.pi,25);tube('s_steel',[c+n*.0008+u*r*math.cos(q)+np.array([0,0,r*math.sin(q)]) for q in t],.0021,6);raw('s_steel',np.array([c+n*.0012]+[c+n*.0006+u*r*.82*math.cos(q)+np.array([0,0,r*.82*math.sin(q)]) for q in t[:-1]]),[(0,1+i,1+(i+1)%24) if np.cross(u,[0,0,1])@n>0 else (0,1+(i+1)%24,1+i) for i in range(24)],.55)
+LZ0,LZ1=F0+.072,ZB-.012
+with piece('lockers-a','corner',div=.12):
+    n=5;w=(KX-X0-.03)/n
+    for i in range(n):a=X0+.03+w*i;door((a,Y0+DEEP),(a+w,Y0+DEEP),(0,1),LZ0,LZ1,tone=float(1+.09*R.normal()));catch((a+w/2,Y0+DEEP,LZ1-.042),(0,1))
+with piece('lockers-b','corner',div=.12):
+    n=2;w=(Y1-.03-KY)/n
+    for i in range(n):a=KY+w*i;door((X1-DEEP,a),(X1-DEEP,a+w),(-1,0),LZ0,LZ1,tone=float(1+.09*R.normal()));catch((X1-DEEP,a+w/2,LZ1-.042),(-1,0))
+with piece('locker-turn','corner',div=.12,whole=True):
+    V,Q,_=swept([(0,LZ0+.002),(0,LZ1-.002)],0.,1,((1,14),));raw('s_smoke',V,facing(V,Q,(-1,1,0)),.98)
+with piece('locker-nose','corner',div=.2,whole=True):cord(.004,ZB-.004,.0105,'s_teak',1.0,10)
+with piece('settee-toe','corner',div=.3):
+    for z0,z1,d in((F0,F0+.074,.055),):V,Q,_=swept([(d,z0),(d,z1),(.0,z1)],0.,1,((0,2),(1,8),(2,2)));raw('s_black',V,facing(V,Q,(-1,1,0)),1.0)
+with piece('settee-glow'):
+    box('s_led',X0+.10,KX,Y0+DEEP-.048,Y0+DEEP-.040,F0+.0635,F0+.0705,.001);box('s_led',X1-DEEP+.040,X1-DEEP+.048,KY,Y1-.08,F0+.0635,F0+.0705,.001)
+# a timber end at each side, swept down from the back to the seat
+ENDP=np.array([(-.030,F0+.004),(-.030,F0+.35)]+[tuple(q[:2]) for q in curve([(-.030,F0+.35,0),(-.018,F0+.425,0),(.05,F0+.470,0),(.22,F0+.492,0),(.42,F0+.530,0),(.58,F0+.640,0),(.68,F0+.770,0),(.76,F0+.828,0),(.86,F0+.838,0),(.93,F0+.838,0)],4)[1:]]+[(.93,F0+.004)])
+with piece('settee-ends','corner',div=.10):
+    for leg,t,n in((0,0.,(-1,0,0)),(2,1.,(0,1,0))):
+        f,o=station(leg,t);n=np.array(n,float);b=.030;V=np.array([(f[0]+o[0]*d,f[1]+o[1]*d,z) for d,z in ENDP]);plate('s_smoke',V+n*b,n,b)
+        e=np.array([(f[0]+o[0]*d,f[1]+o[1]*d,z) for d,z in ENDP[1:-1]])+n*b/2;tube('s_teak',e,.0175,10,1.0)
+
 
 # --- borrowed from the house: the way small things are made ---------------------------------------------------------
 import ast
@@ -233,90 +271,104 @@ def _taken(a):
             n=NOW[k];r=np.array(WAS[k])/np.array(FIN[n][0]) if n in FIN and n!='s_glassware' else np.ones(3);c=np.asarray(c,float);T[i]=(n,v,f,c*r)
     return T
 
-# --- the floor of the room -------------------------------------------------------------------------------------------
-RX=(-3.38,-1.36);RY=(-.90,.66)
-with piece('rug','chart',170,only=('z',1)):
-    n,m=30,24;V=[];F=[];W,H=RX[1]-RX[0],RY[1]-RY[0]
-    for i in range(n+1):
-        for j in range(m+1):
-            u,v=i/n,j/m;x,y=RX[0]+W*u,RY[0]+H*v;e=min(min(u,1-u)*W,min(v,1-v)*H);V.append((x+.006*math.sin(7*v+1),y+.005*math.sin(6*u),F0+.013*min(1,(e/.012+.12))**.5+.0014*math.sin(11*u+4*v)*math.sin(9*v)))
-    for i in range(n):
-        for j in range(m):F.append((i*(m+1)+j,(i+1)*(m+1)+j,(i+1)*(m+1)+j+1,i*(m+1)+j+1))
-    raw('s_rug',np.array(V),F)
-with piece('rugedge'):
-    P=[(RX[0]+.006*math.sin(7*0+1),RY[0]),(RX[1],RY[0]),(RX[1],RY[1]),(RX[0],RY[1])];L=[]
-    for a,b in zip(P,P[1:]+P[:1]):L+=[(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,F0+.0065) for t in np.linspace(0,1,16)[:-1]]
-    tube('s_cloth',L+L[:1],.0065,6,mid(.36,.29,.24),False)
-TX,TY=-2.36,-.16;TT=F0+.392
-with piece('tabletop','chart',430,only=('z',1)):
-    O=oval(.60,.37,72,2.35);raw('s_stone',np.concatenate([ring(O*.955,TT,TX,TY),[[TX,TY,TT]]]),[(i,(i+1)%72,72) for i in range(72)])
+# --- the table: varnished teak on one steel leg, with a raised edge so nothing slides off ---------------------------------------------
+TX,TY=-2.44,-.20;TT=F0+.640
+RR=lambda a,b,n=72:oval(a,b,n,5.2)
+with piece('tabletop','chart',400,only=('z',1)):
+    # five boards wide, with a line of holly let in round the edge. The boards are marked, so the boat's own page can lay stone there instead
+    O=RR(.600,.350);A=RR(.545,.295);B=RR(.539,.289);raw('s_teak',np.concatenate([ring(O,TT,TX,TY),ring(A,TT,TX,TY)]),[(i,(i+1)%72,72+(i+1)%72,72+i) for i in range(72)],1.0);raw('s_holly',np.concatenate([ring(A,TT,TX,TY),ring(B,TT,TX,TY)]),[(i,(i+1)%72,72+(i+1)%72,72+i) for i in range(72)],1.0);
+    def strip(P,a,b):
+        for lim,sg in((a,1),(b,-1)):
+            Q=[]
+            for p,q in zip(P,np.roll(P,-1,0)):
+                u,w=(p[1]-lim)*sg,(q[1]-lim)*sg
+                if u>=0:Q.append(p)
+                if u*w<0:Q.append(p+(q-p)*u/(u-w))
+            P=np.array(Q)
+        return P
+    for i,k in enumerate((.92,1.06,.97,1.02,.90)):a=-.289+.1156*i;Q=strip(B,a,a+.1156);raw('s_inset',ring(Q,TT,TX,TY),[tuple(range(len(Q)))],(k*1.01,k,k*.985))
 with piece('tablerim','corner',div=.06,whole=True):
-    stack('s_stone',[ring(O*k,z,TX,TY) for k,z in((.968,TT-.046),(.990,TT-.040),(1.,TT-.030),(1.,TT-.014),(.993,TT-.005),(.978,TT-.0008),(.955,TT))],1.0,False);stack('s_stone',[ring(O*.96,TT-.0465,TX,TY)]*1+[ring(O*.968,TT-.046,TX,TY)],1.0,False)
-with piece('tablebase','corner'):
-    n=128;t=np.linspace(0,2*math.pi,n,endpoint=False);O=oval(.335,.195,n,2.3);nn=O/np.linalg.norm(O,axis=1,keepdims=True);fl=(np.abs(np.sin(t*24))**.7)[:,None]*.0085
-    stack('s_smoke',[ring(O+nn*fl,z,TX,TY) for z in np.linspace(F0+.030,TT-.047,7)],1.0,False);stack('s_black',[ring(O*.93,F0+.0125,TX,TY),ring(O*.93,F0+.034,TX,TY)])
-with piece('book-a','corner'):zz=E.lying((TX+.21,TY+.075,TT+.0006),((.30,.235,.030,rgb(.060,.030,.050)),(.27,.205,.024,rgb(.56,.49,.41)),(.235,.17,.019,rgb(.36,.15,.115))),17,4)
-with piece('tray'):
-    O=oval(.170,.118,44,2.2);stack('s_bronze',[ring(O*k,z,TX-.20,TY+.06) for k,z in((.90,TT+.0006),(.955,TT+.002),(.995,TT+.010),(1.,TT+.017),(.975,TT+.0165),(.945,TT+.006),(.90,TT+.0050))])
-with piece('cups'):
-    E.mug((TX-.255,TY+.075,TT+.0056),glaze(.52,.475,.41),160,.036,.070);E.mug((TX-.155,TY+.030,TT+.0056),glaze(.115,.060,.085),35,.036,.070)
-with piece('lemons'):E.fruitbowl((TX+.02,TY-.155,TT+.0008),.112,.056,glaze(.50,.46,.40),glaze(.40,.33,.27),.0285,[(1.1,1.28,.55),(1.05,1.20,.5),(.62,.95,.55)],n=4,long=1.18,seed=4)
-with piece('vase'):
-    c=(TX-.02,TY+.215,TT+.0006);turned('s_ceramic',c,[(0,0),(.034,0),(.040,.006),(.054,.045),(.050,.090),(.030,.128),(.0185,.150),(.0175,.176),(.0215,.190),(.0185,.189),(.0145,.170),(0,.150)],30,(.50,.36,.35))
-def pohutukawa(c,seed,n):
-    # cut stems of pōhutukawa: leathery leaves in pairs, and at each tip a full crimson brush
-    r=np.random.default_rng(seed);el=lambda t:.10+.90*math.sin(math.pi*min(1,(t+.02)*.98))**.7;V=[];Q=[];T=[]
-    for i in range(n):
-        a=i*2.39996+.7;q,h=E.bend(np.array(c)+[.006*math.cos(a),.006*math.sin(a),0],E.unit([math.cos(a)*(.34+.18*r.random()),math.sin(a)*(.30+.14*r.random()),1.]),.20+.12*r.random(),.5+.5*r.random(),8);tube('log',q,np.linspace(.0032,.0020,9),6,(1.7,1.6,1.5),cap=False);s=np.linspace(0,1,9)
-        for j in range(6):
-            t=.30+.66*(j+.3*r.random())/6;p=np.array([np.interp(t,s,q[:,k]) for k in range(3)]);e=E.unit(np.array([np.interp(t,s,h[:,k]) for k in range(3)]));b=a+j*1.5708+r.normal(0,.2);x=E.unit(np.cross(e,[math.cos(b),math.sin(b),.2]))
-            for g in(-1,1):k=.75+.45*r.random();E.leaf('puka',p,E.unit(x*g*.86+e*.55),e,.050+.020*r.random(),.0150,el,(k*1.05,k*.95,k*1.1),.18,.35,0,5,1,1.45,.05,.15,0,r.normal(0,.3),(1.6,1.45,2.1))
-        for head in range(2 if i%2 else 1):
-            H=h[-1] if head==0 else E.unit(h[-1]+r.normal(0,.55,3));m=q[-1]+h[-1]*.008+(H-h[-1])*.020;fr=[E.unit(np.cross(H,[.3,.8,.1]))];fr.append(np.cross(H,fr[0]))
-            for j in range(84):
-                th=math.radians(6+104*math.sqrt((j+.5)/84));w=j*2.39996;d=H*math.cos(th)+(fr[0]*math.cos(w)+fr[1]*math.sin(w))*math.sin(th);l=.030+.010*r.random();u=E.unit(np.cross(d,[.2,.3,.9]))*.0011;v=np.cross(d,u);k=len(V);V+=[m+u,m-u*.5+v*.87,m-u*.5-v*.87,m+d*l,m+d*l*1.0+u*1.5,m+d*l*1.06];c0=rgb(.46+.12*r.random(),.010,.018);T+=[c0*.45]*3+[c0*1.1,rgb(.62,.33,.05),rgb(.62,.33,.05)];Q+=[(k,k+1,k+3),(k+1,k+2,k+3),(k+2,k,k+3),(k+3,k+4,k+5)]
-    out('print',np.array(V),Q,np.array(T))
-with piece('sprig'):pohutukawa((c[0],c[1],c[2]+.160),8,5)
+    E_=lambda g:RR(.600+g,.350+g);stack('s_teak',[ring(E_(-.02),TT-.034,TX,TY),ring(E_(.010),TT-.034,TX,TY),ring(E_(.018),TT-.028,TX,TY),ring(E_(.021),TT-.012,TX,TY),ring(E_(.021),TT+.006,TX,TY),ring(E_(.017),TT+.014,TX,TY),ring(E_(.009),TT+.017,TX,TY),ring(E_(.002),TT+.014,TX,TY),ring(E_(-.001),TT+.006,TX,TY),ring(E_(-.001),TT-.001,TX,TY)],1.05,False);stack('s_teak',[ring(E_(-.30),TT-.0341,TX,TY)[::1],ring(E_(-.02),TT-.034,TX,TY)],.8,False)
+with piece('tableleg','corner',div=.10,whole=True):
+    lathe('s_steel',(TX,TY,F0),[(0,.0195),(.052,.0195),(.146,.0145),(.153,.010),(.155,.004),(.155,0)][::-1],44)
+    lathe('s_steel',(TX,TY,F0),[(0,.018),(.050,.018),(.050,.330),(.0545,.334),(.0565,.340),(.0565,.392),(.0545,.398),(.043,.402),(.043,.590),(.120,.598),(.120,.6055),(0,.6055)],44)
+def flat(mat,P,tone):raw(mat,np.array(P),[tuple(range(len(P)))],tone)
+with piece('chart','corner',div=.045):
+    # a paper chart, folded once and laid flat again: land in buff, the shallows in two blues, depths, and a course ruled across it
+    a=math.radians(-11);U=np.array([math.cos(a),math.sin(a),0]);W_=np.array([-math.sin(a),math.cos(a),0]);O=np.array([TX+.02,TY-.02,TT+.0015]);W2,H2=.315,.215;at=lambda u,v,h=0:O+U*u*W2+W_*v*H2+np.array([0,0,.0012+.0055*max(0,abs(u)-.80)*5*abs(v)+.0025*math.exp(-abs(u)/.03)+h])
+    n,m=14,8;G=[[at(i/n*2-1,j/m*2-1) for j in range(m+1)] for i in range(n+1)];raw('s_print',np.array(G).reshape(-1,3),[(i*(m+1)+j,(i+1)*(m+1)+j,(i+1)*(m+1)+j+1,i*(m+1)+j+1) for i in range(n) for j in range(m)],rgb(.62,.66,.66))
+    g=np.random.default_rng(21);t=np.linspace(0,2*math.pi,44,endpoint=False);w=g.uniform(0,6.28,4)
+    for lvl,k,c_ in((1.0,1,(.47,.59,.63)),(.80,2,(.37,.52,.58)),(.58,3,(.60,.52,.36))):
+        r_=lvl*(1+.16*np.sin(2*t+w[0])+.10*np.sin(3*t+w[1])+.06*np.sin(5*t+w[2])+.03*np.sin(9*t+w[3]));flat('s_print',[at(float(np.clip(-.42+.52*q*math.cos(b),-.93,.12)),float(np.clip(.10+.80*q*math.sin(b),-.90,.90)),.00035*k) for q,b in zip(r_,t)],rgb(*c_))
+    for (cx_,cy_,rr) in((.62,.52,.13),(.46,-.35,.09)):
+        q=np.linspace(0,2*math.pi,30,endpoint=False);flat('s_print',[at(cx_+rr*(1+.2*math.sin(3*b+cx_*9))*math.cos(b),cy_+rr*1.3*math.sin(b),.00035) for b in q],rgb(.60,.52,.36))
+    # the frame, the rose and the ruled course
+    for p_,q_,wd,c_ in(((-.95,-.93),(.95,-.93),.0011,(.10,.09,.12)),((.95,-.93),(.95,.93),.0011,(.10,.09,.12)),((.95,.93),(-.95,.93),.0011,(.10,.09,.12)),((-.95,.93),(-.95,-.93),.0011,(.10,.09,.12)),((-.02,-.72),(.86,.80),.0010,(.42,.08,.10))):
+        L_=np.linspace(0,1,9);tube('s_print',[at(p_[0]+(q_[0]-p_[0])*s_,p_[1]+(q_[1]-p_[1])*s_,.0013) for s_ in L_],wd*.55,4,rgb(*c_),False)
+    for rr in(.052,.040):tube('s_print',[at(.30+rr/W2*math.cos(b),-.02+rr/H2*math.sin(b),.0012) for b in np.linspace(0,2*math.pi,37)],.0005,4,rgb(.40,.12,.22),False)
+    for b in np.arange(8)*math.pi/4:tube('s_print',[at(.30+.018/W2*math.cos(b),-.02+.018/H2*math.sin(b),.0012),at(.30+.052/W2*math.cos(b),-.02+.052/H2*math.sin(b),.0012)],.0005,4,rgb(.40,.12,.22),False)
+with piece('mug','corner',div=.05):E.mug((TX-.42,TY+.165,TT+.0008),glaze(.60,.575,.52),222,.040,.082)
 
-# --- the port side: a long low cupboard, its top level with the rail ---------------------------------------------------
+# --- the port side: lockers with louvred doors, their top edged so that nothing slides off --------------------------------------------
 CX0,CX1=-3.30,.22;CY0,CY1=1.475,1.930;CT=SILL+.001
-with piece('cupboard-top','chart',230,only=('z',1)):box('s_stone',CX0-.012,CX1+.012,CY0-.014,CY1,CT-.030,CT,.006,1.0,1)
-with piece('cupboard-nose'):box('s_stone',CX0-.012,CX1+.012,CY0-.0142,CY0-.010,CT-.027,CT-.003,.001)
-with piece('cupboard-foot'):box('s_black',CX0+.05,CX1-.05,CY0+.055,CY1,F0,F0+.075,.002)
-with piece('cupboard-glow'):box('s_led',CX0+.08,CX1-.08,CY0+.046,CY0+.054,F0+.052,F0+.060,.001)
-nd=5;dw=(CX1-CX0)/nd
+with piece('locker-top','chart',230,only=('z',1)):
+    n=4;w=(CY1-CY0+.012)/n
+    for i in range(n):box('s_teak',CX0-.012,CX1+.012,CY0-.012+w*i+.0006,CY0-.012+w*(i+1)-.0006,CT-.026,CT,.0006,float(1+.08*R.normal()),1)
+with piece('locker-fiddle','corner',div=.2,whole=True):
+    P=[(CX0-.004,CY1-.02),(CX0-.004,CY0+.03),(CX0+.004,CY0+.008),(CX0+.030,CY0-.002),(CX1-.030,CY0-.002),(CX1-.004,CY0+.008),(CX1+.004,CY0+.03),(CX1+.004,CY1-.02)]
+    for z,r in((CT-.010,.0165),(CT+.012,.0120)):tube('s_teak',np.array([(x,y,z) for x,y in P]),r,10,1.05)
+with piece('locker-foot'):box('s_black',CX0+.05,CX1-.05,CY0+.055,CY1,F0,F0+.075,.002)
+with piece('locker-glow'):box('s_led',CX0+.08,CX1-.08,CY0+.046,CY0+.054,F0+.052,F0+.060,.001)
+nd=6;dw=(CX1-CX0)/nd
 for i in range(nd):
-    a,b=CX0+dw*i+.002,CX0+dw*(i+1)-.002
-    with piece(f'door{i}','chart',150,only=('y',-1)):
-        n=int(round((b-a)/.0245));q=(b-a)/n;V=[];F=[];m=6
-        xs=[];ys=[]
-        for j in range(n):
-            for k in range(m):t=k/m;xs.append(a+q*(j+t));ys.append(CY0+.010-.0105*math.sin(math.pi*t)**.75)
-        xs.append(b);ys.append(CY0+.010)
-        for x,y in zip(xs,ys):V+=[(x,y,F0+.078),(x,y,CT-.034)]
-        F=[(2*j,2*j+2,2*j+3,2*j+1) for j in range(len(xs)-1)];raw('s_smoke',np.array(V),F,float(1+.10*R.normal()))
-with piece('cupboard-ends',div=.2):
-    for x,s in((CX0,-1),(CX1,1)):box('s_smoke',x-.018*(s<0),x+.018*(s>0),CY0+.006,CY1,F0+.076,CT-.031,.003)
-    box('s_black',CX0,CX1,CY0+.0125,CY0+.03,F0+.076,CT-.031,.001)
+    a,b=CX0+dw*i+.0018,CX0+dw*(i+1)-.0018;z0,z1=F0+.078,CT-.032;k=float(1+.07*R.normal())
+    with piece(f'louvre{i}','corner',div=.10):
+        st=.052
+        for q0,q1 in((a,a+st),(b-st,b)):box('s_smoke',q0,q1,CY0,CY0+.022,z0,z1,.0035,k)
+        for q0,q1 in((z0,z0+st),(z1-st-.012,z1)):box('s_smoke',a+st-.001,b-st+.001,CY0,CY0+.022,q0,q1,.0035,k*.98)
+        m_=11;g_=(z1-st-.012)-(z0+st);h_=g_/m_
+        for j in range(m_):
+            # each slat tips outwards at the bottom, as they do to keep the spray out
+            zc=z0+st+h_*(j+.5);bar('s_smoke',(a+st-.004,CY0+.013,zc),(b-st+.004,CY0+.013,zc),h_*1.22,.0055,(0,-.80,.60),k*(.96+.10*R.random()),.0018)
+        box('s_black',a+st-.004,b-st+.004,CY0+.026,CY0+.030,z0+st-.004,z1-st-.008,.0005);catch(((a+b)/2+(dw/2-.075)*(1 if i%2 else -1)*0,CY0,z1-.032),(0,-1))
+with piece('locker-ends','corner',div=.2):
+    for x,s in((CX0,-1),(CX1,1)):box('s_smoke',x-.018*(s<0),x+.018*(s>0),CY0+.006,CY1,F0+.076,CT-.028,.003)
+    box('s_black',CX0,CX1,CY0+.031,CY0+.04,F0+.076,CT-.030,.001)
+with piece('pilots','corner',div=.08):
+    # the pilot books and the log, standing behind a bar
+    g=np.random.default_rng(12);x=-1.52;inks=[(.045,.060,.095),(.045,.060,.095),(.60,.55,.46),(.30,.060,.055),(.045,.060,.095),(.52,.47,.39),(.085,.030,.060),(.045,.060,.095),(.60,.55,.46),(.16,.18,.17),(.30,.060,.055),(.045,.060,.095),(.52,.47,.39)]
+    for i,c_ in enumerate(inks):
+        w=g.uniform(.026,.050);h=g.uniform(.225,.262);d=g.uniform(.150,.172);box('s_print',x,x+w-.0008,1.905-d,1.905,CT+.0004,CT+h,.0025,rgb(*c_));box('s_print',x+.002,x+w-.003,1.905-d-.0003,1.905-d+.0002,CT+h*.72,CT+h*.80,.0001,rgb(.58,.50,.34));x+=w
+    PX=(-1.545,x+.022)
+    for q in PX:box('s_smoke',q-.010,q+.010,1.700,1.915,CT,CT+.200,.004)
+    tube('s_steel',[(PX[0],1.712,CT+.105),(PX[1],1.712,CT+.105)],.0065,12)
+with piece('glasses-box','corner',div=.08):
+    # binoculars in their box
+    bx,by=-2.46,1.76;w,d,h=.115,.075,.135
+    for x0,x1,y0,y1 in((bx-w,bx+w,by-d,by-d+.012),(bx-w,bx+w,by+d-.012,by+d),(bx-w,bx-w+.012,by-d+.012,by+d-.012),(bx+w-.012,bx+w,by-d+.012,by+d-.012)):box('s_teak',x0,x1,y0,y1,CT+.0004,CT+h,.003,1.0)
+    for s in(-1,1):lathe('s_black',(bx+s*.037,by,CT+.010),[(0,0),(.031,0),(.031,.075),(.026,.095),(.026,.165),(.0215,.172),(.0215,.196),(.019,.198),(0,.194)],24,1.7)
+    box('s_black',bx-.016,bx+.016,by-.012,by+.012,CT+.09,CT+.165,.004,1.7)
 BULBS=[]
-def mushroom(c,k=1.,watts=6.):
-    # a small lamp you can carry: a dome of opal glass on a turned stem
-    x,y,z=c;turned('s_bronze',c,[(0,0),(.062*k,0),(.066*k,.004),(.064*k,.012),(.020*k,.020),(.011*k,.034),(.0095*k,.150*k),(.013*k,.168*k),(0,.168*k)],32)
-    turned('s_lamp',(x,y,z+.150*k),[(0,.004),(.092*k,0),(.108*k,.006),(.110*k,.016),(.100*k,.050*k),(.074*k,.082*k),(.040*k,.100*k),(0,.106*k)],36);BULBS.append(((x,y,z+.10*k),watts,.05))
-with piece('lamp-port'):mushroom((-.34,1.70,CT),1.18,9.)
-with piece('books-port'):
-    z=E.lying((-1.02,1.70,CT+.0006),((.31,.24,.031,rgb(.52,.47,.40)),(.28,.21,.026,rgb(.115,.050,.080)),(.25,.18,.018,rgb(.50,.29,.25))),88,7)
-    turned('s_ceramic',(-1.02,1.70,z),[(0,0),(.030,0),(.046,.012),(.052,.030),(.044,.050),(.022,.060),(0,.058)],24,(.95,.92,.88))
-with piece('bowl-port'):E.dish((-1.62,1.70,CT+.0006),.165,.070,glaze(.075,.055,.060),glaze(.30,.20,.18),40)
-with piece('jar-port'):turned('s_ceramic',(-2.30,1.72,CT+.0004),[(0,0),(.060,0),(.070,.010),(.098,.085),(.100,.150),(.078,.215),(.046,.250),(.044,.285),(.053,.300),(.047,.300),(.038,.280),(0,.255)],36,(.93,.89,.82))
-with piece('reeds'):
-    g=np.random.default_rng(4)
-    for i in range(9):
-        a=g.uniform(0,6.28);l=.52+.20*g.random();q=np.array([-2.30,1.72,CT+.27]);tip=q+[.16*math.cos(a),.07*math.sin(a)-.02,l];mid_=q+[.05*math.cos(a),.02*math.sin(a),l*.55];P=curve(np.array([q,mid_,tip]),6);tube('s_print',P,np.linspace(.0019,.0011,len(P)),5,rgb(.40,.31,.19),False)
-        d=E.unit(P[-1]-P[-4])
-        for j in range(46):   # toetoe: a soft plume of fine hairs, falling to one side
-            t=j/46;o=P[-1]-d*.17*(1-t);w=j*2.4;e=E.unit(d*.9+np.array([math.cos(w),math.sin(w)*.6,-.25])*.55);h=(.075*math.sin(math.pi*(.12+.86*t))+.012);b=E.unit(np.cross(d,e))*.0032
-            k=[o-b,o+b,o+e*h*.6+b*.7-[0,0,.004],o+e*h-[0,0,.014],o+e*h*.6-b*.7-[0,0,.004]];raw('s_print',np.array(k),[(0,1,2,3,4)],rgb(.60,.49,.34)*(.82+.4*g.random()))
+# --- rails overhead to hold on to, and the clock and the glass on the bulkhead ----------------------------------------------------------
+with piece('grabrails','corner',div=.12,whole=True):
+    for s in(-1,1):
+        y=s*.845;z=CEIL-.082;x0,x1=DOOR+.34,1.02;tube('s_steel',curve([(x0-.030,y,z+.030),(x0-.006,y,z+.007),(x0+.03,y,z)],4)[:-1].tolist()+[(x,y,z) for x in np.linspace(x0+.03,x1-.03,26)]+curve([(x1-.03,y,z),(x1+.006,y,z+.007),(x1+.030,y,z+.030)],4)[1:].tolist(),.0150,14)
+        for x in np.linspace(x0+.05,x1-.05,7):
+            tube('s_steel',[(x,y,z+.010),(x,y,CEIL-.010)],.0095,10);lathe('s_steel',(x,y,CEIL-.0145),[(0,0),(.024,0),(.0275,.004),(.0275,.012)],24)
+def wallring(mat,c,prof,n=48,tone=1.0):
+    # a turned shape standing out of the bulkhead: (radius, how far out)
+    V=[(FACE-h,c[0]-r*math.sin(a),c[1]+r*math.cos(a)) for r,h in prof for a in np.arange(n)/n*2*math.pi];V=np.array(V);F=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(prof)-1) for i in range(n)];q=F[n//2+(len(prof)-2)//2*n];m_=np.cross(V[q[1]]-V[q[0]],V[q[2]]-V[q[0]]);out_=np.array([-1.,0,0])*.6+np.array([0,*(V[q[0]][1:]-np.array([c[0],c[1]]))])*8
+    raw(mat,V,F if m_@out_>0 else [f[::-1] for f in F],tone)
+def dial(c,hands,ticks,big):
+    y,z=c;wallring('s_brass',c,[(.082,0),(.084,.006),(.083,.012),(.074,.018),(.0725,.030),(.070,.036),(.066,.038),(.0625,.036),(.0605,.028)]);n=48
+    raw('s_face',np.array([(FACE-.026,y,z)]+[(FACE-.026,y-.0615*math.sin(a),z+.0615*math.cos(a)) for a in np.arange(n)/n*2*math.pi]),[(0,1+(i+1)%n,1+i) for i in range(n)],1.0)
+    def mark(a,r0,r1,w,h,col=(.035,.030,.040)):
+        s_,c_=math.sin(a),math.cos(a);P=[(r0,-w),(r1,-w*.6),(r1,w*.6),(r0,w)];raw('s_print',np.array([(FACE-h,y-(r*s_+q*c_),z+(r*c_-q*s_)) for r,q in P]),[(3,2,1,0)],rgb(*col))
+    for i,a in enumerate(ticks):mark(a,.0475 if i%big else .044,.0555,.0010 if i%big else .0017,.0266)
+    for a,l,w in hands:mark(a,-.010,l,w,.0275)
+with piece('clock','corner',div=.05,whole=True):dial((.265,1.775),((math.radians(218),.029,.0022),(math.radians(96),.046,.0015)),np.arange(60)/60*2*math.pi,5)
+with piece('barometer','corner',div=.05,whole=True):dial((.045,1.775),((math.radians(24),.047,.0017),(math.radians(-8),.040,.0009)),np.radians(np.linspace(-140,140,41)),5)
+
 
 # --- forward: the steps down to the cabins, the helm, and the long dash under the windscreen -----------------------------
 FACE=2.20
@@ -345,19 +397,16 @@ with piece('steps','corner',div=.20):
     for i in range(4):x=FACE+.04+.26*i;z=F0-.19*i;boards('s_oak',x,x+.27,HOLE[0]+.01,HOLE[1]-.01,z-.03,z,w=.09,gap=.002,length=2,along='y',r=.002,spread=.1);box('s_led',x+.262,x+.268,HOLE[0]+.05,HOLE[1]-.05,z-.044,z-.036,.001);box('s_smoke',x+.262,x+.275,HOLE[0]+.01,HOLE[1]-.01,z-.19,z-.03,.002)
     for s,y in((1,HOLE[0]),(-1,HOLE[1])):plate('s_panel',[(FACE+.02,y,F0-.9),(FACE+1.5,y,F0-.9),(FACE+1.5,y,1.90),(FACE+.02,y,2.025)],(0,s,0),.02)
     # at the foot of them a wall of the same dark oak as the rest of the joinery
-    for i in range(5):y=HOLE[0]+.002+.148*i;box('s_smoke',FACE+1.44,FACE+1.46,y,min(y+.146,HOLE[1]),F0-.9,1.90,.003,float(1+.12*R.normal()))
+    for i in range(5):y=HOLE[0]+.148*i;box('s_smoke',FACE+1.44,FACE+1.46,y,y+.148,F0-.9,1.90,.002,float(1+.12*R.normal()))
     box('s_black',FACE+1.461,FACE+1.475,HOLE[0]-.02,HOLE[1]+.02,F0-.9,1.90,.002)
 with piece('stairrail','corner',div=.12):
     # a leather rail down one side, on steel brackets
     p0,p1=np.array([FACE+.10,HOLE[0]+.052,F0+.735]),np.array([FACE+1.36,HOLE[0]+.052,F0-.185]);tube('s_leather',[p0+(p1-p0)*t for t in np.linspace(0,1,12)],.0165,12)
     for t in(.10,.52,.90):q=p0+(p1-p0)*t;tube('s_steel',curve([q-[0,0,.014],q+[0,-.012,-.040],q+[0,-.050,-.052]],4),.0055,8)
-with piece('stairprint','corner',div=.05):
-    # a small framed print: the hills over the water, in three quiet colours
-    x=FACE+1.44;y0,y1,z0,z1=.705,1.035,1.30,1.72
-    box('s_oak',x-.022,x,y0-.018,y1+.018,z0-.018,z1+.018,.003);plate('s_print',[(x-.0235,y0,z0),(x-.0235,y1,z0),(x-.0235,y1,z1),(x-.0235,y0,z1)],(-1,0,0),.0008,rgb(.74,.70,.64))
-    m=.045;Y=np.linspace(y0+m,y1-m,30)
-    for k,(h,am,ph,col) in enumerate(((.62,.050,.4,(.56,.36,.33)),(.42,.060,2.1,(.33,.20,.24)),(.22,.018,4.,(.20,.27,.31)))):
-        top=z0+m+(z1-z0-2*m)*(h+am*np.sin((Y-y0)*13+ph)+am*.5*np.sin((Y-y0)*29+ph));V=[(x-.0246-.0004*k,y,z0+m) for y in Y]+[(x-.0246-.0004*k,y,t) for y,t in zip(Y,top)];n=len(Y);raw('s_print',np.array(V),[(i,n+i,n+i+1,i+1) for i in range(n-1)],rgb(*col))
+with piece('cabin-door','corner',div=.06):
+    # the door at the foot of the steps has a round window in it
+    x=FACE+1.438;c_=(x,.87,1.50);t=np.linspace(0,2*math.pi,49);O=[np.array([0,math.cos(q),math.sin(q)]) for q in t]
+    tube('s_steel',[np.array(c_)+o*.145 for o in O],.0135,12,1.0,False);raw('s_glass_e',np.array([[x-.004,.87,1.50]]+[[x-.004,.87+.135*math.cos(q),1.50+.135*math.sin(q)] for q in t[:-1]]),[(0,1+(i+1)%48,1+i) for i in range(48)],1.0)
 with piece('arch'):
     r=.16;P=[(FACE-.004,HOLE[0],F0+.002),(FACE-.004,HOLE[0],1.99-r)]+[(FACE-.004,HOLE[0]+r-r*math.cos(t),1.99-r+r*math.sin(t)) for t in np.linspace(.2,math.pi/2,6)]+[(FACE-.004,HOLE[1]-r+r*math.sin(t),1.99-r+r*math.cos(t)) for t in np.linspace(0,math.pi/2-.2,6)]+[(FACE-.004,HOLE[1],1.99-r),(FACE-.004,HOLE[1],F0+.002)];tube('s_bronze',P,.0085,8)
     for a,b in((0,1),(1,0)):
@@ -396,69 +445,42 @@ with piece('wheel'):
 with piece('throttle'):
     c=on(-.46,.30,.0);slab('s_black',on(-.46,.36,.010),.110,.200,.024,1.2,57.8,.010)
     for i,y in enumerate((-.487,-.433)):tube('s_steel',[on(y,.30,.02),on(y,.36+.05*i,.10)],.0075,12);tube('s_steel',[on(y-.018,.37+.05*i,.112),on(y+.018,.37+.05*i,.112)],.0135,14)
-# two chairs at the helm
-def chair(i,y,turn):
-    c=np.array([1.13,y,0.]);z0=F0+.60
-    with piece(f'chair-post{i}'):
-        turned('s_steel',(c[0],c[1],F0),[(0,0),(.150,0),(.155,.006),(.140,.016),(.060,.030),(.052,.060),(.052,.50),(.075,.54),(.075,.56),(0,.56)],36)
-        tube('s_steel',curve([(c[0]+.20*math.cos(q),c[1]+.20*math.sin(q),F0+.235) for q in np.linspace(-1.25,1.25,13)],2),.012,12);
-        for q in(-1.25,1.25):tube('s_steel',[(c[0]+.03*math.cos(q),c[1]+.03*math.sin(q),F0+.235),(c[0]+.20*math.cos(q),c[1]+.20*math.sin(q),F0+.235)],.009,10)
-    with piece(f'chair-pan{i}','chart',200,turn=turn,at=(c[0],c[1],z0-.028)):soft('s_leather',(0,0,0),(.50,.50,.055),.024,1.0,.0,seg=3)
-    M=lambda dx,dz:(c[0]+dx*math.cos(math.radians(turn)),c[1]+dx*math.sin(math.radians(turn)),z0+dz)
-    cushion(f'chair-seat{i}',M(.0,.055),.475,.475,.10,turn=turn,mat='s_leather',tone=np.array([2.25,3.7,4.6]),dn=240,seed=40+i,up=.016,pull=.03,grow=.018)
-    # the back leans away from you; behind it a shell of smoked oak
-    cushion(f'chair-back{i}',M(-.232,.395),.475,.60,.105,turn=turn+90,lean=78,mat='s_leather',tone=np.array([2.25,3.7,4.6]),dn=240,seed=44+i,up=.018,pull=.03,grow=.018)
-    with piece(f'chair-shell{i}','chart',230,turn=turn,at=M(-.250,.400)):
-        n,m=12,14;V=[];F=[]
-        for a_ in range(n+1):
-            for b_ in range(m+1):
-                u,v=a_/n*2-1,b_/m*2-1;h=.325*v;V.append((-.075-.215*v*.330+.035*u*u+.020*(1-v)*.5*0-.004,.262*u*(1-.10*max(0,v)**3),h*(1-.05*u**4)))
-        for a_ in range(n):
-            for b_ in range(m):F.append((a_*(m+1)+b_,a_*(m+1)+b_+1,(a_+1)*(m+1)+b_+1,(a_+1)*(m+1)+b_))
-        P=np.array(V);raw('s_smoke',P,F,1.05);raw('s_smoke',P+[.014,0,0],[f[::-1] for f in F],1.0)
-    with piece(f'chair-edge{i}',div=.12,turn=turn,at=M(-.250,.400)):
-        w=m+1;ring=[P[b_] for b_ in range(w)]+[P[a_*w+m] for a_ in range(1,n+1)]+[P[n*w+b_] for b_ in range(m-1,-1,-1)]+[P[a_*w] for a_ in range(n-1,0,-1)];ring=np.array(ring+[ring[0]])+[.012,0,0];tube('s_leather',curve(list(ring),2),.0165,10,(1.9,3.1,3.9),False)
-    with piece(f'chair-arms{i}'):
+# two seats at the helm: a steel post, a deep seat with bolsters, and a rail across the back to hold on to
+import sofa as SO
+FIN['s_brass']=((.62,.42,.18),.24,1)
+with piece('compass','corner',div=.05,whole=True):
+    c=(2.405,HC,2.348);lathe('s_black',c,[(0,.030),(.058,.030),(.066,.026),(.070,.012),(.070,0)][::-1],36);lathe('s_steel',(c[0],c[1],c[2]+.0285),[(.050,.0),(.060,.001),(.060,.005),(.050,.007)],36);lathe('s_screen',(c[0],c[1],c[2]+.030),[(.0515*math.cos(a),.050*math.sin(a)) for a in np.linspace(0,math.pi/2,9)],36)
+IVORY=np.ones(3);TAN=np.array([1.35,1.15,1.05])
+def ribbed(P,G,n,axis,deep,side):
+    # pleats sewn across one face
+    k=G[:,2];top=(k==G[:,2].max()) if side>0 else (k==0);q=P[:,axis];lo,hi=q[top].min(),q[top].max();t=(q-lo)/(hi-lo)*n;edge=np.minimum(np.clip((q-lo)/.05,0,1),np.clip((hi-q)/.05,0,1));o=1-axis;oo=P[:,o];l2,h2=oo[top].min(),oo[top].max();e2=np.minimum(np.clip((oo-l2-.045)/.02,0,1),np.clip((h2-.045-oo)/.02,0,1));P=P.copy();P[:,2]-=np.where(top,side*deep*np.abs(np.cos(math.pi*t))**7*edge*e2,0);return P
+def padded(name,c,w,d,h,turn,lean,seed,pleats=0,axis=1,r=.036,up=.016,taper=0.,roll=0,mat='s_hide',bolster=0.):
+    P,Fc,S_,G=SO.foam(w,d,h,r=r,up=up,s=.0135,soft=.0012,pucker=.0005,seed=seed)
+    if bolster:e=np.clip((np.abs(P[:,0])/(w/2)-.62)/.30,0,1);P[:,2]+=np.where(P[:,2]>0,bolster*e*e*(3-2*e),0)
+    if pleats:P=ribbed(P,G,pleats,axis,.0085,1)
+    if taper:P[:,0]*=1-taper*np.clip(P[:,1]/(d/2),0,1)**2
+    with piece(name,'corner',div=.2,turn=turn,lean=lean,roll=roll,at=c,whole=True) as p:
+        v,f=stuffed.coarse(P,G);raw(mat,v,f,np.ones((len(v),3)))
+    with piece(name+'-cord','corner',div=.2,turn=turn,lean=lean,roll=roll,at=c,whole=True):
+        for L in stuffed.seams(P,G,(1,0)):L=np.asarray(L)[:-1];k=np.array([1,2,3,2,1.])/9;L=sum(np.roll(L,a-2,0)*w_ for a,w_ in enumerate(k));tube('s_leather',np.concatenate([L[::2],L[:1]]),.0036,5,TAN*.8,False)
+def helmseat(i,y,turn):
+    c=np.array([1.13,y,0.]);z0=F0+.60;a_=math.radians(turn);at=lambda dx,dy,dz:np.array([c[0]+dx*math.cos(a_)-dy*math.sin(a_),c[1]+dx*math.sin(a_)+dy*math.cos(a_),z0+dz])
+    with piece(f'seat-post{i}','corner',div=.10,whole=True):
+        lathe('s_steel',(c[0],c[1],F0),[(0,.016),(.070,.016),(.150,.012),(.158,.007),(.160,0)][::-1],40);lathe('s_steel',(c[0],c[1],F0),[(0,.014),(.060,.014),(.060,.300),(.064,.305),(.064,.350),(.050,.356),(.050,.545),(.13,.556),(.13,.566),(0,.566)],40)
+        tube('s_steel',curve([tuple(at(.29*math.cos(q),.21*math.sin(q),-.355)) for q in np.linspace(-1.35,1.35,13)],2),.0125,12)
+        for q in(-1.35,1.35):tube('s_steel',[tuple(at(.03,.03*np.sign(q),-.355)),tuple(at(.29*math.cos(q),.21*math.sin(q),-.355))],.0095,10)
+    padded(f'helm-seat{i}',tuple(at(.015,0,.045)),.54,.52,.125,turn-90,0,60+i,4,1,bolster=.020)
+    # the back leans away from the wheel
+    padded(f'helm-back{i}',tuple(at(-.262,0,.405)),.53,.62,.120,turn-90,98,64+i,5,1,taper=.10,bolster=.016)
+    with piece(f'helm-rail{i}','corner',div=.10,whole=True):
+        tube('s_steel',curve([tuple(at(-.330,-.185,.555)),tuple(at(-.385,-.188,.566)),tuple(at(-.400,-.160,.570)),tuple(at(-.402,0,.572)),tuple(at(-.400,.160,.570)),tuple(at(-.385,.188,.566)),tuple(at(-.330,.185,.555))],6),.0125,12)
+        # the frame up the back
+        for s in(-1,1):tube('s_steel',curve([tuple(at(-.10,s*.150,-.030)),tuple(at(-.26,s*.150,-.034)),tuple(at(-.325,s*.150,.02)),tuple(at(-.350,s*.150,.18)),tuple(at(-.352,s*.150,.30))],5),.0110,10)
+    with piece(f'helm-arms{i}','corner',div=.10,whole=True):
         for s in(-1,1):
-            q=np.array(M(0,0));a_=math.radians(turn);r_=lambda dx,dy,dz:q+[dx*math.cos(a_)-dy*math.sin(a_),dx*math.sin(a_)+dy*math.cos(a_),dz];tube('s_leather',curve([r_(-.27,s*.275,.295),r_(-.10,s*.288,.300),r_(.14,s*.285,.285)],5),.021,12,(2.25,3.7,4.6));tube('s_steel',[r_(-.13,s*.278,-.02),r_(-.10,s*.288,.285)],.0095,10)
-chair(0,-1.345,4);chair(1,-.625,-5)
+            q=curve([tuple(at(-.250,s*.300,.262)),tuple(at(-.10,s*.306,.268)),tuple(at(.10,s*.304,.262)),tuple(at(.17,s*.300,.254))],6);tube('s_hide',q,[.026]*1+[.030]*(len(q)-2)+[.024],14,1.0);tube('s_steel',[tuple(at(-.262,s*.255,.235)),tuple(at(-.215,s*.300,.246))],.0105,10)
+helmseat(0,-1.345,4);helmseat(1,-.625,-5)
+
+
 BULBS.append(((FACE+.75,.87,1.62),3.6,.06))
 
-# --- the things people leave -----------------------------------------------------------------------------------------------
-with piece('sheer','corner'):
-    for x0,x1,s in((-4.29,-3.86,-1),(-4.29,-3.92,1)):curtain('s_curtain',x0,x1,s*1.655,F0+.015,CEIL-.034,5,.042,1.0)
-with piece('jandals'):E.jandal((-.93,.63,F0+.0012),-24,rgb(.30,.25,.20),(.42,.40,.52),1);E.jandal((-.80,.60,F0+.0012),-6,rgb(.30,.25,.20),(.42,.40,.52),-1)
-with piece('glasses-on-rail'):
-    # binoculars, on the rail by the window
-    c=np.array([-1.92,-1.862,SILL+.034])
-    for s in(-1,1):
-        d=np.array([.10,.99,0.]);d/=np.linalg.norm(d);o=c+np.array([s*.034,0,0]);tube('s_black',[o-d*.062,o-d*.030,o-d*.026,o+d*.020,o+d*.026,o+d*.060],[.017,.018,.023,.025,.029,.030],20,1.6)
-    tube('s_black',[c+[-.034,0,.004],c+[.034,0,.004]],.013,12,1.6)
-with piece('open-book'):E.magazine((X1-.62,Y0+1.18,TOP+SEAT+.030),101,.150,.205,2)
-
-def solids(names):
-    O=[]
-    for p in PIECES:
-        if p.name in names:
-            for k,v,f,c in (p.high or p.low)[:1]:O.append((v,f))
-    return O
-S_=solids(['seat1','back1','sofa-base-a','sofa-back-a','sofa-arm'])
-turnit=lambda P:np.stack([P[:,0],P[:,1],P[:,2]],1)
-bx=sx[1]-.27;y_=Y0
-P_,F_,G_=stuffed.drape([(y_+.035,TOP+.36),(y_+.045,TOP+.475+.07),(y_+.10,TOP+.56+.07),(y_+.20,TOP+SEAT+.395+.05),(y_+.33,TOP+SEAT+.33),(y_+.40,TOP+SEAT+.14),(y_+.46,TOP+SEAT+.055),(y_+.70,TOP+SEAT+.050),(y_+.905,TOP+SEAT+.045),(y_+.965,TOP+SEAT-.02),(y_+.975,TOP-.08),(y_+.980,TOP-.14)],.46,[(v-np.array([bx,0,0]),f) for v,f in S_],'throw',wander=.020,frames=60,grow=.035,bend=.28)
-P_=P_+np.array([bx,0,0]);print('blanket',P_.min(0).round(2),P_.max(0).round(2))
-def woven(P,G):
-    n=G[:,0].max();t=G[:,0]/n;q=np.ones((len(P),3))*mid(.40,.225,.20)
-    for a,w,c in((.045,.010,CHALK),(.075,.006,CHALK),(.93,.012,CHALK),(.965,.006,CHALK)):q[np.abs(t-a)<w]=c
-    return q
-with piece('blanket','chart',240,only=None) as p:
-    c_=woven(P_,G_);n_=E.grid_normals(P_.reshape(G_[:,0].max()+1,-1,3)).reshape(-1,3);n_=n_ if n_[len(n_)//2]@np.array([0,.5,1])>0 else -n_
-    up=lambda F:F if np.cross(P_[F[0][1]]-P_[F[0][0]],P_[F[0][2]]-P_[F[0][0]])@n_[F[0][0]]>0 else F[:,::-1]
-    raw('s_cloth',P_+n_*.0035,up(F_),c_);raw('s_cloth',P_-n_*.0025,up(F_)[:,::-1],c_*.8);p.fine();v,f=stuffed.thin(P_+n_*.0035,G_);q=np.array([woven(v,np.array([[i,0,0] for i in range(0,G_[:,0].max()+1,2) for j in range(0,G_[:,1].max()+1,2)]))][0]);g=np.cross(v[f[0][1]]-v[f[0][0]],v[f[0][2]]-v[f[0][0]]);raw('s_cloth',v,f if g@n_[0]>0 else f[:,::-1],q)
-with piece('fringe'):
-    g=np.random.default_rng(5);m=G_[:,1].max()+1;n=len(P_)//m
-    for row,nxt in((n-1,n-2),(0,1)):
-        for j in range(0,m):
-            o=P_[row*m+j];d=o-P_[nxt*m+j];d=d/np.linalg.norm(d)
-            for k in range(2):
-                e=E.unit(d+g.normal(0,.10,3));l=.050+.012*g.random();a=o+[g.normal(0,.003),0,0];tube('s_cloth',[a,a+e*l*.5+[0,0,-.003],a+e*l+[0,0,-.010]],[.0018,.0016,.0010],4,mid(.40,.225,.20)*(.85+.3*g.random()),False)
