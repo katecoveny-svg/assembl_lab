@@ -4,10 +4,10 @@
 // It is behind everything and mirrored in everything. In front of it stands the land you would really see from here: Rangitoto and the
 // shores of the gulf, as high as they are, from open height data (LINZ).
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,max,min,pow,log,sqrt,atan,asin,clamp,fwidth,normalize,sin,exp2} from 'three/tsl'
-const K=2,SK=Math.sinh(K)
+import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,max,min,pow,log,sqrt,atan,asin,clamp,fwidth,normalize,sin,exp2,length} from 'three/tsl'
+const K=2,SK=Math.sinh(K),FRAY=.04,WISP=1.7,CRISP=1.18
 export async function firmament(base,low,issue=''){
- const file=n=>fetch(base+n+issue).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)),[picture,land,light]=await Promise.all([new T.TextureLoader().loadAsync(base+(low?'dusk-s.webp':'dusk.webp')+issue),file('land.bin'),file('dusk.bin')])
+ const file=n=>fetch(base+n+issue).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)),[picture,land,light]=await Promise.all([new T.TextureLoader().loadAsync(base+'dusk.webp'+issue),file('land.bin'),file('dusk.bin')])
  return {picture,land:new Uint16Array(land),light:new Uint16Array(light)}
 }
 export function dusk({picture,land,light},noise,clock){
@@ -33,7 +33,15 @@ export function dusk({picture,land,light},noise,clock){
   put(h.b,vec3(.128,.120,.160),.42);put(h.g.add(grit.mul(.7)),vec3(.060,.064,.092),.34);put(h.r.add(grit),vec3(.036,.042,.056),.16)
   return out
  }
- const whole=Fn(([d])=>{const phi=turn(d),el=lift(d);return shoreline(tap(phi,el,float(0),upwind(d).toVar()),phi,el,max(fwidth(el),.012))})
+ // Looked at straight on, the cloud is finer than its picture: wisps and frayed edges, carried along with it, as small as the screen can show.
+ // Low down, where a cloud is seen from the side, they would only be scratches.
+ const whole=Fn(([d])=>{
+  const phi=turn(d),el=lift(d),from=upwind(d).toVar(),q=from.xz.div(max(from.y,.05)).mul(1.3).toVar(),l=max(length(fwidth(q)).mul(512),1).log2().toVar()
+  const wisp=texture(noise,q).level(l).rgb.sub(texture(noise,q).level(max(l,float(4.6))).rgb).mul(smoothstep(3,17,el)).toVar(),to=normalize(from.add(vec3(wisp.r,wisp.g,wisp.b).mul(FRAY))).toVar()
+  const c=texture(picture,spot(turn(to),lift(to))).rgb.sub(.5).mul(4).toVar(),there=smoothstep(.02,.5,abs1(c.r.add(c.g).mul(.5)))
+  const lit=texture(body,spot(phi,el)).level(0).rgb.mul(exp2(c.mul(CRISP).add(wisp.g.mul(WISP).mul(there.mul(.8).add(.2)))))
+  return shoreline(lit,phi,el,max(fwidth(el),.012))
+ })
  const seen=(d,lod=1)=>Fn(()=>{const phi=turn(d),el=lift(d);return shoreline(tap(phi,el,float(lod),upwind(d).toVar()),phi,el,float(.05))})()
  return {face,air,whole,seen,line,picture,
   // Out of the right and the distance, slowly: the wind drops, turns and comes back over ten minutes, so the cloud is never drawn thin.

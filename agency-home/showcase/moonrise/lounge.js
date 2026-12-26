@@ -4,7 +4,7 @@
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,float,attribute,texture,positionGeometry,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,max,dot,pow,mix,smoothstep,abs,step,varying,length,fract,dFdx,dFdy} from 'three/tsl'
 import {unfold} from './fold.js'
-import {close,weave} from './weave.js'
+import {close} from './weave.js'
 
 export async function furnish(base,low,issue=''){
  const get=async n=>{const r=await fetch(base+n+issue);if(!r.ok)throw new Error(n);return r}
@@ -13,7 +13,7 @@ export async function furnish(base,low,issue=''){
 }
 // Where the lamps are that a polished thing could mirror: place, size, and how bright.
 const LAMPS=[[2.1,3.03,-1.45,.05,[132,87,47]],[2.1,2.99,-1.45,.24,[9.5,6.7,4]]]
-export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hearth},pause=()=>{}){
+export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hearth,scan},pause=()=>{}){
  used.push(light);light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=up.place,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0),noise=q=>texture(sky.noise,q)
  // Two pictures, one above the other: what the evening gives, and what the lamps give.
@@ -32,12 +32,12 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
  const surface=(kind,lit)=>{
   if(kind==='boucle'||kind==='wool'||kind==='linen'||kind==='loop'){
    // The fuzz on cloth catches a little light at the edge of every shape.
-   const c=(kind==='boucle'?base.mul(fabric):base).mul(weave(kind,sky.noise,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95));return c.mul(lit).add(hearth(c))
+   const c=(kind==='boucle'?base.mul(fabric):base).mul(scan.face(kind,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95));return c.mul(lit).add(hearth(c))
   }
   const F=pow(float(1).sub(facing),5)
   if(kind==='hide'){
    // Leather: a fine pebble, and softer and lighter where it has been sat on.
-   const {at,fine,broad}=close(sky.noise,p,normalLocal),grain=fine(at.mul(vec2(6.1,5.7)),6.1,3.6),worn=broad(at.mul(1.15)),c=base.mul(vec3(.90,.80,.72)).mul(grain.mul(.55).add(worn.mul(.34)).add(1))
+   const {broad,at}=close(sky.noise,p,normalLocal),skin=scan.face('hide',p,normalLocal),grain=skin.sub(1),worn=broad(at.mul(1.15)),c=base.mul(vec3(.90,.80,.72)).mul(skin).mul(worn.mul(.30).add(1))
    return c.mul(lit).add(mirrored(lit,.54).mul(F.mul(.46).add(.036)).mul(grain.mul(1.4).add(worn.mul(.6)).add(1).max(.2))).add(hearth(c))
   }
   if(kind==='stone'){
@@ -47,7 +47,7 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   }
   if(kind==='wood'){
    // Grain runs along each arm and leg, however it bends.
-   const along=fin.y.mul(2),round=fin.z,g=noise(vec2(along.mul(.23).add(own.mul(5.7)),round.mul(.055).add(own.mul(3.1)).add(along.mul(.006)))).r.mul(.6).add(noise(vec2(along.mul(.61).add(own),round.mul(.15).add(own.mul(7.7)))).g.mul(.4)),c=base.mul(g.sub(.5).mul(1.1).add(1))
+   const c=base.mul(scan.oak(fin.z.mul(.14).add(own.mul(17.3)),fin.y.mul(2).add(own.mul(31.7)),1.3))
    return c.mul(lit).add(mirrored(lit,.40).mul(F.mul(.8).add(.04)).mul(.72)).add(hearth(c))
   }
   // Books. Each knows how wide and how tall it is, and where on it this point lies: across the spine, up it, and back from it.

@@ -12,17 +12,18 @@ import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
 import {stroll} from './stroll.js'
 import {fitout,saloon} from './saloon.js'
+import {photographed,scans} from './weave.js'
 import {apple,hasten,blank,facing,breathe} from './ready.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk12'
+const ISSUE='?r=dusk13'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
 const LAND={wide:1.6,tall:.46,at:.36}
 const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
 // What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
-const ACTS=['house','ground','rooms','garden','boat']
+const ACTS=['house','ground','surfaces','rooms','garden','boat']
 
 // front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht. at: where on the way the page is.
 // It resolves as soon as the view from there can be drawn. settle() goes on with the rest, ready(u) says whether everything seen from u is in, and
@@ -67,7 +68,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
  const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),low,ISSUE)
- const load={house:()=>survey(here('./house/'),low,ISSUE,lab),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
+ const load={house:()=>survey(here('./house/'),low,ISSUE,lab),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
  const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
@@ -88,6 +89,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
  const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const scan=scans()
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
  // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
@@ -180,19 +182,21 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const make={
   // The house, with the light traced through its rooms. The large things you see from the water come first, and what lies about in the rooms after.
   async house(){
-   const made=await dwelling(scene,sky,await fetched('house'),low,pause)
+   const made=await dwelling(scene,sky,scan,await fetched('house'),low,pause)
    made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned;home=made;if(ask.dress.house)home.dress(...ask.dress.house)
    return home.root.children
   },
+  // What wood, cloth, leather and concrete look like close up.
+  async surfaces(){scan.show(await fetched('surfaces'));return []},
   async rooms(){return added(home.root,async()=>home.fill(await fetched('rooms')))},
-  async ground(){const made=await garden(scene,sky,await fetched('ground'),{low,pause});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
+  async ground(){const made=await garden(scene,sky,scan,await fetched('ground'),{low,pause});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
   async garden(){return added(place.root,async()=>place.plant(await fetched('garden')))},
   async boat(){
    const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
    hide(all());made.at.value.copy(berth);made.way.value.fromArray(trip.way);made.band.value=trip.band;vessel=made
    // Her paint and chrome mirror the evening through a softened copy of it, which three.js makes the first time it is asked for.
    await rehearse(()=>renderer.getPMREMGenerator().fromEquirectangular(made.air).dispose());await pause()
-   if(inner&&hull.hollow)cabin=await saloon(made,sky,inner,pause)
+   if(inner&&hull.hollow)cabin=await saloon(made,sky,scan,inner,pause)
    dress('yacht');return all()
   }
  }
@@ -263,6 +267,6 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
   pipe.render()
  }
- function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});mirror.dispose();pipe.dispose?.();renderer.dispose()}
+ function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();pipe.dispose?.();renderer.dispose()}
  return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
