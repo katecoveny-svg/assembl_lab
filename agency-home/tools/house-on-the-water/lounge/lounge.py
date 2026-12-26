@@ -8,40 +8,61 @@ FIN={ # colour (linear), roughness, metal
 's_sofa':((.66,.62,.56),.95,0),'s_cloth':((.50,.50,.50),.95,0),'s_rug':((.50,.46,.40),.95,0),'s_leather':((.22,.095,.045),.46,0),'s_wood':((.170,.092,.050),.40,0),'s_stone':((.54,.485,.41),.30,0),'s_seat':((.50,.465,.40),.95,0),'s_book':((.50,.50,.50),.62,0)}
 GLOW={};DOWNS=[];OUTDOWNS=[];BULBS=[];F0=F;CEIL=F+2.62
 R=np.random.default_rng(611)
-def pad(name,c,w,d,h,mat='s_sofa',**k):
-    k={**dict(r=.055,up=.030,grow=.034,pull=.040),**k};cushion(name,c,w,d,h,mat=mat,**k)
+sys.path[:0]=['/home/claude/soft']
+import sofa as SO
+def pad(name,c,w,d,h,mat='s_sofa',turn=0,lean=0,roll=0,seed=1,dn=230,drop=(),piped=(1,),sat=0.,**k):
+    # a foam cushion in a tight cover, sewn with a fine welt
+    q=dict(r=min(.030,h*.30),up=min(.014,h*.12),s=.0145 if h>.08 else .012,soft=.0022,pucker=.0011);q.update({a_:b_ for a_,b_ in k.items() if a_ in('s','r')});P,Fc,S_,G=SO.foam(w,d,h,seed=seed,sat=((.02,-.02,sat,.16),) if sat else (),**q)
+    with piece(name,'chart',dn,turn=turn,lean=lean,roll=roll,at=c,whole=True) as p:
+        covered(p,mat,P,Fc,G,1.0,drop)
+    if piped:
+        with piece(name+'-piping','corner',div=.2,whole=True,turn=turn,lean=lean,roll=roll,at=c):
+            for L in stuffed.seams(P,G,piped):L=np.asarray(L)[:-1];tube(mat,np.concatenate([L[::2],L[:1]]),.0030,5,np.ones(3)*.95,False)
 UNDER=dict(drop=('under',),piped=(1,0))
-# --- the sofa ----------------------------------------------------------------------------------------------------------
-with piece('frame','chart',130):soft('s_sofa',(1.0,1.84,F+.166),(3.42,1.0,.078),.030,1.0,.003)
-with piece('back','chart',120):soft('s_sofa',(1.0,2.325,F+.40),(3.42,.10,.54),.045,1.0,.004)
-for i,(sd,sat) in enumerate(((2,.0),(5,.020),(9,.012))):pad(f'seat{i+1}',(-.12+1.12*i,1.777,F+.309),1.112,.926,.205,seed=sd,sat=sat,**UNDER)
-for i,sd in enumerate((21,24,28)):pad(f'back{i+1}',(-.12+1.12*i,2.128,F+.648),1.098,.46,.20,lean=77,seed=sd,up=.040,pull=.050,drop=('under',))
-for n,x,sd in(('arm-l',-.80,31),('arm-r',2.80,36)):pad(n,(x,1.835,F+.374),1.045,.475,.205,turn=90,lean=90,seed=sd,up=.012,grow=.022,pull=.030,piped=(1,0))
-BLUE,RUST,CREAM=mid(.046,.094,.140),mid(.33,.112,.062),mid(.62,.575,.50)
-pillow('pillow1',(-.43,1.905,F+.705),.54,.52,'s_cloth',BLUE,7,69,3,seed=3);pillow('pillow2',(-.02,1.835,F+.672),.47,.46,'s_cloth',RUST,-11,65,-4,seed=8)
-pillow('pillow3',(2.37,1.905,F+.700),.54,.50,'s_cloth',CREAM,-8,69,-3,seed=12)
-# --- a knitted throw over the arm ------------------------------------------------------------------------------------------
-def solids(names):
-    O=[]
-    for p in PIECES:
-        if p.name in names:
-            for k,v,f,c in (p.high or p.low)[:1]:O.append((v,f))
-    return O
-yc=1.60;to=lambda P:np.stack([yc-P[:,1],P[:,0],P[:,2]],1);back_=lambda P:np.stack([P[:,1],yc-P[:,0],P[:,2]],1)
-path=[(-1.075,F+.17),(-1.070,F+.40),(-1.045,F+.62),(-.96,F+.735),(-.80,F+.765),(-.66,F+.72),(-.585,F+.62),(-.47,F+.560),(-.25,F+.545),(-.02,F+.545),(.14,F+.545)]
-P_,Q_,G_=stuffed.drape(path,.62,[(to(v),f) for v,f in solids(['arm-l','seat1','frame','pillow1'])],'knit2',wander=.030,frames=64,grow=.045,bend=.30,seed=5)
-n,m=G_[:,0].max()+1,G_[:,1].max()+1;W=back_(P_).reshape(n,m,3)[::2,::2]
-N=E.grid_normals(W);W=W if N[len(N)//2,len(N[0])//2,2]>0 else W[:,::-1]
-W=W[10:]      # it slipped down behind the arm as it settled: the end that would lie on the floor is cut to hang clear of it
-print('throw',W.shape,W.reshape(-1,3).min(0).round(2),W.reshape(-1,3).max(0).round(2))
-SOFA=[E.block((-.80,1.835,F+.374),(.205,1.045,.475),.055,.01),E.block((-.12,1.777,F+.309),(1.11,.926,.205),.055,.03),E.block((1.0,1.84,F+.166),(3.42,1.0,.078),.03),E.floor(F+.027)]
-with piece('throw','corner',div=.2,whole=True):E.knitted(W,SOFA,E.rgb(.185,.195,.070),[(.05,.075,E.CREAM),(.10,.165,E.PLUM),(.19,.205,E.CREAM),(.80,.815,E.CREAM),(.84,.905,E.PLUM),(.93,.95,E.CREAM)],fringe=.095,mat='s_cloth')
-# --- a wool blanket, folded in three and left on the seat: thick, soft at its folds --------------
-for i,(dx,dy,t_,w_,d_) in enumerate(((0,0,6.,.520,.400),(.006,-.007,4.6,.508,.392),(-.005,.004,7.2,.500,.386))):
-    P,Fc,S_,G_=stuffed.box_cushion(w_,d_,.036,seed=81+i,r=.0166,up=.010,grow=.030,pull=.012,bend=.30)
-    WOOL=mid(.31,.128,.092);tn=lambda P:np.ones((len(P),3))*WOOL
-    with piece(f'blanket{i+1}','chart',240,turn=t_,at=(2.17+dx,1.60+dy,F+.440+.0365*i),whole=True) as p:
-        raw('s_cloth',P,Fc,tn(P));p.fine();v,f,g_=skin(P,G_,('under',));raw('s_cloth',v,f,tn(v));p.group=[g_]
+# --- the sofa: a low frame covered tight, and everything loose on it let go and settled (../soft/sofa.py) --------------------------
+sys.path[:0]=['/home/claude/soft']
+import sofa as SO
+SO.body();SO.backs();SO.scatter();SO.throw();SO.last();Q_=SO.PARTS
+ROSE,PLUM_,OAT=mid(.43,.215,.180),mid(.105,.036,.072),mid(.60,.545,.455)
+def lay(name,mat,tone,dn,drop=(),welt=(),plain=True):
+    # one of them as a piece: the fine shape is what the light is traced on, a plainer one is what the page draws
+    q=Q_[name];P,Fc,G=q['local'],q['F'],q['G']
+    with piece(name,'chart',dn,turn=q['turn'],lean=q['lean'],roll=q['roll'],at=q['at'],whole=True) as p:
+        covered(p,mat,P,Fc,G,tone,drop,plain)
+    if welt:
+        with piece(name+'-piping','corner',div=.2,whole=True,turn=q['turn'],lean=q['lean'],roll=q['roll'],at=q['at']):
+            for L in stuffed.seams(P,G,welt):
+                L=np.asarray(L)[:-1];k=np.array([1,2,3,2,1.]);k/=k.sum();L=sum(np.roll(L,a-2,0)*w for a,w in enumerate(k));L=np.concatenate([L[::2],L[:1]]);tube(mat,L,.0034,5,np.ones(3)*tone*.95,False)
+for n in('arm-l','arm-r'):lay(n,'s_sofa',1.0,190,('front',),(1,0))
+lay('rear','s_sofa',1.0,120,('front',));lay('deck','s_sofa',1.0,120,('under','over','back','left','right'))
+with piece('feet','corner',div=.05):
+    for x_ in(-.83,1.0,2.83):
+        for y_ in(1.37,2.28):box('s_wood',x_-.045,x_+.045,y_-.035,y_+.035,F+.0,F+.046,.004,.55)
+for n in('seat1','seat2','seat3'):lay(n,'s_sofa',1.0,230,('under',),(1,0))
+for n in('back1','back2','back3'):lay(n,'s_sofa',1.0,220,plain=False)
+for n,c_ in(('pillow1',ROSE),('pillow2',PLUM_),('pillow3',OAT)):lay(n,'s_cloth',c_,300,plain=False)
+# --- the throw: folded down its length, so it is thick, with a fringe at both ends --------------------------------------------------
+W=Q_['throw']['grid'];n_,m_=W.shape[:2]
+if E.grid_normals(W)[n_//2,m_//2,2]<0:W=W[:,::-1]
+ROSY=mid(.40,.205,.175);CRM=mid(.62,.56,.47)
+def dyed(n,m):
+    c=np.ones((n,m,3))*ROSY;t=np.arange(n)/(n-1)
+    for a,b,k in((.030,.050,CRM),(.066,.105,mid(.13,.05,.085)),(.121,.141,CRM),(.855,.875,CRM),(.892,.932,mid(.13,.05,.085)),(.949,.969,CRM)):c[(t>=a)&(t<b)]=k
+    return c
+def blanket(W,thick):
+    N=E.grid_normals(W);n,m=W.shape[:2];C=dyed(n,m);T=np.minimum(np.minimum(np.arange(m),np.arange(m)[::-1])/2.,1)[None,:,None];q=thick*np.sqrt(np.clip(1-(1-T)**2,.12,1))
+    top,under=W+N*q*.5,W-N*q*.5;E.sheet('s_cloth',top,C);E.sheet('s_cloth',under,C*.9,True)
+    e=np.concatenate([top[0,:],top[1:,-1],top[-1,::-1][1:],top[::-1,0][1:]]);e2=np.concatenate([under[0,:],under[1:,-1],under[-1,::-1][1:],under[::-1,0][1:]]);c=np.concatenate([C[0,:],C[1:,-1],C[-1,::-1][1:],C[::-1,0][1:]]);E.sheet('s_cloth',np.stack([e,e2],1),np.stack([c,c],1),False)
+with piece('throw','corner',div=.2,whole=True):blanket(W,.013)
+with piece('fringe','corner',div=.2,whole=True):
+    r_=np.random.default_rng(6)
+    for end,row,inner in((1,W[-1],W[-4]),(0,W[0],W[3])):
+        L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(row,axis=0),axis=1))]);k=int(L[-1]/.0125);s_=np.linspace(.004,L[-1]-.004,k);A_=np.stack([np.interp(s_,L,row[:,a]) for a in range(3)],1);B_0=np.stack([np.interp(s_,L,inner[:,a]) for a in range(3)],1);D_=A_-B_0;D_/=np.linalg.norm(D_,axis=1,keepdims=True)
+        for a,d in zip(A_,D_):
+            l=.072*r_.uniform(.88,1.08);side_=np.array([0,r_.normal(0,.006),0])
+            if end:pts=[a-d*.006,a+d*l*.35+side_*.3,a+np.array([0,0,-1])*l*.70+d*l*.05+side_,a+np.array([0,0,-1])*l+d*l*.05+side_*1.6]
+            else:pts=[a-d*.006]+[np.array([(a+d*l*t+side_*t*2)[0],(a+d*l*t+side_*t*2)[1],a[2]-.004*t]) for t in(.35,.7,1.)]
+            tube('s_cloth',curve([tuple(q) for q in pts],2),[.0030,.0036,.0034,.0030,.0028,.0024,.0016][:len(curve([tuple(q) for q in pts],2))] if False else .0031,4,ROSY*r_.uniform(.88,1.05),False)
 # --- the rug --------------------------------------------------------------------------------------------------------------
 x0,x1,y0,y1=-1.15,3.15,-1.0,2.10;top=F+.024
 with piece('rug','chart',105,only=('z',1)):

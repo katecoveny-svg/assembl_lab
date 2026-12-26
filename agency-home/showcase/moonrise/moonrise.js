@@ -1,7 +1,7 @@
 // One evening on the water, drawn with three.js on WebGPU (WebGL 2 where a browser has no WebGPU yet). The homepage and the lab each
 // take their own way through it: stroll.js and voyage.js.
 import * as T from 'three/webgpu'
-import {pass,vec3,vec4,uniform,renderOutput,mix,smoothstep,positionWorld,cameraPosition,normalize,Fn,max} from 'three/tsl'
+import {pass,vec3,vec4,uniform,renderOutput,mix,smoothstep,positionWorld,cameraPosition,normalize,Fn,max,dot,pow} from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 import {heavens} from './sky.js'
 import {water} from './sea.js'
@@ -14,7 +14,7 @@ import {stroll} from './stroll.js'
 import {fitout,saloon} from './saloon.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk10'
+const ISSUE='?r=dusk11'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -44,11 +44,13 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
 
  // Light that is brighter than the screen spills a little, the way it does in a lens.
  const frame=pass(scene,cam,{samples:4}),light=frame.getTextureNode('output'),halo=bloom(light,.022,.42,2.2)
- const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),room=uniform(vivid?1.22:1)
+ const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),lamplit=uniform(0),room=uniform(vivid?1.22:1)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
  const tone=Fn(([c])=>{
+  // In a room lit by lamps, colour settles a little and the shadows deepen, the way a camera takes it.
+  const l=max(dot(c,vec3(.30,.50,.20)),.00002),s=mix(c,vec3(l),lamplit.mul(.10)).mul(pow(l.div(.25),lamplit.mul(.19)))
   // Keep a highlight's own colour as it rolls off.
-  const x=c.mul(expose).mul(balance).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
+  const x=s.mul(expose).mul(balance).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
   const y=x.mul(to.div(max(peak,.0001)))
   return mix(y,vec3(to),smoothstep(1.4,7,peak).mul(.22))
  })
@@ -133,7 +135,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
    laid=still||lab?(lab?1:trip.laid(u)):Math.max(laid,Math.min(trip.laid(u),laid+dt*.42));home.laid.value=laid
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
-   c=Math.max(c,k.aboard);balance.value.set(1-.09*c,1+.02*c,1+.23*c)
+   lamplit.value=Math.max(c,k.aboard*.35);const b=k.aboard;balance.value.set(1-.12*c-.09*b,1+.055*c+.01*b,1+.28*c+.25*b)
   }
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))

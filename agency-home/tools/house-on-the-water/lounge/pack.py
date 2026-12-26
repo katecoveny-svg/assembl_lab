@@ -35,10 +35,6 @@ def add(kind,P,N,C,F,uv=None,sky=None,lamp=None,over=False):
     if uv is not None:e['uv']=put(g(4).astype(np.uint16))
     if sky is not None:e['sky']=put(pad(g(4),0).astype(np.uint8));e['lamp']=put(pad(g(5),0).astype(np.uint8))
     e['wide']=bool(n>65535);e['idx']=put(t.ravel().astype(np.uint32 if n>65535 else np.uint16));meta['parts'].append(e);print(kind,'corner' if sky is not None else 'chart' if uv is not None else 'glow',n,'points',t.size//3,'triangles')
-CLAY=np.array([.31,.128,.092])/.5;RUST=np.array([.33,.112,.062])/.5
-for t_ in('soft',):
-    p_=Q[t_+'_P'];b_=(p_[:,0]>1.84)&(p_[:,0]<2.50)&(p_[:,1]>1.34)&(p_[:,1]<1.86)&(p_[:,2]>FLOOR+.415)&(p_[:,2]<FLOOR+.57);c_=np.array([str(x)=='s_cloth' for x in Q[t_+'_names']])[np.repeat(Q[t_+'_m'],3)];Q[t_+'_C'][b_&c_&(Q[t_+'_C'][:,0]<1.0)]=CLAY;Q[t_+'_C'][b_&c_&(np.abs(Q[t_+'_C'][:,0]-1.2)<.02)]=CLAY
-    q_=c_&(np.abs(Q[t_+'_C']-np.array([.36,.118,.058])/.5).max(1)<.02);Q[t_+'_C'][q_]=RUST;print('clay',int((b_&c_).sum()),'rust',int(q_.sum()))
 kinds=lambda names,m:np.array([KIND.get(str(names[i]),'plain') for i in m])
 def look(names,m,C,seed=None):
     # the sofa's own colour is left out: the page chooses it
@@ -103,7 +99,7 @@ def used(uv=None):
     return cv2.resize(m,(SIZE,SIZE),interpolation=cv2.INTER_AREA)>200
 def fill(a,m):
     _,lab=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);ys,xs=np.nonzero(m);t=np.zeros((lab.max()+1,2),np.int32);t[lab[ys,xs]]=np.stack([ys,xs],1);p=t[lab];return a[p[...,0],p[...,1]]
-L={n:np.minimum(np.load(f'{n}{SIZE}.npy').astype(np.float32),60) for n in('sky','lamp')};ok=used();hard=used(PP[0][5]);lit=(L['sky'].sum(2)+L['lamp'].sum(2))>1e-5
+L={n:np.minimum(np.load(f'{n}{SIZE}.npy').astype(np.float32),60) for n in('sky','lamp')};ok=used();hard=used(Q['flat_U'][np.repeat(Q['flat_names'][Q['flat_m']]=='s_rug',3)]);lit=(L['sky'].sum(2)+L['lamp'].sum(2))>1e-5
 none=cv2.dilate((cv2.boxFilter((~lit&ok).astype(np.float32),-1,(3,3))>.8).astype(np.uint8),np.ones((3,3),np.uint8))>0;keep=ok&lit&~none;print('used',ok.mean().round(3),'never lit',float((ok&~keep).mean()))
 def stray(a,K=13,most=90):
     # A few small spots come out far too bright, where the rays kept finding the same lamp. Anything that small and that much brighter
@@ -118,18 +114,20 @@ for n in L:
     a=np.maximum(denoise(np.ascontiguousarray(a.astype(np.float32)),albedo=nook,normal=shape,hdr=True,clean_aux=True),0)
     # the rug is broad and evenly lit, so what little is left there shows: it is evened out over a hand's breadth
     r_=Q['flat_U'][Q['flat_names'][m_]=='s_rug']*SIZE;(x0,y0),(x1,y1)=np.floor(r_.min(0)).astype(int),np.ceil(r_.max(0)).astype(int);b=a[y0:y1,x0:x1];M_=float(b.max());b8=np.clip(np.sqrt(b/M_)*255,0,255).astype(np.uint8)
-    b8=np.stack([cv2.medianBlur(b8[...,i],11) for i in range(3)],-1).astype(np.float32);b8=cv2.GaussianBlur(b8,(0,0),1.6);a[y0:y1,x0:x1]=(b8/255)**2*M_
-    f_=np.zeros((SIZE,SIZE),np.uint8)
-    for t in ((Q['flat_U'][Q['flat_names'][m_]=='s_sofa'].reshape(-1,3,2)*SIZE-.5)*16).round().astype(np.int32):cv2.fillConvexPoly(f_,t,1,cv2.LINE_8,4)
-    k_,lab,st,_=cv2.connectedComponentsWithStats(f_,connectivity=4)
-    for c_ in range(1,k_):
-        x0,y0,w_,h_,n_=st[c_]
-        if n_<60:continue
-        z=slice(y0,y0+h_),slice(x0,x0+w_);g_=(lab[z]==c_).astype(np.float32)[...,None];sx,sy=(14,2.2) if w_>h_ else (2.2,14);d_=cv2.GaussianBlur(g_,(0,0),sigmaX=sx,sigmaY=sy);d_=d_[...,None] if d_.ndim==2 else d_;a[z]=np.where(g_>0,cv2.GaussianBlur(a[z]*g_,(0,0),sigmaX=sx,sigmaY=sy)/np.maximum(d_,1e-5),a[z])
+    b8=np.stack([cv2.medianBlur(b8[...,i],11) for i in range(3)],-1).astype(np.float32);b8=cv2.GaussianBlur(b8,(0,0),1.6);b=(b8/255)**2*M_
+    # and its colour, which changes far more slowly than how bright it is, over a stride
+    y_=b.sum(2,keepdims=True);w_=cv2.GaussianBlur(y_,(0,0),26)[...,None];c_=cv2.GaussianBlur(b,(0,0),26)/np.maximum(w_,1e-6);a[y0:y1,x0:x1]=c_*cv2.GaussianBlur(y_,(0,0),1.4)[...,None]
+    # The pads on the dining chairs are two fingers thick and seen from across the room, so the small puckers along their seams are evened out.
+    for side,sg in((True,6.),(False,2.4)):
+        q_=(Q['soft_names'][Q['soft_m']]=='s_seat')&((np.abs(Q['soft_N'].reshape(-1,3,3)[:,:,2]).mean(1)<.6)==side);f_=np.zeros((SIZE,SIZE),np.uint8)
+        for t in ((Q['soft_U'].reshape(-1,3,2)[q_]*SIZE-.5)*16).round().astype(np.int32):cv2.fillConvexPoly(f_,t,1,cv2.LINE_8,4)
+        k_,lab,st,_=cv2.connectedComponentsWithStats(cv2.dilate(f_,np.ones((3,3),np.uint8)),connectivity=4)
+        for c_ in range(1,k_):
+            x0,y0,w_,h_,n_=st[c_];z=slice(y0,y0+h_),slice(x0,x0+w_);g_=(lab[z]==c_).astype(np.float32);d_=cv2.GaussianBlur(g_,(0,0),sg);a[z]=np.where(g_[...,None]>0,cv2.GaussianBlur(a[z]*g_[...,None],(0,0),sg)/np.maximum(d_,1e-5)[...,None],a[z])
     # a place light never reached stays dim, not black, and not as bright as what is beside it
     dim=cv2.GaussianBlur((ok&hard&~keep).astype(np.float32),(0,0),2.0)[...,None];A[n]=a*(1-.55*np.clip(dim*1.4,0,1))
-A['sky']=A['sky']*TINT.astype(np.float32);R_={n:float(np.percentile(A[n][ok],99.97)*1.05) for n in A};print('light',R_,{n:np.round(np.percentile(A[n][ok],[1,50,99]),3).tolist() for n in A});meta['light']=[R_['sky'],R_['lamp']];meta['corner']=[SM,LM]
-for name,s_,qv in(('lounge',OUT,88),('lounge-s',OUT//2,84)):
+A['sky']=A['sky']*TINT.astype(np.float32);R_={n:float(min(np.percentile(A[n][ok],99.97)*1.05,np.percentile(A[n][ok],99.5)*2.2)) for n in A};print('light',R_,{n:np.round(np.percentile(A[n][ok],[1,50,99]),3).tolist() for n in A});meta['light']=[R_['sky'],R_['lamp']];meta['corner']=[SM,LM]
+for name,s_,qv in(('lounge',OUT,88),('lounge-s',OUT//2,90)):
     a=np.concatenate([A['sky']/R_['sky'],A['lamp']/R_['lamp']]);a=a if s_==SIZE else cv2.resize(a,(s_,2*s_),interpolation=cv2.INTER_AREA);cv2.imwrite(D+name+'.webp',np.round(np.clip(np.sqrt(np.clip(a,0,1)),0,1)**.75*255).astype(np.uint8)[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,qv])
 open(D+'lounge.pack','wb').write(gzip.compress(bytes(buf),9));json.dump(meta,open(D+'lounge.json','w'),separators=(',',':'))
 print({f:round(os.path.getsize(D+f)/1024) for f in sorted(os.listdir(D)) if f.startswith('lounge')},'KB',sum(e['index'] for e in meta['parts'])//3,'triangles')

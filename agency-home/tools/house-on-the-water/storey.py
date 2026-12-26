@@ -26,7 +26,8 @@ def fold(b,L):
             for j in range(w):out.append(((z>>(8*j))&255).astype(np.uint8))
         b[at:at+n*c*w]=np.concatenate(out).tobytes()
     return b
-m=json.load(open(D+'house.json'));raw=gzip.decompress(open(D+'house.pack','rb').read());b=unfold(raw,m['fold'])
+# it starts from the file pack3.py wrote, kept beside this one, so it can be run again and again
+m=json.load(open(D+'house.json'));raw=gzip.decompress(open('/home/claude/house/house.base.pack','rb').read());b=unfold(raw,m['fold'])
 assert bytes(fold(b,m['fold']))==bytes(raw),'folding does not come back the same'
 A={}
 for q,f in enumerate(m['finishes']):
@@ -49,6 +50,12 @@ for q,f in enumerate(m['finishes']):
         elif h[1]>4.6 and l[1]>4.3:kind[i]=ABOVE
         elif l[1]>2.6 and h[1]<4.2 and (abs(mid[0]+6.95)<1.2 and abs(mid[2]-.4)<.35 or 5.7<l[0] and h[0]<8.3 and abs(mid[2]+.53)<.2):kind[i]=HUNG
     if nm=='glass':kind=np.where(lo[:,1]>4.4,ABOVE,ROOMS)
+    if nm in('shade','bulb'):
+        # the lamp over the sofa has a smaller, shallower shade than it was first given
+        for i in range(k):
+            c=(lo[i]+hi[i])/2
+            if abs(c[0]-2.1)<.1 and abs(c[2]+1.45)<.1 and c[1]<4:
+                z=lab==i;v=np.frombuffer(b,np.int16,n*4,f['pos']).reshape(-1,4);t=np.array([2.1,3.18,-1.45]);v[z,:3]=np.round((t+(P[z]-t)*([.74,.80,.74] if nm=='shade' else [.8,.8,.8]))/m['scale']).astype(np.int16)
     A[nm+str(q)]=(lo,hi,kind)
     t=np.frombuffer(b,np.uint8,n*4,f['tone']).reshape(-1,4);t[:,3]=kind[lab]*40
     c=Counter(kind.tolist());print(f"{nm:14s}",{['site','hearth','rooms','roof','above','hung'][j]:c[j] for j in sorted(c)},'spans' if ((hi[:,1]>4.6)&(lo[:,1]<4.1)&(kind==ROOMS)).any() else '')
