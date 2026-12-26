@@ -72,7 +72,7 @@ export function voyage(local){
    return {eye:[q(1),q(2),q(3)],yaw:q(4),pitch:q(5),fov:q(6),line:q(7),aboard:smooth((u-.78)/.12)*(1-smooth((u-1.22)/.12)),near:Math.max(smooth((u-.70)/.16)*(1-smooth((u-1.40)/.16)),smooth((u-2.62)/.2)*(1-smooth((u-TURN)/.01)))}
   },
   // What can be seen from each place, so that it is there before you are.
-  needs:u=>u<1.42?['boat','garden','house']:u<2.35?['garden','house','boat']:u<TURN?['house','rooms','garden']:['house','rooms','garden','boat'],
+  needs:u=>u<2.35?['boat','house','ground','garden']:u<TURN?['house','rooms','ground','garden']:['house','rooms','ground','garden','boat'],
   way:[1,0],band:.55,bow:()=>1e4,
   // When the house goes up out of its drawing (raise.js), and from where on the way that is.
   built:u=>u<TURN?1:clamp((u-3.765)/.205),turns:TURN}

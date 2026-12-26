@@ -22,7 +22,7 @@ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),le
 const LAND={wide:1.6,tall:.46,at:.36}
 const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
 // What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
-const ACTS=['house','rooms','garden','boat']
+const ACTS=['house','ground','rooms','garden','boat']
 
 // front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht. at: where on the way the page is.
 // It resolves as soon as the view from there can be drawn. settle() goes on with the rest, ready(u) says whether everything seen from u is in, and
@@ -65,7 +65,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  // What is seen first is asked for first. The rest of the files follow when those have landed.
  const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),low,ISSUE)
  const load={house:()=>survey(here('./house/'),low,ISSUE,lab),garden:()=>nursery(here('./garden/'),low,ISSUE),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
- const fetched=n=>{if(n==='rooms')n='house';if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
+ const order=n=>({rooms:'house',ground:'garden'})[n]||n,fetched=n=>{n=order(n);if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
@@ -171,7 +171,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
    made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned;home=made;if(ask.dress.house)home.dress(...ask.dress.house)
    parts.house=all.filter(o=>!o.userData.small);parts.rooms=all.filter(o=>o.userData.small)
   },
-  async garden(){const it=await garden(scene,sky,await fetched('garden'),{low,pause});place=it;place.place(site,turned);place.root.visible=true;parts.garden=hide(place.plants.concat(place.root.children.filter(o=>!place.plants.includes(o))))},
+  async garden(){const it=await garden(scene,sky,await fetched('garden'),{low,pause});place=it;place.place(site,turned);place.root.visible=true;hide(place.root.children);parts.garden=place.plants;parts.ground=place.root.children.filter(o=>!place.plants.includes(o))},
   async boat(){
    const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
    hide(all());made.at.value.copy(berth);made.way.value.fromArray(trip.way);made.band.value=trip.band;vessel=made
@@ -181,7 +181,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
    parts.boat=hide(all());dress('yacht')
   }
  }
- const done=new Set(),order=n=>n==='rooms'?'house':n
+ const done=new Set()
  async function bring(n){
   if(done.has(n))return
   if(!parts[n]){await make[order(n)]();await pause();check()}
