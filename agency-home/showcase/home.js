@@ -1,7 +1,7 @@
 // The homepage is one live scene (moonrise/) and one long camera move through it, driven by the scroll. Until the scene has loaded, pictures
 // of the same views lie behind the page and melt one into the next as it moves (views.js). A browser that can't draw the scene keeps them,
 // reduced motion sets them one under another, and every word and link is there either way. The enquiry is a local draft (world/brief.js).
-import {views} from './views.js?v=1'
+import {views} from './views.js?v=2'
 import {createSound} from './sound.js?v=1'
 import {contact} from './world/brief.js?v=work9'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -15,7 +15,10 @@ const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),low=matchMedia('(pointer:coarse)').matches||innerWidth<780
 let scene=null,asked=false,paused=calm.matches,job=0,last=0,clock=0,entry=0,at=null,size='',scale=1,slow=0,paint=1
 let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[],why='loading'
-const pictures=views(hold,canvas,stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')})),()=>wake())
+// The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
+let whole=false
+const able=(s,u)=>!s.ready||s.ready(u)
+const pictures=views(hold,stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')})),()=>wake())
 
 // Where each place holds, in pixels down the page. Between them the camera travels.
 // Heights come from the picture behind the page, not the window: on a phone the window grows and shrinks as its bars come and go.
@@ -46,19 +49,20 @@ function frame(t){
  for(const[i,s]of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i+1-.25))/.12)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
  sound.shift(clamp(at/stops.length)*.5)
  if(past)return
- if(!scene)pictures.show(paused?0:at)
- if(scene&&!talking){
+ const seen=!!scene&&able(scene,paused?0:at)
+ if(!seen){pictures.show(paused?0:at);hold.classList.remove('live')}
+ if(seen&&!talking){
   if(!paused){
    clock+=dt;entry=Math.min(5,entry+dt)
    // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
-   if(took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
+   if(whole&&took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
   }
   const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
   if(key!==size){scene.resize(w,H,scale);size=key}
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   // It starts exactly where the still is, then begins to breathe.
   const wakes=paused?0:ease(entry/3)
-  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wakes,(py+.10*Math.sin(clock*.37))*wakes,paint);if(!hold.classList.contains('live')){hold.classList.add('live');setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wakes,(py+.10*Math.sin(clock*.37))*wakes,paint)!==false;hold.classList.toggle('live',drawn);if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){fell(e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  gauge(dt)
@@ -75,13 +79,17 @@ function gauge(dt){
  const[pw,ph,ratio]=scene.pixels
  meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(scene.real?'WebGPU':'WebGL 2')+'\neffects step '+scene.lean+' of 2 · sharpness '+Math.round(scale*100)+'% · place '+at.toFixed(2);frames=0;span=0
 }
+// An iPhone needs far longer than a computer to build the scene, and the page would stick while it did. Until that is quick it keeps the pictures.
+const phone=!!window.CSS?.supports?.('-webkit-touch-callout','none')
 async function open(){
+ if(phone&&!/[?&]live=1/.test(location.search)){why='an iPhone, so pictures for now';return}
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
   const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=36'),import('./boat.js?v=4')])
-  const s=await m.opening(canvas,low,{boat:()=>boat(low)});await s.settle()
-  scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;hold.classList.remove('live');wake()};for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
+  const s=await m.opening(canvas,low,{at:()=>at??0,boat:()=>boat(low)}),rest=s.settle();if(!s.ready)await rest
+  scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;whole=false;hold.classList.remove('live');wake()};wake()
+  await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
  }catch(e){fell(e)}
 }
 
