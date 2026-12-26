@@ -9,12 +9,13 @@
   src: url('/lab/v3/plex-mono.woff2') format('woff2'); font-display: swap;
 }
 :root {
-  --lib-ink: #10262e;
-  --lib-body: #584b4d;
+  /* The front pages' plum ink and paper. */
+  --lib-ink: #33212f;
+  --lib-body: #5d4b58;
   --lib-rose: #855a62;
-  --lib-chalk: #f5f1ed;
-  --lib-paper: #fffdfb;
-  --lib-line: rgb(16 38 46 / .19);
+  --lib-chalk: #f1eae9;
+  --lib-paper: #f9f6f2;
+  --lib-line: #33212f24;
   --lib-sans: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
   --lib-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --lib-gut: max(clamp(18px, 3.6vw, 78px), env(safe-area-inset-left), env(safe-area-inset-right));
@@ -40,7 +41,7 @@ body.lib {
 .lib-skip { position: fixed; left: -100vw; top: 10px; z-index: 72; padding: 12px 18px; background: var(--lib-paper); }
 .lib-skip:focus { left: var(--lib-gut); }
 .lib-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.lib-label { font: 400 clamp(11px, .78vw, 14px)/1.42 var(--lib-mono); letter-spacing: .02em; }
+.lib-label { font: 400 clamp(12px, .78vw, 14px)/1.42 var(--lib-mono); letter-spacing: .02em; }
 
 /* The same mark and margins continue from the journey. */
 .lib-nav {
@@ -105,7 +106,7 @@ body.lib {
 /* Searchable index. Filtering and ordinary anchor navigation use the same list. */
 .lib-all, .lib-arch, .lib-close__in, .lib-foot { max-width: var(--lib-max); margin: 0 auto; }
 .lib-all { padding: clamp(36px, 4vw, 72px) var(--lib-gut) clamp(62px, 7vw, 132px); }
-.lib .lib-all__h { font-size: clamp(2.45rem, 5.2vw, 6rem); display: inline; letter-spacing: -.056em; }
+.lib .lib-all__h { font-size: clamp(2.9rem, 6vw, 7rem); line-height: .98; display: inline; letter-spacing: -.055em; }
 .lib-all__p { color: var(--lib-body); display: inline-block; margin: 0 0 0 1.2em; font-size: .95rem; }
 .lib-all__tools { display: none; }
 .lib-js .lib-all__tools {
@@ -127,7 +128,7 @@ body.lib {
   grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(30px, 4.3vw, 80px) clamp(18px, 2vw, 42px);
 }
 .lib-row { min-width: 0; position: relative; scroll-margin-top: 10px; }
-.lib-tile { position: relative; aspect-ratio: 1.7; overflow: hidden; background: var(--lib-chalk); }
+.lib-tile { position: relative; aspect-ratio: 1.7; overflow: hidden; border-radius: 10px; background: var(--lib-chalk); }
 .lib-tile img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   object-position: var(--fx,50%) var(--fy,50%); display: block;
@@ -154,10 +155,12 @@ body.lib {
   .lib-search { max-width: none; }
 }
 @media (max-width: 700px) {
-  :root { --lib-nav-h: calc(56px + env(safe-area-inset-top)); }
+  :root { --lib-nav-h: calc(72px + env(safe-area-inset-top)); }
   .lib-mark { width: 86px; }
-  .lib-all__list { grid-template-columns: 1fr; }
-  .lib-all__p { display: block; margin: 8px 0 0; }
+  .lib-all__list { grid-template-columns: 1fr; gap: 56px; }
+  .lib .lib-row__name { font-size: 1.75rem; line-height: 1.08; letter-spacing: -.045em; }
+  .lib-row__line { font-size: 1.0625rem; line-height: 1.42; }
+  .lib-all__p { display: block; margin: 12px 0 0; font-size: 1.0625rem; }
   .lib-filters { gap: 0 19px; }
   .lib-filters .lib-chip { font-size: .91rem; }
 }
@@ -170,8 +173,10 @@ body.lib {
 .lib-arch li { break-inside: avoid; border-top: 1px solid var(--lib-line); font-size: .95rem; }
 .lib-arch li span { display: block; margin-bottom: 8px; color: var(--lib-body); font-size: .875rem; }
 .lib-close { background: var(--lib-chalk); padding: clamp(48px, 7vw, 120px) var(--lib-gut) max(22px, env(safe-area-inset-bottom)); }
-.lib .lib-close h2 { max-width: 18ch; font-size: clamp(2.25rem, 4vw, 5rem); }
-.lib-close__p { margin: 1.1em 0 .9em; color: var(--lib-body); font-size: clamp(1rem, 1.2vw, 1.3rem); max-width: 42ch; }
+.lib .lib-close h2 { max-width: 16ch; font-size: clamp(2.75rem, 5.4vw, 6.5rem); line-height: .98; letter-spacing: -.055em; text-wrap: balance; }
+.lib-close .lib-btn { min-height: 54px; padding: 0 1.7em; border: 1px solid var(--lib-ink); border-radius: 99px; background: var(--lib-ink); color: #fff; font-size: 1.0625rem; }
+.lib .lib-close .lib-btn:is(:hover, :focus-visible) { color: #fff; }
+.lib-close__p { margin: 1.1em 0 1.2em; color: var(--lib-body); font-size: clamp(1rem, 1.2vw, 1.3rem); max-width: 42ch; }
 .lib-fold { margin-top: 28px; border-top: 1px solid var(--lib-line); }
 .lib-fold summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; }
 .lib-fold summary::after { content: '+'; font-size: 1.5rem; }
@@ -181,7 +186,8 @@ body.lib {
 .lib-fold p a { display: inline; }
 .lib-fold ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .lib-foot { margin-top: 32px; border-top: 1px solid var(--lib-line); display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding-top: 14px; color: var(--lib-body); }
-.lib-foot a { margin-right: 1.1em; font: 400 .85rem var(--lib-sans); }
+.lib-foot { font: 400 .875rem/1.45 var(--lib-sans); letter-spacing: 0; }
+.lib-foot a { margin-right: 1.1em; font: 400 .875rem var(--lib-sans); }
 @media (prefers-reduced-motion: no-preference) {
   .lib-row__name a::before { transition: transform .24s ease; }
   .lib-row:is(:hover,:focus-within) .lib-row__name a::before { transform: translate(3px,-3px); }

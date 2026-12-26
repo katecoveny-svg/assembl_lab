@@ -77,18 +77,23 @@ function frame(t){
  if(!paused)wake()
 }
 function wake(){if(!job)job=requestAnimationFrame(frame)}
-// An iPhone needs far longer than a computer to build the scene, and the page would stick while it did. Until that is quick it keeps the pictures.
-const phone=!!window.CSS?.supports?.('-webkit-touch-callout','none')
+// A phone that runs out of room can drop the whole tab. If that ever happens while the scene is coming in, the next few visits keep the pictures.
+const NOTE='assembl-scene',keep=(on=true)=>{if(!low)return;try{on?localStorage.setItem(NOTE,Date.now()):localStorage.removeItem(NOTE)}catch{}}
+const dropped=()=>{try{return Date.now()-localStorage.getItem(NOTE)<2592e5}catch{return false}}
+let risky=false
+addEventListener('pagehide',()=>{if(risky)keep(false)})
+const safe=()=>{if(risky){risky=false;keep(false)}}
 async function open(){
- if(phone&&!/[?&]live=1/.test(location.search))return
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
+ if(low&&dropped())return
+ risky=true;keep()
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=36'),import('/agency-home/showcase/boat.js?v=4')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=37'),import('/agency-home/showcase/boat.js?v=4')])
   const s=await m.opening(canvas,low,{front:'lab',at:()=>at??0,boat:()=>b.boat(low,undefined,true)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{scene=null;whole=false;hold.classList.remove('live');wake()};wake()
-  await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
- }catch(e){console.warn('Journey shown as pictures',e)}
+  await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake();setTimeout(safe,4000)
+ }catch(e){console.warn('Journey shown as pictures',e);safe()}
 }
 function setMotion(value){
  paused=value;body.classList.toggle('resting',value);body.classList.toggle('moving',!value)
@@ -111,7 +116,7 @@ addEventListener('scroll',()=>{
 },{passive:true})
 addEventListener('resize',()=>{measure();wake()})
 addEventListener('load',()=>{measure();wake()})
-document.addEventListener('visibilitychange',()=>{last=0;wake()})
+document.addEventListener('visibilitychange',()=>{last=0;if(risky)keep(!document.hidden);wake()})
 
 // Try a hull or a fabric. It changes in the scene, and the boat opens in the colour you chose.
 for(const group of document.querySelectorAll('.try'))group.addEventListener('click',e=>{

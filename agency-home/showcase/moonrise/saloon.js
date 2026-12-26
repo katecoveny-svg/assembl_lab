@@ -10,7 +10,7 @@ export async function fitout(base,low,issue=''){
  const [meta,bytes,light]=await Promise.all([get('saloon.json').then(r=>r.json()),get('saloon.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),new T.TextureLoader().loadAsync(base+'saloon'+(low?'-s':'')+'.webp'+issue)])
  unfold(bytes,meta.fold);return {meta,bytes,light}
 }
-export function saloon(boat,sky,{meta,bytes,light}){
+export async function saloon(boat,sky,{meta,bytes,light},pause=()=>{}){
  const root=new T.Group(),used=[light],glow=uniform(1.3),fabric=uniform(new T.Color(1,1,1)),clock=sky.clock
  light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=positionLocal,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0)
@@ -67,6 +67,7 @@ export function saloon(boat,sky,{meta,bytes,light}){
   made.set(k,m);used.push(m);return m
  }
  for(const f of meta.parts){
+  await pause()
   const g=new T.BufferGeometry(),take=(o,C,n)=>new C(bytes,o,n),q=take(f.pos,Int16Array,f.count*4),xyz=new Float32Array(f.count*3)
   for(let i=0;i<f.count;i++)for(let k=0;k<3;k++)xyz[i*3+k]=q[i*4+k]*meta.scale+meta.origin[k]
   g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('normal',new T.BufferAttribute(take(f.nor,Int8Array,f.count*4),4,true));g.setAttribute('col',new T.BufferAttribute(take(f.col,Uint8Array,f.count*4),4,true))

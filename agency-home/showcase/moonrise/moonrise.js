@@ -12,6 +12,7 @@ import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
 import {stroll} from './stroll.js'
 import {fitout,saloon} from './saloon.js'
+import {apple,hasten,blank,facing,breathe} from './ready.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
 const ISSUE='?r=dusk11'
@@ -20,24 +21,78 @@ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),le
 // way those pictures do.
 const LAND={wide:1.6,tall:.46,at:.36}
 const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
+// What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
+const ACTS=['house','ground','rooms','garden','boat']
 
-// front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht.
-export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
- const lab=front==='lab'
- // On a screen that can show it, highlights are sent brighter than white.
- const vivid=!webgl&&!!navigator.gpu&&matchMedia('(dynamic-range: high)').matches
+// front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht. at: where on the way the page is.
+// It resolves as soon as the view from there can be drawn. settle() goes on with the rest, ready(u) says whether everything seen from u is in, and
+// ready() whether everything is. draw() answers false when there is nothing to show.
+export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}={}){
+ // WebGPU first, then WebGL 2, and only then the page's own pictures. A canvas can only ever be one or the other, so each has a fresh one.
+ let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
+ // What happened, in a few words, for ?debug=1: a phone can't be plugged in and looked at.
+ const began=performance.now(),said=[],after=()=>((performance.now()-began)/1000).toFixed(1)+' s',note=x=>{said.push(x);if(said.length>6)said.shift()}
+ const ask={instant:false,wind:0,lean:0,dress:{}}
+ async function start(){
+  for(;;){
+   if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;canvas.opening=api}
+   used=true;let s=null
+   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
+  }
+ }
+ // The system can take the graphics back at any time, above all while you are in another app. It starts again when you are back.
+ async function fell(e,gone=false){
+  if(over||going||!scene)return
+  const was=scene;scene=null;going=true;note('lost after '+after()+': '+String(e?.message||e).slice(0,140));try{was.dispose()}catch{}
+  if(!gone||falls>0)plain=true
+  try{if(++falls>3)throw e;await facing();scene=await start();going=false;settle()}catch(x){going=false;api.lost?.(x)}
+ }
+ const settle=()=>{const s=scene;return s?s.rest().then(()=>{if(s===scene&&s.ready())note('all of it after '+after())}):Promise.resolve()}
+ const api={
+  draw(...a){if(!scene)return false;try{scene.draw(...a);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
+  resize(...a){size=a;scene?.resize(...a)},settle,get report(){return said.join('\n')},ready:u=>!!scene&&scene.ready(u),
+  disturb(...a){scene?.disturb(...a)},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
+  get instant(){return ask.instant},set instant(x){ask.instant=x},get wind(){return ask.wind},set wind(x){ask.wind=x},
+  get lean(){return ask.lean},set lean(n){ask.lean=Math.max(0,Math.min(2,n|0));scene?.resize()},
+  get pixels(){return scene?scene.pixels:[0,0,1]},get vivid(){return !!scene?.vivid},get real(){return !!scene?.real},get renderer(){return scene?.renderer},get place(){return scene?.place}}
+ canvas.opening=api
+ scene=await start()
+ return api
+}
+
+async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
+ // On a screen that can show it, highlights are sent brighter than white. Not on a phone, where it doubles what the canvas takes.
+ const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
+ // What is seen first is asked for first. The rest of the files follow when those have landed.
+ const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),low,ISSUE)
+ const load={house:()=>survey(here('./house/'),low,ISSUE,lab),garden:()=>nursery(here('./garden/'),low,ISSUE),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
+ const order=n=>({rooms:'house',ground:'garden'})[n]||n,fetched=n=>{n=order(n);if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
+ // The house stands at the water's edge, turned a little so you see along it.
+ const site=new T.Vector3(0,0,-38),turned=.375
+ const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
+ const trip=lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
+ let lean=0,grade=1,w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,dpr=0,last=-1,since=0
+ const needs=u=>trip.needs(u,w<=h);for(const n of needs(at()))fetched(n)
+
+ let gone=null,faults=0,closed=false
+ const said=renderer.onError;renderer.onError=e=>{faults++;said.call(renderer,e)}
+ renderer.onDeviceLost=info=>{if(closed||info?.reason==='destroyed')return;gone=new Error('The graphics were taken back: '+(info?.message||''));fell(gone,true)}
  await renderer.init()
  const real=!!renderer.backend.isWebGPUBackend
+ // A shader that can't be built is only reported, and what it was for never appears. Here it counts as a fault.
+ if(real){const d=renderer.backend.device,was=d.createRenderPipelineAsync;d.createRenderPipelineAsync=x=>was.call(d,x).catch(e=>{faults++;throw e})}
+ const release=real&&apple?hasten(renderer.backend.device,4):()=>{}
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
- const here=n=>new URL(n,import.meta.url).href,plants=nursery(here('./garden/'),low,ISSUE),plan=survey(here('./house/'),low,ISSUE,lab),arriving=firmament(here('./sky/'),low,ISSUE)
- const aboard=lab?fitout(here('./saloon/'),low,'?r=boat3'):null;aboard?.catch(()=>{})
- // The yacht is shaped while the files are on their way, so it costs no waiting.
+ // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
  const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
- const sea=water(renderer,sky,mirror.texture,low||!real);scene.add(sea.mesh)
+ // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
+ {const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
+ const sea=water(renderer,sky,mirror.texture,low);scene.add(sea.mesh)
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
  dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
  await sea.start()
@@ -56,22 +111,15 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
  })
  pipe.outputNode=renderOutput(vec4(tone(light.rgb.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true)
 
- let lean=0,grade=1,w=1,h=1,dpr=1,last=-1,since=0
- function resize(width,height,quality=1){
-  w=width;h=height;grade=quality
+ function resize(width=w,height=h,quality=grade){
   // A fixed budget of pixels, so a large screen is drawn steadily sharp, not sharp then soft.
-  dpr=Math.min(devicePixelRatio*quality,low?2.25:2,Math.sqrt((low?2600000:4600000)/(w*h)))
+  const ratio=Math.min(devicePixelRatio*quality,low?2.25:2,Math.sqrt((low?2600000:4600000)/(width*height)))
+  if(width===w&&height===h&&ratio===dpr&&ask.lean===lean)return
+  w=width;h=height;grade=quality;dpr=ratio;lean=ask.lean
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   const k=(low?.5:.7)*[1,.72,.6][lean];mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
  }
- // The house stands at the water's edge, turned a little so you see along it.
- const site=new T.Vector3(0,0,-38),turned=.375
- const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
- const place=garden(scene,sky,await plants,{low}),trip=lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
- // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
- {const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
- place.place(site,turned);place.root.visible=true
- let line=.5,home=null,vessel=null,cabin=null,shown=-1
+ let line=.5,place=null,home=null,vessel=null,cabin=null,shown=-1
  function pose(t,u,dx,dy){
   const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
   cam.aspect=w/h;cam.fov=k.fov;line=k.line
@@ -89,37 +137,103 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   ray.setFromCamera(new T.Vector2(2*a-1,1-2*b),cam);const d=ray.ray.direction,o=ray.ray.origin;if(d.y>-.01)return
   const k=-o.y/d.y;if(k<90)sea.touch(o.x+d.x*k,o.z+d.z*k,amount)
  }
- // Prepare every material before it is met, in view or not: first as the camera sees it, then as the water mirrors it. three.js
- // hands the page back as it goes. Left alone, each would be built the moment it scrolled into view, and the picture would catch.
- async function prepare(...groups){
-  const all=[];for(const g of groups)g?.traverse(o=>all.push(o))
-  const listed=start=>{
-   const was=all.map(o=>[o.visible,o.frustumCulled]);for(const o of all){o.visible=true;o.frustumCulled=false}
-   try{return start()}finally{all.forEach((o,i)=>{[o.visible,o.frustumCulled]=was[i]})}
+
+ // --- bringing it in ----------------------------------------------------------------------------------------------------
+ // Nothing is drawn until the shaders it needs have been built. Left alone, each would be built the moment it came into view, and the picture
+ // would catch. live: something is on show already, so the page is given back after every short stretch of work.
+ let live=false,since_=performance.now()
+ const pause=async()=>{if(performance.now()-since_<(live?8:24))return;await breathe(live);since_=performance.now()}
+ const check=()=>{if(gone)throw gone;if(closed)throw new Error('Closed')}
+ // Ask for one object's shaders the way three.js will, first as the camera sees it, then as the water mirrors it.
+ function listed(some,start){
+  const all=[];scene.traverse(o=>all.push([o,o.visible,o.frustumCulled]))
+  for(const[o]of all){o.visible=!o.isMesh||some.has(o);o.frustumCulled=false}
+  try{return start()}finally{for(const[o,a,b]of all){o.visible=a;o.frustumCulled=b}}
+ }
+ // The view is drawn from inside the last pass, one level down, and three.js keeps what it makes by level.
+ const inside=start=>{renderer._callDepth++;try{return start()}finally{renderer._callDepth--}}
+ const seen=o=>listed(new Set([o]),()=>inside(()=>frame.compileAsync(renderer)))
+ const mirrored=o=>listed(new Set([o]),()=>{renderer.setRenderTarget(mirror);try{return renderer.compileAsync(scene,under)}finally{renderer.setRenderTarget(null)}})
+ async function prepare(some){
+  const asked=[];for(const o of some){asked.push(seen(o).then(()=>o===dome||o===sea.mesh?null:mirrored(o)));await pause();check()}
+  await Promise.all(asked);check()
+ }
+ // three.js draws the view once for every frame the browser shows. Before there are any, each one is counted here.
+ const count=()=>renderer._nodes.nodeFrame.update()
+ // Draw one thing by itself in both pictures, and wait until that is done, so that the work never piles up into one long stop. (WebGL only.)
+ async function once(o){
+  listed(new Set([o]),()=>{for(const[to,eye]of o===dome||o===sea.mesh?[[frame.renderTarget,cam]]:[[mirror,under],[frame.renderTarget,cam]]){renderer.setRenderTarget(to);renderer.render(scene,eye)}renderer.setRenderTarget(null)})
+  const gl=renderer.backend.gl,mark=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.clientWaitSync(mark,gl.SYNC_FLUSH_COMMANDS_BIT,0);gl.deleteSync(mark)
+  await breathe(live);check()
+ }
+ // Go through something without drawing it, so that every shader it would have used is built.
+ async function rehearse(act){
+  // A picture kept without depth needs its shaders built without it too, and three.js only looks at the renderer for that.
+  const asked=[],depth=renderer.depth;count()
+  renderer.render=(s,c)=>{const to=renderer.getRenderTarget();renderer.depth=to?to.depthBuffer:depth;asked.push(renderer.compileAsync(s,c));renderer.depth=depth}
+  try{act()}finally{delete renderer.render}
+  await Promise.all(asked);check()
+ }
+ const parts={},hide=list=>{for(const o of list)o.visible=false;return list}
+ const make={
+  // The house, with the light traced through its rooms. The large things you see from the water come first, and what lies about in the rooms after.
+  async house(){
+   const made=await dwelling(scene,sky,await fetched('house'),low,pause),all=hide(made.root.children.filter(o=>o.isMesh))
+   made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned;home=made;if(ask.dress.house)home.dress(...ask.dress.house)
+   parts.house=all.filter(o=>!o.userData.small);parts.rooms=all.filter(o=>o.userData.small)
+  },
+  async garden(){const it=await garden(scene,sky,await fetched('garden'),{low,pause});place=it;place.place(site,turned);place.root.visible=true;hide(place.root.children);parts.garden=place.plants;parts.ground=place.root.children.filter(o=>!place.plants.includes(o))},
+  async boat(){
+   const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
+   hide(all());made.at.value.copy(berth);made.way.value.fromArray(trip.way);made.band.value=trip.band;vessel=made
+   // Her paint and chrome mirror the evening through a softened copy of it, which three.js makes the first time it is asked for.
+   await rehearse(()=>renderer.getPMREMGenerator().fromEquirectangular(made.air).dispose());await pause()
+   if(inner&&hull.hollow)cabin=await saloon(made,sky,inner,pause)
+   parts.boat=hide(all());dress('yacht')
   }
-  try{
-   await listed(()=>frame.compileAsync(renderer))
-   await listed(()=>{dome.visible=sea.mesh.visible=false;renderer.setRenderTarget(mirror);try{return renderer.compileAsync(scene,under)}finally{renderer.setRenderTarget(null);dome.visible=sea.mesh.visible=true}})
-  }catch(e){console.warn('Prepared as it goes',e)}
  }
- // Bring in the house, with the light traced through its rooms, and the yacht.
- async function settle(){
-  if(home)return
-  const made=dwelling(scene,sky,await plan,low);made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned
-  vessel=moored(scene,sky,hull);vessel.at.value.copy(berth);vessel.way.value.fromArray(trip.way);vessel.band.value=trip.band
-  if(aboard&&hull.hollow)cabin=saloon(vessel,sky,await aboard)
-  await prepare(made.root,place.root,vessel.root)
-  home=made;return made
+ const done=new Set()
+ async function bring(n){
+  if(done.has(n))return
+  if(!parts[n]){await make[order(n)]();await pause();check()}
+  await prepare(parts[n])
+  // WebGL finishes a shader only when it is first used, and the page waits while it does. So there each thing is drawn once by itself, where
+  // nobody sees it, before it is shown: the next frame draws over both pictures.
+  if(!real)for(const o of parts[n])await once(o)
+  for(const o of parts[n])o.visible=true
+  done.add(n)
  }
+ async function first(){
+  resize();pose(0,at(),0,0)
+  await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]).then(async()=>{if(!real)for(const o of[dome,sea.mesh])await once(o)}),(async()=>{for(const n of needs(at()))await bring(n)})()])
+  // Look before it is shown, more than once: a browser may hand over a frame or two late.
+  for(let i=0;;i++){
+   count();draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()
+   if(faults)throw new Error('The browser reported '+faults+' faults while drawing')
+   if(i){count();draw(0,at());if(!await blank(canvas))break;if(i>7)throw new Error('Nothing was drawn');await breathe(true)}
+  }
+  last=-1;since=0;live=true
+ }
+ let resting=null
+ const rest=()=>resting??=(async()=>{
+  // The rest, starting with whatever comes next from where you are now.
+  try{for(;;){const next=needs(at()).find(n=>!done.has(n))??ACTS.find(n=>!done.has(n));if(!next)break;await bring(next)}}
+  catch(e){if(!closed&&!gone)console.warn('Part of the scene could not be brought in',e)}
+  finally{release()}
+ })()
+ const ready=u=>u===undefined?ACTS.every(n=>done.has(n)):needs(u).every(n=>done.has(n))
+ function dress(where){const c=ask.dress[where];if(!c)return;if(where==='yacht')cabin?cabin.dress(...c):vessel?.dress(c);else home?.dress(...c)}
+
  // What has been put together stays together: the table and the yacht only ever move towards being finished.
- let laid=0,bow=-1e4,up=0
+ // The house stands finished on the homepage from the first frame, as it does in the picture before it.
+ let laid=0,bow=-1e4,up=lab?0:1
  function draw(t,u,dx=0,dy=0,paint=1){
-  const still=!!api.instant,dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
+  const still=!!ask.instant,dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   // The view is never still: a slow drift from the moment the scene takes over, so the shore, the house and the island slide against each other.
   if(!still&&!lab){const ease=1-smooth(u/.5);dx+=Math.sin(since*.13)*1.25*ease;dy+=(Math.sin(since*.09+.6)-Math.sin(.6))*.22*ease}
-  if(home)since+=dt
+  since+=dt
   const {tall,k}=pose(t,u,dx,dy),lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr)
-  sky.clock.value=t;sky.blow(still?api.wind:since);sea.eye.value.set(cam.position.x,cam.position.z);sea.pixel.value=place.pixel.value=lens
+  sky.clock.value=t;sky.blow(still?ask.wind:since);sea.eye.value.set(cam.position.x,cam.position.z);sea.pixel.value=lens;if(place)place.pixel.value=lens
   if(vessel){
    const to=trip.bow(u),angle=trip.heading(u)-(lab?0:.012*Math.sin(t*.29))
    if(lab||still)bow=to;else{const[from,full]=trip.hull;bow=Math.max(bow,from,Math.min(to,bow+dt*trip.rate));if(bow>=full)bow=1e4}
@@ -140,14 +254,11 @@ export async function opening(canvas,low,{webgl=false,front=true,boat}={}){
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
   sea.step(t,dt)
-  dome.visible=sea.mesh.visible=false;place.below.value=1;place.thin(place.share*.5);if(vessel)vessel.below.value=1;if(home)home.below.value=1
+  dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*.5)}if(vessel)vessel.below.value=1;if(home)home.below.value=1
   renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)
-  dome.visible=sea.mesh.visible=true;place.below.value=0;place.thin(place.share);if(vessel)vessel.below.value=0;if(home)home.below.value=0
+  dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
   pipe.render()
  }
- function dispose(){cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});mirror.dispose();pipe.dispose?.();renderer.dispose()}
- const api={draw,resize,settle,place,disturb,dispose,vivid,real,renderer,instant:false,wind:0,dress(where,colour){if(where==='yacht')cabin?cabin.dress(...colour):vessel?.dress(colour);else home?.dress(...colour)},get lean(){return lean},set lean(n){lean=Math.max(0,Math.min(2,n|0));resize(w,h,grade)},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
- canvas.opening=api
- renderer.onDeviceLost=info=>{if(info?.reason!=='destroyed')api.lost?.()}
- return api
+ function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});mirror.dispose();pipe.dispose?.();renderer.dispose()}
+ return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }

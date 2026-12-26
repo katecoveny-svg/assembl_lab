@@ -2,7 +2,7 @@
 import * as T from 'three/webgpu'
 import {vec2,vec3,float,uniform,positionWorld,normalWorld,cameraPosition,normalize,max,dot,abs,pow,mix,smoothstep,texture,uv,reflect,cos,sin,lights} from 'three/tsl'
 
-export function moored(scene,sky,{parts,finishes,fitted,hollow}){
+export async function moored(scene,sky,{parts,finishes,fitted,hollow},pause=()=>{}){
  const air=sky.around(),root=new T.Group(),paint=[],cloth=[],used=[air],hide=uniform(-1e4),way=uniform(new T.Vector2(1,0)),band=uniform(.55),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0),aboard=uniform(0)
  const maps=new Map(),map=p=>{
   if(!p)return null
@@ -49,6 +49,7 @@ export function moored(scene,sky,{parts,finishes,fitted,hollow}){
   m.maskNode=mask;m.fog=false;used.push(m);return m
  })
  for(const q of parts){
+  await pause()
   const g=new T.BufferGeometry();for(const[k,a]of Object.entries(q.attributes))g.setAttribute(k,new T.BufferAttribute(a.array,a.size,a.normalized))
   if(q.index)g.setIndex(new T.BufferAttribute(q.index,1));if(q.groups)for(const x of q.groups)g.addGroup(x.start,x.count,x.materialIndex)
   const m=q.groups?q.finish.map(i=>materials[i]):materials[q.finish[0]],o=q.count?new T.InstancedMesh(g,m,q.count):new T.Mesh(g,m)
@@ -56,7 +57,7 @@ export function moored(scene,sky,{parts,finishes,fitted,hollow}){
   o.matrixAutoUpdate=false;o.matrix.fromArray(q.matrix);o.renderOrder=q.order;root.add(o);used.push(g)
  }
  root.visible=false;scene.add(root)
- return {root,paint,hide,way,band,turn,at,below,aboard,
+ return {root,air,paint,hide,way,band,turn,at,below,aboard,
   colour(hex){for(const m of paint)m.color.setHex(hex)},
   // New covers, changed over about half a second.
   covers:null,dress(hex){this.covers=new T.Color(hex)},settle(dt){if(this.covers)for(const m of cloth)m.color.lerp(this.covers,1-Math.exp(-dt*7))},
