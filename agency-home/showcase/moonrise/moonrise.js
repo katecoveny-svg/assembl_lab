@@ -67,7 +67,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
- const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),low,ISSUE)
+ const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),ISSUE)
  const load={house:()=>survey(here('./house/'),low,ISSUE,lab),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
  const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.

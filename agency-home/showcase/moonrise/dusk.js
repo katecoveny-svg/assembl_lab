@@ -6,7 +6,7 @@
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,max,min,pow,log,sqrt,atan,asin,clamp,fwidth,normalize,sin,exp2,length} from 'three/tsl'
 const K=2,SK=Math.sinh(K),FRAY=.04,WISP=1.7,CRISP=1.18
-export async function firmament(base,low,issue=''){
+export async function firmament(base,issue=''){
  const file=n=>fetch(base+n+issue).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)),[picture,land,light]=await Promise.all([new T.TextureLoader().loadAsync(base+'dusk.webp'+issue),file('land.bin'),file('dusk.bin')])
  return {picture,land:new Uint16Array(land),light:new Uint16Array(light)}
 }

@@ -10,7 +10,7 @@ const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
 let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.matches,at=null
 let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 // Behind the paper the view changes to the drawing on the bare deck, and the house comes up out of that.
-const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=1"><img src="/lab/ui/journey/deck-wide.webp?v=1" alt="">'
+const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=2"><img src="/lab/ui/journey/deck-wide.webp?v=2" alt="">'
 const places=stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')}));places[3].melt=[3.70,3.88];places.splice(3,0,{u:3.6,from:deck,melt:[3.40,3.42],rest:.2})
 // The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
 let whole=false
@@ -89,7 +89,7 @@ async function open(){
  if(low&&dropped())return
  risky=true;keep()
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=38'),import('/agency-home/showcase/boat.js?v=4')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=39'),import('/agency-home/showcase/boat.js?v=4')])
   const s=await m.opening(canvas,low,{front:'lab',at:()=>at??0,boat:()=>b.boat(low,undefined,true)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake();setTimeout(safe,4000)
