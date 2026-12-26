@@ -197,7 +197,7 @@ ${stillImg(k, 'mt-still', '(min-width: 1000px) 56vw, 100vw', altFor(b), true)}
 <div class="mt-markers" aria-hidden="true">${markers}</div>
 <span class="mt-chip" aria-hidden="true">Still</span>
 </div>
-<figcaption class="mt-stage-cap">${esc(b.form)}, on <span lang="mi">${esc(floraMid(b))}</span> (<i lang="la">${esc(FLORA[b.flora].scientific)}</i>). Stylised model, drawn at the same size as the other seven birds.</figcaption>
+<figcaption class="mt-stage-cap">${esc(b.form)}, on <span lang="mi">${esc(floraMid(b))}</span> (<i lang="la">${esc(FLORA[b.flora].scientific)}</i>). Stylised model, drawn at close to the same size as the other seven birds.</figcaption>
 </figure>
 <p class="mt-stage-msg" role="status" aria-live="polite"></p>
 <div class="mt-controls" role="group" aria-label="Model controls" hidden>
@@ -258,7 +258,7 @@ ${
 <section id="model" class="mt-sec mt-model-truth"><h2>About this model</h2>
 <ul class="mt-facts">
 <li>A stylised procedural reconstruction, not a scan or a measured specimen. Code builds every feather, shaped by eye from field-guide descriptions and photographs.</li>
-<li>All eight birds are drawn at the same size on screen. In life the ${esc(NAME_MID[k])} is about ${b.lengthCm} cm long. ${R(b.glance[0].src)} See <a href="${BASE}#size-title">all eight to scale</a>.</li>
+<li>All eight birds are drawn at close to the same size on screen. In life the ${esc(NAME_MID[k])} is about ${b.lengthCm} cm long. ${R(b.glance[0].src)} See <a href="${BASE}#size-title">all eight to scale</a>.</li>
 <li>Every model uses one shared wing shape and the same set of movements (breathing, looking round, hopping, preening). Don’t read wing shape or behaviour from the model.</li>
 ${b.model.map((m) => `<li>${esc(m)}</li>`).join('\n')}
 <li>The <span lang="mi">${esc(floraMid(b))}</span> sprig is stylised too, and not botanically checked.</li>

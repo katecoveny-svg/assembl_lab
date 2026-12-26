@@ -45,12 +45,12 @@ function update(id, moveFocus=false) {
   for(const [field,value] of Object.entries({latin:b.latin,english:b.english,family:b.family,desc:b.description,length:b.length,weight:b.weight,cue:b.cue,habitat:b.habitat}))el(field).textContent=value;
   el('weight').parentElement.hidden=!b.weight;
   if(!viewer && el('shared').disabled)status('Species notes and quiz below');
-  el('image').src='/manu/stills/'+id+'-1200.webp';el('image').alt='Perched '+b.name+' specimen';
+  el('image').src='/manu/stills/'+id+'-scene.webp';el('stage').style.setProperty('--saved-bird','url(/manu/stills/'+id+'-scene.webp)');el('image').alt='Perched '+b.name+' specimen';
   el('lesson').href='/manu/'+id+'/';el('source').href=b.source;
   toggle('detail',false);
   plate.dataset.started='';
   if(!viewer)return;
-  plate.removeAttribute('data-ready');status('Preparing '+b.name+'…');
+  plate.removeAttribute('data-ready');status('assembling '+b.name+'…');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(ticket!==generation)return;
     try {

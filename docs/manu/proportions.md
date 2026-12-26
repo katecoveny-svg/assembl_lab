@@ -6,8 +6,9 @@ photo proportions: `SHELL` in `manu/src/src/engine/nz/species.ts`). Shape first,
 the feather tracts, wing, tail, legs, bill and eye are attached to the shell and sized from the
 same measurements.
 
-All birds are drawn at one on-screen length (1.75 model units for the published total length),
-so the scale is k = 1.75 / length (model units per mm).
+Birds are drawn at close to one on-screen length: k = 1.75 x STAGE / length (model units per mm),
+where STAGE is 1 for the kererū and tūī and 0.82 to 0.96 for the smaller birds. Real-size views
+divide STAGE back out.
 
 ## Published measurements (adult males where the sexes differ; mm, g)
 
@@ -35,6 +36,9 @@ Sources
 
 ## Derived lengths used by the shell (model units)
 
+The head and torso lines below describe the bodies before 26 December 2026. They now come from each
+bird's own outline (see the last section).
+
 - head = (THL - bill F) x k, the feathered head from the nape to the bill feathers
 - torso = (length - bill F - tail) x k - head (pīwakawaka x 1.3: its rounded 16 cm total gives
   too short a body against its wing and the photographs)
@@ -50,7 +54,7 @@ Values are in `SHELL` (species.ts); for example tūī torso 58 degrees above hor
 degrees below; korimako 30 and 15; toutouwai 60 and 62 on long legs (only a quarter of the
 tarsus hidden).
 
-## Silhouette check
+## Silhouette check (bodies before 26 December 2026, not re-run since)
 
 `manu/src/scripts/shape_check.py` renders each bird orthographic (side, front, top) from
 `manu/src/harness/shape.html`, legs left out of the side comparison, and overlays the side
@@ -112,3 +116,19 @@ not committed) with the same landmarks. What was wrong and what changed:
   neck' Kate saw was most likely the load-time explosion (bird stretched up off its legs for 10-20 s).
 - Tūī, korimako, hihi: legs shown more (cover reduced), eyes set further back; tūī collar filaments
   lie flatter; korimako and tūī depth rebalanced after the narrower profile.
+
+## Shape pass, 26 December 2026 (after Kate: "they all look really weird", the kererū "oddly large")
+
+- The shared body was stretched from a hummingbird. It is gone. Each bird now has its own side
+  outline of eleven stations, read by eye off side-on photographs (iNaturalist NZ; looked at only,
+  not traced, committed or shipped). Published bill, tail, wing and tarsus lengths still apply.
+- Kererū: small rounded head on a clear curved neck, deep breast, slim toward the tail. The smaller
+  birds are eased down with `STAGE` so the kererū no longer looks out of scale beside them.
+- Colours, eye size, bill shape and marking positions were checked against the same photographs.
+- The guide keeps the movement, feet and forest light that had been added by hand to the built files
+  and never put back in the source (`viewer/perched.ts`, `viewer/specimen.ts`, `viewer/atlas.ts`).
+  The hand-made body and colour changes in the built `profiles.mjs` are replaced by this pass.
+
+Limits: checked by eye, not re-measured. Most outlines rest on one photograph. Front and top views
+have no reference outline. The folded wing tips look slightly stepped, and the white wing-bar
+feathers look a little flat very close up.

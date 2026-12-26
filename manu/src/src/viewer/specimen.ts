@@ -35,6 +35,7 @@ function grip(bird: BirdHandle, mesh: Mesh, branch:Object3D, contact: ReturnType
   const skin = new Color(leg.color).lerp(new Color(0x8b7971), .12);
   const horn = skin.clone().lerp(new Color(0x332c26), .8);
   const thick = leg.thick ?? .011;
+  const footSize = Math.min(1.25,Math.max(.72,leg.spread/.058));
   const scale = pose.feetScale;
   const twig=branch.getObjectByName('perch') as Mesh | undefined;
   const surface:Vector3[]=[];
@@ -74,7 +75,7 @@ function grip(bird: BirdHandle, mesh: Mesh, branch:Object3D, contact: ReturnType
       return weight?Math.min(radius*1.42,Math.max(radius*.74,sum/weight)):radius;
     }
     const ankle = rig.ankle[side].clone().sub(foot);
-    const root = new Vector3(0,thick*.98,-.008);
+    const root = new Vector3(0,thick*1.17,-thick*.37);
     // Closed tube sections, separate lateral and pad radii. The plate
     // coordinate encodes successive rows of scutes for the material.
     function tube(bone:string, pts:Vector3[], up:Vector3, profile:(t:number)=>number[], count:number) {
@@ -107,28 +108,38 @@ function grip(bird: BirdHandle, mesh: Mesh, branch:Object3D, contact: ReturnType
         .lerp(root,Math.max(0,1-t*17)).addScaledVector(delta,(1-t)**2);
     });
     tube('tarsus.'+side,shaft,xAxis,t=>{
-      const r=thick*(.82+.48*t+.49*Math.exp(-((t-.028)**2)/.002)+.15*Math.sin(t*12));
+      const r=thick*(.77+.30*t+.58*Math.exp(-((t-.042)**2)/.003)+.19*Math.exp(-((t-.73)**2)/.008));
       return [r*1.05,r,.7+.32*Math.sin(Math.PI*t),0];
     },16);
     // Three forward digits with different joint spacing and an opposing
     // hallux. The claw curls back into the bark beyond the last toe pad.
     const sweep=Math.min(3.34,leg.toe/(radius+thick*.76));
-    const digits=[[-.027,.79,2],[.002,.96,3],[.031,.86,4],[-.009,-.72,2]];
+    // Digit II, III, IV and the opposing digit I. Stagger the left and right
+    // grips slightly instead of aligning the last joints like a pair of rings.
+    const digits=[[-.026,.73,2],[.001,.97,3],[.033,.82,4],[-.012,-.78,2]];
     digits.forEach(([spread,reach,pads],i)=>{
-      const rt=thick*(i===3?.83:.71);
+      spread*=footSize;
+      const rt=thick*[.59,.71,.55,.78][i];
+      const padEnd=i===3?.665:.738;
+      const arcLength=sweep*reach*(1+.025*sign);
+      const padAngle=arcLength*padEnd;
       const arc=Array.from({length:37},(_,j)=>{
-        const t=j/36, th=sweep*reach*t;
-        const hook=Math.max(0,(t-.74)/.26);
-        const rr=barkAt(spread*sign*Math.sin(t*1.62),th)+rt*(1.02+.48*hook-1.65*hook*hook);
-        const p=new Vector3(spread*sign*Math.sin(t*1.62),rr*Math.cos(th)-radius,rr*Math.sin(th));
+        const t=j/36, joint=Math.min(1,t/padEnd);
+        const hook=Math.max(0,(t-padEnd)/(1-padEnd));
+        const th=joint*padAngle+(arcLength-padAngle)*hook*(1.39-.39*hook);
+        const splay=spread*sign*Math.sin(joint*1.38)+sign*rt*(i===3?-1:.48)*hook;
+        // Joint creases, low pads, elevated claw base, recurved horn tip.
+        const ridge=.15*Math.cos(2*Math.PI*pads*joint);
+        const rr=barkAt(splay,th)+rt*(.95+ridge+.69*Math.sin(hook*Math.PI)-1.16*hook**2);
+        const p=new Vector3(splay,rr*Math.cos(th)-radius,rr*Math.sin(th));
         p.applyAxisAngle(Y,-yaw);
         return p.lerp(root,Math.max(0,1-t*4)**2).add(delta);
       });
       tube('toe.'+side+'.'+(i+1),arc,xAxis,t=>{
-        const hook=Math.max(0,(t-.74)/.26);
-        const pad=Math.sin(Math.PI*t*pads/.74)**4;
-        const r=rt*(.88+.22*pad)*(1-.96*hook);
-        return [r*(1.05+.28*pad),r*(1-.25*hook),.82+.28*pad+.35*hook,Math.min(1,hook*9)];
+        const hook=Math.max(0,(t-padEnd)/(1-padEnd));
+        const pad=Math.sin(Math.PI*Math.min(t,padEnd)*pads/padEnd)**4;
+        const r=rt*(.78+.34*pad)*Math.pow(1-.992*hook,.78);
+        return [r*(1.04+.17*pad),r*(1-.25*hook),.75+.26*pad+.29*hook,Math.min(1,hook*9)];
       },pads*4);
     });
   }
@@ -162,7 +173,8 @@ export function dressSpecimen(bird:BirdHandle,branch:Object3D,contact:ReturnType
       float f=fract(a);
       float gap=smoothstep(.02,.13,f)*(1.0-smoothstep(.83,1.0,f));
       float ridge=(1.0-smoothstep(.0,.12,abs(f-.22)));
-      diffuseColor.rgb*=mix(.53+gap*.5+ridge*.42,1.,smoothstep(.23,.78,fwidth(a)));
+      float scute = .5+.5*cos(18.84955*vPlate.x+.46*sin(a*2.));
+      diffuseColor.rgb*=mix(.56+gap*.39+ridge*.22+.13*scute,1.,smoothstep(.23,.78,fwidth(a)));
     }`),s=>varying+s.replace('#include <uv_vertex>','#include <uv_vertex>\nvPlate=uv;'));
   const eyes=materialOf(bird.root.getObjectByName('bird.eyes')!);
   // A smaller pupil reveals a narrow ring of iris in the orbital opening.

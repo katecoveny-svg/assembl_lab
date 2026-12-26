@@ -180,13 +180,16 @@ float fBarbRand;
 float fBarbHue;
 float fSoft;
 float fTilt;
-float fFuzz;`,
+float fFuzz;
+float fRidge; // sideways lean of the surface: barbs as little round strands, and the vane's V-fold
+float fHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`,
       )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
 {
   fFuzz = vFData.y > 3.5 ? 1.0 : 0.0;
+  fRidge = 0.0;
   if (fFuzz > 0.5) {
     // hairs: thin tapered dashes in columns that run the way the feathers lie, two
     // sets of columns over each other so no grid shows
@@ -251,14 +254,36 @@ float fFuzz;`,
   sFan += (fract(rnd * 23.7) - 0.5) * 0.5 * v * v;
   sFan += 0.035 * sin(sFan * 9.0 + rnd * 40.0 + v * 2.5) + 0.018 * sin(sFan * 23.0 + rnd * 91.0 - v * 4.0);
   float arg = scallop ? sFan * mix(8.0, 12.5, fract(rnd * 57.3)) * 6.2832 + rnd * 6.28 : flight ? v * 520.0 - au * 38.0 + rnd * 6.28 : fanX * (scale ? 7.0 : mix(8.5, 6.5, loose)) * 6.2832 + rnd * 6.28;
-  float fw = fwidth(arg);
+  // Soft vanes, built the way a real feather is: barbs leave the shaft at an angle and sweep
+  // up to the tip; neighbours cling together in clumps, and the vane splits between clumps.
+  bool vane = !flight && !scale;
+  float vq = 0.0, split = 0.0;
+  if (vane) {
+    float side = u < 0.0 ? 17.0 : 0.0;
+    float tipT = clamp((v - 0.42) / 0.58, 0.0, 1.0);
+    float halfW = mix(0.5, 1.0, smoothstep(0.0, 0.42, v)) * sqrt(max(1.0 - pow(tipT, mix(1.7, 2.5, fract(rnd * 9.7))), 0.0));
+    vq = au / max(halfW, 0.02); // 0 on the shaft ... 1 at the end of the barb
+    float bi = (v - au * (0.62 - 0.2 * au)) * mix(15.0, 12.5, loose);
+    float cx = bi * 0.22 + rnd * 31.0 + side;
+    float ci = floor(cx), cf = fract(cx);
+    float lean = fHash(ci + 1.0) - fHash(ci);
+    float reach = smoothstep(0.25, 1.0, vq);
+    // where one clump leans away from the next the vane opens in a V
+    float gapW = max(lean - 0.04, 0.0) * mix(0.8, 1.05, loose) * reach;
+    split = 1.0 - smoothstep(gapW * 0.55, gapW + 0.02, abs(cf - 0.5));
+    split *= step(0.012, gapW);
+    // the barbs themselves crowd toward the middle of their clump
+    bi += (cf - 0.5) * (1.0 - abs(cf - 0.5) * 2.0) * reach * -1.6 + side * 3.0;
+    arg = bi * 6.2832;
+  }
+  float fw = min(fwidth(arg), 6.0);
   float lod = smoothstep(1.2, 3.0, fw); // 0 = barbs resolved, 1 = sub-pixel
   float id = floor(arg / 6.2832 + 0.5);
   // a thin bright strand with a dark gap either side
   float h = fract(sin(id * 12.9898 + rnd * 78.233) * 43758.5453);
   float h2 = fract(sin(id * 39.3468 + rnd * 11.135) * 24634.6345);
   // on a scallop the barbs are broad with a thin groove between, each a little wider or narrower
-  float strand = scallop ? smoothstep(0.03 + 0.14 * h, 0.3 + 0.3 * h, 0.5 + 0.5 * cos(arg)) : smoothstep(0.3, 0.78, 0.5 + 0.5 * cos(arg));
+  float strand = scallop ? smoothstep(0.03 + 0.14 * h, 0.3 + 0.3 * h, 0.5 + 0.5 * cos(arg)) : smoothstep(vane ? mix(0.05, 0.5, vq) : 0.3, vane ? mix(0.5, 0.92, vq) : 0.78, 0.5 + 0.5 * cos(arg));
   float ridge = 0.5 + 0.5 * cos(arg); // 1 on the barb, 0 in the gap between two
   fBarb = (ridge * 2.0 - 1.0) * (1.0 - lod);
   fBarbRand = mix(h2, 0.5, lod);
@@ -269,7 +294,8 @@ float fFuzz;`,
   float cover = vIri2.a * (1.0 - clamp(vFData.z * 1.6, 0.0, 0.8));
   float bare = smoothstep(cover - 0.3, cover + 0.12, v + 0.1 * (1.0 - au));
   float occ = flight ? mix(0.5, 1.0, smoothstep(0.0, 0.25, v)) : mix(scale ? 0.42 : mix(0.86, 0.97, plush), 1.0, bare);
-  float edge = scallop ? (v > 0.5 ? length(vec2(u, (v - 0.5) * 2.0)) : au * 0.85) : max(au, (v - 0.55) / 0.45);
+  float edge = scallop ? (v > 0.5 ? length(vec2(u, (v - 0.5) * 2.0)) : au * 0.85) : vane ? vq : max(au, (v - 0.55) / 0.45);
+  if (vane) fRidge = (-sin(arg) * 0.55 * (1.0 - lod) * sign(u) + clamp(u * 9.0, -1.0, 1.0) * 0.3) * mix(1.0, 0.45, plush);
   // scales carry a paler fringe on the free edge; soft feathers just vary barb by barb
   float rim = scale ? -smoothstep(0.8, 1.0, edge) * 0.45 : 0.0;
   pig *= occ * (1.0 + (flight ? 0.26 : scale ? 0.35 : 0.0) * fBarb) * (1.0 + rim);
@@ -342,11 +368,24 @@ float fFuzz;`,
     float fine = alive * (1.0 - gap);
     // too far to resolve barbs: the same thing on average, a soft feathered outline
     float far = 1.0 - smoothstep(mix(0.82, 0.5, loose), 1.06, edge) * mix(0.35, 0.8, loose);
+    if (vane) {
+      // barbs thin toward their ends and stand apart there; each stops at its own length
+      float ends = 1.0 - smoothstep(-aa, aa, vq - (1.0 - 0.3 * h * h));
+      float apart = (1.0 - strand) * smoothstep(mix(0.5, 0.25, loose), 0.95, vq);
+      fine = ends * (1.0 - apart) * (1.0 - split);
+      far = (1.0 - smoothstep(0.82, 1.02, vq)) * (1.0 - split * 0.8);
+    }
     diffuseColor.a = mix(fine, far, lod);
   } else {
     // a few barbs have come unzipped near the edge of the vane
     float notch = step(h2, 0.035) * smoothstep(0.55, 0.75, au) * (1.0 - lod);
-    diffuseColor.a = 1.0 - notch * smoothstep(0.2, 0.5, 1.0 - ridge);
+    // and here and there the vane has unzipped between two clumps of barbs
+    float bx = arg / 6.2832 * 0.085 + (u < 0.0 ? 13.0 : 0.0);
+    float bl = fHash(floor(bx) + 1.0) - fHash(floor(bx));
+    float bw = max(bl - 0.66, 0.0) * 0.5 * smoothstep(0.35, 1.0, au);
+    float unzip = step(0.01, bw) * (1.0 - smoothstep(bw * 0.6, bw + 0.02, abs(fract(bx) - 0.5)));
+    diffuseColor.a = (1.0 - notch * smoothstep(0.2, 0.5, 1.0 - ridge)) * (1.0 - unzip);
+    fRidge = -sin(arg) * 0.3 * (1.0 - lod) * sign(u) + clamp(u * 9.0, -1.0, 1.0) * 0.16;
   }
   #endif
   // structural colour: on scales the whole exposed disc; on soft feathers it sits on the
@@ -363,6 +402,17 @@ float fFuzz;`,
   // every barb of a scallop is its own little mirror too, if a steadier one
   fTilt = scallop ? 0.16 : fSoft * 0.35;
   }
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        /* glsl */ `#include <normal_fragment_maps>
+if (abs(fRidge) > 0.001) {
+  vec3 qx = dFdx(-vViewPosition), qy = dFdy(-vViewPosition);
+  vec2 dv = vec2(dFdx(vFUv.y), dFdy(vFUv.y)), du = vec2(dFdx(vFUv.x), dFdy(vFUv.x));
+  vec3 across = (qy * dv.x - qx * dv.y) * sign(du.y * dv.x - du.x * dv.y);
+  float al = length(across);
+  if (al > 1e-9) normal = normalize(normal + across / al * fRidge);
 }`,
       )
       .replace(
@@ -449,7 +499,7 @@ roughnessFactor = clamp((vFData.y > 3.5 ? 0.95 : vFData.y > 2.5 ? 0.8 : vFData.y
 }`,
       );
   };
-  material.customProgramCacheKey = () => 'plumage-v48';
+  material.customProgramCacheKey = () => 'plumage-v50';
   return { material, uniforms };
 }
 

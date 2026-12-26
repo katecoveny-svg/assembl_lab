@@ -12,7 +12,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createBird, type BirdHandle } from '../engine/bird';
 import { NZ_SPECIES } from '../engine/nz/species';
 import { MEASURED } from '../engine/nz/measured';
-import { LM } from '../engine/nz/shell';
+import { LM, STAGE } from '../engine/nz/shell';
+import { createCanvasSeal } from '../engine/env/seal';
 import { createBranch, GRIP_X, loadBranch, perchFrames } from '../engine/env/branch';
 import { dressBranch, type FloraKind } from '../engine/nz/flora';
 
@@ -77,7 +78,7 @@ export async function openPair(canvas: HTMLCanvasElement, opts: { perchUrl: stri
     key.shadow.bias = -0.001;
     key.shadow.normalBias = 0.016;
     key.color.setRGB(1, 0.91, 0.75);
-    scene.add(sky, key, rim);
+    scene.add(sky, key, rim, createCanvasSeal());
     const spin = new THREE.Group();
     const holder = new THREE.Group();
     spin.add(holder);
@@ -153,7 +154,8 @@ export async function openPair(canvas: HTMLCanvasElement, opts: { perchUrl: stri
       ? [{ x: 0, y: f.top, w: width, h: usableH / 2 }, { x: 0, y: f.top + usableH / 2, w: width, h: usableH / 2 }]
       : [{ x: 0, y: f.top, w: width / 2, h: usableH }, { x: width / 2, y: f.top, w: width / 2, h: usableH }];
     // the longer bird sets the scale; in real scale the other shares its mm-to-px ratio
-    const lens = sides.map((s) => MEASURED[s.id]?.length ?? 300);
+    // (each bird's millimetres per model unit: its length over its own stage size)
+    const lens = sides.map((s) => (MEASURED[s.id]?.length ?? 300) / (STAGE[s.id] ?? 1));
     const longest = Math.max(...lens);
     // how many px per model unit fit each bird in its half, with room round it
     const fit = sides.map((s, i) => {

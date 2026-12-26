@@ -17,7 +17,7 @@ export function fieldPlate(entry){
  return `
 <section class="atlas" id="field-guide" aria-labelledby="atlas-name">
 <div class="fg-stage">
-<div id="plate-stage" class="fg-gl" tabindex="0" role="group" aria-label="Tūī specimen. Drag to rotate, pinch or use plus and minus to zoom. Arrow keys turn. Zero resets."><img id="plate-image" src="/manu/stills/tui-1200.webp" width="1200" height="960" alt="Tūī perched on a kōwhai branch" fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
+<div id="plate-stage" class="fg-gl" tabindex="0" role="group" aria-label="Tūī specimen. Drag to rotate, pinch or use plus and minus to zoom. Arrow keys turn. Zero resets."><img id="plate-image" src="/manu/stills/tui-scene.webp" width="1200" height="960" alt="Tūī perched on a mossy branch" fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
 <nav class="fg-dock glass" aria-label="Bird specimens"><div role="tablist" aria-label="Choose a bird">${ORDER.map((k,i)=>`<a href="/manu/${k}/" role="tab" aria-controls="atlas-info" aria-selected="${i===0}"${i===0?'':' tabindex="-1"'} data-bird="${k}"><span class="th"><img width="134" height="107" src="/manu/stills/${k}-tab.webp" alt=""></span><span class="nm" lang="mi">${BIRDS[k].reo}</span></a>`).join('')}</div></nav>
 <div class="fg-scale glass scale-mark" title="Length in the plane of the specimen"><i></i><span class="mono">5 cm</span></div>
 <p class="fg-credit mono"><span class="live-only">Drawn live in your browser. Not a photograph.</span><span class="still-only">A still of the 3D model.</span></p>

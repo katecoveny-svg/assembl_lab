@@ -221,3 +221,8 @@ nav.pill a[aria-current="page"] { background: var(--plum, #10262e); color: #fff;
   .atlas *, .cmp-hero * { transition: none !important; animation: none !important; }
   .atlas[data-hint] .fg-status { opacity: 1; }
 }
+/* The saved picture shown when the live bird cannot run: fills the stage, with its own soft copy behind it. */
+.atlas[data-still] .fg-gl { background: linear-gradient(145deg,#647155,#203020); overflow: hidden; }
+.atlas[data-still] .fg-gl::before { content: ''; position: absolute; inset: -40px; background: var(--saved-bird) center/cover; filter: blur(28px); opacity: .78; }
+.atlas[data-still] .fg-gl > img { object-fit: cover; transform: none; object-position: 53% center; }
+@media (max-aspect-ratio: 1/1) { .atlas[data-still] .fg-gl > img { object-fit: contain; } }

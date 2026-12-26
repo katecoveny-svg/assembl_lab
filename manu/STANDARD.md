@@ -18,30 +18,20 @@ anyone who knows the bird, and Kate rejects it on sight. So:
 
 1. **Measured lengths.** Every body is a *shell* built from published measurements
    (`engine/nz/measured.ts`: HANZAB via NZ Birds Online; total length and weight from NZ Birds
-   Online). Head = THL - exposed bill; torso = length - bill - head - tail; tail, wing chord and
-   tarsus from the same table. All birds are drawn at one on-screen length (1.75 model units),
-   like plates in a field guide; the compare page shows real sizes.
-2. **Proportions read off photographs** (`SHELL` in `engine/nz/species.ts`): posture of the torso,
-   depth and width, head height, where the head sits on the shoulders, tail and heel angles, how
-   much of the leg the belly hides, and a per-section belly/back profile (`rvMul`, `rdMul`).
-3. **A songbird is not an egg.** The template the shells start from was a hummingbird, whose belly
-   hangs round and low behind the legs. The shell builder now applies a songbird profile by default
-   (fullness in the breast, belly tucked up toward the vent and the legs, slightly flatter back) and
-   a pigeon gets its own (deep, forward chest, slim belly, flat back, smooth thick neck). If you
-   build a new animal, write its profile from photographs; never scale a whole model non-uniformly.
-4. **Rest pose matters as much as the mesh.** Two engine defaults puffed every bird into a ball:
-   a resting "fluff" of 0.2 rad on every feather and the head sunk 0.032 units into the shoulders
-   when calm. Both are now small (0.06 rad, 0.012). Check the shape in the pose visitors actually
-   see (the live page after a few seconds), not only in a test harness.
-
-5. **One line from the mantle to the back of the head.** Under the feathers the template has a thin
-   neck sunk between the head and the shoulders. With close-lying feathers the shoulders then stand
-   up as a hump behind a notch at the nape (Kate, 12 Dec: "a funny hump back", on every bird). The
-   shell builder now sets the back radii of the shoulder and neck sections so the outline runs
-   straight from the mantle to the hindcrown (`nape bridge` in `engine/nz/shell.ts`). Check it with
-   `python3 -I scripts/back_line.py <dir> <birds>` on the shape harness's side silhouettes: it draws
-   the tail-tip to crown line on each bird and reports the nape notch. Look at the sheet; the back
-   should meet the head in one smooth line.
+   Online). Bill, tail, wing chord and tarsus come from that table. Birds are drawn at close to one
+   on-screen length (1.75 model units), like plates in a field guide. The small round birds are
+   eased down a little (`STAGE` in `engine/nz/shell.ts`, 0.82 to 0.96) so they do not look bigger
+   than the larger birds. Real-size views and the scale bar divide `STAGE` back out.
+2. **Each bird has its own side outline** (`SHELL` in `engine/nz/species.ts`, since 26 Dec 2026).
+   Eleven stations from the tail root to the bill base, each a point on the back and a point on the
+   belly, read by eye as landmarks off side-on photographs. There is no shared body template any
+   more: the old one was a hummingbird, and stretching it is what made the birds look odd. If you
+   build a new animal, write its outline from photographs; never scale a whole model non-uniformly.
+3. **Rest pose matters as much as the mesh.** Keep the resting fluff (0.06 rad) and the head sink
+   (0.012 units) small. Check the shape in the pose visitors see (the live page after a few
+   seconds), not only in a test harness.
+4. **One line from the mantle to the back of the head.** The outline carries it. Look for a hump or
+   a notch at the nape from the side.
 
 ## 2. Proportion check (do this for every new species, and after any shape change)
 
@@ -62,6 +52,9 @@ crown above the eye, back and belly outline points, top of the bare leg, foot.
 | leg/L | bare leg from the belly feathers to the perch ÷ L |
 | bill/head, tail/L, wing/L | from the published measurements (model is built to them) |
 
+These numbers belong to the 12 Dec 2026 bodies. The outlines were replaced on 26 Dec 2026 and the
+ratios have **not** been measured again; that pass was checked by eye against photographs.
+
 Results, 12 Dec 2026 (model = shape harness after this pass; before = what was live; photo = mean of
 side-on iNaturalist photos measured by hand, roughly ±10-15 %):
 
@@ -76,7 +69,7 @@ side-on iNaturalist photos measured by hand, roughly ±10-15 %):
 | Toutouwai | 0.419 → 0.338 (0.38-0.44) | 0.154 → 0.254 (0.18) | 1.04 → 1.03 (0.59-0.87) | 46 → 46 (43-48) | 0.14 → 0.16 (0.16-0.24) |
 | Hihi | 0.372 → 0.343 (0.37-0.49) | 0.149 → 0.174 (0.13-0.17) | 1.15 → 1.21 (0.98-1.30) | 23 → 23 (29-36) | 0.06 → 0.08 (0.09-0.12) |
 
-Tauhou note: the three photographs measured (two fluffed winter birds, one sleek pair) give 0.44-0.52 on
+Tauhou note (12 Dec bodies): the three photographs measured (two fluffed winter birds, one sleek pair) give 0.44-0.52 on
 this metric, yet the model at 0.31 still read as a ball to Kate and the review. The metric counts the
 folded wing tips on the back; the impression of a ball comes from a round breast, a short body and a
 low-hanging belly. The tauhou now follows Kate's direction (slim, level, warbler-like); the number is
