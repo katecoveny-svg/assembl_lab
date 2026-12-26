@@ -1,7 +1,7 @@
 // The lab's front page is one live scene (moonrise.js, 'lab') and one long camera move through it, driven by the scroll.
 // Until it has loaded, pictures of the same views lie behind the page and melt one into the next as it moves (views.js). A browser that
 // can't draw the scene keeps them, reduced motion sets them one under another, and every place is a plain link either way.
-import {views} from '/agency-home/showcase/views.js?v=1'
+import {views} from '/agency-home/showcase/views.js?v=2'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
 const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),more=document.querySelector('.more')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
@@ -12,7 +12,10 @@ let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 // Behind the paper the view changes to the drawing on the bare deck, and the house comes up out of that.
 const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=1"><img src="/lab/ui/journey/deck-wide.webp?v=1" alt="">'
 const places=stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')}));places[3].melt=[3.70,3.88];places.splice(3,0,{u:3.6,from:deck,melt:[3.40,3.42],rest:.2})
-const pictures=views(hold,canvas,places,()=>wake())
+// The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
+let whole=false
+const able=(s,u)=>!s.ready||s.ready(u)
+const pictures=views(hold,places,()=>wake())
 
 // Where each place holds, in pixels down the page. Between them the camera travels. After the room, a sheet of paper slides over with
 // the house drawn on it. Behind it the camera goes overhead, and when the paper slides on, the same drawing lies underneath it on the
@@ -51,34 +54,40 @@ function frame(t){
  paper.style.visibility=cover.bottom<0||cover.top>h?'hidden':''
  body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40||list.top<40)
  // Whether there is sky behind the header, or a ceiling.
- const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.85&&place<1.38||place>2.35&&place<3.735)
+ const seen=!!scene&&able(scene,paused?0:at),place=paused?where(scrollY):at,under=(a,b)=>place>a&&place<b
+ body.classList.toggle('indoors',seen?under(.85,1.38)||under(2.35,3.735):under(.48,1.48)||under(2.48,3.79))
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
- for(const [i,s] of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i===3?3.945:i+1-.27))/(i===3?.03:.13))*(i<3?1-ease((at-(i+1+.13))/.12):1))
+ // Words come up where they will stay, once the page is holding them.
+ for(const [i,s] of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i===3?3.962:i+1-.15))/(i===3?.03:.09))*(i<3?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
- if(!scene)pictures.show(paused?0:at)
- if(scene&&!paused){
+ if(!seen){pictures.show(paused?0:at);hold.classList.remove('live')}
+ if(seen&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
-  if(took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
+  if(whole&&took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
  }
- if(scene){
+ if(seen){
   const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
   if(key!==size){scene.resize(w,H,scale);size=key}
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
-  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,paint);if(!hold.classList.contains('live')){hold.classList.add('live');setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,paint)!==false;hold.classList.toggle('live',drawn);if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){console.warn('Journey shown as pictures',e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
 }
 function wake(){if(!job)job=requestAnimationFrame(frame)}
+// An iPhone needs far longer than a computer to build the scene, and the page would stick while it did. Until that is quick it keeps the pictures.
+const phone=!!window.CSS?.supports?.('-webkit-touch-callout','none')
 async function open(){
+ if(phone&&!/[?&]live=1/.test(location.search))return
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
  try{
   const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=36'),import('/agency-home/showcase/boat.js?v=4')])
-  const s=await m.opening(canvas,low,{front:'lab',boat:()=>b.boat(low,undefined,true)});await s.settle()
-  scene=s;s.lost=()=>{scene=null;hold.classList.remove('live');wake()};for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
+  const s=await m.opening(canvas,low,{front:'lab',at:()=>at??0,boat:()=>b.boat(low,undefined,true)}),rest=s.settle();if(!s.ready)await rest
+  scene=s;s.lost=()=>{scene=null;whole=false;hold.classList.remove('live');wake()};wake()
+  await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake()
  }catch(e){console.warn('Journey shown as pictures',e)}
 }
 function setMotion(value){

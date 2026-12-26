@@ -4,7 +4,7 @@
 @font-face{font-family:Plex;src:url('/pavilion/assets/plex-mono.woff2');font-display:swap}
 @font-face{font-family:Inlet;font-weight:300;src:url('/showcase/inlet.woff2') format('woff2');font-display:swap}/* Inter Display Light, Latin subset: inlet-OFL.txt */
 *{box-sizing:border-box}
-:root{--paper:#f9f6f2;--ink:#33212f;--soft:#5d4b58;--mute:#756771;--line:#33212f24;--blush:#eadcdf;--edge:clamp(20px,4.6vw,64px);--base:max(2.5svh,env(safe-area-inset-bottom),12px);--big:Inlet,Instrument,Arial,sans-serif;--mono:Plex,ui-monospace,monospace;font:17px/1.42 Instrument,Arial,sans-serif;color:var(--ink);background:var(--paper);color-scheme:light}
+:root{--paper:#f9f6f2;--ink:#33212f;--soft:#5d4b58;--mute:#756771;--line:#33212f24;--blush:#eadcdf;--edge:clamp(20px,4.6vw,64px);--bars:calc(100lvh - 100svh);--base:max(2.5svh,env(safe-area-inset-bottom) - var(--bars),12px);--dark:30 22 18;--big:Inlet,Instrument,Arial,sans-serif;--mono:Plex,ui-monospace,monospace;font:17px/1.42 Instrument,Arial,sans-serif;color:var(--ink);background:var(--paper);color-scheme:light}
 body,h1,h2,p,ol,ul{margin:0;padding:0}
 ol,ul{list-style:none}
 a{color:inherit;text-decoration:none}
@@ -24,13 +24,14 @@ header svg{display:block;width:clamp(92px,10vw,160px)}
 nav{display:flex;align-items:center;gap:clamp(16px,2.2vw,36px)}
 nav .pill{min-height:44px;background:none;border:1px solid;color:inherit}
 body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
-.indoors header{color:#fff;background:linear-gradient(#33212f73,transparent)}
+.indoors header{color:#fff;background:linear-gradient(rgb(var(--dark)/.42),transparent)}
 .contacting header{color:var(--ink);background:linear-gradient(var(--paper) 62%,#f9f6f200)}
 .asking header{background:linear-gradient(var(--blush) 62%,#eadcdf00)}
 
-/* The scene stays put. Everything else scrolls over it. */
+/* The scene stays put. Everything else scrolls over it. It fills the screen as it is once a phone's browser bars have slid away (lvh), and
+   the words and buttons keep to the part that always shows (svh), so nothing stops short and nothing moves when the bars do. --bars is the difference. */
 .journey{position:relative}
-.hold{position:fixed;inset:0 0 auto;height:100svh;overflow:hidden;background:linear-gradient(#b9b4c6,#ecc9c9 42%,#f7dcc4 58%,#6b5f66 62%,#7d7078)}
+.hold{position:fixed;inset:0 0 auto;height:100lvh;overflow:hidden;background:linear-gradient(#b9b4c6,#ecc9c9 42%,#f7dcc4 58%,#6b5f66 62%,#7d7078)}
 .hold.past{visibility:hidden}
 .hold .poster,.hold .layer,.hold .layer img,.hold canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .hold .poster,.hold .layer{transform-origin:50% 42%;will-change:opacity,scale}
@@ -43,18 +44,22 @@ h1 span{white-space:nowrap}
 .arrival p{margin-top:clamp(12px,2svh,22px);max-width:56ch;line-height:1.45;text-wrap:balance}
 .arrival a,.arrival button{pointer-events:auto}
 #services{display:inline-flex;align-items:center;gap:.5em;min-height:44px;margin-top:.35em;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
-.go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:46px;padding:0 1.35em;border-radius:99px;background:#33212f8c;color:#fff;font:400 13px/1 var(--mono);transition:background .35s}
+.go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--paper);color:var(--ink);font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:background .35s,color .35s}
 .go i{font-style:normal}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
-.stop{position:relative;z-index:2;height:184svh;margin-top:var(--way,72svh);pointer-events:none}
+.stop{position:relative;z-index:2;height:calc(184svh + var(--bars));margin-top:var(--way,72svh);pointer-events:none}
 .stop>span{position:absolute;top:0}
 #garden{--way:128svh}/* up the terrace and in through the door */
-#detail{--way:104svh}/* past the shelves */
+#detail{--way:104svh;--shade:.6}/* past the shelves, and on to a pale floor */
 #daylight{--way:150svh}/* out past the garden and round the yacht */
-.view{position:sticky;top:0;height:100svh;overflow:hidden}
-.view:before{content:'';position:absolute;inset:0;background:radial-gradient(118% 96% at 0 100%,#2b1a28db,#2b1a2880 34%,transparent 64%);opacity:var(--say,1)}
-.say{position:absolute;left:var(--edge);right:var(--edge);bottom:clamp(34px,8svh,92px);color:#fff;font-size:clamp(17px,1.35vw,22px);opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
+.view{position:sticky;top:0;height:calc(100svh + var(--bars))}
+body.resting .view{overflow:hidden}
+.say{position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--bars) + clamp(34px,8svh,92px));color:#fff;font-size:clamp(17px,1.35vw,22px);opacity:var(--say,1);translate:0 calc((1 - var(--say,1))*26px)}
+/* The shade is a warm dark, only as big as the words it carries and only as strong as they need (--shade, by place). It runs on below the screen,
+   so no edge shows as the words leave. */
+.say:before{content:'';position:absolute;z-index:-1;inset:-110px auto calc(-40svh - var(--bars)) calc(-1*var(--edge));width:min(1100px,74vw);background:rgb(var(--dark)/var(--shade,.44));mask:linear-gradient(transparent,#000 190px),linear-gradient(90deg,#000 34%,transparent);mask-composite:intersect}
+.say :is(h2,p){text-shadow:0 1px 20px rgb(var(--dark)/.5)}
 .say h2{font-size:clamp(44px,min(6vw,11svh),116px);line-height:1;max-width:12ch;text-wrap:balance}
 .say p{margin-top:.8em;max-width:35ch;text-wrap:pretty}
 .say a,.say button{pointer-events:auto}
@@ -62,9 +67,9 @@ h1 span{white-space:nowrap}
 .plain,#trim{display:inline-flex;align-items:center;min-height:50px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
 #trim{min-width:11.5em}
 .try{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.1em}
-.try button{display:inline-flex;align-items:center;gap:.6em;min-height:44px;padding:0 1.05em 0 .5em;border:1px solid #ffffff73;border-radius:99px;color:#fff;font-size:15px;background:#33212f66;transition:background .3s,border-color .3s}
+.try button{display:inline-flex;align-items:center;gap:.6em;min-height:44px;padding:0 1.05em 0 .5em;border:1px solid #ffffff73;border-radius:99px;color:#fff;font-size:15px;background:rgb(var(--dark)/.3);transition:background .3s,border-color .3s}
 .try button:before{content:'';width:28px;height:28px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #ffffff52}
-.try button[aria-pressed=true]{border-color:#fff;background:#33212fd9}
+.try button[aria-pressed=true]{border-color:#fff;background:rgb(var(--dark)/.72);box-shadow:inset 0 0 0 1px #fff}
 .say .note{margin-top:1.1em;max-width:none;font:400 13px/1.35 var(--mono);color:#fffdfb}
 
 /* With the motion paused, each place is a picture of its own. While the page moves they lie behind it instead (views.js). */
@@ -72,14 +77,15 @@ h1 span{white-space:nowrap}
 .still img{width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 .moving .stop .still{display:none}
 body.resting .stop.stop{height:100svh;margin-top:0}/* one picture after another */
-body.resting .stop .say,body.resting .view:before{opacity:1;translate:none}
+body.resting .stop .say{opacity:1;translate:none}
 body.resting .stop .still{opacity:1;visibility:visible}
 body.resting .choose,body.resting #trim{display:none}
+body.resting .stop{--bars:0px}
 body.resting *{transition:none!important;animation:none!important}
 
 /* Sound and pause. */
-#playback{position:fixed;right:var(--edge);bottom:var(--base);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:#fff}
-#playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:#33212f8c;transition:background .35s}
+#playback{position:fixed;right:var(--edge);top:calc(100svh - var(--base) - 46px);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:var(--ink)}
+#playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:var(--paper);transition:background .35s,color .35s}
 #audio{padding:0 16px!important}
 .waves{display:flex;gap:2px;align-items:center;height:18px}
 .waves i{width:1.5px;height:6px;background:currentColor}
@@ -135,11 +141,13 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 #draft .more a{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-underline-offset:.3em}
 .meter{position:fixed;left:14px;bottom:14px;z-index:9;padding:10px 12px;border-radius:8px;background:#000b;color:#fff;font:12px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
 
-.journey :focus-visible,#playback :focus-visible,header :focus-visible{outline:2px solid;outline-offset:4px}
+.journey :focus-visible,header :focus-visible{outline:2px solid;outline-offset:4px}
+.say .pill:focus-visible{outline-color:#fff}
+.arrival .go:focus-visible,#playback :focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--paper)}
 .arrival #services:focus-visible,.useful :focus-visible,.end :focus-visible,dialog :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){
  .say .pill:hover,.useful>.pill:hover{background:var(--ink);color:#fff}
- .go:hover,#playback button:hover{background:var(--ink)}
+ .go:hover,#playback button:hover{background:var(--ink);color:#fff}
  nav a:not(.pill):hover,footer a:hover,#offer>a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
  nav .pill:hover{background:#fff;color:var(--ink);border-color:#fff}
  .contacting nav .pill:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -152,28 +160,35 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  h1{font-size:min(14.2vw,8.6svh);line-height:.98}
  h1 span{display:block}
  .arrival p{max-width:33ch}
- .view:before{background:linear-gradient(0deg,#2b1a28eb,#2b1a28a8 30%,transparent 60%)}
- .say{bottom:calc(var(--base) - 2px)}/* its last line shares the row with sound and pause */
+ .say:before{inset:-84px calc(-1*var(--edge)) calc(-40svh - var(--bars));width:auto;mask:linear-gradient(transparent,#0002 24px,#0006 52px,#000b 84px,#000e 112px,#000 140px)}
+ .say{bottom:calc(var(--bars) + var(--base) - 2px)}/* its last line shares the row with sound and pause */
  #services{display:none}
- .say h2{font-size:min(14vw,7.6svh)}
- .stop{height:172svh}
- #inside{--way:64svh}
+ .say h2{font-size:min(12.3vw,7.4svh);max-width:none}
+ .stop{height:calc(172svh + var(--bars))}
+ #inside{--way:64svh;--shade:.54}
+ #detail{--shade:.36}
 }
 @media(max-height:760px){.say .note{display:none}}
 @media(max-width:620px){
  .say .note{display:none}
- .actions{flex-direction:column;align-items:flex-start;gap:6px}
+ .say p{margin-top:.5em;line-height:1.36}
+ .actions{flex-direction:column;align-items:flex-start;gap:0;margin-top:14px}
+ .say .pill{min-height:48px}
+ .plain,#trim{min-height:46px}
+ .try{flex-wrap:nowrap;gap:8px;margin-top:14px}
+ .try button{gap:7px;padding:0 13px 0 8px}
+ .try button:before{width:24px;height:24px}
  nav{gap:14px;font-size:15px}
  nav .pill{padding:0 1em}
  .go{left:var(--edge);translate:none}
  #audio{padding:0!important}
  #audio-state{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
-@media(max-width:350px){.say{bottom:calc(var(--base) + 56px)}}
+@media(max-width:350px){.say{bottom:calc(var(--bars) + var(--base) + 56px)}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){
  .arrival{padding-top:66px}
  .arrival p,.say p:not(.note),.note{display:none}
- .say{bottom:20px}
+ .say{bottom:calc(var(--bars) + 20px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.waves i{animation:none!important}}
 @media(forced-colors:active){.pill,.try button,.go{border:1px solid}}
