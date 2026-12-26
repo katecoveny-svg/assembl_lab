@@ -32,7 +32,7 @@
 #pins{position:absolute;inset:0;pointer-events:none}
 .pin{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:44px;padding:0;border:0;background:transparent!important}
 .pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
-.pin span{width:26px;height:26px;border-radius:50%;color:var(--plum);background:var(--paper);font:500 12px/24px Plex,monospace;border:1px solid var(--paper);box-shadow:0 0 0 5px #fffdfb63,0 3px 12px #10262e77}
+.pin span{width:26px;height:26px;border-radius:50%;color:var(--plum);background:var(--paper);font:500 12px/24px Plex,monospace;border:1px solid var(--paper);box-shadow:0 0 0 5px #fffdfb63,0 3px 12px #33212f77}
 .pin[aria-pressed=true] span,.pin:hover span{background:var(--plum);color:var(--paper)}
 #route{margin-left:auto}
 .item-title{gap:4px;margin:9px 0 14px}
@@ -40,7 +40,7 @@
 .item-title button{border:1px solid var(--line)}
 #pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #pieces button{padding:6px;min-height:44px;font-size:14px;flex-wrap:wrap;gap:5px}
-.dot{display:block;height:12px;width:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #10262e22}
+.dot{display:block;height:12px;width:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #33212f22}
 #meta{margin:18px 0 7px;font-size:14px;color:var(--muted)}
 #description,#dims,#overview{font-size:15px;line-height:1.4}
 #style>p.eyebrow{margin:21px 0 9px;font-size:14px}
@@ -82,7 +82,7 @@ dialog.recording::backdrop{background:var(--plum)}
 #pairStage :is(canvas,input){position:absolute;inset:0;width:100%;height:100%;margin:0}
 #pairStage .pair-a{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 #pairStage[aria-busy=true] canvas{visibility:hidden}
-#pairBar{position:absolute;inset:0 auto 0 var(--split);width:2px;background:var(--paper);box-shadow:0 0 6px #10262e66}
+#pairBar{position:absolute;inset:0 auto 0 var(--split);width:2px;background:var(--paper);box-shadow:0 0 6px #33212f66}
 #pairBar:before{content:'↔';position:absolute;left:1px;top:50%;display:grid;place-items:center;width:44px;height:44px;transform:translate(-50%,-50%);background:var(--paper);border-radius:50%;font-size:24px}
 #pairStage:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
 #pairStage input{opacity:0;cursor:ew-resize;touch-action:pan-y}

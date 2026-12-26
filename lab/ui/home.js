@@ -60,7 +60,7 @@ function frame(t){
  // Words come up where they will stay, once the page is holding them.
  for(const [i,s] of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i===3?3.962:i+1-.15))/(i===3?.03:.09))*(i<3?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
- if(!seen){pictures.show(paused?0:at);hold.classList.remove('live')}
+ if(!seen){pictures.show(paused?0:at);hold.classList.remove('live');whole=false}
  if(seen&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
