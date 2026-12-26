@@ -69,6 +69,7 @@ function frame(t){
  gauge(dt)
  if(!paused&&!talking)wake()
 }
+const safe=()=>{if(risky){risky=false;keep(false)}}
 const fell=e=>{why=String(e?.message||e).slice(0,300);console.warn('Shown as pictures',e)}
 // ?debug=1 shows what this device is actually drawing.
 let meter=null,frames=0,span=0
@@ -80,18 +81,22 @@ function gauge(dt){
  const[pw,ph,ratio]=scene.pixels
  meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(scene.real?'WebGPU':'WebGL 2')+'\neffects step '+scene.lean+' of 2 · sharpness '+Math.round(scale*100)+'% · place '+at.toFixed(2);frames=0;span=0
 }
-// An iPhone needs far longer than a computer to build the scene, and the page would stick while it did. Until that is quick it keeps the pictures.
-const phone=!!window.CSS?.supports?.('-webkit-touch-callout','none')
+// A phone that runs out of room can drop the whole tab. If that ever happens while the scene is coming in, the next few visits keep the pictures.
+const NOTE='assembl-scene',keep=(on=true)=>{if(!low)return;try{on?localStorage.setItem(NOTE,Date.now()):localStorage.removeItem(NOTE)}catch{}}
+const dropped=()=>{try{return Date.now()-localStorage.getItem(NOTE)<2592e5}catch{return false}}
+let risky=false
+addEventListener('pagehide',()=>{if(risky)keep(false)})
 async function open(){
- if(phone&&!/[?&]live=1/.test(location.search)){why='an iPhone, so pictures for now';return}
  if(asked||navigator.connection?.saveData||calm.matches)return
  asked=true
+ if(low&&dropped()){why='the last visit was dropped while the scene came in';return}
+ risky=true;keep()
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=36'),import('./boat.js?v=4')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=37'),import('./boat.js?v=4')])
   const s=await m.opening(canvas,low,{at:()=>at??0,boat:()=>boat(low)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;whole=false;hold.classList.remove('live');wake()};wake()
-  await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
- }catch(e){fell(e)}
+  await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake();setTimeout(safe,4000)
+ }catch(e){fell(e);safe()}
 }
 
 const motion=$('motion'),audio=$('audio'),sound=createSound();let on=false
@@ -128,7 +133,7 @@ addEventListener('scroll',()=>{
  wake()
 },{passive:true})
 for(const e of['resize','load'])addEventListener(e,()=>{measure();wake()})
-document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)mute();else wake()})
+document.addEventListener('visibilitychange',()=>{last=0;if(risky)keep(!document.hidden);if(document.hidden)mute();else wake()})
 document.addEventListener('close',()=>{last=0;wake()},true)
 
 // Choose a fabric or a hull and it changes in the scene. The hull goes with you to the boat's configurator.
