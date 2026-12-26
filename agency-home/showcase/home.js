@@ -51,7 +51,7 @@ function frame(t){
  sound.shift(clamp(at/stops.length)*.5)
  if(past)return
  const seen=!!scene&&able(scene,paused?0:at)
- if(!seen){pictures.show(paused?0:at);hold.classList.remove('live')}
+ if(!seen){pictures.show(paused?0:at);hold.classList.remove('live');whole=false}
  if(seen&&!talking){
   if(!paused){
    clock+=dt;entry=Math.min(5,entry+dt)
