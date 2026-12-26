@@ -197,7 +197,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   for(let i=0;;i++){
    count();draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()
    if(faults)throw new Error('The browser reported '+faults+' faults while drawing')
-   if(i){count();draw(0,at());if(!blank(canvas))break;if(i>7)throw new Error('Nothing was drawn');await breathe(true)}
+   if(i){count();draw(0,at());if(!await blank(canvas))break;if(i>7)throw new Error('Nothing was drawn');await breathe(true)}
   }
   last=-1;since=0;live=true
  }

@@ -72,11 +72,17 @@ export function hasten(device,count){
  return close
 }
 
-// Look before it is shown. A browser can draw nothing at all and say nothing about it.
-export function blank(canvas){
- const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=16;c.height=32;x.drawImage(canvas,0,0,16,32)
- const d=x.getImageData(0,0,16,32).data;let low=255,high=0;for(let i=0;i<d.length;i+=4){const l=d[i]+d[i+1]+d[i+2];low=Math.min(low,l/3);high=Math.max(high,l/3)}
- return high-low<10
+// Look before it is shown: a browser can draw nothing at all and say nothing about it. Only Safari is asked, and two ways of reading have to agree,
+// because a browser can also hand back an empty copy of a canvas that is perfectly full (Chrome does, when it is busy).
+export async function blank(canvas){
+ if(!apple)return false
+ const c=document.createElement('canvas'),x=c.getContext('2d');c.width=16;c.height=32
+ const flat=picture=>{
+  x.clearRect(0,0,16,32);x.drawImage(picture,0,0,16,32);const d=x.getImageData(0,0,16,32).data;let low=765,high=0
+  for(let i=0;i<d.length;i+=4){const l=d[i]+d[i+1]+d[i+2];low=Math.min(low,l);high=Math.max(high,l)}return high-low<30
+ }
+ if(!flat(canvas))return false
+ try{const copy=await createImageBitmap(canvas),none=flat(copy);copy.close();return none}catch{return false}
 }
 // The next moment the page is in front of someone.
 export const facing=()=>new Promise(done=>{const look=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',look);done()};document.addEventListener('visibilitychange',look);look()})
