@@ -162,7 +162,16 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 }
 @media(hover:hover) and (min-width:900px){.tools a:hover{padding-left:22px}.tools:hover a:not(:hover){opacity:.45}.tools a:hover img{opacity:1;visibility:visible;scale:1}}
 @media(max-width:899px){.useful-head{grid-template-columns:1fr}.useful h2{max-width:9ch}}
-@media(hover:none),(max-width:899px){.tools img{display:none}.tools a{grid-template-columns:1fr auto}.tools span{grid-column:1;grid-row:2}.tools svg{grid-row:1/3;grid-column:2}}
+/* No pointer to follow, so each picture sits above its name and the whole of it is the link. */
+@media(hover:none),(max-width:899px){
+ .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:52px 28px;border:0}
+ .tools li{border:0}
+ .tools a{grid-template-columns:1fr;gap:7px;padding:0}
+ .tools img{order:-1;position:static;width:100%;margin-bottom:11px;opacity:1;visibility:visible;translate:none;scale:none;transition:none;background:var(--blush);outline:1px solid #33212f1a;outline-offset:-1px}
+ .tools strong{font-size:clamp(28px,7.4vw,34px)}
+ .tools span{font-size:17px;line-height:1.42;max-width:34ch;color:var(--soft);text-wrap:pretty}
+ .tools svg{display:none}
+}
 @media(max-aspect-ratio:1/1){
  .arrival{padding-top:max(92px,12svh)}
  h1{font-size:min(14.2vw,8.6svh);line-height:.98}
