@@ -20,8 +20,8 @@ export function sheetTile(e, n, scale) {
 
 export async function readPhoto(at, half, px, { fetch: f = (...a) => fetch(...a), signal, only = null } = {}) {
   const near = only ? [only] : (await list(f)).filter((s) => at.lon >= s.b[0] && at.lon <= s.b[2] && at.lat >= s.b[1] && at.lat <= s.b[3]).slice(0, 10);
-  for (const set of near) {
-    const url = (t) => `${BUCKET}${set.p}/rgb/2193/${t.name}.tiff`, open = (t) => openCog(url(t), { fetch: f, signal, headBytes: 16384 }).catch((e) => { if (e.notFound) return null; throw e; });
+  for (const set of near) try {
+    const url = (t) => `${BUCKET}${set.p}/rgb/2193/${t.name}.tiff`, open = (t) => openCog(url(t), { fetch: f, signal, headBytes: set.s > 1000 ? 65536 : 16384 }).catch((e) => { if (e.notFound) return null; throw e; });
     const middle = sheetTile(at.e, at.n, set.s), first = middle && (await open(middle));
     if (!first || first.levels[0].compression !== "webp" || first.epsg !== 2193) continue;
     const n = Math.round((2 * half) / px), canvas = document.createElement("canvas"); canvas.width = canvas.height = n;
@@ -30,7 +30,7 @@ export async function readPhoto(at, half, px, { fetch: f = (...a) => fetch(...a)
     await Promise.all([...tiles.values()].map(async (t) => {
       const cog = t.name === middle.name ? first : await open(t); if (!cog) return;
       // the smallest picture in the file that is still as sharp as asked for
-      let q = 0; while (q + 1 < cog.levels.length && cog.pixel[0] * cog.levels[q + 1].factor <= px * 1.2) q++;
+      let q = 0; while (q + 1 < cog.levels.length && cog.pixel[0] * cog.levels[q + 1].factor <= px * 1.4) q++;
       const L = cog.levels[q], m = cog.pixel[0] * L.factor, [oe, on] = cog.origin, want = [], w = L.tileWidth * m, h = L.tileHeight * m;
       for (let ty = Math.max(0, Math.floor((on - top) / h)); ty < L.down && on - ty * h > at.n - half; ty++) for (let tx = Math.max(0, Math.floor((left - oe) / w)); tx < L.across && oe + tx * w < at.e + half; tx++) want.push([tx, ty]);
       await Promise.all((await cog.tileRanges(q, want)).map(async (r) => {
@@ -42,7 +42,7 @@ export async function readPhoto(at, half, px, { fetch: f = (...a) => fetch(...a)
     if (!x.getImageData(n >> 1, n >> 1, 1, 1).data[3]) continue; // the set covers the district but not this spot
     x.globalCompositeOperation = "destination-over"; x.fillStyle = "#3d7486"; x.fillRect(0, 0, n, n); // out at sea there is no photo
     return { canvas, half, at, set, title: set.t, year: set.y, by: set.by, metres: set.m };
-  }
+  } catch (e) { if (signal?.aborted) throw e; console.warn(`Aerial photo ${set.p} could not be read`, e); } // on to the next set
   return null;
 }
 
