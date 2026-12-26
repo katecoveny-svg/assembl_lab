@@ -61,7 +61,7 @@ body.resting .view{overflow:hidden}
 .say:before{content:'';position:absolute;z-index:-1;inset:-110px auto calc(-40svh - var(--bars)) calc(-1*var(--edge));width:min(1100px,74vw);background:rgb(var(--dark)/var(--shade,.44));mask:linear-gradient(transparent,#000 190px),linear-gradient(90deg,#000 34%,transparent);mask-composite:intersect}
 .say :is(h2,p){text-shadow:0 1px 20px rgb(var(--dark)/.5)}
 .say h2{font-size:clamp(44px,min(6vw,11svh),116px);line-height:1;max-width:12ch;text-wrap:balance}
-.say p{margin-top:.8em;max-width:35ch;text-wrap:pretty}
+.say p{margin-top:.8em;max-width:35ch;text-wrap:balance}
 .say a,.say button{pointer-events:auto}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:1.15em;font-size:clamp(16px,1.15vw,19px)}
 .plain,#trim{display:inline-flex;align-items:center;min-height:50px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
