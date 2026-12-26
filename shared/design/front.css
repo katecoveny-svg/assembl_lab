@@ -1,0 +1,53 @@
+/* The boat, the garden and the house wear the front pages' ink, paper and quiet buttons. On a phone the scene gets the room: one line of
+   buttons at a time, and the rest when you open the controls. Loaded last. */
+:root,body.summer-house,html.summer-house{--ink:#33212f;--paper:#f9f6f2;--chalk:#f1eae9;--soft:#65515f;--rose:#855a62;--rule:#33212f24;--water:#33212f;--warm:#f9f6f2;--seed:#eadcdf}
+body,header{background:var(--paper)}
+:focus-visible{outline-color:#855a62}
+
+/* assembl. boat, assembl. garden, assembl. house: as the lab writes its own name. */
+header>a:first-child{width:clamp(92px,7.8vw,134px)}
+header h1,.summer-house header h1{margin:0 auto 0 0;padding:.17em 0 0 7px;border:0;max-width:none;font-weight:400;font-size:clamp(18px,1.48vw,24px);line-height:1;letter-spacing:-.04em;color:#756771;white-space:nowrap}
+header button:is(#undo,#redo){font-size:16px;font-weight:400;letter-spacing:-.01em}
+#tour-link{padding:0 1.15em;border:1px solid;color:var(--ink);background:none;font-size:16px;font-weight:400;letter-spacing:-.01em}
+@media(hover:hover){#tour-link:hover{background:var(--ink);color:var(--paper)}}
+
+#toggle,.primary,button[aria-pressed=true],#tabs button[aria-pressed=true],#tabs button[aria-selected=true],#voyage .go,#voyage button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}
+#tabs button:enabled:not([aria-pressed=true]):not([aria-selected=true]):hover{background:var(--seed);color:var(--ink)}
+#voyage{color:var(--ink)!important;background:var(--paper)!important}
+#voyage button:not(.go,[aria-pressed=true]){color:var(--ink);border-color:var(--rule)}
+#location,#angle,#gp-paint{color:var(--ink);background:#f9f6f2f2}
+.gp-dock button:not(#gp-paint,[aria-pressed=true]),#still-motion:not([aria-pressed=true]){color:#fff;background:#33212fb8;border-color:#ffffff4d}
+#viewport{background:#2b2228}
+#tent-site a,#reframe{color:var(--soft)}
+.journey button:first-child,.journey button[aria-pressed=true],.journey button:first-child[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#studio-start{background:var(--paper)!important;color:var(--ink)!important}
+#studio-start progress{accent-color:#855a62!important}
+/* What the picture is, said once and small. */
+footer#loading{color:var(--soft);background:none;letter-spacing:.02em}
+
+@media(max-width:800px),(max-height:500px) and (pointer:coarse){
+  :root{--bar:calc(56px + env(safe-area-inset-top,0px))}
+  header{gap:4px;padding:env(safe-area-inset-top,0px) 16px 0}
+  header>a:first-child{width:92px}
+  header h1,.summer-house header h1{font-size:18px}
+  /* There is nothing to undo until something has changed. */
+  header button:is(#undo,#redo):disabled{display:none}
+  header button:is(#undo,#redo){min-width:44px;padding:0 6px;font-size:15px}
+  #tour-link{min-height:44px;margin-left:auto;font-size:15px}
+  main:not(.open) section>div:not([id]):not([class]),main:not(.open) .journey>:not(button){display:none}
+  #location,#angle{top:12px;border:0;box-shadow:0 1px 10px #1e161226}
+  #views{padding:7px 16px;gap:6px;scrollbar-width:none}
+  #views::-webkit-scrollbar{display:none}
+  #views button,.summer-house #views button{padding:0 14px;font-size:15px;font-weight:450;border:1px solid var(--rule)}
+  #views button[aria-pressed=true]{border-color:var(--ink)}
+  .journey:not([hidden]){padding:4px 16px;gap:8px}
+  .journey button{border-radius:60px;font-size:15px;font-weight:450}
+  #tent-site{padding:0 16px;gap:18px}
+  #tent-site a,#reframe{font-size:13px}
+  footer#loading{padding:8px 16px 0;font-size:10px;letter-spacing:0;white-space:nowrap}
+  /* Over the picture, where there is one to say it on. */
+  body:not(.summer-house) #viewport~footer#loading:not(:has(~#tent-site:not([hidden]))){position:absolute;left:16px;bottom:var(--under,70px);padding:5px 8px;color:#fff;background:#1e16128c;border-radius:6px;pointer-events:none}
+  section{position:relative}
+  aside,.open aside,main:not(.open) aside{border:0;background:var(--paper);box-shadow:none}
+  main:not(.open) #toggle{height:48px;font-size:16px;font-weight:450}
+}
