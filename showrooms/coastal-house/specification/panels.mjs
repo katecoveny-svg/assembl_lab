@@ -95,7 +95,7 @@ export function mountPanels(api){
       '<h3>What the budget covers</h3><p>CH-CP-01 uses example practice allowances and public prices for selected taps and lights. It excludes unpriced and differently scoped items on both sides. It is not a project estimate or a supplier offer.</p>'+
       '<p class="small">Model finishes use the existing Assembl material library and original geometry. <a href="'+taxSource+'" target="_blank" rel="noopener noreferrer">GST basis · Inland Revenue ↗</a></p>'+
       '<div class="actions"><button class="outline" id="reset">Reset example</button><a class="button ink" href="'+enquiry(s)+'">Draft an enquiry '+icon('out')+'</a></div>'+
-      '<p class="small">Custom rates are left unpriced in this enquiry. Use Save &amp; share to include them.</p>','Assembl Specification Studio')
+      '<p class="small">Custom rates are left unpriced in this enquiry. Use Save &amp; share to include them.</p>','assembl Specification Studio')
     $('openModel').onclick=openModel;$('newReview').onclick=role;$('reset').onclick=reset
   }
   function details(j=selected(get(),get().focus)){

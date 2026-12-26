@@ -263,7 +263,7 @@ export function brief(s,link){
  const items=l.rows.map(r=>r[side.toLowerCase()])
  const also=l.rows.map(r=>r[s.side?'a':'b']).filter(p=>p.status==='Shortlisted')
  const describe=p=>p.status+' · '+p.id+' / '+p.code+' · '+p.finish+' · '+p.quantity+' '+p.unit+' · '+p.scope+' · '+money(p.subtotal)+' · '+p.basis
- return ['Assembl Specification Studio · Coastal House · illustrative model',
+ return ['assembl Specification Studio · Coastal House · illustrative model',
  'Scheme '+side+' · '+lightNames[s.light]+' · '+viewLabel(s),
  'Comparable change B minus A · NZD '+money(l.delta,true)+' incl GST · '+l.count+' of '+l.rows.length+' lines',
  ...(l.missing.length?['Outside comparison · '+l.missing.join(', ')]:[]),
