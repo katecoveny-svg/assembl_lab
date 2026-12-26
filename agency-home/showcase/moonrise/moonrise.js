@@ -212,7 +212,8 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  function dress(where){const c=ask.dress[where];if(!c)return;if(where==='yacht')cabin?cabin.dress(...c):vessel?.dress(c);else home?.dress(...c)}
 
  // What has been put together stays together: the table and the yacht only ever move towards being finished.
- let laid=0,bow=-1e4,up=0
+ // The house stands finished on the homepage from the first frame, as it does in the picture before it.
+ let laid=0,bow=-1e4,up=lab?0:1
  function draw(t,u,dx=0,dy=0,paint=1){
   const still=!!ask.instant,dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   // The view is never still: a slow drift from the moment the scene takes over, so the shore, the house and the island slide against each other.
