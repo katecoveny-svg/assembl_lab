@@ -9,7 +9,7 @@ import {furnish,lounge} from './lounge.js'
 import {raising} from './raise.js'
 
 // Things too small to miss from the water. They can come in a moment after the house has (moonrise.js).
-const SMALL=['log','print','canvas','fruit','leather','cloth','ceramic','clay','bisque','linen_white','linen_blue','linen_rust']
+const SMALL=['log','print','fruit','leather','cloth','ceramic','clay','bisque','linen_white','linen_blue','linen_rust']
 const read=async(base,name)=>{const r=await fetch(base+name);if(!r.ok)throw new Error(name);return r}
 const open=r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 // drawn: the floor plan as well, to lay on the deck before the house goes up.
