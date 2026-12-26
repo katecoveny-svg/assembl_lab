@@ -168,7 +168,9 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  }
  // Go through something without drawing it, so that every shader it would have used is built.
  async function rehearse(act){
-  const asked=[];count();renderer.render=(s,c)=>{asked.push(renderer.compileAsync(s,c))}
+  // A picture kept without depth needs its shaders built without it too, and three.js only looks at the renderer for that.
+  const asked=[],depth=renderer.depth;count()
+  renderer.render=(s,c)=>{const to=renderer.getRenderTarget();renderer.depth=to?to.depthBuffer:depth;asked.push(renderer.compileAsync(s,c));renderer.depth=depth}
   try{act()}finally{delete renderer.render}
   await Promise.all(asked);check()
  }
