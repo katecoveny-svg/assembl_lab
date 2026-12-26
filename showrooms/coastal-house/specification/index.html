@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Assembl Specification Studio · Coastal House</title>
+  <title>Room studio, Coastal House · assembl</title>
   <meta name="description" content="Walk through a coastal home. Try finishes, fittings and furnishings in place, compare two design schemes and take away a selections schedule with an indicative NZD budget.">
   <meta name="theme-color" content="#faf8f5">
   <meta name="referrer" content="no-referrer">
@@ -50,6 +50,21 @@
   #swatches:has(.sample:nth-child(4)) .swatch{width:15px}
   #swatches:has(.sample:nth-child(4)) .copy{font-size:12px}
 }
+/* assembl. room: the front pages' ink, paper and way of writing a name. */
+:root{--paper:#f9f6f2;--plum:#33212f;--ink:#33212f;--quiet:#65515f;--line:#33212f24;--rule:1px solid #33212f24}
+header{gap:7px}
+header a.mark img{width:clamp(92px,7.8vw,134px)}
+header h1{width:auto;padding-top:.17em;font-size:clamp(18px,1.48vw,24px);line-height:1;letter-spacing:-.04em;color:#756771}
+header nav{margin-left:auto}
+#enquire{border-radius:99px;padding-inline:18px}
+@media(max-width:445px){
+  header{display:flex;gap:6px;min-height:56px;padding-block:env(safe-area-inset-top,0px) 0}
+  header a.mark{min-height:44px}
+  header a.mark,header h1{align-self:center}
+  header nav{gap:2px}
+  #role{padding-inline:6px}
+  #enquire{padding-inline:15px}
+}
 </style>
 </head>
 <body>
@@ -72,8 +87,8 @@
     <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6M6 10h8m-4-4v8"/></symbol>
   </defs></svg>
   <header>
-    <a class="mark" href="/" aria-label="Assembl Lab"><img src="/lab/ui/assembl.svg" width="102" height="22" alt="assembl."></a>
-    <h1>Specification Studio</h1>
+    <a class="mark" href="/" aria-label="assembl lab"><img src="/lab/ui/assembl.svg" width="102" height="22" alt="assembl."></a>
+    <h1>room</h1>
     <nav aria-label="Project">
       <button id="role" aria-haspopup="dialog"><span>Client</span> <svg><use href="#down"/></svg></button>
       <button id="save" aria-haspopup="dialog" aria-label="Save and share"><svg><use href="#send"/></svg><span>Save &amp; share</span></button>
