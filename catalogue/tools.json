@@ -462,7 +462,7 @@
   {
    "slug": "roof-solar",
    "title": "Roof solar",
-   "promise": "Explore sun and shade across a site and compare solar estimates by month.",
+   "promise": "Find any New Zealand roof from the air, lay panels on it and see what it could make by month.",
    "group": "architecture",
    "url": "/roof-solar/",
    "also": [],
@@ -474,10 +474,10 @@
     "roof",
     "panels"
    ],
-   "poster": "/lab/v3/img/tiles/roof-solar-16d-glass.webp",
-   "poster_w": 960,
-   "poster_h": 600,
-   "alt": "Photovoltaic modules on a standing seam roof in the solar study"
+   "poster": "/roof-solar/media/place-wide.webp",
+   "poster_w": 1600,
+   "poster_h": 900,
+   "alt": "Solar panels laid out on the library and Artworks at Oneroa, Waiheke, drawn over an aerial photo"
   },
   {
    "slug": "auckland-live",

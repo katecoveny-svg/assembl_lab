@@ -8,17 +8,13 @@ import {panelPart,laminate} from './module-detail.mjs';
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { Sky } from "three/addons/objects/Sky.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { openSky, haze } from "./sky.mjs?v=1";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sunPosition, sunVector, daySteps } from "./sun.mjs";
 import { heightAt, planeZ, inRings, cellIndex, PANEL } from "./roof.mjs";
-import { drawCanopy } from "./foliage.mjs?v=crown3";
+import { drawCanopy } from "./foliage.mjs?v=photo1";
 import { drawRoof, roofCap, nearestOnRings, ringsBox, canopyTrees } from "./look.mjs";
+import { foldRoof } from "./fold.mjs?v=1";
 
 const UP = 2; // measured-surface view: each LiDAR cell is drawn as UP x UP quads, smoothly between the heights
 const R_DRAW = 88; // metres round the point that are drawn; the ground fades out from 66 m
@@ -32,30 +28,16 @@ float vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x), mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x), f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x), mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x), f.y), f.z); }
 float fbm3(vec3 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vn3(p); p*=2.03; a*=.5; } return s; }`;
+// the place from above (photo.mjs): the same picture lies over the ground and the roofs, with a sharper piece round the chosen building.
+// It was taken on one day in one light, so its darkest shadows are lifted a little: here the sun moves.
+const PHOTO_GLSL = `
+uniform sampler2D uPhoto, uClose; uniform float uPhotoOn, uPhotoHalf, uCloseOn; uniform vec3 uCloseAt;
+vec4 fromAbove(vec3 w){ vec2 p = w.xz / (2.*uPhotoHalf) + .5; vec4 c = texture2D(uPhoto, p); c.a *= uPhotoOn * step(max(abs(p.x-.5), abs(p.y-.5)), .5);
+  vec2 q = (w.xz - uCloseAt.xy) / (2.*uCloseAt.z) + .5; vec4 k = texture2D(uClose, q); float e = max(abs(q.x-.5), abs(q.y-.5)); c.rgb = mix(c.rgb, k.rgb, k.a * uCloseOn * (1. - smoothstep(.46, .5, e)));
+  float l = dot(c.rgb, vec3(.2126,.7152,.0722)); c.rgb *= .82 * mix(1., clamp(.055/max(l,.008), 1., 2.6), .6); return c; }`;
 // bump from a scalar height field by screen derivatives (three's perturbNormalArb), used where no direction is known
 const BUMP_GLSL = `{ vec2 dH = vec2(dFdx(bumpH), dFdy(bumpH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1) * faceDirection;
   vec3 grad = sign(det) * (dH.x * R1 + dH.y * R2); vec3 nOut = abs(det) * normal - grad; normal = dot(nOut, nOut) > 1e-10 ? normalize(nOut) : normal; }`;
-
-// Cinema-grade editorial post pass matching lab01_moss.js: split-tone cool sky shadows / warm highlights, S-curve, 35mm grain, soft vignette.
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.16 }, uGrain: { value: 0.014 }, uWarmth: { value: 0.04 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform float uWarmth; varying vec2 vUv;
-    float grRand(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 x = clamp(c.rgb, 0.0, 1.0);
-      x = x * 0.97 + 0.012;
-      x = mix(x, x * x * (3.0 - 2.0 * x), 0.22);
-      float l = dot(x, vec3(.2126,.7152,.0722));
-      x = mix(vec3(l), x, 1.08);
-      vec3 shadowTint = vec3(0.95, 0.98, 1.03);
-      vec3 highTint = vec3(1.0 + uWarmth, 1.0 + uWarmth * 0.35, 1.0 - uWarmth * 0.6);
-      x *= mix(shadowTint, highTint, smoothstep(0.15, 0.85, l));
-      vec2 d = vUv - 0.5;
-      float vig = smoothstep(0.92, 0.24, length(d));
-      x *= mix(1.0 - uVig, 1.0, vig);
-      x += (grRand(vUv * 850.0 + fract(uTime * 17.3)) - 0.5) * uGrain;
-      gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
-};
 
 // a small deterministic random from a number, so the same building always gets the same finish
 const hash = (x) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -78,13 +60,13 @@ export class RoofScene {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.96; r.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xcfdce6, 60, 330);
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xcfdce6, 110, 780);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 9000);
     this.controls = new OrbitControls(this.camera, canvas); this.controls.enableDamping = true; this.controls.dampingFactor = 0.08; this.controls.maxPolarAngle = Math.PI * 0.485; this.controls.minDistance = 6; this.controls.maxDistance = 320;
     this.root = new THREE.Group(); this.scene.add(this.root); this.look = new THREE.Group(); this.root.add(this.look);
+    const blank = new THREE.DataTexture(new Uint8Array([120, 130, 90, 255]), 1, 1); blank.needsUpdate = true; this.aerial = { uPhoto: { value: blank }, uPhotoOn: { value: 0 }, uPhotoHalf: { value: 90 }, uClose: { value: blank }, uCloseOn: { value: 0 }, uCloseAt: { value: new THREE.Vector3(0, 0, 30) } }; this.blank = blank;
     // sky and light
-    this.sky = new Sky(); this.sky.scale.setScalar(5000); this.scene.add(this.sky); this.sky.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("gl_FragColor = vec4( retColor, 1.0 );", "gl_FragColor = vec4( retColor * 0.9, 1.0 );"); };
-    const u = this.sky.material.uniforms; u.turbidity.value = 2.1; u.rayleigh.value = 1.45; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8;
+    this.sky = openSky(); this.scene.add(this.sky);
     this.sun = new THREE.DirectionalLight(0xfff4e6, 3.0); this.sun.castShadow = true; const S = tier === "high" ? 4096 : 2048; this.sun.shadow.mapSize.set(S, S);
     Object.assign(this.sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 900 }); this.sun.shadow.bias = -0.0003; this.sun.shadow.normalBias = 0.05;
     this.scene.add(this.sun, this.sun.target);
@@ -93,29 +75,9 @@ export class RoofScene {
     this.roomEnvRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.roomEnvRT.texture;
     this.scene.environmentIntensity = 0.45;
-    this.skyScene = new THREE.Scene(); this.skySky = new Sky(); this.skySky.scale.setScalar(5000); this.skyScene.add(this.skySky);
+    this.skyScene = new THREE.Scene(); this.skySky = openSky(); this.skyScene.add(this.skySky);
     this.skyBounce = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8e8b80 }));
     this.skyBounce.position.y = -20; this.skyScene.add(this.skyBounce);
-    // contact shading and a cinema grade on the high tier; phones draw straight to the screen
-    if (tier === "high") {
-      const c = (this.composer = new EffectComposer(r)); c.addPass(new RenderPass(this.scene, this.camera));
-      this.gtao = new GTAOPass(this.scene, this.camera, 800, 600);
-      this.gtao.normalMaterial.side = THREE.DoubleSide;
-      this.gtao.gtaoMaterial.fragmentShader = this.gtao.gtaoMaterial.fragmentShader
-        .replace("vec3 normalInSlice = normalize(viewNormal - sliceBitangent * dot(viewNormal, sliceBitangent));", "vec3 nSliceRaw = viewNormal - sliceBitangent * dot(viewNormal, sliceBitangent); vec3 normalInSlice = dot(nSliceRaw, nSliceRaw) > 1e-8 ? normalize(nSliceRaw) : viewDir;")
-        .replace("float sampleCosHorizon = dot(viewDir, normalize(viewDelta));", "float vdLen = length(viewDelta); float sampleCosHorizon = vdLen > 1e-4 ? dot(viewDir, viewDelta / vdLen) : cosHorizons.x;")
-        .replace("float sampleCosHorizon = dot(viewDir, normalize(viewDelta));", "float vdLen2 = length(viewDelta); float sampleCosHorizon = vdLen2 > 1e-4 ? dot(viewDir, viewDelta / vdLen2) : cosHorizons.y;")
-        .replace("vec2 sinHorizons = sqrt(1. - cosHorizons * cosHorizons);", "cosHorizons = clamp(cosHorizons, -1.0, 1.0); vec2 sinHorizons = sqrt(max(vec2(0.0), 1. - cosHorizons * cosHorizons));");
-      this.gtao.gtaoMaterial.needsUpdate = true;
-      const origOverrideVis = this.gtao.overrideVisibility.bind(this.gtao);
-      this.gtao.overrideVisibility = () => {
-        origOverrideVis();
-        const leafMesh = this.foliageGroup?.children?.[0];
-        if (leafMesh) { this.gtao._visibilityCache.set(leafMesh, leafMesh.visible); leafMesh.visible = false; }
-      };
-      this.gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.35, thickness: 1.4, scale: 0.75, samples: 12 }); this.gtao.blendIntensity = 0.55; c.addPass(this.gtao);
-      c.addPass(new OutputPass()); this.gradePass = new ShaderPass(GradeShader); c.addPass(this.gradePass);
-    }
     this.pickables = []; this.ray = new THREE.Raycaster(); this.needs = true; this.resize();
     const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.controls.addEventListener("start", () => { this.intro = null; });
@@ -127,14 +89,13 @@ export class RoofScene {
         fu.uTime.value = (now || performance.now()) * 0.001;
         this.needs = true;
       }
-      if (this.gradePass) this.gradePass.uniforms.uTime.value = (now || performance.now()) * 0.001;
       if (this.needs || this.controls._moved) { this.draw(); this.needs = false; }
     });
     this.controls.addEventListener("change", () => (this.needs = true));
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(canvas.parentElement);
   }
-  draw() { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
-  resize() { const p = this.canvas.parentElement, w = Math.max(200, p.clientWidth), h = Math.max(200, p.clientHeight); this.renderer.setSize(w, h, false); this.composer?.setPixelRatio(this.renderer.getPixelRatio()); this.composer?.setSize(w, h); this.camera.aspect = w / h; this.applyFrame(); this.needs = true; }
+  draw() { this.renderer.render(this.scene, this.camera); }
+  resize() { const p = this.canvas.parentElement, w = Math.max(200, p.clientWidth), h = Math.max(200, p.clientHeight); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.applyFrame(); this.needs = true; }
   // shift the picture (not the orbit) so the roof sits beside the answer panel: a fraction of the width, to the right
   applyFrame() { const c = this.camera, f = typeof this.frame === "function" ? this.frame() : 0; c.filmOffset = f ? -f * c.aspect * 2 * Math.tan((c.fov * Math.PI) / 360) * c.getFilmWidth() : 0; c.updateProjectionMatrix(); }
   // map (east, north, height) to scene
@@ -143,7 +104,7 @@ export class RoofScene {
 
   clearSite() {
     for (const g of [this.root, this.look]) for (const o of [...g.children]) { if (o === this.look) continue; g.remove(o); o.traverse((c) => { c.geometry?.dispose?.(); c.customDepthMaterial?.dispose(); if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { m.map?.dispose?.(); m.dispose(); }); }); }
-    this.pickables = []; this.propertyLines=null; this.clay = null; this.foliageGroup = null; this.panelMesh = this.frameMesh = this.heatMesh = this.railMesh = null;
+    this.pickables = []; this.country = null; this.propertyLines=null; this.clay = null; this.foliageGroup = null; this.panelMesh = this.frameMesh = this.heatMesh = this.railMesh = null;
   }
 
   /** draw a site. site: from loadSite; plan: { chosen planes (fitted), usable ids, panels[] with .year } */
@@ -154,8 +115,10 @@ export class RoofScene {
     this.stats = { ms: Math.round(performance.now() - t0), trees: this.trees?.length ?? 0, buildings: this.drawnBuildings ?? 0 };
     if (this.clayOn) this.setClay(true);
     const b = plan.bounds || { cx: 0, cz: 0, r: 14, top: 8 }, c = this.toScene(b.e, b.n, b.z);
-    const dist = Math.max(30, b.r * 3.25), best = plan.planes.filter((p) => p.usable).sort((a, b2) => b2.panels.length - a.panels.length)[0], az = ((best ? best.azimuth : 0) + 22) * Math.PI / 180, dx = Math.sin(az), dz = -Math.cos(az); // the plane faces `az`; the camera stands out in front of it
-    this.controls.target.copy(c); this.camera.position.set(c.x + dx * dist, c.y + dist * 0.5, c.z + dz * dist); this.controls.update();
+    const dist = Math.max(30, b.r * (b.r > 22 && this.camera.aspect > 1.1 ? 2.45 : 3.25)), best = plan.planes.filter((p) => p.usable).sort((a, b2) => b2.panels.length - a.panels.length)[0], az = ((best ? best.azimuth : 0) + 22) * Math.PI / 180, dx = Math.sin(az), dz = -Math.cos(az); // the plane faces `az`; the camera stands out in front of it
+    // as low as the neighbours allow: the line from the eye to the roof has to clear every measured height on the way
+    let rise = 0.4; for (; rise < 1.4; rise += 0.08) { let clear = true; for (let i = 0; i < 40 && clear; i++) { const t = 1 - i / 52, h = heightAt(site.dsm, this.site.e0 + c.x + dx * dist * t, this.site.n0 - c.z - dz * dist * t); if (h === h && h - this.site.z0 > c.y + dist * rise * t - 2.5) clear = false; } if (clear) break; }
+    this.controls.target.set(c.x, c.y + b.r * 0.22, c.z); this.camera.position.set(c.x + dx * dist, c.y + dist * rise, c.z + dz * dist); this.controls.update();
     // the opening shot: a slow drift down and round to the framed roof (a still under reduced motion)
     const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduce) {
@@ -206,6 +169,30 @@ export class RoofScene {
     this.needs=true;
   }
 
+  /** LINZ's aerial photo of the place, once it has been read: it lies over the ground and the roofs. `close` is a sharper piece, wherever it is centred. */
+  setPhoto(photo, close = null) {
+    const u = this.aerial, lay = (key, on, p) => {
+      if (u[key].value !== this.blank) u[key].value.dispose(); u[key].value = this.blank; u[on].value = 0; if (!p) return;
+      const t = new THREE.CanvasTexture(p.canvas); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); u[key].value = t; u[on].value = 1;
+    };
+    lay("uPhoto", "uPhotoOn", photo); lay("uClose", "uCloseOn", close); if (photo) u.uPhotoHalf.value = photo.half; if (close && this.site) u.uCloseAt.value.set(close.at.e - this.site.e0, -(close.at.n - this.site.n0), close.half); this.needs = true;
+  }
+
+  /** the land and streets further out: LINZ's ground heights at 8 m with its aerial photo laid over them, fading into the haze. For the eye only. */
+  setCountry(photo, relief) {
+    if (this.country) { this.look.remove(this.country); this.country.geometry.dispose(); this.country.material.map.dispose(); this.country.material.dispose(); this.country = null; } if (!photo || !relief || !this.site) return;
+    const { n, cell, originE, originN, data } = relief, { e0, n0, z0 } = this.site, H = photo.half, pos = [], uv = [], idx = [], id = new Int32Array(n * n).fill(-1);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const e = originE + i * cell, m = originN - j * cell, seen = data[j * n + i], z = seen === seen ? seen : z0 < 80 ? 0 : NaN, x = e - e0, y = -(m - n0), u = x / (2 * H) + 0.5, v = y / (2 * H) + 0.5; if (z !== z || u < 0 || v < 0 || u > 1 || v > 1) continue;
+      id[j * n + i] = pos.length / 3; pos.push(x, z - z0 - 0.3 - 6 * Math.max(0, 1 - Math.hypot(x, y) / (R_DRAW - 24)), y); uv.push(u, v);
+    }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = id[j * n + i], b = id[j * n + i + 1], c = id[(j + 1) * n + i], d = id[(j + 1) * n + i + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const t = new THREE.CanvasTexture(photo.canvas); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    this.country = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, color: 0xd2d2d2, roughness: 1, metalness: 0 })); this.country.renderOrder = -2; this.look.add(this.country); this.needs = true;
+    let low = Infinity; for (let i = 1; i < pos.length; i += 3) if (pos[i] < low) low = pos[i]; if (this.beyond && low < Infinity) this.beyond.position.y = Math.min(this.beyond.position.y, low - 0.5);
+  }
+
   /** the measured surface, as the sums see it; built the first time it is asked for */
   setClay(on) {
     this.clayOn = on; if (!this.site) return;
@@ -218,7 +205,8 @@ export class RoofScene {
   buildGround(site) {
     const { dem, dsm } = site, st = this.tier === "high" ? 0.5 : 1, M = Math.round((2 * R_DRAW) / st) + 1, e0 = this.site.e0, n0 = this.site.n0, z0 = this.site.z0;
     const pos = new Float32Array(M * M * 3), att = new Float32Array(M * M * 3), dist = new Float32Array(M * M).fill(99);
-    const groundAt = (e, n) => { let z = heightAt(dem, e, n); if (z !== z) z = heightAt(dsm, e, n); return z === z ? z : z0; };
+    const sea = z0 < 80 ? Math.min(z0, 0) : z0; // where the laser met water LINZ gives no height
+    const groundAt = (e, n) => { let z = heightAt(dem, e, n); if (z !== z) z = heightAt(dsm, e, n); return z === z ? z : sea; };
     // distance to the nearest wall, for paving round buildings and contact shading; worked building by building over its own window
     for (const b of site.buildings) {
       const [a, c, d, f] = ringsBox(b.rings), i0 = Math.max(0, Math.floor((a - 2.5 - (e0 - R_DRAW)) / st)), i1 = Math.min(M - 1, Math.ceil((d + 2.5 - (e0 - R_DRAW)) / st)), j0 = Math.max(0, Math.floor((n0 + R_DRAW - (f + 2.5)) / st)), j1 = Math.min(M - 1, Math.ceil((n0 + R_DRAW - (c - 2.5)) / st));
@@ -237,8 +225,9 @@ export class RoofScene {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aGrd", new THREE.BufferAttribute(att, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, transparent: true });
     m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.aerial);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aGrd; varying vec3 vG; varying vec3 vW; varying float vUpN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvG = aGrd; vW = (modelMatrix * vec4(position,1.)).xyz; vUpN = normal.y;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vG; varying vec3 vW; varying float vUpN; float bumpH; float gJoint; float gMica;\n" + NOISE_GLSL)
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vG; varying vec3 vW; varying float vUpN; float bumpH; float gJoint; float gMica;\n" + NOISE_GLSL + PHOTO_GLSL)
         .replace("#include <color_fragment>", `#include <color_fragment>
           float big = fbm3(vW*0.045), mid = fbm3(vW*0.28), fine = vn3(vW*6.0), fine2 = vn3(vW*17.0), blade = vn3(vW*vec3(40.,4.,40.));
           vec3 g1 = vec3(0.098,0.148,0.055), g2 = vec3(0.175,0.220,0.082), dry = vec3(0.36,0.32,0.18), soil = vec3(0.28,0.23,0.15);
@@ -254,16 +243,17 @@ export class RoofScene {
           gMica = smoothstep(0.74, 0.90, vn3(vW * 26.0));
           vec3 pave = vec3(0.48, 0.47, 0.43) * (0.88 + 0.12*stoneHash + 0.10*mid + 0.08*fine2 + 0.08*gMica - 0.28*gJoint);
           diffuseColor.rgb = mix(grass, pave, vG.x) * vG.z;
+          vec4 seen = fromAbove(vW); diffuseColor.rgb = mix(diffuseColor.rgb, seen.rgb * (0.93 + 0.14*fine) * mix(1., vG.z, .7), seen.a);
           float rr = length(vW.xz); diffuseColor.a *= 1.0 - smoothstep(${R_DRAW - 22}.0, ${R_DRAW}.0, rr);
-          bumpH = (1.0 - vG.x) * (0.022*fine + 0.012*fine2 + 0.006*blade) + vG.x * (0.006*fine2 + 0.004*gMica - 0.007*gJoint);`)
+          bumpH = (1.0 - vG.x) * (0.022*fine + 0.012*fine2 + 0.006*blade) + vG.x * (0.006*fine2 + 0.004*gMica - 0.007*gJoint); bumpH *= 1. - .75*seen.a;`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.92, 0.80 - 0.08*gMica + 0.10*gJoint, vG.x);")
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + BUMP_GLSL);
     };
     const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = -1; this.ground = mesh; this.look.add(mesh); this.lookPickables = [mesh]; this.pickables = this.lookPickables;
     // beyond the drawn circle the land carries on as plain grass into the haze: drawn for looks only, never read or summed
     let edge = Infinity; for (let a = 0; a < 48; a++) { const t = (a / 48) * Math.PI * 2, z = groundAt(e0 + Math.cos(t) * (R_DRAW - 20), n0 + Math.sin(t) * (R_DRAW - 20)); if (z < edge) edge = z; }
-    const far = new THREE.Mesh(new THREE.RingGeometry(R_DRAW - 30, 2600, 96, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a956c, roughness: 1, metalness: 0 }));
-    far.position.y = (isFinite(edge) ? edge : z0) - z0 - 0.6; far.receiveShadow = true; far.renderOrder = -2; this.look.add(far);
+    const far = new THREE.Mesh(new THREE.RingGeometry(R_DRAW - 30, 2600, 96, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa9b6b2, roughness: 1, metalness: 0 }));
+    far.position.y = (isFinite(edge) ? edge : z0) - z0 - 0.6; far.receiveShadow = true; far.renderOrder = -3; this.look.add(far); this.beyond = far;
   }
 
   // ---- buildings: LINZ outlines raised to roofs read from the LiDAR surface -------------------------------------------------------------------
@@ -274,187 +264,53 @@ export class RoofScene {
     let count = 0;
     for (const b of site.buildings) {
       const box = ringsBox(b.rings), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2; if (Math.hypot(cx - e0, cy - n0) > R_DRAW - 6) continue;
-      const isMine = b === site.chosen, rf = isMine ? drawRoof(dsm, b.rings, plan.planes, dsm) : drawRoof(dsm, b.rings), roofAt = rf.roofAt, cap = roofCap(dsm, b.rings, rf.planes, rf.grid), seed = typeof b.id === "number" ? b.id : [...String(b.id ?? cx)].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7) % 100003;
-      const wPick = hash(seed + 5), wallKind = wPick < 0.34 ? 0 : wPick < 0.68 ? 1 : 2;
+      const isMine = b === site.chosen, rf = isMine ? drawRoof(dsm, b.rings, plan.planes, dsm) : drawRoof(dsm, b.rings), cap = roofCap(dsm, b.rings, rf.planes, rf.grid), seed = typeof b.id === "number" ? b.id : [...String(b.id ?? cx)].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7) % 100003;
+      const wPick = hash(seed + 5), wallKind = wPick < 0.12 ? 0 : wPick < 0.5 ? 1 : 2;
       // the foot of the walls: the lowest ground under the outline, less a little so no wall floats on a slope
       let base = Infinity; for (const r of b.rings) for (const [x, y] of r) { const z = heightAt(dem, x, y); if (z === z && z < base) base = z; } if (!isFinite(base)) base = z0; base -= 0.3;
-      // LiDAR cells that straddle an eave can include the ground below it. Pull
-      // a supported plane back to that edge only when the nearer return is lower.
-      // The clamp and short reach keep this drawing-only repair from hiding a real
-      // adjacent pitched plane. The raw switch and solar plan keep their inputs.
-      const rfGrid = rf.grid, rfN = rfGrid.n, ownPlane = new Int32Array(rfN * rfN).fill(-1);
-      rf.planes.forEach((p, pid) => { for (const cellK of p.cells) ownPlane[cellK] = pid; });
-      const sampleRoof = (e, n) => {
-        const q = nearestOnRings(e, n, b.rings);
-        const pull = Math.max(0, 0.85 - q.d);
-        let qe = e + q.inE * pull, qn = n + q.inN * pull;
-        if (pull > 0 && !inRings(qe, qn, b.rings)) { qe = e; qn = n; }
-        const ci = Math.round(qe - rfGrid.originE), cj = Math.round(rfGrid.originN - qn);
-        if (ci >= 0 && cj >= 0 && ci < rfN && cj < rfN) {
-          const pid = ownPlane[cj * rfN + ci];
-          if (pid >= 0) {
-            let p = rf.planes[pid], pz = planeZ(p, e, n);
-            const ds = heightAt(rfGrid, qe, qn);
-            if (Number.isFinite(ds) && Math.abs(pz - ds) > 0.55) {
-              // At a ridge/valley boundary where a quantized cell slightly overshoots, prefer an adjacent plane closer to ds
-              let bestP = p, bestD = Math.abs(pz - ds);
-              for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-                const ii = ci + di, jj = cj + dj;
-                if (ii < 0 || jj < 0 || ii >= rfN || jj >= rfN) continue;
-                const pid2 = ownPlane[jj * rfN + ii];
-                if (pid2 < 0 || pid2 === pid) continue;
-                const p2 = rf.planes[pid2], z2 = planeZ(p2, e, n), d2 = Math.abs(z2 - ds);
-                if (p2.cells.length >= 8 && d2 + 0.15 < bestD) { bestD = d2; bestP = p2; }
-              }
-              p = bestP; pz = planeZ(p, e, n);
-            }
-            if (Number.isFinite(pz) && pz >= base + 0.4 && pz <= cap) return { z: pz, plane: p, own: true };
+      const wc = new THREE.Color(WALLS[Math.floor(hash(seed) * WALLS.length)]), rc = new THREE.Color(ROOFS[Math.floor(hash(seed + 1) * ROOFS.length)]), tgt = isMine ? mine : roofs, tiled = hash(seed + 2) < 0.72 ? 0 : 1;
+      // the roof as flat faces that meet in straight lines (fold.mjs); it reaches out over the walls, as LINZ's outline is the edge of the roof
+      const fold = foldRoof(dsm, b.rings, rf, { gs: isMine ? 0.25 : hi ? 0.5 : 0.75, base, cap });
+      for (const { p, face } of fold.tris) {
+        const [A, B, C] = p, up = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(up) < 1e-7) continue;
+        const g = face ? Math.hypot(face.a, face.b) : 0, dx = g > 0.09 ? face.a / g : 0, dz = g > 0.09 ? -face.b / g : 0, kind = g > 0.09 ? tiled : 2;
+        for (const [e, n, z] of up > 0 ? [A, B, C] : [A, C, B]) { tgt.p.push(e - e0, z - z0 + 0.02, -(n - n0)); tgt.c.push(rc.r, rc.g, rc.b); tgt.d.push(dx, dz); tgt.k.push(kind); }
+      }
+      // along a straight line, the roof's height only turns where one face gives way to the next
+      const along = (x1, y1, x2, y2, step) => {
+        const L = Math.hypot(x2 - x1, y2 - y1), m = Math.max(1, Math.ceil(L / step)), pt = (t) => { const e = x1 + (x2 - x1) * t, n = y1 + (y2 - y1) * t; return { t, e, n, ...fold.at(e, n) }; }, out = [];
+        let from = pt(0), last = from;
+        for (let i = 1; i <= m; i++) {
+          const q = pt(i / m);
+          if (q.face !== last.face) {
+            let t = (last.t + q.t) / 2; if (last.face && q.face) { const u = planeZ(last.face, last.e, last.n) - planeZ(q.face, last.e, last.n), v = planeZ(last.face, q.e, q.n) - planeZ(q.face, q.e, q.n); if (u < 0 !== v < 0 && u !== v) t = last.t + (q.t - last.t) * (u / (u - v)); }
+            const e = x1 + (x2 - x1) * t, n = y1 + (y2 - y1) * t, lim = (z) => Math.max(base + 0.4, Math.min(cap, z)), za = last.face ? lim(planeZ(last.face, e, n)) : last.z, zb = q.face ? lim(planeZ(q.face, e, n)) : q.z;
+            out.push([from, { t, e, n, z: za }]); from = { t, e, n, z: zb };
           }
+          last = q;
         }
-        let r = roofAt(e, n, qe, qn);
-        if (q.d < 2.1 && !r.plane) {
-          const ie = q.e + q.inE * 2.1, inn = q.n + q.inN * 2.1;
-          if (inRings(ie, inn, b.rings)) {
-            const v = roofAt(ie, inn);
-            if (Number.isFinite(v.z)) {
-              const proposed = v.plane ? planeZ(v.plane, e, n) : v.z;
-              const dz = proposed - r.z;
-              if (!Number.isFinite(r.z) || (dz > 0.48 && dz < 3.6)) {
-                const edgeW = Math.max(0, Math.min(1, (2.1 - q.d) / 1.35));
-                r = { z: Number.isFinite(r.z) ? r.z + dz * edgeW : proposed, plane: edgeW > 0.6 ? v.plane : null };
-              }
-            }
-          }
-        }
-        let z = Number.isFinite(r.z) ? r.z : base + 3;
-        if (r.plane && r.plane.cells.length < 8) {
-          const ds = heightAt(rfGrid, qe, qn);
-          if (Number.isFinite(ds) && Math.abs(z - ds) > 1.2) z = ds;
-        }
-        return { z: Math.max(base + 0.4, Math.min(z, cap)), plane: r.plane, own: false };
+        out.push([from, last]); return out;
       };
-      const wc = new THREE.Color(WALLS[Math.floor(hash(seed) * WALLS.length)]), rc = new THREE.Color(ROOFS[Math.floor(hash(seed + 1) * ROOFS.length)]);
-      // roof heightfield grid first: lock fitted plane cells, remove isolated LiDAR spikes, and smooth non-planar eaves/transitions
-      const gs = isMine ? 0.25 : hi ? 0.5 : 0.75, nx = Math.max(2, Math.ceil((box[2] - box[0]) / gs) + 1), ny = Math.max(2, Math.ceil((box[3] - box[1]) / gs) + 1);
-      const vx = new Float32Array(nx * ny * 3), roofZGrid = new Float32Array(nx * ny), insideGrid = new Uint8Array(nx * ny), lockedGrid = new Uint8Array(nx * ny);
-      const dir = new Float32Array(nx * ny * 2), flat = new Uint8Array(nx * ny), tgt = isMine ? mine : roofs;
-      for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
-        const k = iy * nx + ix;
-        let e = box[0] + ix * gs, n = box[1] + iy * gs;
-        if (!inRings(e, n, b.rings)) {
-          const q = nearestOnRings(e, n, b.rings);
-          if (q.d > gs * 1.6) continue;
-          e = q.e; n = q.n;
-        }
-        insideGrid[k] = 1;
-        const r = sampleRoof(e, n);
-        roofZGrid[k] = r.z;
-        vx[k * 3] = e - e0; vx[k * 3 + 2] = -(n - n0);
-        if (r.own && r.plane && r.plane.cells.length >= 9) lockedGrid[k] = 1;
-        if (r.plane) { const g = Math.hypot(r.plane.a, r.plane.b); if (g > 0.09) { dir[k * 2] = r.plane.a / g; dir[k * 2 + 1] = -r.plane.b / g; } else flat[k] = 1; } else flat[k] = 1;
-      }
-      // 2 passes of outlier clamping + 5 passes of smoothing on unlocked vertices (fitted solar planes stay exact)
-      for (let pass = 0; pass < 2; pass++) {
-        const prev = roofZGrid.slice();
-        for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
-          const k = iy * nx + ix; if (!insideGrid[k] || lockedGrid[k]) continue;
-          const vals = [];
-          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-            const ii = ix + di, jj = iy + dj;
-            if (ii >= 0 && jj >= 0 && ii < nx && jj < ny && insideGrid[jj * nx + ii]) vals.push(prev[jj * nx + ii]);
-          }
-          if (vals.length < 3) continue;
-          vals.sort((a, b) => a - b);
-          const med = vals[vals.length >> 1];
-          if (Math.abs(prev[k] - med) > 0.7) roofZGrid[k] = med;
-        }
-      }
-      for (let pass = 0; pass < 5; pass++) {
-        const prev = roofZGrid.slice();
-        for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
-          const k = iy * nx + ix; if (!insideGrid[k] || lockedGrid[k]) continue;
-          let sum = 0, wSum = 0;
-          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-            if (!di && !dj) continue;
-            const ii = ix + di, jj = iy + dj;
-            if (ii >= 0 && jj >= 0 && ii < nx && jj < ny && insideGrid[jj * nx + ii]) {
-              const w = di && dj ? 0.7 : 1.0;
-              sum += prev[jj * nx + ii] * w; wSum += w;
-            }
-          }
-          if (wSum > 0) roofZGrid[k] = prev[k] * 0.35 + (sum / wSum) * 0.65;
-        }
-      }
-      for (let k = 0; k < nx * ny; k++) if (insideGrid[k]) vx[k * 3 + 1] = roofZGrid[k] - z0 + 0.02;
-      const gridRoofZ = (e, n) => {
-        const fx = (e - box[0]) / gs, fy = (n - box[1]) / gs;
-        const ix = Math.max(0, Math.min(nx - 2, Math.floor(fx))), iy = Math.max(0, Math.min(ny - 2, Math.floor(fy)));
-        const ax = Math.max(0, Math.min(1, fx - ix)), ay = Math.max(0, Math.min(1, fy - iy));
-        const ks = [iy * nx + ix, iy * nx + ix + 1, (iy + 1) * nx + ix, (iy + 1) * nx + ix + 1];
-        const ws = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay];
-        let s = 0, w = 0, anyLocked = false;
-        for (let m = 0; m < 4; m++) if (insideGrid[ks[m]]) { s += roofZGrid[ks[m]] * ws[m]; w += ws[m]; if (lockedGrid[ks[m]]) anyLocked = true; }
-        return { z: w > 1e-4 ? s / w : sampleRoof(e, n).z, locked: anyLocked };
-      };
-      // walls: continuous UV along each ring, top sampled from smoothed roof grid
+      const SET = 0.42; // how far the walls stand in from the edge of the roof: drawn, not read
       for (const ring of b.rings) {
+        const R = ring.slice(0, -1).filter((p, i, a) => Math.hypot(p[0] - a[(i + 1) % a.length][0], p[1] - a[(i + 1) % a.length][1]) > 0.05), m = R.length; if (m < 3) continue;
+        const inward = R.map((p, i) => { const q = R[(i + 1) % m], L = Math.hypot(q[0] - p[0], q[1] - p[1]); let x = -(q[1] - p[1]) / L, y = (q[0] - p[0]) / L; if (!inRings((p[0] + q[0]) / 2 + x * 0.05, (p[1] + q[1]) / 2 + y * 0.05, b.rings)) { x = -x; y = -y; } return [x, y]; });
+        const inner = R.map((p, i) => { const [ax, ay] = inward[(i + m - 1) % m], [bx, by] = inward[i], d = Math.max(0.45, 1 + ax * bx + ay * by); return [p[0] + ((ax + bx) * SET) / d, p[1] + ((ay + by) * SET) / d]; });
         let u0 = 0;
-        const segVerts = [];
-        for (let i = 0; i < ring.length - 1; i++) {
-          const [x1, y1] = ring[i], [x2, y2] = ring[i + 1], L = Math.hypot(x2 - x1, y2 - y1); if (L < 0.05) continue;
-          let wnx = (y2 - y1) / L, wny = -(x2 - x1) / L; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; if (inRings(mx + wnx * 0.05, my + wny * 0.05, b.rings)) { wnx = -wnx; wny = -wny; }
-          const segs = Math.max(1, Math.ceil(L / 1));
-          for (let s = 0; s < segs; s++) {
-            const ta = s / segs, tb = (s + 1) / segs, ea = x1 + (x2 - x1) * ta, na = y1 + (y2 - y1) * ta, eb = x1 + (x2 - x1) * tb, nb = y1 + (y2 - y1) * tb;
-            const ga = gridRoofZ(ea, na), gb = gridRoofZ(eb, nb), u1 = u0 + L / segs;
-            segVerts.push({ ea, na, eb, nb, wnx, wny, za: ga.z, zb: gb.z, la: ga.locked, lb: gb.locked, u0, u1 });
-            u0 = u1;
+        for (let i = 0; i < m; i++) {
+          const p = R[i], q = R[(i + 1) % m], [ix, iy] = inward[i], ox = -ix, oy = -iy;
+          // the edge of the roof: a fascia board with a gutter's shadow line under it
+          for (const [f, t] of along(p[0] + ix * 0.03, p[1] + iy * 0.03, q[0] + ix * 0.03, q[1] + iy * 0.03, isMine ? 0.25 : 0.5)) {
+            const v = (s, out, dy) => [s.e + ox * out - e0, s.z - z0 + dy, -(s.n + oy * out - n0)], quad = (A, B, C, D) => edge.push(...A, ...B, ...C, ...A, ...C, ...D);
+            quad(v(f, 0.03, 0.035), v(t, 0.03, 0.035), v(t, 0.085, 0.03), v(f, 0.085, 0.03)); quad(v(f, 0.085, 0.03), v(t, 0.085, 0.03), v(t, 0.075, -0.17), v(f, 0.075, -0.17)); quad(v(f, 0.075, -0.17), v(t, 0.075, -0.17), v(t, 0.01, -0.18), v(f, 0.01, -0.18));
           }
-        }
-        // Gentle perimeter spike clamp on unlocked eave transitions
-        for (let pass = 0; pass < 2 && segVerts.length > 2; pass++) {
-          const zs = segVerts.map((v) => v.za);
-          for (let i = 0; i < segVerts.length; i++) {
-            if (segVerts[i].la) continue;
-            const prev = zs[(i - 1 + segVerts.length) % segVerts.length], next = zs[(i + 1) % segVerts.length];
-            const mid = 0.5 * (prev + next);
-            if (Math.abs(zs[i] - mid) > 0.65) {
-              const clamped = zs[i] * 0.4 + mid * 0.6;
-              segVerts[i].za = clamped;
-              segVerts[(i - 1 + segVerts.length) % segVerts.length].zb = clamped;
-            }
+          const c = inner[i], d = inner[(i + 1) % m]; if ((d[0] - c[0]) * (q[0] - p[0]) + (d[1] - c[1]) * (q[1] - p[1]) <= 0) continue; // a nib too small to stand in from the edge
+          const L = Math.hypot(d[0] - c[0], d[1] - c[1]);
+          for (const [f, t] of along(c[0], c[1], d[0], d[1], isMine ? 0.25 : 0.5)) {
+            const zf = f.z - 0.05, zt = t.z - 0.05, A = [f.e - e0, base - z0, -(f.n - n0)], B = [t.e - e0, base - z0, -(t.n - n0)], C = [t.e - e0, zt - z0, -(t.n - n0)], D = [f.e - e0, zf - z0, -(f.n - n0)], ua = u0 + f.t * L, ub = u0 + t.t * L;
+            for (const [P, uu, top] of [[A, ua, zf], [C, ub, zt], [B, ub, zt], [A, ua, zf], [D, ua, zf], [C, ub, zt]]) { walls.p.push(...P); walls.n.push(ox, 0, -oy); walls.c.push(wc.r, wc.g, wc.b); walls.uv.push(uu, base - z0, top - z0); walls.wk.push(wallKind); }
           }
-        }
-        for (const sv of segVerts) {
-          const { ea, na, eb, nb, wnx, wny, za, zb, u0: su0, u1: su1 } = sv;
-          const A = [ea - e0, base - z0, -(na - n0)], B = [eb - e0, base - z0, -(nb - n0)], C = [eb - e0, zb - z0, -(nb - n0)], D = [ea - e0, za - z0, -(na - n0)];
-          const oc = .018, ocMid = .014, ocIn = .002;
-          const T1 = [D[0], D[1] + .030, D[2]], T2 = [C[0], C[1] + .030, C[2]];
-          const E = [D[0] + wnx * oc, D[1] + .025, D[2] - wny * oc], F = [C[0] + wnx * oc, C[1] + .025, C[2] - wny * oc];
-          const G = [C[0] + wnx * ocMid, C[1] - .105, C[2] - wny * ocMid], H = [D[0] + wnx * ocMid, D[1] - .105, D[2] - wny * ocMid];
-          const I = [C[0] + wnx * ocIn, C[1] - .118, C[2] - wny * ocIn], J = [D[0] + wnx * ocIn, D[1] - .118, D[2] - wny * ocIn];
-          edge.push(...T1, ...T2, ...F, ...T1, ...F, ...E);
-          edge.push(...E, ...F, ...G, ...E, ...G, ...H);
-          edge.push(...H, ...G, ...I, ...H, ...I, ...J);
-          for (const [P, uu, top] of [[A, su0, za], [B, su1, zb], [C, su1, zb], [A, su0, za], [C, su1, zb], [D, su0, za]]) {
-            walls.p.push(...P); walls.n.push(wnx, 0, -wny); walls.c.push(wc.r, wc.g, wc.b); walls.uv.push(uu, base - z0, top - z0); walls.wk.push(wallKind);
-          }
-        }
-      }
-      for (let iy = 0; iy < ny - 1; iy++) for (let ix = 0; ix < nx - 1; ix++) {
-        const ea = box[0] + ix * gs, na = box[1] + iy * gs;
-        for (const tri of [[[0, 0], [1, 0], [1, 1]], [[0, 0], [1, 1], [0, 1]]]) {
-          const ce = ea + gs * (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cn = na + gs * (tri[0][1] + tri[1][1] + tri[2][1]) / 3; if (!inRings(ce, cn, b.rings)) continue;
-          const ks = tri.map(([di, dj]) => (iy + dj) * nx + (ix + di));
-          if (!insideGrid[ks[0]] || !insideGrid[ks[1]] || !insideGrid[ks[2]]) continue;
-          const p0x = vx[ks[0] * 3], p0y = vx[ks[0] * 3 + 1], p0z = vx[ks[0] * 3 + 2];
-          const p1x = vx[ks[1] * 3], p1y = vx[ks[1] * 3 + 1], p1z = vx[ks[1] * 3 + 2];
-          const p2x = vx[ks[2] * 3], p2y = vx[ks[2] * 3 + 1], p2z = vx[ks[2] * 3 + 2];
-          const cbx = p2x - p1x, cby = p2y - p1y, cbz = p2z - p1z, abx = p0x - p1x, aby = p0y - p1y, abz = p0z - p1z;
-          const nrx = cby * abz - cbz * aby, nry = cbz * abx - cbx * abz, nrz = cbx * aby - cby * abx;
-          if (Math.hypot(nrx, nry, nrz) < 1e-6) continue;
-          const ordered = nry < 0 ? [ks[0], ks[2], ks[1]] : ks;
-          for (const k of ordered) { tgt.p.push(vx[k * 3], vx[k * 3 + 1], vx[k * 3 + 2]); tgt.c.push(rc.r, rc.g, rc.b); tgt.d.push(dir[k * 2], dir[k * 2 + 1]); tgt.k.push(flat[k] ? 2 : hash(seed + 2) < 0.72 ? 0 : 1); }
+          u0 += L;
         }
       }
       count++;
@@ -472,7 +328,7 @@ export class RoofScene {
     };
     if (edge.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(edge,3)); g.computeVertexNormals(); sanitizeNormals(g);
-      const m = new THREE.MeshStandardMaterial({ color: 0x3b403e, roughness: 0.36, metalness: 0.58, envMapIntensity: 1.0, side: THREE.DoubleSide });
+      const m = new THREE.MeshStandardMaterial({ color: 0xb4b3ac, roughness: 0.55, metalness: 0.05, envMapIntensity: 1.0, side: THREE.DoubleSide });
       const trim = new THREE.Mesh(g,m); trim.receiveShadow = true; this.look.add(trim);
     }
     const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(walls.p, 3)); wg.setAttribute("normal", new THREE.Float32BufferAttribute(walls.n, 3)); wg.setAttribute("color", new THREE.Float32BufferAttribute(walls.c, 3)); wg.setAttribute("aWall", new THREE.Float32BufferAttribute(walls.uv, 3)); wg.setAttribute("aWallKind", new THREE.Float32BufferAttribute(walls.wk, 1));
@@ -487,11 +343,11 @@ export class RoofScene {
           vec3 wc = diffuseColor.rgb;
           if (vWKind < 0.5) {
             // Vertical Abodo / cedar timber slats with anisotropic woodgrain, shadow gaps, and fwidth anti-aliasing
-            float fadeSlat = 1.0 - smoothstep(0.032, 0.105, wU);
+            float fadeSlat = 1.0 - smoothstep(0.018, 0.050, wU);
             float bIdx = floor(vWall.x / 0.135);
             float bx = fract(vWall.x / 0.135);
             float groove = mix(0.84, smoothstep(0.0, 0.09, bx) * (1.0 - smoothstep(0.91, 1.0, bx)), fadeSlat);
-            float grain = fbm3(vec3(vWall.x * 24.0 + bIdx * 3.1, vWy * 1.8, bIdx * 0.7));
+            float grain = mix(0.5, fbm3(vec3(vWall.x * 24.0 + bIdx * 3.1, vWy * 1.8, bIdx * 0.7)), fadeSlat);
             float rings = mix(0.5, sin(vWall.x * 48.0 + grain * 6.0) * 0.5 + 0.5, fadeSlat);
             float bTone = (h31(vec3(bIdx, 4.2, 1.7)) - 0.5) * 0.14 * fadeSlat;
             vec3 cedar = mix(vec3(0.42, 0.28, 0.18), vec3(0.56, 0.39, 0.25), grain * 0.7 + rings * 0.3);
@@ -501,18 +357,18 @@ export class RoofScene {
             bumpH = fadeSlat * (groove * (0.012 * grain + 0.006 * rings) - (1.0 - groove) * 0.024);
           } else if (vWKind < 1.5) {
             // Honed architectural lime plaster with formwork grid seams
-            float fadeSeam = 1.0 - smoothstep(0.08, 0.35, wU);
-            float fineP = vn3(vec3(vWall.x * 16.0, vWy * 16.0, 2.3));
+            float fadeSeam = 1.0 - smoothstep(0.03, 0.10, wU);
+            float fineP = mix(.5, vn3(vec3(vWall.x * 16.0, vWy * 16.0, 2.3)), 1.0 - smoothstep(0.012, 0.045, wU));
             float trowel = fbm3(vec3(vWall.x * 3.5, vWy * 3.5, 1.1));
             float sx = abs(fract(vWall.x / 2.4) - 0.5);
             float sy = abs(fract(vWy / 1.2) - 0.5);
             float seam = smoothstep(0.486, 0.498, max(sx, sy)) * fadeSeam;
             wc = wc * (0.90 + 0.14 * trowel + 0.05 * fineP - 0.16 * seam);
             wRough = 0.86;
-            bumpH = 0.008 * fineP + 0.006 * trowel - 0.014 * seam;
+            bumpH = (0.008 * fineP + 0.006 * trowel - 0.014 * seam) * (1.0 - smoothstep(0.02, 0.08, wU));
           } else {
             // Painted horizontal bevel-back weatherboard
-            float fadeBoard = 1.0 - smoothstep(0.03, 0.12, fwidth(vWy));
+            float fadeBoard = 1.0 - smoothstep(0.022, 0.070, fwidth(vWy));
             float board = fract(vWy / 0.18);
             float lap = mix(0.92, smoothstep(0.0, 0.08, board) * (1.0 - 0.18 * smoothstep(0.75, 1.0, board)), fadeBoard);
             wc = wc * (0.86 + 0.16 * lap + 0.06 * vn3(vec3(vWall.x * 3.0, vWy * 0.5, 1.0)));
@@ -534,8 +390,9 @@ export class RoofScene {
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(R.p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(R.c, 3)); g.setAttribute("aDir", new THREE.Float32BufferAttribute(R.d, 2)); g.setAttribute("aKind", new THREE.Float32BufferAttribute(R.k, 1)); g.computeVertexNormals(); sanitizeNormals(g);
       const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.36, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 0.9 });
       m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, this.aerial);
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aDir; attribute float aKind; varying vec2 vDir; varying float vKind; varying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvDir = aDir; vKind = aKind; vW = (modelMatrix * vec4(position,1.)).xyz;");
-        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vDir; varying float vKind; varying vec3 vW; float rSlope; float kTile; float kFlat; float kIron; float rNoise;\n" + NOISE_GLSL)
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vDir; varying float vKind; varying vec3 vW; float rSlope; float kTile; float kFlat; float kIron; float rNoise;\n" + NOISE_GLSL + PHOTO_GLSL)
           .replace("#include <color_fragment>", `#include <color_fragment>
             vec2 dn = length(vDir) > 0.1 ? normalize(vDir) : vec2(0.,1.); vec2 ac = vec2(-dn.y, dn.x);
             float s = dot(vW.xz, ac), t = dot(vW.xz, dn); float w = fwidth(s);
@@ -547,6 +404,7 @@ export class RoofScene {
             rc *= mix(1.0, 0.85 + 0.15*smoothstep(0.0, 0.25, row), kTile);
             rc = mix(rc, diffuseColor.rgb * (0.78 + 0.26*fbm3(vW*2.0)), kFlat);
             rc *= 1.0 + kIron * 0.06 * corr * fadeC;
+            vec4 seen = fromAbove(vW); rc = mix(rc, seen.rgb * (0.96 + 0.08*rNoise) * (1. + kIron*.05*corr*fadeC), seen.a);
             diffuseColor.rgb = rc; rSlope = kIron * cos(s * 6.2832 / 0.076) * 1.05 * fadeC + kTile * fadeTile * (-1.35 * (1.0 - smoothstep(.04,.14,row)) + .14);`)
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.48 + 0.09 * rNoise, 0.86, kTile + kFlat);")
           .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.36, 0.0, kTile + kFlat);")
@@ -563,7 +421,7 @@ export class RoofScene {
   buildTrees(site) {
     const hi = this.tier === "high", trees = canopyTrees(site.dsm, site.dem, site.buildings, { maxTrees: hi ? 700 : 280, centre: { e: this.site.e0, n: this.site.n0 }, radius: R_DRAW - 8 });
     this.trees = trees; if (!trees.length) return;
-    this.foliageGroup = drawCanopy(trees, hi, this.siteData.point, this.toScene.bind(this));
+    this.foliageGroup = drawCanopy(trees, hi, this.siteData.point, this.toScene.bind(this), this.aerial);
     this.look.add(this.foliageGroup);
   }
 
@@ -620,7 +478,7 @@ export class RoofScene {
       const steps = daySteps(year, mo, d, lat, lon, 10), pts = steps.map((s) => new THREE.Vector3(s.vec[0] * R, s.vec[2] * R, -s.vec[1] * R));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: colr, transparent: true, opacity: 0.85, fog: false })); g.add(line);
       const dots = steps.filter((s, i) => i % 6 === 0).map((s) => new THREE.Vector3(s.vec[0] * R, s.vec[2] * R, -s.vec[1] * R)); const pg = new THREE.BufferGeometry().setFromPoints(dots);
-      g.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: colr, size: 2.2, sizeAttenuation: true, fog: false })));
+      g.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: colr, size: 4 * this.renderer.getPixelRatio(), sizeAttenuation: false, fog: false })));
       const top = pts.reduce((a, b) => (b.y > a.y ? b : a), pts[0]); g.add(this.label(label, colr, top));
     }
     this.sunBall = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false, toneMapped: false })); g.add(this.sunBall);
@@ -637,11 +495,11 @@ export class RoofScene {
     const p = sunPosition(date, ll.lat, ll.lon), v = sunVector(p), up = p.elevation > 0;
     this.sunPos = p; const dir = new THREE.Vector3(v[0], v[2], -v[1]);
     const c = this.controls.target; this.sun.position.copy(c).addScaledVector(dir, 400); this.sun.target.position.copy(c); this.sun.target.updateMatrixWorld();
-    const k = Math.max(0, Math.min(1, p.elevation / 12)), warm = new THREE.Color(0xff9a52).lerp(new THREE.Color(0xfff4e6), Math.min(1, p.elevation / 30));
+    const k = Math.max(0, Math.min(1, p.elevation / 12)), warm = new THREE.Color(0xff9a52).lerp(new THREE.Color(0xfff9f1), Math.min(1, p.elevation / 30));
     this.sun.color.copy(warm); this.sun.intensity = up ? 5.4 * Math.pow(k, 0.6) : 0; this.sun.castShadow = up && k > 0.01;
-    for (const s of [this.sky, this.skySky]) { s.material.uniforms.sunPosition.value.copy(dir); s.material.uniforms.rayleigh.value = 1.45 + (p.elevation < 8 ? 1.2 : 0); s.material.uniforms.turbidity.value = 2.1; }
-    const dusk = Math.max(0, Math.min(1, (p.elevation + 6) / 12)); this.renderer.toneMappingExposure = 0.34 + 0.50 * dusk; this.hemi.intensity = 0.12 + 0.20 * dusk;
-    this.scene.fog.color.setRGB(0.52 * dusk + 0.03, 0.66 * dusk + 0.04, 0.78 * dusk + 0.07);
+    for (const s of [this.sky, this.skySky]) s.material.uniforms.uSun.value.copy(dir);
+    const dusk = Math.max(0, Math.min(1, (p.elevation + 6) / 12)); this.renderer.toneMappingExposure = 0.34 + 0.50 * dusk; this.hemi.intensity = 0.14 + 0.34 * dusk;
+    haze(dir.y, this.scene.fog.color);
     if (this.foliageGroup?.userData?.uniforms) {
       this.foliageGroup.userData.uniforms.uSunDir.value.copy(dir);
       this.foliageGroup.userData.uniforms.uSunWarmth.value = up ? Math.min(1.1, 0.4 + 0.7 * k) : 0.08;
