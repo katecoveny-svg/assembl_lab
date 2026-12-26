@@ -1060,9 +1060,9 @@ function addTail(b: Builder, rig: Rig, rng: Rng) {
       base: own.clone().multiplyScalar(j),
       tip: own.clone().multiplyScalar(j * 0.8),
       // the central pair, uppermost on the closed tail, carries a little of the back's green
-      iri: f < 0.1 ? col(0x1f6a58) : sheen,
+      iri: f < 0.1 && !T.plain ? col(0x1f6a58) : sheen,
       iri2: sheen,
-      iriStrength: f < 0.1 ? 0.13 : 0.2,
+      iriStrength: T.plain ? 0.04 : f < 0.1 ? 0.13 : 0.2,
       iriPower: 3,
       loose: 0,
       widen: 0.45,

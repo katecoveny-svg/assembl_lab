@@ -132,3 +132,10 @@ not committed) with the same landmarks. What was wrong and what changed:
 Limits: checked by eye, not re-measured. Most outlines rest on one photograph. Front and top views
 have no reference outline. The folded wing tips look slightly stepped, and the white wing-bar
 feathers look a little flat very close up.
+
+### Toutouwai, second look (26 December 2026)
+
+The first outline came from a fluffed-up bird, so the head and body read heavy. It now follows a
+sleek, upright bird standing side-on. The pale patch sits on the low breast instead of running up to
+the throat, the coat is slate grey rather than blue-black, and the tail no longer carries the
+engine's green sheen (`tail.plain`). Checked by eye against photographs, not re-measured.
