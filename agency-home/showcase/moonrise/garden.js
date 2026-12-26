@@ -6,23 +6,28 @@ import {Fn,vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,
 import {unfold} from './fold.js'
 
 const read=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r}
-export async function nursery(base,low,issue=''){
- const load=(n,srgb)=>new T.TextureLoader().loadAsync(base+n+issue).then(t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.flipY=false;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t})
- const [meta,bytes,flower,floor,ponga,nikau,cabbage]=await Promise.all([read(base+'garden.json'+issue).then(r=>r.json()),read(base+'garden.pack'+issue).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),load('flower.webp',true),load('floor.webp',true),load('ponga.webp',true),load('nikau.webp',true),load('cabbage.webp',true)])
- unfold(bytes,meta.fold)
- for(const t of [floor,ponga,nikau,cabbage])t.wrapS=t.wrapT=T.RepeatWrapping
- return {meta,bytes,flower,skins:{soil:floor,pf:ponga,nk:nikau,tk:cabbage}}
+const pack=u=>read(u).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+const picture=(u,wrap)=>new T.TextureLoader().loadAsync(u).then(t=>{t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;if(wrap)t.wrapS=t.wrapT=T.RepeatWrapping;return t})
+// The walls and the beds come first, a small file of their own: they are all a phone sees from the water.
+export async function plot(base,issue=''){
+ const [meta,bytes,soil]=await Promise.all([read(base+'garden.json'+issue).then(r=>r.json()),pack(base+'ground.pack'+issue),picture(base+'floor.webp'+issue,1)])
+ unfold(bytes,meta.fold);return {meta,bytes,soil}
+}
+// Then everything that grows in them.
+export async function nursery(base,issue,plotted){
+ const [bytes,flower,pf,nk,tk]=await Promise.all([pack(base+'garden.pack'+issue),picture(base+'flower.webp'+issue),...['ponga','nikau','cabbage'].map(n=>picture(base+n+'.webp'+issue,1))])
+ unfold(bytes,(await plotted).meta.near);return {bytes,flower,skins:{pf,nk,tk}}
 }
 // pause: a chance to hand the page back, so that planting it never holds the page up.
-export async function garden(scene,sky,{meta,bytes,flower,skins},{low=false,pause=()=>{}}={}){
- const root=new T.Group(),used=[flower,...Object.values(skins)],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
- const at=(o,C,n)=>new C(bytes,o,n),dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
+export async function garden(scene,sky,{meta,bytes,soil},{low=false,pause=()=>{}}={}){
+ const root=new T.Group(),put=o=>{o.visible=false;root.add(o)},used=[soil],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
+ const dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
  const eyeward=Fn(()=>{const v=normalize(cameraPosition.sub(positionWorld)),c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))})
  const noise=p=>texture(sky.noise,p)
  // --- walls, ground and trunks: their light sits at their corners -------------------------------------------------------
- for(const e of meta.solids){
+ const solid=async(e,bytes,skins)=>{
   await pause()
-  const g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/500
+  const at=(o,C,n)=>new C(bytes,o,n),g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/500
   g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('sky',new T.BufferAttribute(at(e.sky,Uint8Array,e.n*4),4,true));g.setAttribute('lamp',new T.BufferAttribute(at(e.lamp,Uint8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Uint16Array,e.n*2),2,true));g.setIndex(new T.BufferAttribute(at(e.idx,e.wide?Uint32Array:Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial();m.fog=false;m.maskNode=dry
   const s=attribute('sky','vec4'),l=attribute('lamp','vec4').rgb,light=vertexStage(s.rgb.mul(s.rgb).mul(meta.sky).add(l.mul(l).mul(meta.lamp).mul(lamps)))
@@ -39,7 +44,7 @@ export async function garden(scene,sky,{meta,bytes,flower,skins},{low=false,paus
    else c=texture(skins[kind==='pt'?'tk':kind],map.mul(uniform(new T.Vector2(...{tk:[1,1.7],nk:[1,2],pf:[1,2.1],pt:[1,1.25]}[kind])))).rgb.mul(uniform(new T.Vector3(...(kind==='pt'?[.86,.78,.70]:[1.1,1.1,1.1]))))
   }else{
    // The floor of the beds: fallen leaves and small green growth, broken up so the picture never repeats at a glance.
-   const a=texture(skins.soil,map.mul(.86)).rgb,b=texture(skins.soil,map.yx.mul(.53).add(.37)).rgb,k=smoothstep(.42,.58,noise(map.mul(.11)).r)
+   const a=texture(soil,map.mul(.86)).rgb,b=texture(soil,map.yx.mul(.53).add(.37)).rgb,k=smoothstep(.42,.58,noise(map.mul(.11)).r)
    c=mix(a,b,k).mul(noise(map.mul(.07)).g.mul(.7).add(.65))
    // Bark and leaf litter, not lawn.
    c=mix(c,vec3(1.16,.92,.70).mul(dot(c,vec3(.33,.45,.22))),.82).mul(.62)
@@ -47,9 +52,13 @@ export async function garden(scene,sky,{meta,bytes,flower,skins},{low=false,paus
    const y=positionWorld.y.add(noise(map.mul(.21)).b.sub(.5).mul(.16)),stone=noise(map.mul(2.3)).r.mul(.55).add(noise(map.mul(6.1)).g.mul(.45));c=mix(c,vec3(.150,.132,.112).mul(stone.mul(1.5).add(.25)).mul(mix(float(.42),float(1),smoothstep(.02,.12,y))),smoothstep(.34,.20,y))
   }
   m.colorNode=c.mul(light)
-  const o=new T.Mesh(g,m);o.frustumCulled=false;root.add(o);used.push(g,m)
+  const o=new T.Mesh(g,m);o.frustumCulled=false;put(o);used.push(g,m)
  }
+ for(const e of meta.solids)if(!e.in)await solid(e,bytes)
  // --- plants: one shape, many places -----------------------------------------------------------------------------------
+ async function plant({bytes,flower,skins}){
+ const at=(o,C,n)=>new C(bytes,o,n);used.push(flower,...Object.values(skins))
+ for(const e of meta.solids)if(e.in)await solid(e,bytes,skins)
  const total=meta.shapes.reduce((s,e)=>s+e.count,0),each=6,W=each*170,rows=Math.ceil(total*each/W),store=new Float32Array(W*rows*4);let cursor=0
  const table=new T.DataTexture(store,W,rows,T.RGBAFormat,T.FloatType);used.push(table)
  for(const e of meta.shapes){
@@ -102,10 +111,11 @@ export async function garden(scene,sky,{meta,bytes,flower,skins},{low=false,paus
    m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(fine?1.0:.55))).add(near.min(vec3(.75)).mul(pow(max(float(1).sub(abs(toward)),1e-4),5).mul(.45).mul(gloss).add(num(kind==='nk'||kind==='tk'?.045:kind==='mt'||kind==='po'||kind==='cb'?.05:.03)))).mul(deep)
   }else m.colorNode=vec3(.075,.060,.048).mul(near)
   m.colorNode=clamp(m.colorNode,vec3(0),vec3(6))
-  const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;root.add(o);plants.push(o);used.push(g,m)
+  const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;put(o);plants.push(o);used.push(g,m)
+ }
  }
  root.visible=false;scene.add(root)
- return {root,below,lamps,pixel,plants,share:low?.55:1,
+ return {root,plant,below,lamps,pixel,plants,share:low?.55:1,
   place(p,t){root.position.copy(p);root.rotation.y=t;spin.value=t;root.updateMatrixWorld(true)},
   // In the water a tree needs half its leaves. On a slow machine it can spare some in the air as well.
   thin(k){for(const o of plants)o.count=Math.ceil(o.userData.all*(['nk','nkf','pf','pfd','pfk','pfs','tk','tkf','branch'].includes(o.userData.kind)&&k>.4?1:['reed','hk','tt','cx','rr','fn'].includes(o.userData.kind)?Math.min(1,k*(low?1.25:1)):k))},

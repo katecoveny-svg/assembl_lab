@@ -13,8 +13,8 @@ export async function furnish(base,low,issue=''){
 }
 // Where the lamps are that a polished thing could mirror: place, size, and how bright.
 const LAMPS=[[2.1,3.03,-1.45,.05,[132,87,47]],[2.1,2.99,-1.45,.24,[9.5,6.7,4]]]
-export async function lounge(root,sky,{meta,bytes,light},{up,glow,fabric,back,local,hearth},pause=()=>{}){
- const used=[light];light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
+export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hearth},pause=()=>{}){
+ used.push(light);light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=up.place,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0),noise=q=>texture(sky.noise,q)
  // Two pictures, one above the other: what the evening gives, and what the lamps give.
  const at=attribute('uv','vec2'),open=(row,range)=>pow(texture(light,vec2(at.x,at.y.add(row).mul(.5))).rgb,vec3(2/.75)).mul(range),calm=c=>mix(c,vec3(dot(c,vec3(.36,.50,.14))),.20)
@@ -70,7 +70,9 @@ export async function lounge(root,sky,{meta,bytes,light},{up,glow,fabric,back,lo
   const k=kind+charted;if(made.has(k))return made.get(k)
   const m=new T.MeshBasicNodeMaterial({side:charted||kind!=='wool'?T.FrontSide:T.DoubleSide});m.fog=false;m.positionNode=up.rooms.at(positionGeometry);m.maskNode=up.rooms.shown;m.colorNode=surface(kind,charted?mapped:held);made.set(k,m);used.push(m);return m
  }
- for(const f of meta.parts){
+ // inside: what only shows once you are in the room, which has a file of its own.
+ const add=async(bytes,inside=0)=>{for(const f of meta.parts){
+  if(!!f.in!=!!inside)continue
   await pause()
   const g=new T.BufferGeometry(),take=(o,C,n)=>new C(bytes,o,n),q=take(f.pos,Int16Array,f.count*4),xyz=new Float32Array(f.count*3)
   for(let i=0;i<f.count;i++)for(let k=0;k<3;k++)xyz[i*3+k]=q[i*4+k]*meta.scale+meta.origin[k]
@@ -78,7 +80,7 @@ export async function lounge(root,sky,{meta,bytes,light},{up,glow,fabric,back,lo
   for(const k of['col','fin','sky','lamp','leaf'])if(f[k]!==undefined)g.setAttribute(k,new T.BufferAttribute(take(f[k],Uint8Array,f.count*4),4,true))
   if(f.uv!==undefined)g.setAttribute('uv',new T.BufferAttribute(take(f.uv,Uint16Array,f.count*2),2,true))
   g.setIndex(new T.BufferAttribute(take(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
-  const o=new T.Mesh(g,look(f.kind,f.uv!==undefined));o.userData.small=!['boucle','wood','book'].includes(f.kind)||f.kind==='boucle'&&f.uv===undefined;root.add(o);used.push(g)
- }
- return used
+  put(new T.Mesh(g,look(f.kind,f.uv!==undefined)));used.push(g)
+ }}
+ return {add}
 }

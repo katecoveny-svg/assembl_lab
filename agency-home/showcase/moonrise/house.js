@@ -8,23 +8,29 @@ import {close,weave} from './weave.js'
 import {furnish,lounge} from './lounge.js'
 import {raising} from './raise.js'
 
-// Things too small to miss from the water. They can come in a moment after the house has (moonrise.js).
-const SMALL=['log','print','fruit','leather','cloth','ceramic','clay','bisque','linen_white','linen_blue','linen_rust']
 const read=async(base,name)=>{const r=await fetch(base+name);if(!r.ok)throw new Error(name);return r}
 const open=r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-// drawn: the floor plan as well, to lay on the deck before the house goes up.
+const picture=n=>new T.TextureLoader().loadAsync(n)
+// What shows from the water comes first: the house, and the sofa, the chairs and the books behind its glass, which come as a set with a light
+// picture of their own. drawn: the floor plan as well, to lay on the deck before the house goes up.
 export async function survey(base,low,issue='',drawn=false){
- const picture=n=>new T.TextureLoader().loadAsync(base+n+'.webp'+issue),json=n=>read(base,n+'.json'+issue).then(r=>r.json()),pack=n=>read(base,n+'.pack'+issue).then(open)
- // The house, and the table laid for dinner, which has a sharper light picture of its own.
- // The sofa, the chairs, the rug and the books come as a set, with theirs.
- const [meta,bytes,table,set,day,lamp,cloth,things,plan]=await Promise.all([json('house'),pack('house'),json('table'),pack('table'),picture('sky'+(low?'-s':'')),picture('lamp'+(low?'-s':'')),picture('table'),furnish(base,low,issue),drawn?picture('plan'):null])
- unfold(bytes,meta.fold);unfold(set,table.fold)
- return {meta,bytes,table,set,day,lamp,cloth,things,plan}
+ const json=n=>read(base,n+'.json'+issue).then(r=>r.json()),light=n=>picture(base+n+(low?'-s':'')+'.webp'+issue)
+ const [meta,bytes,table,day,lamp,things,plan]=await Promise.all([json('house'),read(base,'house.pack'+issue).then(open),json('table'),light('sky'),light('lamp'),furnish(base,low,issue),drawn?picture(base+'plan.webp'+issue):null])
+ unfold(bytes,meta.fold)
+ return {meta,bytes,table,day,lamp,things,plan}
+}
+// What lies about in the rooms has files of its own, and so has the table laid for dinner. They follow (tools/house-on-the-water/parcel.py).
+export async function contents(base,issue,surveyed){
+ const pack=n=>read(base,n+'.pack'+issue).then(open),[inside,set,more,cloth]=await Promise.all([pack('house-in'),pack('table'),pack('lounge-in'),picture(base+'table.webp'+issue)])
+ const {meta,table,things}=await surveyed;unfold(inside,meta.near);unfold(set,table.fold);unfold(more,things.meta.near)
+ return {inside,set,more,cloth}
 }
 // pause: a chance to hand the page back, so that building it never holds the page up.
-export async function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,plan},low,pause=()=>{}){
- const root=new T.Group(),used=[day,lamp,cloth],laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
- for(const t of[day,lamp,cloth]){t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
+export async function dwelling(scene,sky,{meta,bytes,table,day,lamp,things,plan},low,pause=()=>{}){
+ let cloth=null
+ const root=new T.Group(),used=[],put=o=>{o.visible=false;root.add(o)},laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
+ const keep=t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;used.push(t);return t}
+ keep(day);keep(lamp)
  // p is where a point belongs once the house is up. Until then it may still be on its way there (raise.js).
  const up=raising(plan,below),p=up.place,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
  // Light was traced twice: once from the evening sky, once from the lamps and the fire, so the lamps can come on by themselves.
@@ -55,10 +61,10 @@ export async function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,th
  // What differs between two finishes of one kind is only numbers, and those are handed to the shader. So a kind is built once, however many
  // finishes it has: every shader costs a phone a tenth of a second or more before anything can be seen.
  const num=x=>uniform(x),tint=c=>uniform(new T.Vector3(...c))
- for(const f of [...meta.finishes,...table.finishes.map(f=>({...f,set:1}))]){
+ const build=async(f,from)=>{
   await pause()
   const lit=f.name==='tabletop'||f.name==='runner'?tabled:f.corner?held:mapped
-  const at=(o,C,n)=>new C(f.set?set:bytes,o,n),g=new T.BufferGeometry()
+  const at=(o,C,n)=>new C(from,o,n),g=new T.BufferGeometry()
   g.setAttribute('position',new T.BufferAttribute(Float32Array.from(at(f.pos,Int16Array,f.count*4).filter((_,i)=>i%4<3),(x,i)=>f.set?x*table.scale+table.origin[i%3]:x*meta.scale),3))
   g.setAttribute('normal',new T.BufferAttribute(at(f.nor,Int8Array,f.count*4),4,true))
   g.setAttribute('tone',new T.BufferAttribute(at(f.tone,Uint8Array,f.count*4),4,true))
@@ -161,17 +167,25 @@ export async function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,th
    const mid=attribute('mid','vec4').div(1000),t=laid.mul(table.span).sub(mid.w).div(.30).clamp(0,1),fall=t.oneMinus()
    m.positionNode=part.at(mid.xyz.add(positionGeometry.sub(mid.xyz).mul(smoothstep(0,.34,t))).add(vec3(0,fall.mul(fall).mul(.26),0)))
   }
-  const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:f.name==='d_crystal'?2:0;o.userData.small=!!f.set||SMALL.includes(f.name);root.add(o);used.push(g,m)
+  const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:f.name==='d_crystal'?2:0;put(o);used.push(g,m)
  }
+ for(const f of meta.finishes)if(!f.in)await build(f,bytes)
  if(plan){
   // Under where the walls will stand the slab is closed over, so the bare deck has no gaps in it.
-  const g=new T.PlaneGeometry(19.28,8.36).rotateX(-Math.PI/2).translate(0,1.081,-.52),m=new T.MeshBasicNodeMaterial();g.setAttribute('tone',new T.BufferAttribute(new Uint8Array(16).fill(128),4,true));m.fog=false;m.maskNode=up.bare;m.colorNode=up.drawing(up.under(vec3(0)).mul(vec3(.20,.125,.082)).mul(grainAlong(p.x,p.z).sub(.5).mul(1.1).add(1)));root.add(new T.Mesh(g,m));used.push(g,m)
+  const g=new T.PlaneGeometry(19.28,8.36).rotateX(-Math.PI/2).translate(0,1.081,-.52),m=new T.MeshBasicNodeMaterial();g.setAttribute('tone',new T.BufferAttribute(new Uint8Array(16).fill(128),4,true));m.fog=false;m.maskNode=up.bare;m.colorNode=up.drawing(up.under(vec3(0)).mul(vec3(.20,.125,.082)).mul(grainAlong(p.x,p.z).sub(.5).mul(1.1).add(1)));put(new T.Mesh(g,m));used.push(g,m)
  }
- used.push(...await lounge(root,sky,things,{up,glow,fabric,back,local:backL,hearth},pause))
- await pause()
- for(const o of fires(sky,{lit:up.lit,glow,low})){o.userData.small=true;root.add(o);used.push(o.geometry,o.material)}
+ const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth},pause);await suite.add(things.bytes)
+ // The rest of what is in the rooms, and the fire.
+ async function fill({inside,set,more,cloth:c}){
+  cloth=keep(c)
+  for(const f of meta.finishes)if(f.in)await build(f,inside)
+  for(const f of table.finishes)await build({...f,set:1},set)
+  await suite.add(more,1);await pause()
+  for(const o of fires(sky,{lit:up.lit,glow,low})){put(o);used.push(o.geometry,o.material)}
+  candles()
+ }
  // The candle flames: a bright body on a dark wick, leaning a little in the air of the room, and the glow round each.
- {
+ function candles(){
   const at=[],mid=[],idx=[],R=.115
   for(const[i,[x,y,z,h,lit]]of flames.entries()){for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){at.push(a*R,b*R,i);mid.push(x,y,z,h)}const k=i*4;idx.push(k,k+1,k+2,k,k+2,k+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('foot',new T.Float32BufferAttribute(mid,4));g.setIndex(idx)
@@ -184,10 +198,10 @@ export async function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,th
   const wide=pow(y.clamp(0,1),.55).mul(pow(y.oneMinus().clamp(0,1),.85)).mul(.36),body=smoothstep(wide,wide.mul(.35),abs(x)).mul(step(0,y)).mul(step(y,1)),core=smoothstep(wide.mul(.75),0,abs(x)).mul(smoothstep(.04,.30,y)).mul(smoothstep(1,.55,y))
   const halo=exp(length(vec2(X,Y.sub(h.mul(.45)))).mul(-46)).mul(.17).mul(smoothstep(R,R*.55,length(vec2(X,Y.sub(h.mul(.5))))))
   m.colorNode=vec3(1,.47,.12).mul(body).mul(smoothstep(0,.22,y).mul(.85).add(.15)).mul(1.5).add(vec3(1,.80,.46).mul(core).mul(3.1)).add(vec3(1,.50,.18).mul(halo)).mul(lit).mul(glow)
-  const o=new T.Mesh(g,m);o.renderOrder=4;o.frustumCulled=false;o.userData.aside=aside;o.userData.small=true;root.add(o);used.push(g,m)
+  const o=new T.Mesh(g,m);o.renderOrder=4;o.frustumCulled=false;o.userData.aside=aside;put(o);used.push(g,m)
  }
  root.visible=false;scene.add(root)
- return {root,below,glow,spin,laid,covers:null,raise(t){glow.value=up.to(t)},
+ return {root,below,glow,spin,laid,fill,covers:null,raise(t){glow.value=up.to(t)},
   dress(r,g,b){this.covers=new T.Color(r,g,b)},settle(dt){if(this.covers)fabric.value.lerp(this.covers,1-Math.exp(-dt*7))},
   face(camera){const a=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z)-root.rotation.y;for(const o of root.children){if(o.userData.flame)o.rotation.y=a;if(o.userData.aside)o.userData.aside.value=a}},
   dispose(){scene.remove(root);plan?.dispose();for(const x of used)x.dispose()}}
