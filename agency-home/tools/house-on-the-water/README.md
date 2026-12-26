@@ -9,17 +9,24 @@ them point at the build machine (`/home/claude/house` and `/home/claude/ph`). Ch
 2. `python3 bake2.py 4096 28` traces direct and bounced light with Blender's Cycles: a light picture for flat things, light at every corner for soft ones.
 3. `ONLY=soft python3 bake2.py 4096 28` gives the upholstery finer light. `ONLY=soft KINDS=ceramic,clay,fruit,bisque RAYS=300 python3 bake2.py 4096 28` does the pots.
 4. `python3 pack3.py 4096` cleans the light with Intel's Open Image Denoise and writes `showcase/moonrise/house/`. `SHAPES=1` skips the light pictures when only the geometry changed. The painting's canvas holds its light at a grid of points, because a compressed picture shows its blocks on a plain surface.
-5. `python3 storey.py write` marks every piece with the part of the build it belongs to, for `showcase/moonrise/raise.js`: hearth, rooms, roof, floor above, hanging lamps. Run it after each `pack3.py`.
+5. `python3 storey.py write` marks every piece with the part of the build it belongs to, for `showcase/moonrise/raise.js`: hearth, rooms, roof, floor above, hanging lamps. Run it after each `pack3.py`, on a copy of what that wrote.
 6. `python3 drawing.py` draws the floor plan to scale: two sheets for the lab page and one, without words, that lies on the real deck. The page's sheet and the deck line up exactly, so the paper can slide off one and leave the other.
 
-## The living room (`lounge/`)
-The sofa, the throw, the blanket, the rug, the coffee table, the leather chairs, the chairs at the table and the books are a set of their
-own, made and lit like the boat's saloon (`../boat-saloon/`, whose `stuffed.py` they use) and drawn by `showcase/moonrise/lounge.js`.
-1. `lounge/pieces.py` holds the tools: cushions from the cloth simulation, cut into panels where they are sewn, with their piping.
+## The living room (`soft/` and `lounge/`)
+The sofa and everything on it, the rug, the coffee table, the leather chairs, the chairs at the table and the books are a set of their
+own, made and lit like the boat's saloon (`../boat-saloon/`) and drawn by `showcase/moonrise/lounge.js`.
+- `soft/settle.py` lets soft things come to rest. A cushion is two pieces of cloth sewn together with a fixed amount of filling; it is let go
+  just clear of its place and falls until the seat, the back and its neighbours hold it. A throw is one sheet let go over an arm, so it
+  hangs straight down outside. Each is done after the one before, which by then is solid. Blender's cloth does the work and `cache/` keeps it.
+  Leave self-collision off for the throw: with it on, one throw took more than nine minutes and looked no better.
+- `soft/sofa.py` is the sofa: `foam()` for the frame and seats, which are cut square and covered tight, then the cushions and the throw in the
+  order they would be put down. `python3 sofa.py b c` shows it in plain clay.
+
+1. `lounge/pieces.py` holds the tools: how a piece keeps its light, and how a cover is cut into panels where it is sewn.
 2. `lounge/lounge.py` builds everything at real sizes, standing where the first furniture stood, so the shadows already traced on the floor
    still fit. `gone()` says what it replaces; `pack3.py` leaves that out of the house. The books take the places of the ones `house.py` put on the shelves.
 3. `python3 light.py look out.jpg 1280 720 20 "[((4.6,-1.3,2.35),(1.9,1.7,1.45),40,.5)]"` traces a picture of it in the finished house, through the page's own exposure.
-4. `AO=128 RAYS=300 python3 light.py bake 1536 88` traces the light twice (evening, lamps), then which way every surface faces and how deep in a fold it lies. About 35 minutes on two cores.
+4. `AO=96 RAYS=256 python3 light.py bake 1536 64` traces the light twice (evening, lamps), then which way every surface faces and how deep in a fold it lies. About half an hour on two cores.
 5. `python3 pack.py 1536` cleans the light by those two and writes `showcase/moonrise/house/lounge.*`.
 
 How cloth, wool, leather and concrete look close up is drawn in the browser, by `showcase/moonrise/weave.js`.

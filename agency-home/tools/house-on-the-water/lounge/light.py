@@ -158,7 +158,8 @@ if MODE=='bake':
         return O
     VV=[];FF=[];b=0;OWN=[]
     for p in PIECES:
-        p.t=tris(p.low);p.src=list(SRC)
+        p.t=tris(p.low);p.src=list(SRC);p.f=None
+        if p.high and p.rest:p.f=tris(p.high);p.fsrc=list(SRC)
         for k,v,t,c in p.t:VV.append(v);FF.append(t+b);b+=len(v)
     VV=np.concatenate(VV);FF=np.concatenate(FF);SOLID=np.ones(len(FF),bool);tree=BVHTree.FromPolygons(VV.tolist(),FF.tolist())
     eyes=[(x,y,4.05) for x in(-8.6,-6.2,-4.6,-1.4,1,3.4,5.8,8.6) for y in(-2.8,.2,2.9)]+[(40,-20,3),(30,-14,3.2),(24,-9,3.2),(18,-6,3),(15.5,-4.2,2.9),(12,-2.8,2.75),(9.4,-2.3,2.65),(7.5,-2.2,2.6),(5,-2,2.5),(2.5,-1.6,2.5),(1,-1.4,2.6),(-.8,-1.2,2.8),(-1.6,-.6,3.4),(4.6,-1.,2.45),(4.4,.9,2.4),(3.6,-2.4,2.5),(-6.5,-2.6,2.6),(-4.9,1.9,2.6),(-3.6,3.4,2.4)]+[(x,-14,z) for x in(-13,-6,0,6,13) for z in(1.7,2.6)]+[(0,0,30),(6,0,30),(-8,0,30)]
@@ -183,7 +184,7 @@ if MODE=='bake':
         if p.hold!='chart':continue
         M=p.frame()
         for j_,((k,v,t,c),q) in enumerate(zip(p.t,p.s)):
-            L=(v-p.at)@M.T;a=L[t];n=np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12);ax=np.abs(n).argmax(1);sg=np.where(np.take_along_axis(n,ax[:,None],1)[:,0]>0,1,-1);aside=np.zeros(len(t),bool)
+            L=(v-p.at)@M.T if p.rest is None else np.asarray(p.rest[j_]);a=L[t];n=np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12);ax=np.abs(n).argmax(1);sg=np.where(np.take_along_axis(n,ax[:,None],1)[:,0]>0,1,-1);aside=np.zeros(len(t),bool)
             if p.group is not None and j_<len(p.group):gg=np.asarray(p.group[j_])[p.src[j_]];ax,sg=gg[:,0].copy(),gg[:,1].copy()      # cut where it is sewn
             if p.only:want=(AX[p.only[0]],p.only[1]);aside=(ax!=want[0])|(sg!=want[1]);q=q&~((ax==want[0])&(sg==-want[1]));p.s[j_]=q;ax=np.full(len(t),want[0]);sg=np.full(len(t),want[1])
             p.key.append((ax,sg,aside,a))
@@ -229,18 +230,31 @@ if MODE=='bake':
                 if t:U,V=V,U
                 uv[m]=np.stack([(x+U)/SIZE,(y+V)/SIZE],-1)
             p.uv.append(uv)
-    # 3. what gets baked. Where a finer version was made, the light falls on that and is written down on the plain one.
-    for p in PIECES:
-        if not p.high:bpy.data.objects.remove(OBJ[p.name])
-    def joined(name,items,uv=False,full=False):
+        # the fine skin lies on the same picture, panel for panel
+        if p.f is None:continue
+        p.fuv=[];p.fs=[]
+        for j_,(k_,v,t,c) in enumerate(p.f):
+            g_=np.asarray(p.fine_group[j_])[p.fsrc[j_]];a=np.asarray(p.fine_rest[j_])[t];p.fs.append(np.asarray(p.fine_keep[j_])[p.fsrc[j_]]);uv=np.zeros((len(t),3,2),np.float32)
+            for (qi,d_,g),r in RECT.items():
+                if qi!=pi:continue
+                m=(g_[:,0]==d_)&(g_[:,1]==g)
+                if not m.any():continue
+                u,w=[i for i in range(3) if i!=d_];x,y,t_=pos[(qi,d_,g)];U=(np.clip(a[m][:,:,u],r[0],r[2])-r[0])*r[4]*k+PAD+.5;V=(np.clip(a[m][:,:,w],r[1],r[3])-r[1])*r[4]*k+PAD+.5
+                if t_:U,V=V,U
+                uv[m]=np.stack([(x+U)/SIZE,(y+V)/SIZE],-1)
+            p.fuv.append(uv)
+    # 3. what gets baked. Where a finer version was made, the light is traced on that. The plain one, which is what the page draws, shares its
+    # picture, because both were laid out flat the same way.
+    for p in PIECES:bpy.data.objects.remove(OBJ[p.name])
+    def joined(name,items,uv=False,full=False,fine=False):
         V=[];F=[];C=[];mi=[];U=[];slot=[];b=0;src=[]
         for p in items:
-            for j,(k,v,t,c) in enumerate(p.t):
-                m=np.ones(len(t),bool) if full else p.s[j]
+            for j,(k,v,t,c) in enumerate(p.f if fine else p.t):
+                m=np.ones(len(t),bool) if full else p.fs[j] if fine else p.s[j]
                 if not m.any():continue
                 if k not in slot:slot.append(k)
                 V.append(v);F.append(t[m]+b);C.append(c);mi+=[slot.index(k)]*int(m.sum());b+=len(v)
-                if uv:U.append(p.uv[j][m])
+                if uv:U.append((p.fuv if fine else p.uv)[j][m])
         if not V:return None
         V,F,C=map(np.concatenate,(V,F,C));m=bpy.data.meshes.new(name);m.from_pydata(V.tolist(),[],F.tolist());m.update()
         for k in slot:m.materials.append(material(k))
@@ -249,13 +263,17 @@ if MODE=='bake':
         m.set_sharp_from_angle(angle=math.radians(48));o=bpy.data.objects.new(name,m);S.collection.objects.link(o);return o
     glow=lambda p:all(k in GLOW or k in KEEP for k,_,_,_ in p.t)
     CH=[p for p in PIECES if p.hold=='chart' and not p.high];HI=[p for p in PIECES if p.hold=='chart' and p.high];CO=[p for p in PIECES if p.hold=='corner' and not glow(p)];GO=[p for p in PIECES if glow(p)]
-    flat=joined('flat',CH,True);low=joined('low',HI,True);shine=joined('shine',GO,full=True)
+    flat=joined('flat',CH,True);low=joined('low',HI,True,fine=True);shine=joined('shine',GO,full=True)
     # faces nobody sees still cast shadows
     rest=[]
     for p in CH+CO:
         for j,(k,v,t,c) in enumerate(p.t):
             m=~p.s[j]
             if m.any() and k not in GLOW:rest.append((k,v,[tuple(q) for q in t[m].tolist()],c))
+    for p in HI:
+        for j,(k,v,t,c) in enumerate(p.f):
+            m=~p.fs[j]
+            if m.any():rest.append((k,v,[tuple(q) for q in t[m].tolist()],c))
     unseen=mesh('unseen',rest)
     # corners: things too round to lie flat, divided until no edge is long
     import bmesh
@@ -298,7 +316,7 @@ if MODE=='bake':
             N=m.node_tree.nodes
             if 'bake' not in N:t=N.new('ShaderNodeTexImage');t.name='bake';t.image=img
             N.active=N['bake'];N['bake'].select=True
-    CY=S.cycles;CY.use_denoising=False;CY.use_adaptive_sampling=False;CY.sample_clamp_direct=0;B=S.render.bake;B.use_pass_direct=B.use_pass_indirect=True;B.use_pass_color=False;B.margin=2;B.margin_type='EXTEND';high=[OBJ[p.name] for p in HI]
+    CY=S.cycles;CY.use_denoising=False;CY.use_adaptive_sampling=False;CY.sample_clamp_direct=0;B=S.render.bake;B.use_pass_direct=B.use_pass_indirect=True;B.use_pass_color=False;B.margin=2;B.margin_type='EXTEND';OLD=os.environ.get('CORNERS')
     def only(*o):
         for x in bpy.context.selected_objects:x.select_set(False)
         for x in o:x.select_set(True)
@@ -306,10 +324,11 @@ if MODE=='bake':
     Q={}
     for name,on in(('sky',False),('lamp',True)):
         lamps(on);bg.inputs[1].default_value=0 if on else EV;img.pixels.foreach_set(np.zeros(SIZE*SIZE*4,np.float32));CY.samples=SPP;B.target='IMAGE_TEXTURES'
-        low.hide_render=True;B.use_selected_to_active=False;only(flat);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);log(name,'flat')
-        low.hide_render=False;B.use_selected_to_active=True;B.cage_extrusion=.012;B.max_ray_distance=.034;only(low,*high);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);low.hide_render=True;log(name,'soft')
+        B.use_selected_to_active=False;only(flat);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);log(name,'flat')
+        only(low);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);log(name,'soft')
         a=np.empty(SIZE*SIZE*4,np.float32);img.pixels.foreach_get(a);np.save(f'{name}{SIZE}.npy',a.reshape(SIZE,SIZE,4)[:,:,:3]);print(np.percentile(a.reshape(-1,4)[:,:3],[50,90,99,99.9]))
-        B.use_selected_to_active=False;B.target='VERTEX_COLORS';CY.samples=RAYS
+        if OLD:continue                       # the pieces lit at their corners have not changed: their light is kept from an earlier run
+        B.target='VERTEX_COLORS';CY.samples=RAYS
         for o in [ALL]:
             m=o.data
             if 'bake' not in m.color_attributes:m.color_attributes.new('bake','FLOAT_COLOR','POINT')
@@ -318,8 +337,7 @@ if MODE=='bake':
     lamps(False);bg.inputs[1].default_value=EV;S.world.light_settings.distance=.14
     for name,kind_,n_ in(('shape','NORMAL',2),('nook','AO',int(os.environ.get('AO',96)))):
         img.pixels.foreach_set(np.zeros(SIZE*SIZE*4,np.float32));CY.samples=n_;B.target='IMAGE_TEXTURES';B.normal_space='OBJECT'
-        low.hide_render=True;B.use_selected_to_active=False;only(flat);bpy.ops.object.bake(type=kind_,use_clear=False)
-        low.hide_render=False;B.use_selected_to_active=True;only(low,*high);bpy.ops.object.bake(type=kind_,use_clear=False);low.hide_render=True
+        only(flat);bpy.ops.object.bake(type=kind_,use_clear=False);only(low);bpy.ops.object.bake(type=kind_,use_clear=False)
         a=np.empty(SIZE*SIZE*4,np.float32);img.pixels.foreach_get(a);np.save(f'{name}{SIZE}.npy',a.reshape(SIZE,SIZE,4)[:,:,:3]);log(name)
     # 4. everything the browser needs, piece by piece
     def dump(o,tag,uv):
@@ -327,7 +345,7 @@ if MODE=='bake':
         Q.update({tag+'_P':co.reshape(-1,3)[lv[tl]],tag+'_N':no_.reshape(-1,3)[tl],tag+'_C':tn.reshape(-1,4)[lv[tl]][:,:3],tag+'_m':tm,tag+'_names':np.array([x.name for x in m.materials])})
         if uv:u=np.empty(len(m.loops)*2,np.float32);m.uv_layers['light'].data.foreach_get('uv',u);Q[tag+'_U']=u.reshape(-1,2)[tl]
         return lv[tl]
-    dump(flat,'flat',True);dump(low,'soft',True);dump(shine,'shine',False) if shine else None
+    drawn=joined('drawn',HI,True);dump(flat,'flat',True);dump(drawn,'soft',True);dump(shine,'shine',False) if shine else None
     # which joints between boards are in the dark
     J=[]
     for p in CH:
@@ -336,4 +354,5 @@ if MODE=='bake':
     Q['corner_v']=dump(ALL,'corner',False);pc=np.empty(len(ALL.data.polygons),np.int32);ALL.data.attributes['piece'].data.foreach_get('value',pc);Q['corner_piece']=pc;Q['corner_names_']=np.array([a for a,_,_ in CORN]);Q['corner_mats_']=np.array([k for _,k,_ in CORN])
     gl=[(k,v,t,c) for p in CO for k,v,t,c in p.t if k in GLOW or k in KEEP]
     for i,(k,v,t,c_) in enumerate(gl):Q[f'g{i}_name']=k;Q[f'g{i}_P']=v[t.ravel()];a=v[t];n=np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12);Q[f'g{i}_N']=np.repeat(n,3,0)
+    if OLD:Q.update({k:v for k,v in np.load(OLD,allow_pickle=False).items() if k.startswith('corner_')})
     np.savez(f'lounge{SIZE}.npz',glows=len(gl),**Q);log('saved')

@@ -1,7 +1,7 @@
 // The house on the water. Modelled in code at real sizes, lit once by tracing light through every room (direct light, bounce
 // light, colour bleeding), and drawn here with that light, live reflections and moving air.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,exp,length,positionGeometry,dFdx,dFdy} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,exp,length,positionGeometry,dFdx,dFdy,faceDirection} from 'three/tsl'
 import {unfold} from './fold.js'
 import {fires,charred} from './fire.js'
 import {close,weave} from './weave.js'
@@ -66,7 +66,13 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,p
   }else if(f.name==='core')m.colorNode=vec3(.0022,.0024,.0030)
   else if(f.glow){
    // Opal glass and paper glow, but they still have a shape: brightest where they face you.
-   const[r,gr,b,e]=f.glow,form=f.name==='shade'?mix(float(.40),float(1),pow(abs(dot(normalWorld,v)),.8)).mul(1.75):float(Math.min(3.6,e**.62));m.colorNode=vec3(r,gr,b).mul(form).mul(glow).add(f.name==='shade'||f.name==='bulb'?up.under(vec3(.040,.034,.036)).mul(vec3(.74,.69,.60)).mul(glow.oneMinus()):0);m.side=T.DoubleSide
+   const[r,gr,b,e]=f.glow,face=abs(dot(normalWorld,v)),form=f.name==='shade'?mix(float(.34),float(1),pow(face,.9)).mul(1.32):float(Math.min(3.6,e**.62));let c=vec3(r,gr,b).mul(form)
+   if(f.name==='shade'){
+    // The lamp over the sofa has a spun metal shade: enamel outside, taking the light of the room, and only its inside is bright.
+    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=max(faceDirection,0),room_=vec3(.30,.205,.128).mul(normalLocal.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(face),3))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
+    c=mix(c,mix(vec3(1.9,1.28,.76),room_,outside),over)
+   }
+   m.colorNode=c.mul(glow).add(f.name==='shade'||f.name==='bulb'?up.under(vec3(.040,.034,.036)).mul(vec3(.74,.69,.60)).mul(glow.oneMinus()):0);m.side=T.DoubleSide
   }else if(f.name==='d_crystal'){
    // Thin glass: almost nothing where you look through it, bright along its edges, and the lamp above it in one clean line.
    const rim=pow(float(1).sub(abs(dot(normalWorld,v))),2.4);m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.blending=T.CustomBlending;m.blendSrc=T.OneFactor;m.blendDst=T.OneMinusSrcAlphaFactor
@@ -93,6 +99,11 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,p
    }else if(['linen_white','linen_blue','linen_rust','cloth'].includes(k)){
     // Cloth: the threads show up close, and the fuzz on it brightens towards the edge of every shape.
     c=c.mul(weave(k==='cloth'?'wool':'linen',sky.noise,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.42).add(.94))
+    if(k==='cloth'){
+     // The tubs on the bottom shelf are woven: rush, over and under.
+     const tub=step(abs(p.z.add(4.15)),.17).mul(step(p.y,1.44)).mul(step(1.145,p.y)).mul(step(abs(p.x.sub(1.2)),3.4)),row=p.y.div(.0135),turn=row.floor().mod(2).mul(Math.PI),over=sin(p.x.add(p.z).mul(Math.PI/.017).add(turn)).mul(.5).add(.5),cord=sin(row.fract().mul(Math.PI))
+     c=mix(c,c.mul(over.mul(.55).add(.45)).mul(cord.mul(.65).add(.45)).mul(noise(vec2(p.x.add(p.z).mul(3.1),row.floor().mul(.37))).g.mul(.8).add(.75)),tub)
+    }
    }else if(k==='print'&&!f.set){
     // The magazine left open on the coffee table: a photograph across one page, a story on the other.
     const dx=p.x.sub(1.135),dy=p.z.negate().sub(.045),C=Math.cos(.2269),S=Math.sin(.2269),X=dx.mul(C).sub(dy.mul(S)),u=X.abs().div(.205),q=dx.mul(S).add(dy.mul(C)).div(.275).add(.5),px=max(length(dFdx(p)),length(dFdy(p))).div(.2)
@@ -128,7 +139,7 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,p
    }
    if(k==='curtain'){
     // Linen lets some light through and goes darker down in the folds.
-    const turn=abs(normalWorld.x.mul(.38).add(normalWorld.z.mul(.92)));out=out.mul(mix(float(.60),float(1.12),smoothstep(.15,.95,turn)))
+    const turn=abs(normalWorld.x.mul(.38).add(normalWorld.z.mul(.92)));out=out.mul(mix(float(.60),float(1.12),smoothstep(.15,.95,turn))).mul(weave('linen',sky.noise,p,normalLocal).sub(1).mul(1.7).add(1))
     const hang=smoothstep(4.13,1.1,p.y).mul(p.y.lessThan(4.4).select(1,.5)),breath=sin(clock.mul(.55).add(p.x.mul(.9)).add(p.z)).mul(.5).add(sin(clock.mul(.91).add(p.x.mul(2.3))).mul(.3)).add(.3)
     m.positionNode=part.at(positionGeometry.add(vec3(sin(clock.mul(.7).add(p.y.mul(1.6)).add(p.x)).mul(.018),0,breath.mul(.085)).mul(hang)))
    }

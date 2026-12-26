@@ -48,6 +48,10 @@ export function saloon(boat,sky,{meta,bytes,light}){
    // Travertine: soft beds of colour, and here and there a pit.
    const bed=noise(vec2(p.x.mul(.42).add(p.z.mul(.16)),p.z.mul(1.5).add(p.y))).r.mul(.6).add(noise(vec2(p.x.mul(1.9),p.z.mul(4.1))).g.mul(.4)),pit=smoothstep(.76,.84,noise(vec2(p.x.mul(5.1),p.z.mul(8.3))).b);c=mix(c,c.mul(bed.sub(.5).mul(.62).add(1)).mul(mix(float(1),float(.78),pit)),fin.z)
   }
+  if(kind==='hide'){
+   // Hide: a fine pebble in the grain, and softer where it is sat on.
+   const N=abs(normalLocal),a=mix(mix(p.xy,p.zy,step(N.z,N.x)),p.xz,step(max(N.x,N.z),N.y)),grain=noise(a.mul(vec2(7.3,6.9))).g.sub(.5).mul(.16).add(noise(a.mul(.9)).r.sub(.5).mul(.14));c=c.mul(grain.add(1))
+  }
   const F=pow(float(1).sub(facing),5),shine=float(1).sub(rough),gloss=shine.mul(shine).mul(1.25).add(.05)
   if(kind==='cloth')return c.mul(lit)
   const spec=mix(vec3(F.mul(.96).add(.04)).mul(gloss),base.mul(1.25).add(F.mul(.4)),metal)
