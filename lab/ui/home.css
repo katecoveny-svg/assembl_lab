@@ -1,7 +1,7 @@
 /* The lab home: one evening, one unbroken shot. A single live scene stays behind while its captions pass over it. It ends on a
    floor plan, the plan becomes a drawing on paper, and the paper carries on as the list of everything else. */
 html{background:#f9f6f2;color-scheme:light;scroll-padding-top:0;--bars:calc(100lvh - 100svh);--dark:30 22 18}
-body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#f9f6f2;--lib-rose:#855a62}
+body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#f9f6f2;--lib-rose:#855a62}
 .lib-home .lib-nav{position:fixed;inset:0 0 auto;background:linear-gradient(#fff7ef6b,transparent);border:0;color:#33212f;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s,background .4s}
 .lib-home.tucked:not(:has(.lib-nav :focus-visible)) .lib-nav{translate:0 -110%}
 .lib-home .lib-mark{transition:filter .4s}
@@ -91,7 +91,7 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 @media(hover:hover) and (min-width:900px){.more li a:hover{padding-left:22px}.more ul:hover a:not(:hover){opacity:.45}.more li a:hover img{opacity:1;visibility:visible;scale:1}}
 /* No pointer to follow, so each picture sits above its name and the whole of it is the link. */
 @media(hover:none),(max-width:899px){
- .more ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:52px 28px;border:0}
+ .more ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:52px 28px;border:0}
  .more li{border:0}
  .more li a{grid-template-columns:1fr;gap:7px;padding:0}
  .more li img{order:-1;position:static;width:100%;margin-bottom:11px;opacity:1;visibility:visible;translate:none;scale:none;transition:none;background:#eadcdf;outline:1px solid #33212f1a;outline-offset:-1px}
@@ -106,7 +106,9 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .lab-contact{display:grid;gap:20px;justify-items:start;margin-bottom:clamp(50px,10svh,110px)}
 .lib-home .lib-close h2{font-size:clamp(44px,min(6.6vw,13svh),120px);font-weight:340;letter-spacing:-.055em;line-height:.98;max-width:12ch}
 .lab-contact p{margin:0;color:#5d4b58;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
-.lab-contact .lib-btn{min-height:54px;padding:0 1.7em;background:#33212f;border-color:#33212f;color:#fff!important}
+.lib-home .lib-foot{font:400 14px/1.45 var(--lib-sans);letter-spacing:0}
+.lib-home :is(.lib-foot,.lib-fold p){color:#5d4b58}
+.lab-contact .lib-btn{min-height:54px;padding:0 1.7em;font-size:clamp(17px,1.2vw,18px);background:#33212f;border-color:#33212f;color:#fff!important}
 
 @media(max-height:560px) and (min-aspect-ratio:1/1){.title p{display:none}.say p{display:none}}
 @media(max-aspect-ratio:1/1){
@@ -115,7 +117,7 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
  .title p{margin:1.8svh auto 0;max-width:31ch}
  .stop{height:calc(168svh + var(--bars));margin-top:56svh}
  .paper:before{background:linear-gradient(0deg,#f9f6f2 27%,#f9f6f2d9 38%,transparent 50%)}
- .view .say:before{inset:-84px calc(-1*var(--lib-gut)) calc(-40svh - var(--bars));width:auto;mask:linear-gradient(transparent,#0002 24px,#0006 52px,#000b 84px,#000e 112px,#000 140px)}
+ .view .say:before{inset:-84px calc(-1*var(--lib-gut)) calc(-40svh - var(--bars));width:auto;mask:none;background:linear-gradient(transparent,rgb(var(--dark)/calc(var(--shade,.44)*0.13)) 24px,rgb(var(--dark)/calc(var(--shade,.44)*0.4)) 52px,rgb(var(--dark)/calc(var(--shade,.44)*0.73)) 84px,rgb(var(--dark)/calc(var(--shade,.44)*0.93)) 112px,rgb(var(--dark)/var(--shade,.44)) 140px)}
  .say{bottom:calc(var(--bars) + max(18px,3svh))}
  .say h2{font-size:min(9.8vw,6.6svh);max-width:none}
  [data-stop='2']{--shade:.34}

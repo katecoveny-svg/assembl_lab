@@ -3,8 +3,8 @@
 @font-face{font-family:Instrument;font-weight:400 700;src:url('/pavilion/assets/instrument.woff');font-display:swap}
 @font-face{font-family:Plex;src:url('/pavilion/assets/plex-mono.woff2');font-display:swap}
 @font-face{font-family:Inlet;font-weight:300;src:url('/showcase/inlet.woff2') format('woff2');font-display:swap}/* Inter Display Light, Latin subset: inlet-OFL.txt */
-*{box-sizing:border-box}
-:root{--paper:#f9f6f2;--ink:#33212f;--soft:#5d4b58;--mute:#756771;--line:#33212f24;--blush:#eadcdf;--edge:clamp(20px,4.6vw,64px);--bars:calc(100lvh - 100svh);--base:max(2.5svh,env(safe-area-inset-bottom) - var(--bars),12px);--dark:30 22 18;--big:Inlet,Instrument,Arial,sans-serif;--mono:Plex,ui-monospace,monospace;font:17px/1.42 Instrument,Arial,sans-serif;color:var(--ink);background:var(--paper);color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:#916a7029}
+:root{--paper:#f9f6f2;--ink:#33212f;--soft:#5d4b58;--mute:#756771;--line:#33212f24;--blush:#eadcdf;--edge:clamp(20px,4.6vw,64px);--bars:calc(100lvh - 100svh);--base:max(2.5svh,env(safe-area-inset-bottom) - var(--bars),12px);--dark:30 22 18;--big:Inlet,Instrument,Arial,sans-serif;--mono:Plex,ui-monospace,monospace;font:17px/1.42 Instrument,Arial,sans-serif;color:var(--ink);background:var(--paper);color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body,h1,h2,p,ol,ul{margin:0;padding:0}
 ol,ul{list-style:none}
 a{color:inherit;text-decoration:none}
@@ -136,7 +136,7 @@ body:has(dialog[open]){overflow:hidden}
 dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter-spacing:-.045em}
 .close{flex:none;width:46px;height:46px;margin-right:-10px;border-radius:50%;font:300 32px/1 Arial,sans-serif}
 /* Selected work: four places, each with room to be looked at. */
-#buyer{width:min(1180px,94%,104dvh);max-height:92dvh}
+#buyer{width:min(1180px,94%,max(104dvh,680px));max-height:92dvh}
 .work-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px 24px}
 .scene{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;font-size:clamp(20px,1.5vw,25px);line-height:1.2;letter-spacing:-.03em}
 .scene img{grid-column:1/-1;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:var(--blush)}
@@ -146,7 +146,7 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 #offer>a{display:block;padding:15px 0;border-top:1px solid var(--line);font-size:23px;letter-spacing:-.025em}
 #offer small{display:block;max-width:47ch;margin-top:3px;font-size:15px;line-height:1.5;letter-spacing:0;color:var(--mute)}
 #draft .more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
-#draft .more a{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-underline-offset:.3em}
+#draft .more a{display:inline-flex;align-items:center;min-height:46px;padding:0 19px;border-radius:99px;background:var(--ink);color:#fff}
 .meter{position:fixed;left:14px;bottom:14px;z-index:9;padding:10px 12px;border-radius:8px;background:#000b;color:#fff;font:12px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
 
 .journey :focus-visible,header :focus-visible{outline:2px solid;outline-offset:4px}
@@ -164,7 +164,7 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 @media(max-width:899px){.useful-head{grid-template-columns:1fr}.useful h2{max-width:9ch}}
 /* No pointer to follow, so each picture sits above its name and the whole of it is the link. */
 @media(hover:none),(max-width:899px){
- .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:52px 28px;border:0}
+ .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:52px 28px;border:0}
  .tools li{border:0}
  .tools a{grid-template-columns:1fr;gap:7px;padding:0}
  .tools img{order:-1;position:static;width:100%;margin-bottom:11px;opacity:1;visibility:visible;translate:none;scale:none;transition:none;background:var(--blush);outline:1px solid #33212f1a;outline-offset:-1px}
@@ -177,7 +177,7 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  h1{font-size:min(14.2vw,8.6svh);line-height:.98}
  h1 span{display:block}
  .arrival p{max-width:33ch}
- .say:before{inset:-84px calc(-1*var(--edge)) calc(-40svh - var(--bars));width:auto;mask:linear-gradient(transparent,#0002 24px,#0006 52px,#000b 84px,#000e 112px,#000 140px)}
+ .say:before{inset:-84px calc(-1*var(--edge)) calc(-40svh - var(--bars));width:auto;mask:none;background:linear-gradient(transparent,rgb(var(--dark)/calc(var(--shade,.44)*0.13)) 24px,rgb(var(--dark)/calc(var(--shade,.44)*0.4)) 52px,rgb(var(--dark)/calc(var(--shade,.44)*0.73)) 84px,rgb(var(--dark)/calc(var(--shade,.44)*0.93)) 112px,rgb(var(--dark)/var(--shade,.44)) 140px)}
  .say{bottom:calc(var(--bars) + var(--base) - 2px)}/* its last line shares the row with sound and pause */
  #services{display:none}
  .say h2{font-size:min(12.3vw,7.4svh);max-width:none}
