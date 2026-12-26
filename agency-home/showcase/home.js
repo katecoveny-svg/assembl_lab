@@ -1,6 +1,7 @@
-// The homepage is one live scene (moonrise/) and one long camera move through it, driven by the scroll. Stills of the same views show
-// until the scene has loaded; reduced motion, a data saver or a browser that can't draw it keeps the stills, and every word and link
-// is there either way. The enquiry is always a local draft (world/brief.js).
+// The homepage is one live scene (moonrise/) and one long camera move through it, driven by the scroll. Until the scene has loaded, pictures
+// of the same views lie behind the page and melt one into the next as it moves (views.js). A browser that can't draw the scene keeps them,
+// reduced motion sets them one under another, and every word and link is there either way. The enquiry is a local draft (world/brief.js).
+import {views} from './views.js?v=1'
 import {createSound} from './sound.js?v=1'
 import {contact} from './world/brief.js?v=work9'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -13,11 +14,13 @@ if(location.hash==='#what')$('services').click()
 const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold'),arrival=journey.querySelector('.arrival'),stops=[...journey.querySelectorAll('.stop')],sheet=$('useful'),body=document.body
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),low=matchMedia('(pointer:coarse)').matches||innerWidth<780
 let scene=null,asked=false,paused=calm.matches,job=0,last=0,clock=0,entry=0,at=null,size='',scale=1,slow=0,paint=1
-let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[]
+let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[],why='loading'
+const pictures=views(hold,canvas,stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')})),()=>wake())
 
 // Where each place holds, in pixels down the page. Between them the camera travels.
+// Heights come from the picture behind the page, not the window: on a phone the window grows and shrinks as its bars come and go.
 function measure(){
- const h=innerHeight,top=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}
+ const h=hold.clientHeight,top=e=>{let y=0;for(;e;e=e.offsetParent)y+=e.offsetTop;return y}
  marks=[[0,0]]
  for(const[i,s]of stops.entries()){const y=top(s);marks.push([y,i+1-.12],[y+Math.max(1,s.offsetHeight-h),i+1+.12])}
  marks.push([top(sheet),stops.length+.6])
@@ -29,7 +32,7 @@ function where(y){
 function wake(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
 function frame(t){
  job=0
- const h=innerHeight,cover=sheet.getBoundingClientRect().top,past=!paused&&cover<=0,talking=!!document.querySelector('dialog[open]')
+ const h=hold.clientHeight,cover=sheet.getBoundingClientRect().top,past=!paused&&cover<=0,talking=!!document.querySelector('dialog[open]')
  hold.classList.toggle('past',past)
  body.classList.toggle('contacting',cover<Math.max(h*.1,84))
  body.classList.toggle('asking',$('ask').getBoundingClientRect().top<h*.2)
@@ -40,32 +43,35 @@ function frame(t){
  // Whether there is sky behind the header, or a ceiling.
  const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.46&&place<3.45)
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.06)/.16))
- for(const[i,s]of stops.entries())s.style.setProperty('--say',paused||!scene?1:ease((at-(i+1-.25))/.12)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
+ for(const[i,s]of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i+1-.25))/.12)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
  sound.shift(clamp(at/stops.length)*.5)
  if(past)return
+ if(!scene)pictures.show(paused?0:at)
  if(scene&&!talking){
   if(!paused){
    clock+=dt;entry=Math.min(5,entry+dt)
    // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
-   if(took<400){slow=took>34?slow+1:Math.max(0,slow-.5);if(slow>30){if(scene.lean<2)scene.lean++;else scale=Math.max(.64,scale-.1);size='';slow=0}}
+   if(took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
   }
   const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
   if(key!==size){scene.resize(w,H,scale);size=key}
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   // It starts exactly where the still is, then begins to breathe.
   const wakes=paused?0:ease(entry/3)
-  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wakes,(py+.10*Math.sin(clock*.37))*wakes,paint);hold.classList.add('live')}
-  catch(e){console.warn('Shown as stills',e);scene.dispose();scene=null;hold.classList.remove('live')}
-  gauge(dt)
+  try{scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wakes,(py+.10*Math.sin(clock*.37))*wakes,paint);if(!hold.classList.contains('live')){hold.classList.add('live');setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  catch(e){fell(e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
+ gauge(dt)
  if(!paused&&!talking)wake()
 }
+const fell=e=>{why=String(e?.message||e).slice(0,300);console.warn('Shown as pictures',e)}
 // ?debug=1 shows what this device is actually drawing.
 let meter=null,frames=0,span=0
 function gauge(dt){
- if(!/[?&]debug=1/.test(location.search)||!scene)return
+ if(!/[?&]debug=1/.test(location.search))return
  if(!meter){meter=document.createElement('output');meter.className='meter';body.append(meter)}
  frames++;span+=dt;if(span<.5)return
+ if(!scene){meter.textContent='pictures: '+why+'\n'+(navigator.gpu?'has WebGPU':'no WebGPU')+' · '+innerWidth+' × '+innerHeight+' at '+devicePixelRatio+'×\nplace '+at.toFixed(2);frames=0;span=0;return}
  const[pw,ph,ratio]=scene.pixels
  meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(scene.real?'WebGPU':'WebGL 2')+'\neffects step '+scene.lean+' of 2 · sharpness '+Math.round(scale*100)+'% · place '+at.toFixed(2);frames=0;span=0
 }
@@ -75,13 +81,13 @@ async function open(){
  try{
   const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=36'),import('./boat.js?v=4')])
   const s=await m.opening(canvas,low,{boat:()=>boat(low)});await s.settle()
-  scene=s;s.lost=()=>{scene=null;hold.classList.remove('live')};for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
- }catch(e){console.warn('Shown as stills',e)}
+  scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;hold.classList.remove('live');wake()};for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake()
+ }catch(e){fell(e)}
 }
 
 const motion=$('motion'),audio=$('audio'),sound=createSound();let on=false
 function setMotion(value){
- paused=value;body.classList.toggle('resting',value);last=0
+ paused=value;body.classList.toggle('resting',value);body.classList.toggle('moving',!value);last=0
  motion.title=value?'Play motion':'Pause motion';motion.setAttribute('aria-label',motion.title)
  if(!value)open()
  measure();wake()
