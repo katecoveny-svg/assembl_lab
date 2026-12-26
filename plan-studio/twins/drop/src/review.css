@@ -1,16 +1,20 @@
-:root{--ivory:#fffdfb;--blush:#fffdfb;--ink:#20292c;--plum:#20292c;--mauve:#505b5c;--line:rgba(29,43,45,.12)}
+/* The front pages' paper and plum ink. */
+:root{--ivory:#f9f6f2;--blush:#f9f6f2;--ink:#33212f;--plum:#33212f;--mauve:#5d4b58;--line:#33212f24}
 header .word{text-decoration:none;color:var(--ink)}
+header .word img{display:block;width:92px;height:auto}
+#dropYourOwnHdr{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+html:not(.sample) #dropYourOwnHdr,body:has(.dropzone) #dropYourOwnHdr{display:none}/* the example's way in, as before */
 header .kick,.stage>a[href="?drop=1"]{display:none!important}
-#panel{gap:0;padding:0 20px;background:#fffdfb;min-height:0}
+#panel{gap:0;padding:0 20px;background:var(--ivory);min-height:0}
 #panel>.card{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 0}
-#review h3{font:500 22px "Instrument Sans",sans-serif;text-transform:none;letter-spacing:-.025em}
+#review h3{font:400 24px/1.15 "Instrument Sans",sans-serif;color:var(--ink);text-transform:none;letter-spacing:-.035em}
 #review label{display:block;margin:8px 0}
-#review input:not([type=checkbox]),#review select,#review button{font:400 16px "Instrument Sans",sans-serif;border-radius:30px;min-height:44px;padding:0 13px;background:#fffdfb;border:1px solid #20292c44;color:var(--ink);width:100%;margin-top:5px}
-#review button{cursor:pointer;background:#20292c;color:#fffdfb}
+#review input:not([type=checkbox]),#review select,#review button{font:400 16px "Instrument Sans",sans-serif;border-radius:30px;min-height:44px;padding:0 13px;background:#fffdfb;border:1px solid #33212f44;color:var(--ink);width:100%;margin-top:5px}
+#review button{cursor:pointer;background:var(--ink);color:#fffdfb}
 #review summary{cursor:pointer;line-height:44px;font-weight:500}
 #review output{display:block;font-size:14px}
 #review :focus-visible{outline:3px solid #916a70;outline-offset:2px}
-#truth{font:500 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;color:#505b5c;background:#fffdfb}
+#truth{font:500 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;color:var(--mauve);background:var(--ivory);border-top:1px solid var(--line)}
 @media(max-width:900px){
   body{display:flex;height:100dvh;overflow:hidden}
   main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) min(27dvh,240px);overflow:hidden;grid-template-columns:minmax(0,1fr)}
@@ -30,3 +34,49 @@ header .kick,.stage>a[href="?drop=1"]{display:none!important}
 #panel>#photoGo{min-height:44px;background:var(--ink);color:var(--ivory);margin:14px 0}
 #panel>#photoGo span{color:inherit}
 @media(max-width:900px){header .chips,header a[href*="library"]{display:none!important}#truth{letter-spacing:.02em;font-size:10px;padding-inline:8px}}
+
+/* The status is a sentence to read, not a machine's line. */
+#panel>#status{font:400 15px/1.45 "Instrument Sans",sans-serif;color:var(--mauve);padding:16px 0 0;text-wrap:pretty}
+.drop-card a:not(.pill){color:inherit;text-underline-offset:.2em}
+/* The drawing that holds the page while the house is made: ink on paper, with a rose line. */
+[data-project=plan] .twin-cover,[data-project=plan] .stage .dropzone[style*="hero.webp"]{--ruling:#33212f0b;--paper:linear-gradient(90deg,var(--ruling) 1px,transparent 1px) center/28px 28px,linear-gradient(var(--ruling) 1px,transparent 1px) center/28px 28px,#f9f6f2}
+body[data-project=plan]:not(.twin-offline) .twin-cover{color:var(--ink)}
+[data-project=plan] .twin-drawing path[fill]{fill:#eadcdf}
+[data-project=plan] .twin-drawing .trace{stroke:#916a70}
+body[data-project=plan]:not(.twin-offline) .twin-note::after{background:#916a70}
+
+@media(max-width:900px),(pointer:coarse){
+  /* 16 px in every field, or an iPhone zooms in when it is tapped; and room for a finger. */
+  :is(#panel,.dropzone,.inspect,.share-card) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){font-size:16px!important;min-height:44px}
+  :is(#panel,.dropzone,.share-card) :is(.pill,button){min-height:44px}
+  #panel a.pill:not([hidden]){display:inline-flex;align-items:center;text-decoration:none}
+  #panel :is(input[type=checkbox],input[type=radio]){flex:none;width:20px;height:20px}
+  #panel>details.card>summary{line-height:44px;margin:-10px 0}
+}
+@media(max-width:900px){
+  [data-project=plan] header{height:64px;padding:0 18px;gap:8px}
+  [data-project=plan] header :is(.pill,#dropYourOwnHdr){padding:0 14px;font-size:15px}
+  /* What is left of a line fades out at the edge, so the strip under it never looks as if it covers the words. */
+  #panel{padding-bottom:18px;mask:linear-gradient(#000 calc(100% - 26px),transparent)}
+  #truth{padding:7px 18px max(7px,env(safe-area-inset-bottom));font:400 12px/1.4 "Instrument Sans",sans-serif;letter-spacing:0;text-transform:none}
+}
+/* Opening a plan on a phone is a page of its own: the question, the button, then the rest. */
+@media(max-width:640px){
+  .dropzone{padding:30px 18px 24px!important;place-items:start!important}
+  .dropzone .drop-card{width:100%;max-width:none!important;padding:0;border:0;background:none!important;backdrop-filter:none!important}
+  .drop-card h2{margin:0 0 12px;font-size:clamp(38px,11.4vw,48px);font-weight:400;line-height:1;letter-spacing:-.052em}
+  .drop-card p{margin:0 0 18px;font-size:17px;line-height:1.42}
+  .drop-card .pill{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;font-size:16px}
+  .drop-card .pill.solid{flex:1 0 100%;justify-content:center;min-height:54px;font-size:17px}
+  .drop-card .slider{margin:20px 0 8px;font-size:16px}
+  .drop-card select{width:100%;margin:6px 0 0;padding:0 12px}
+  .drop-card summary{padding:11px 0;font-size:15px;line-height:1.45}
+  .drop-card p.small{font-size:15px}
+  body:has(.dropzone) :is(#panelToggle,#panel>:not(#status,details.card)){display:none!important}
+  body:has(.dropzone) main{grid-template-rows:minmax(0,1fr) auto!important}
+  body:has(.dropzone) #panel{mask:none;padding-bottom:0}
+  [data-project=plan] .stage .dropzone[style*="hero.webp"]{--paper:#f9f6f2}
+}
+@media(max-width:640px) and (min-height:520px) and (max-height:700px){
+  body[data-project=plan]:not(.panel-closed,.twin-offline):not(:has(.dropzone)) main{grid-template-rows:minmax(0,1fr) 212px}
+}
