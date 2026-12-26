@@ -19,7 +19,7 @@ onmessage=async({data:m})=>{
 // Give a device its helpers. Returns the way to send them home again.
 export function hasten(device,count){
  const groups=new WeakMap(),plans=new WeakMap(),texts=new WeakMap(),under=new WeakMap(),crew=[],idle=[],line=[]
- let open=true,built=0,spent=0,asked=0,waited=0
+ let open=true,built=0,spent=0,asked=0,least=1e9
  const url=URL.createObjectURL(new Blob([BUILDER],{type:'text/javascript'}))
  const next=()=>{while(idle.length&&line.length){const w=idle.pop(),job=w.job=line.shift();job.at=performance.now();w.postMessage(job.order)}}
  // Whatever was still waiting is then built by the page itself, in the ordinary way.
@@ -57,9 +57,9 @@ export function hasten(device,count){
   let done=pairs.get(b)
   if(!done){done=new Promise(done=>line.push({order:{groups:plan,code,state:structuredClone(state)},done}));pairs.set(b,done);next()}
   return done.then(async()=>{
-   const t=performance.now(),x=await was(copy);asked++;waited+=performance.now()-t
-   // If a browser doesn't remember what its workers built, this would only be doing everything twice.
-   if(asked===8&&built&&waited/asked>.5*spent/built)close()
+   const t=performance.now(),x=await was(copy);asked++;least=Math.min(least,performance.now()-t)
+   // If a browser doesn't remember what its workers built, not one of these is quick, and this would only be doing everything twice.
+   if(asked===12&&built&&least>.3*spent/built)close()
    return x
   })
  }

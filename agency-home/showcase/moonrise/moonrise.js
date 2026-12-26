@@ -83,7 +83,8 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const release=real&&apple?hasten(renderer.backend.device,4):()=>{}
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
- const sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
+ const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
  // Which way the evening faces. On the lab the brightest of it stays to the right of the yacht, with the rose cloud behind her.
@@ -154,26 +155,28 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   const asked=[];for(const o of some){asked.push(seen(o).then(()=>o===dome||o===sea.mesh?null:mirrored(o)));await pause();check()}
   await Promise.all(asked);check()
  }
- // The lens and the last pass: go through a frame without drawing it.
- async function rehearse(){
+ // Go through something without drawing it, so that every shader it would have used is built.
+ async function rehearse(act){
   const asked=[];renderer._nodes.nodeFrame.update();renderer.render=(s,c)=>{asked.push(renderer.compileAsync(s,c))}
-  try{listed(new Set(),()=>pipe.render())}finally{delete renderer.render}
+  try{act()}finally{delete renderer.render}
   await Promise.all(asked);check()
  }
  const parts={},hide=list=>{for(const o of list)o.visible=false;return list}
  const make={
   // The house, with the light traced through its rooms. The large things you see from the water come first, and what lies about in the rooms after.
   async house(){
-   const made=dwelling(scene,sky,await fetched('house'),low),all=hide(made.root.children.filter(o=>o.isMesh))
+   const made=await dwelling(scene,sky,await fetched('house'),low,pause),all=hide(made.root.children.filter(o=>o.isMesh))
    made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned;home=made;if(ask.dress.house)home.dress(...ask.dress.house)
    parts.house=all.filter(o=>!o.userData.small);parts.rooms=all.filter(o=>o.userData.small)
   },
-  async garden(){place=garden(scene,sky,await fetched('garden'),{low});place.place(site,turned);place.root.visible=true;parts.garden=hide(place.plants.concat(place.root.children.filter(o=>!place.plants.includes(o))))},
+  async garden(){const it=await garden(scene,sky,await fetched('garden'),{low,pause});place=it;place.place(site,turned);place.root.visible=true;parts.garden=hide(place.plants.concat(place.root.children.filter(o=>!place.plants.includes(o))))},
   async boat(){
-   const inner=await fetched('boat');await pause();const hull=boat();await pause()
-   vessel=moored(scene,sky,hull);vessel.at.value.copy(berth);vessel.way.value.fromArray(trip.way);vessel.band.value=trip.band
-   if(inner&&hull.hollow)cabin=saloon(vessel,sky,inner)
-   const all=[];vessel.root.traverse(o=>{if(o.isMesh)all.push(o)});parts.boat=hide(all);dress('yacht')
+   const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
+   hide(all());made.at.value.copy(berth);made.way.value.fromArray(trip.way);made.band.value=trip.band;vessel=made
+   // Her paint and chrome mirror the evening through a softened copy of it, which three.js makes the first time it is asked for.
+   await rehearse(()=>renderer.getPMREMGenerator().fromEquirectangular(made.air).dispose());await pause()
+   if(inner&&hull.hollow)cabin=await saloon(made,sky,inner,pause)
+   parts.boat=hide(all());dress('yacht')
   }
  }
  const done=new Set(),order=n=>n==='rooms'?'house':n
@@ -187,7 +190,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  }
  async function first(){
   resize();pose(0,at(),0,0)
-  await Promise.all([rehearse(),prepare([dome,sea.mesh]),(async()=>{for(const n of needs(at()))await bring(n)})()])
+  await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]),(async()=>{for(const n of needs(at()))await bring(n)})()])
   // Look before it is shown.
   for(let i=0;i<2;i++){draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()}
   draw(0,at());if(faults)throw new Error('The browser reported '+faults+' faults while drawing');if(blank(canvas))throw new Error('Nothing was drawn')

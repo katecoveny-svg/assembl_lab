@@ -21,7 +21,8 @@ export async function survey(base,low,issue='',drawn=false){
  unfold(bytes,meta.fold);unfold(set,table.fold)
  return {meta,bytes,table,set,day,lamp,cloth,things,plan}
 }
-export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,plan},low){
+// pause: a chance to hand the page back, so that building it never holds the page up.
+export async function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,plan},low,pause=()=>{}){
  const root=new T.Group(),used=[day,lamp,cloth],laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
  for(const t of[day,lamp,cloth]){t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
  // p is where a point belongs once the house is up. Until then it may still be on its way there (raise.js).
@@ -55,6 +56,7 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,p
  // finishes it has: every shader costs a phone a tenth of a second or more before anything can be seen.
  const num=x=>uniform(x),tint=c=>uniform(new T.Vector3(...c))
  for(const f of [...meta.finishes,...table.finishes.map(f=>({...f,set:1}))]){
+  await pause()
   const lit=f.name==='tabletop'||f.name==='runner'?tabled:f.corner?held:mapped
   const at=(o,C,n)=>new C(f.set?set:bytes,o,n),g=new T.BufferGeometry()
   g.setAttribute('position',new T.BufferAttribute(Float32Array.from(at(f.pos,Int16Array,f.count*4).filter((_,i)=>i%4<3),(x,i)=>f.set?x*table.scale+table.origin[i%3]:x*meta.scale),3))
@@ -165,7 +167,8 @@ export function dwelling(scene,sky,{meta,bytes,table,set,day,lamp,cloth,things,p
   // Under where the walls will stand the slab is closed over, so the bare deck has no gaps in it.
   const g=new T.PlaneGeometry(19.28,8.36).rotateX(-Math.PI/2).translate(0,1.081,-.52),m=new T.MeshBasicNodeMaterial();g.setAttribute('tone',new T.BufferAttribute(new Uint8Array(16).fill(128),4,true));m.fog=false;m.maskNode=up.bare;m.colorNode=up.drawing(up.under(vec3(0)).mul(vec3(.20,.125,.082)).mul(grainAlong(p.x,p.z).sub(.5).mul(1.1).add(1)));root.add(new T.Mesh(g,m));used.push(g,m)
  }
- used.push(...lounge(root,sky,things,{up,glow,fabric,back,local:backL,hearth}))
+ used.push(...await lounge(root,sky,things,{up,glow,fabric,back,local:backL,hearth},pause))
+ await pause()
  for(const o of fires(sky,{lit:up.lit,glow,low})){o.userData.small=true;root.add(o);used.push(o.geometry,o.material)}
  // The candle flames: a bright body on a dark wick, leaning a little in the air of the room, and the glow round each.
  {

@@ -13,13 +13,15 @@ export async function nursery(base,low,issue=''){
  for(const t of [floor,ponga,nikau,cabbage])t.wrapS=t.wrapT=T.RepeatWrapping
  return {meta,bytes,flower,skins:{soil:floor,pf:ponga,nk:nikau,tk:cabbage}}
 }
-export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
+// pause: a chance to hand the page back, so that planting it never holds the page up.
+export async function garden(scene,sky,{meta,bytes,flower,skins},{low=false,pause=()=>{}}={}){
  const root=new T.Group(),used=[flower,...Object.values(skins)],clock=sky.clock,below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),plants=[]
  const at=(o,C,n)=>new C(bytes,o,n),dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),WARM=vec3(1,.74,.46)
  const eyeward=Fn(()=>{const v=normalize(cameraPosition.sub(positionWorld)),c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))})
  const noise=p=>texture(sky.noise,p)
  // --- walls, ground and trunks: their light sits at their corners -------------------------------------------------------
  for(const e of meta.solids){
+  await pause()
   const g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/500
   g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('sky',new T.BufferAttribute(at(e.sky,Uint8Array,e.n*4),4,true));g.setAttribute('lamp',new T.BufferAttribute(at(e.lamp,Uint8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Uint16Array,e.n*2),2,true));g.setIndex(new T.BufferAttribute(at(e.idx,e.wide?Uint32Array:Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial();m.fog=false;m.maskNode=dry
@@ -51,7 +53,7 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
  const total=meta.shapes.reduce((s,e)=>s+e.count,0),each=6,W=each*170,rows=Math.ceil(total*each/W),store=new Float32Array(W*rows*4);let cursor=0
  const table=new T.DataTexture(store,W,rows,T.RGBAFormat,T.FloatType);used.push(table)
  for(const e of meta.shapes){
-  e.first=cursor;const b=new DataView(bytes,e.at,e.count*28)
+  await pause();e.first=cursor;const b=new DataView(bytes,e.at,e.count*28)
   for(let i=0;i<e.count;i++,cursor++){
    const o=i*28,k=cursor*each*4,u16=n=>b.getUint16(o+n,true)/65535,i8=n=>b.getInt8(o+n)/127,u8=n=>b.getUint8(o+n)/255
    for(let a=0;a<3;a++)store[k+a]=meta.lo[a]+u16(a*2)*meta.size[a];store[k+3]=u16(6)*8
@@ -67,6 +69,7 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
  // and a phone has five to build before it can show them.
  const num=(x,type)=>uniform(x,type)
  for(const e of meta.shapes){
+  await pause()
   const reed=e.name.startsWith('reed'),kind=reed?'reed':e.name.split('_')[0],own_=!!e.col,fine=e.side!==undefined,low_=reed||['hk','rr','cx','tt','mt','fn'].includes(kind),g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)q[i*3+k]=p[i*4+k]/32767*e.k
   g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(at(e.nor,Int8Array,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Float32Array,e.n*2),2));if(own_)g.setAttribute('col',new T.BufferAttribute(at(e.col,Uint8Array,e.n*4),4,true));if(fine)g.setAttribute('side',new T.BufferAttribute(at(e.side,Int8Array,e.n*4),4,true));g.setIndex(new T.BufferAttribute(at(e.idx,Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;m.maskNode=dry
