@@ -130,11 +130,19 @@ footer{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:54px;color:var(--soft
 footer a{display:inline-flex;align-items:center;min-height:46px}
 
 dialog{width:min(700px,94%);max-height:85dvh;padding:0 clamp(18px,3vw,34px) 24px;border:0;border-radius:18px;background:var(--paper);color:var(--ink);overflow-wrap:anywhere;overscroll-behavior:contain}
-dialog::backdrop{background:#33212f80}
+dialog::backdrop{background:rgb(30 22 18/.52)}
 body:has(dialog[open]){overflow:hidden}
 .dialog-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 12px;background:inherit}
 dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter-spacing:-.045em}
-.close{flex:none;width:46px;height:46px;margin-right:-10px;font:300 32px/1 Arial,sans-serif}
+.close{flex:none;width:46px;height:46px;margin-right:-10px;border-radius:50%;font:300 32px/1 Arial,sans-serif}
+/* Selected work: four places, each with room to be looked at. */
+#buyer{width:min(1180px,94%,104dvh);max-height:92dvh}
+.work-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px 24px}
+.scene{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;font-size:clamp(20px,1.5vw,25px);line-height:1.2;letter-spacing:-.03em}
+.scene img{grid-column:1/-1;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:var(--blush)}
+.scene b{display:flex}
+.work-nav{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:26px;padding-top:12px;border-top:1px solid var(--line)}
+.work-nav a{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
 #offer>a{display:block;padding:15px 0;border-top:1px solid var(--line);font-size:23px;letter-spacing:-.025em}
 #offer small{display:block;max-width:47ch;margin-top:3px;font-size:15px;line-height:1.5;letter-spacing:0;color:var(--mute)}
 #draft .more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
@@ -148,7 +156,7 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 @media(hover:hover){
  .say .pill:hover,.useful>.pill:hover{background:var(--ink);color:#fff}
  .go:hover,#playback button:hover{background:var(--ink);color:#fff}
- nav a:not(.pill):hover,footer a:hover,#offer>a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+ nav a:not(.pill):hover,footer a:hover,#offer>a:hover,.scene:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
  nav .pill:hover{background:#fff;color:var(--ink);border-color:#fff}
  .contacting nav .pill:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 }
@@ -183,6 +191,10 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  .asking header{background:var(--blush)}
  nav .pill{padding:0 1em}
  .go{left:var(--edge);translate:none}
+ /* A panel is a page of its own on a phone. */
+ #buyer,#offer,#draft{inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0 var(--edge) max(28px,env(safe-area-inset-bottom));border-radius:0}
+ .dialog-head{padding:max(12px,env(safe-area-inset-top),2.4svh) 0 14px;z-index:1}
+ .work-grid{grid-template-columns:1fr;gap:34px}
  #audio{padding:0!important}
  #audio-state{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
