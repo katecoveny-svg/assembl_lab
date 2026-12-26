@@ -18,16 +18,16 @@ const plan=garden&&query.get('mode')==='plan'
 const summer=studio==='house'&&query.get('study')==='summer'
 const house=summer?'coastal':query.get('house')
 const pool=/^(pool|shallows)$/i.test(query.get('view'))
-const title=yacht?'Yacht design':garden?(plan?'Garden plan':pool?'Pool design':'Garden and pool'):
+const title=yacht?'Boat design':garden?(plan?'Garden plan':pool?'Pool design':'Garden and pool'):
   summer?'Kiwi Summer':house==='coastal'?'Coastal House':house==='pavilion'?'Waiheke Pavilion':'Waiheke Tent House'
 const style=document.createElement('style')
 style.textContent=`
-  #studio-start {background:radial-gradient(ellipse at 70% 5%,#fcfaf4 15%,#f2eee6 65%,#e4e7df);line-height:1.4}
+  #studio-start {background:radial-gradient(ellipse at 70% 5%,#fcfaf4 15%,#f2eee6 65%,#f1eae9);line-height:1.4}
   #studio-start [role=status] {font-size:clamp(21px,3vw,34px);letter-spacing:-.045em}
   #studio-start small {display:block;font:500 11px/1.6 'IBM Plex Mono',monospace;letter-spacing:.1em;margin-bottom:10px}
   #studio-start .routes {display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0;margin-top:16px}
-  #studio-start a,#studio-start button {font:500 15px/1.3 'Instrument Sans',sans-serif;letter-spacing:0;border-radius:30px;min-height:46px;display:inline-flex;align-items:center;padding:9px 17px;border:1px solid #20332e44;color:inherit;background:#fffdfb70}
-  #studio-start button {color:white;background:#20332e}
+  #studio-start a,#studio-start button {font:500 15px/1.3 'Instrument Sans',sans-serif;letter-spacing:0;border-radius:30px;min-height:46px;display:inline-flex;align-items:center;padding:9px 17px;border:1px solid #33212f44;color:inherit;background:#fffdfb70}
+  #studio-start button {color:white;background:#33212f}
   #studio-start a:hover {border-color:currentColor;background:white}
   #studio-start h2 {font-size:clamp(30px,4.6vw,62px);line-height:1.05;letter-spacing:-.055em}
   #studio-start p {font-size:16px;max-width:42ch;margin-top:12px}
@@ -35,11 +35,11 @@ style.textContent=`
   #studio-start .recovery.no-art {display:block;max-width:620px}
   #studio-start figure {position:relative;margin:0;min-width:0}
   #studio-start figure img {display:block;width:100%;max-height:58dvh;object-fit:contain;border-radius:8px}
-  #studio-start details {margin-top:16px;border-block:1px solid #20332e2b;padding:4px 0}
+  #studio-start details {margin-top:16px;border-block:1px solid #33212f2b;padding:4px 0}
   #studio-start summary {padding:12px 0;cursor:pointer;font-weight:500}
   #studio-start output {display:block;font-weight:500}
   #studio-start details p {font-size:14px}
-  #studio-start figcaption {font-size:13px;margin-top:10px;color:#495b56}
+  #studio-start figcaption {font-size:13px;margin-top:10px;color:#675a66}
   #studio-start #summer-fallback {position:relative;grid-template-rows:auto auto}
   #studio-start #summer-fallback svg {max-height:50dvh;height:auto}
   #studio-start #summer-fallback .summer-back {display:none}
@@ -93,7 +93,7 @@ function link(parent,label,href){
 function artwork(){
   if(pavilion)return [pavilionPlate(),'Waiheke Pavilion · Dusk lighting study']
   if(living)return ['/architecture/house/views/living.jpg','Waiheke Tent House · Design by Chris Tate · Approximate reconstruction']
-  if(yacht)return [matchMedia('(max-aspect-ratio:4/5)').matches?'/lab/ui/swell-phone.jpg':'/lab/ui/swell.jpg','Yacht design · Exterior at sunset']
+  if(yacht)return [matchMedia('(max-aspect-ratio:4/5)').matches?'/lab/ui/gulf-phone.jpg':'/lab/ui/gulf.jpg','Boat design · Hauraki Gulf, sunset']
   if(garden)return pool?['swim-studio.jpg','Pool study']:['garden-1280.webp','Courtyard garden']
   if(house==='pavilion')return ['lighting-studio.jpg','Pavilion lighting']
   if(house==='coastal')return [null,'Coastal terrace illustration']

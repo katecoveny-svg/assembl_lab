@@ -28,7 +28,7 @@
    "id": "water",
    "name": "On the water",
    "short": "Water",
-   "lede": "Configure a yacht, follow a snapper or model a tide."
+   "lede": "Configure a boat, follow a snapper or model a tide."
   },
   {
    "id": "live-data",
@@ -246,8 +246,8 @@
   },
   {
    "slug": "yacht",
-   "title": "Yacht design",
-   "promise": "Choose a cruiser, compare hull finishes and step aboard in the Bay of Islands.",
+   "title": "Boat design",
+   "promise": "Choose a cruiser, compare hull finishes and step aboard in the Hauraki Gulf.",
    "group": "water",
    "url": "/architecture/yacht/?hero=1",
    "also": [
@@ -272,10 +272,10 @@
     "marine",
     "hull"
    ],
-   "poster": "/lab/ui/swell.jpg",
+   "poster": "/lab/ui/gulf.jpg",
    "poster_w": 1600,
    "poster_h": 1250,
-   "alt": "Sport cruiser in the Bay of Islands"
+   "alt": "Sport cruiser in the Hauraki Gulf at sunset"
   },
   {
    "slug": "ocean",
@@ -760,7 +760,7 @@
   {
    "title": "Coastal superyacht studio",
    "url": "/architecture/marine-luxury-studio.html",
-   "note": "An earlier version of the yacht design tool"
+   "note": "An earlier version of the boat design tool"
   },
   {
    "title": "Interior textiles studio",

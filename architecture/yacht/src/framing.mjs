@@ -1,4 +1,4 @@
-import {station} from './model.mjs'
+import {station,locations} from './model.mjs?v=gulf1'
 
 // Fit the visible envelope throughout the initial camera glide. The bow
 // projects closer than the transom, especially on the broadest hulls.
@@ -16,7 +16,9 @@ export function exterior(s,aspect,preview=false){
       [-5.54,fly?6.04:3.78,1.58*sign],[.68,fly?6.04:3.78,1.58*sign],
       [-2.38,fly?6.7:4.6,0])
   }
-  const pitch=tall?.217:.147,azimuth=tall?.86:.685
+  // In the gulf the evening is as much to look at as she is, so the eye is lower, near that of someone in another boat.
+  const low=s.location===locations[0]
+  const pitch=low?(tall?.105:.078):tall?.217:.147,azimuth=tall?.86:.685
   const up=Math.cos(pitch),rise=Math.sin(pitch)
   let radius=tall?Math.min(38,1.43*s.length):s.length*1.055
   let slope=.2
