@@ -163,7 +163,7 @@ function opening(){
     ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
     loads:study?'Both':query.get('bow')==='tender'||first==='Davit'||first==='Fit plan'?'Tender':'Off',hook:first==='Davit'?'Run':'Parked'}
 }
-import {proof} from '../../../shared/design/proof.mjs?v=inlet11'
+import {proof} from '../../../shared/design/proof.mjs?v=front1'
 function deckGuide({canvas,read,change,showView}){
   const action=proof({canvas,studio:'Marine configurator',compactActions:true,describe:()=>{
     const s=read()

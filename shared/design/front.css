@@ -47,6 +47,9 @@ footer#loading{color:var(--soft);background:none;letter-spacing:.02em}
   footer#loading{padding:8px 16px 0;font-size:10px;letter-spacing:0;white-space:nowrap}
   /* Over the picture, where there is one to say it on. */
   body:not(.summer-house) #viewport~footer#loading:not(:has(~#tent-site:not([hidden]))){position:absolute;left:16px;bottom:var(--under,70px);padding:5px 8px;color:#fff;background:#1e16128c;border-radius:6px;pointer-events:none}
+  body:not(.summer-house) main.open #viewport~footer#loading:not(:has(~#tent-site:not([hidden]))){bottom:calc(var(--under,70px) + 56px)}
+  #tabs{gap:6px}
+  #tabs button{padding-inline:13px;font-size:14px;border:1px solid var(--rule);background:none}
   section{position:relative}
   aside,.open aside,main:not(.open) aside{border:0;background:var(--paper);box-shadow:none}
   main:not(.open) #toggle{height:48px;font-size:16px;font-weight:450}
