@@ -1,6 +1,8 @@
 import {journeys} from "../showrooms/shared/journeys.mjs";
 // roof-solar · the page. Choose a place, read it from open data, work out the roof and a year of sun, draw it.
 import { loadSite, askAddress, pickBuilding, inNZ, ADDRESS_CREDIT, OUTLINE_CREDIT } from "./site.mjs";
+import { readPhoto, readRelief } from "./photo.mjs?v=1";
+import { toNZTM } from "./linz/nztm.js";
 import { analyse } from "./plan.mjs";
 import { ASSUME, blocked } from "./pv.mjs";
 import { panelPoints } from "./pv.mjs";
@@ -9,9 +11,9 @@ import { inRings } from "./roof.mjs";
 import { PANEL } from "./roof.mjs";
 import { mapLite } from "./maplite.mjs";
 
-// A public landmark for first look and for stills: Old St Paul's, Wellington (a heritage church, open to visitors). Coordinates as written on its
+// A public place for first look and for stills: the library and Artworks at Oneroa, Waiheke (Auckland Council's library is at 131-133 Ocean View Road). The point is LINZ's for that
 // Wikipedia page: 41°16′35″S 174°46′49″E. It is a roof that shows the method, not a place to put panels.
-export const LANDMARK = { name: "Old St Paul's, Wellington (public heritage church)", lat: -(41 + 16 / 60 + 35 / 3600), lon: 174 + 46 / 60 + 49 / 3600 };
+export const LANDMARK = { name: "Library and Artworks, Oneroa, Waiheke", lat: -36.78149, lon: 175.00742 };
 
 const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const nf = (x, d = 0) => (x == null || !isFinite(x) ? "n/a" : x.toLocaleString("en-NZ", { maximumFractionDigits: d, minimumFractionDigits: d }));
@@ -109,12 +111,13 @@ function exampleImage(){
   document.documentElement.classList.add("poster-on");
   $("#credit").textContent=S.study?"Example still · Timber pavilion study":"Example still · Timber pavilions · Separate from the selected roof";
 }
+const AERIAL = "Simulation · LINZ aerial photo laid over LINZ laser heights";
 const setLive = (on) => {
   document.documentElement.classList.toggle("live", on);
   expand.hidden = !on || !canExpand;
   if (!on && document.body.classList.contains("sun-focus")) focusScene(false);
   if (on && canExpand && S.twin) S.twin.frame.contentWindow.addEventListener("keydown", restoreScene);
-  $("#credit").textContent = on ? "Simulation · Drawn live in your browser. Not a photograph."
+  $("#credit").textContent = on ? (S.site?.seen ? AERIAL : "Simulation · Drawn live in your browser")
     : "Sun path · illustration";
 };
 function disposeRoof() {
@@ -143,12 +146,14 @@ export async function choose(lat, lon, label) {
   resetView(false);
   $("#clay").disabled = $("#heat").disabled = false;
   S.abort?.abort(); const ctl = (S.abort = new AbortController()), run = ++S.run; badge("Reading LINZ's LiDAR", true);
-  $("#kind").textContent = "Likely generation"; $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg">Reading the roof and the sun for this place: about 2 MB from LINZ, in your browser.</p>`;
+  $("#kind").textContent = "Likely generation"; $("#result").innerHTML = `<p class="place">${esc(label || "Your point")}</p><p class="rs-msg">Reading the roof, the sun and the aerial photo for this place: ${phone() ? "about 4" : "about 6"} MB from LINZ, in your browser.</p>`;
   const propertyRead=getProperty(lat,lon,ctl.signal);
+  // the picture of the place is for the eye only: if LINZ has none, or it does not answer, the ground and roofs are drawn instead
+  const photo = readPhoto({ lat, lon, ...toNZTM(lat, lon) }, 90, phone() ? 0.3 : 0.15, { signal: ctl.signal }).catch((e) => { if (!ctl.signal.aborted) console.warn("Aerial photo unavailable", e); return null; });
   try {
     const site = await loadSite(lat, lon, { signal: ctl.signal, onStage: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
     if (!site.chosen) throw new Error("LINZ has no building outline within 40 m of that point. Pick a point on or beside a building.");
-    S.site = site; site.label = label || null; await work(site, site.chosen, run);
+    S.site = site; site.photo = photo; site.label = label || null; await work(site, site.chosen, run);
     propertyRead.then((property)=>{
       if(S.site!==site||!S.ready||S.study||ctl.signal.aborted)return;
       site.property=property;showProperty(property);S.sc?.buildProperty(property);S.sc?.setPropertyVisible($("#propertyLayer").checked);
@@ -162,6 +167,20 @@ export async function choose(lat, lon, label) {
     daylightPlan();
   }
 }
+const phone = () => matchMedia("(max-width:700px)").matches;
+/** the aerial photo, laid over the drawn ground and roofs when it arrives, then a sharper piece round the chosen building */
+async function showPhoto(site, building) {
+  const wide = await site.photo; if (S.site !== site || site.chosen !== building || !S.sc) return; S.sc.setPhoto(wide); photoCredit(site, wide); if (!wide) return;
+  const r = building.rings[0], es = r.map((p) => p[0]), ns = r.map((p) => p[1]), e = (Math.min(...es) + Math.max(...es)) / 2, n = (Math.min(...ns) + Math.max(...ns)) / 2, half = Math.max(16, Math.min(40, Math.max(Math.max(...es) - Math.min(...es), Math.max(...ns) - Math.min(...ns)) / 2 + 5));
+  const here = () => S.site === site && site.chosen === building && S.sc;
+  readPhoto({ ...site.point, e, n }, half, half > 24 ? 0.15 : 0.075, { only: wide.set }).then((close) => { if (close && here()) S.sc.setPhoto(wide, close); }).catch(() => {});
+  site.country ??= Promise.all([readPhoto(site.point, 640, phone() ? 2 : 1, { only: wide.set }), readRelief(site.point, 640)]).catch(() => []);
+  site.country.then(([far, relief]) => { if (here()) S.sc.setCountry(far, relief); });
+}
+function photoCredit(site, p) {
+  site.seen = p; if (p && document.documentElement.classList.contains("live")) $("#credit").textContent = AERIAL;
+  const el = $("#photoSource"); if (el) el.innerHTML = p ? `<b>Aerial photo.</b> ${esc(p.title)}, ${esc(p.by)}, from Toitū Te Whenua LINZ's open imagery; accessed today in your browser. Licence: <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. For the picture only: no number on this page comes from it.` : "<b>Aerial photo.</b> LINZ has none here that could be read, so the ground and roofs are drawn.";
+}
 async function work(site, building, run) {
   badge("Reading the roof planes", true); await new Promise((r) => setTimeout(r, 30));
   const plan = await analyse({ dsm: site.dsm, point: site.point, climate: site.climate, rings: building.rings }, { onProgress: (t) => run === S.run && badge(t, true) }); if (run !== S.run) return;
@@ -170,12 +189,12 @@ async function work(site, building, run) {
   render(site, plan); $("#roofs").hidden = false;
   try {
     const [{ RoofScene }, { siteStudy }] = await Promise.all([
-      import("./scene.mjs?v=crown3"), import("./src/site-controls.mjs")
+      import("./scene.mjs?v=photo1"), import("./src/site-controls.mjs")
     ]);
     if (run !== S.run) return;
     study ??= siteStudy($("#siteStudy"),year);
     if (!S.sc) { S.sc = new RoofScene($("#gl"), { tier: matchMedia("(max-width:700px)").matches ? "low" : "high", frame: frameShift }); S.sc.canvas.addEventListener("pointerdown", pd); S.sc.canvas.addEventListener("pointerup", pu); }
-    S.sc.setSite(site, plan); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
+    S.sc.setPhoto(null); S.sc.setSite(site, plan); showPhoto(site, building); S.sc.setPropertyVisible($("#propertyLayer").checked); S.sc.setHeat($("#heat").checked); S.sc.setPaths($("#paths").checked); S.sc.setClay($("#clay").checked); $("#legend").hidden = !$("#heat").checked || !plan.panels.length;
     study.date(doyDate(+$("#day").value));
     study.load(site,plan,S.sc);
     await S.sc.renderer.compileAsync?.(S.sc.scene,S.sc.camera);
@@ -320,7 +339,7 @@ function render(site, plan) {
     ${count} × NZ$359 = ${panelTotal} · <a href="https://www.batteryworx.co.nz/products/trina-430w-vertex-s-module" target="_blank" rel="noopener noreferrer">BatteryWorx Trina Vertex S+ 430 W ↗</a><br>
     Retail reference · 13 Dec 2026 · confirm GST and stock. Excludes installation, freight, inverter, rails and electrical work.</p><p class="planes-intro">${plan.planes.length} flat patches found in LINZ's cells inside ${site.chosen.name ? esc(site.chosen.name) + "'s" : "the"} outline (${site.chosen.areaM2} m² on the ground, ${site.how}). ${nf((plan.cellsInPlanes / Math.max(1, plan.insideCells)) * 100, 0)} % of the outline's cells belong to a plane; ridges, edges, chimneys and trees over the roof do not, and panels keep clear of them. <span class="change-roof">Tap another building in the 3D view to work on it instead.</span> A person confirms every plane before it is trusted.</p>
     <div class="tablecard planes"><div class="rs-scroll"><table class="rs-tbl"><thead><tr><th>#</th><th>Faces</th><th>Pitch</th><th>Roof area</th><th>Sunlight</th><th>Panels</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-  method(site, plan); sources(site);
+  method(site, plan); sources(site); if (site.seen !== undefined) photoCredit(site, site.seen);
 }
 function method(site, plan) {
   $("#methodBody").innerHTML = `<div class="rs-two"><div>
@@ -336,7 +355,7 @@ function method(site, plan) {
       <li>A plane is used if it gets at least ${(ASSUME.usableShare * 100).toFixed(0)} % of the yearly power of the best possible roof here (north-facing, ${plan.best.tilt}° tilt, no shade) and is under 70° steep. Panels sit in rows, ${0.25} m clear of the plane's edge, on cells that belong to the plane.</li>
       <li>Flat roofs get panels lying flat on the roof, not tilted on frames.</li>
       <li>The month's sunlight is spread over a typical day by a clear-sky shape (Meinel and Meinel) and scaled to NASA's monthly total. That puts average sunlight where a clear day would put it; it carries no real hour-by-hour cloud.</li></ul>
-    <h3>How the 3D view is drawn</h3><ul><li>Buildings are LINZ outlines raised from the LiDAR ground model to the roof read from the surface: fitted planes where the roof is planar, the surface itself where it is not. Trees are grown from the canopy height (surface minus ground): each top is the measured top and each crown is as wide as the canopy stays above half that height; where the crown starts is assumed. Roof finishes, cladding, grass and paving are drawn for looks: LINZ's heights carry no materials. The sums do not use the drawing; they walk the measured surface. Turn on "Measured LiDAR surface" under Options to see it.</li></ul>
+    <h3>How the 3D view is drawn</h3><ul><li>Buildings are LINZ outlines raised from the LiDAR ground model to the roof read from the surface, drawn as the flat faces found there and cut where those faces cross. LINZ's aerial photo lies over the ground and the roofs, so their colours are what the camera saw on the day it flew. The walls are plain and stand 0.4 m in from the edge of the roof: neither is measured. Trees are grown from the canopy height (surface minus ground): each top is the measured top and each crown is as wide as the canopy stays above half that height; where the crown starts is assumed. Leaves take their colour from the photo. Clouds are drawn. The sums do not use the drawing; they walk the measured surface. Turn on "Measured LiDAR surface" under Options to see it.</li></ul>
     <h3>What it cannot see</h3><ul><li>Anything LINZ's survey does not hold: trees grown or felled since it was flown, new buildings, roof fittings under about 1 m, glass, or dirt. Hills beyond ${ASSUME.reach} m, or beyond the square read (${site.dsm.n} m wide), are ignored. Roof materials, structure, wiring, consents and the meter are not checked.</li></ul></div></div>`;
 }
 function sources(site) {
@@ -347,6 +366,7 @@ function sources(site) {
     <li><span class="rs-chip p">Latest published</span> <b>Sunlight and temperature.</b> NASA Langley Research Center POWER Project, climatology API ${esc(c.version ?? "")}, ${esc(c.period)}, MERRA-2 and CERES SYN1deg data, cell ${nf(c.grid.lat, 1)}, ${nf(c.grid.lon, 1)}; accessed ${esc(c.accessed)}. NASA's referencing page states no licence or formal terms and asks that the service, version and date accessed are named, as here. NIWA's SolarView was looked at and not used: it has no open licence or open data feed.</li>
     <li><span class="rs-chip m">Measured</span> <b>The sun.</b> Computed here from astronomy (Meeus), no data source. New Zealand clock time by the Pacific/Auckland time zone rules.</li>
     <li><span class="rs-chip e">Estimate</span> <b>Yearly generation.</b> Worked out on this page from the above and the assumptions in the method. An estimate for an average year, not a guarantee, quote or design.</li>
+    <li id="photoSource"><b>Aerial photo.</b> Reading it.</li>
     <li><b>Address search</b> (only if used): LINZ NZ Addresses. ${esc(ADDRESS_CREDIT)} <b>Map:</b> © OpenStreetMap contributors, <a href="https://www.openstreetmap.org/copyright" rel="noopener">ODbL</a>. <b>Maths and code:</b> assembl lab, <code>roof-solar/</code>; panels sized by assumption, not a product. LiDAR reading code is the plan page's LINZ reader.</li></ul>`;
 }
 

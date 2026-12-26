@@ -19,7 +19,7 @@ function atlas(seed) {
   const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x;
 }
 
-export function drawCanopy(trees, hi, centre, toScene) {
+export function drawCanopy(trees, hi, centre, toScene, aerial = null) {
   const root = new T.Group();
   const tex = atlas(19);
   const uniforms = {
@@ -51,20 +51,26 @@ export function drawCanopy(trees, hi, centre, toScene) {
     specularIntensity: 0.28,
     envMapIntensity: 0.75,
   });
-  leafMat.customProgramCacheKey = () => "nz-leaf-crown-v2";
+  leafMat.customProgramCacheKey = () => aerial ? "nz-leaf-crown-photo" : "nz-leaf-crown-v2";
   leafMat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uniforms.uTime;
     sh.uniforms.uWindStrength = uniforms.uWindStrength;
     sh.uniforms.uSunDir = uniforms.uSunDir;
     sh.uniforms.uSunWarmth = uniforms.uSunWarmth;
+    if (aerial) Object.assign(sh.uniforms, aerial);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uWindStrength;\nattribute vec4 aCrown;\nvarying float vLeafY;\nvarying vec3 vLeafWorldPos;")
       .replace("#include <defaultnormal_vertex>", "vec3 transformedNormal = normalMatrix * normalize(aCrown.xyz);")
       .replace("#include <begin_vertex>", `#include <begin_vertex>\nvLeafY = aCrown.w;\n${WIND_VERTEX_GLSL}`)
       .replace("#include <project_vertex>", `#include <project_vertex>\n{\n  vec4 wp = vec4(transformed, 1.0);\n  #ifdef USE_INSTANCING\n    wp = instanceMatrix * wp;\n  #endif\n  wp = modelMatrix * wp;\n  vLeafWorldPos = wp.xyz;\n}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uSunDir;\nuniform float uSunWarmth;\nvarying float vLeafY;\nvarying vec3 vLeafWorldPos;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.16, 1.12, vLeafY);")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uPhoto; uniform float uPhotoOn, uPhotoHalf;\nuniform vec3 uSunDir;\nuniform float uSunWarmth;\nvarying float vLeafY;\nvarying vec3 vLeafWorldPos;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        ${aerial ? `{ // each crown takes its own colour from the aerial photo, blurred to a few metres; the leaves keep their light and dark
+          vec4 seen = textureLod(uPhoto, vLeafWorldPos.xz / (2.*uPhotoHalf) + .5, 4.5); float l = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722)), m = dot(seen.rgb, vec3(.2126,.7152,.0722));
+          vec3 own = mix(vec3(m), seen.rgb, 1.5) / max(m, .01); own = clamp(own, vec3(.55), vec3(1.6)); diffuseColor.rgb = mix(diffuseColor.rgb, own * l * clamp(m / .075, .62, 1.35) * vec3(.94, 1.02, .80), .78 * uPhotoOn * seen.a);
+        }` : ""}
+        diffuseColor.rgb *= mix(0.16, 1.12, vLeafY);`)
       .replace("#include <normal_fragment_begin>", "float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;")
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
         {
@@ -147,7 +153,7 @@ export function drawCanopy(trees, hi, centre, toScene) {
   const budget = hi ? 105000 : 30000;
   // what every crown would like, then one common share so the total stays inside the budget
   const plan = trees.map((t) => {
-    const R = Math.max(.5, t.radius), big = t.kind === "tree", bottom = t.height * (big ? .30 : .06), deep = (t.height - bottom) / 2;
+    const R = Math.max(.5, t.radius), big = t.kind === "tree", bottom = t.height * (big ? Math.max(.08, .30 - .05 * R) : .04), deep = (t.height - bottom) / 2;
     const boughs = Math.round(Math.min(17, 6 + R * 1.5)), size = Math.min(.62, .20 + R * .085);
     const away = Math.hypot(t.e - centre.e, t.n - centre.n), far = 1 / (1 + Math.max(0, away - 45) / 40);
     return { R, bottom, deep, boughs, size: size / Math.sqrt(Math.max(.3, far)), want: Math.min(2600, 9.5 * R * (R + deep) * 2.2 / (size * size)) * far };
