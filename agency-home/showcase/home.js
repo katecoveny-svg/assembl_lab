@@ -79,7 +79,7 @@ function gauge(dt){
  frames++;span+=dt;if(span<.5)return
  if(!scene){meter.textContent='pictures: '+why+'\n'+(navigator.gpu?'has WebGPU':'no WebGPU')+' · '+innerWidth+' × '+innerHeight+' at '+devicePixelRatio+'×\nplace '+at.toFixed(2);frames=0;span=0;return}
  const[pw,ph,ratio]=scene.pixels
- meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(scene.real?'WebGPU':'WebGL 2')+'\neffects step '+scene.lean+' of 2 · sharpness '+Math.round(scale*100)+'% · place '+at.toFixed(2);frames=0;span=0
+ meter.textContent=(frames/span).toFixed(0)+' frames a second\n'+pw+' × '+ph+' drawn ('+ratio.toFixed(2)+'× of '+devicePixelRatio+'×)\n'+(scene.real?'WebGPU':'WebGL 2')+'\neffects step '+scene.lean+' of 2 · sharpness '+Math.round(scale*100)+'% · place '+at.toFixed(2)+(scene.report?'\n'+scene.report:'');frames=0;span=0
 }
 // A phone that runs out of room can drop the whole tab. If that ever happens while the scene is coming in, the next few visits keep the pictures.
 const NOTE='assembl-scene',keep=(on=true)=>{if(!low)return;try{on?localStorage.setItem(NOTE,Date.now()):localStorage.removeItem(NOTE)}catch{}}

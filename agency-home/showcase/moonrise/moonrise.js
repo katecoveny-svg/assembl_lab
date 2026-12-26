@@ -30,25 +30,28 @@ const ACTS=['house','ground','rooms','garden','boat']
 export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}={}){
  // WebGPU first, then WebGL 2, and only then the page's own pictures. A canvas can only ever be one or the other, so each has a fresh one.
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
+ // What happened, in a few words, for ?debug=1: a phone can't be plugged in and looked at.
+ const began=performance.now(),said=[],after=()=>((performance.now()-began)/1000).toFixed(1)+' s',note=x=>{said.push(x);if(said.length>6)said.shift()}
  const ask={instant:false,wind:0,lean:0,dress:{}}
  async function start(){
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;canvas.opening=api}
    used=true;let s=null
-   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');return s}
-   catch(e){s?.dispose();if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
+   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
   }
  }
  // The system can take the graphics back at any time, above all while you are in another app. It starts again when you are back.
  async function fell(e,gone=false){
   if(over||going||!scene)return
-  const was=scene;scene=null;going=true;try{was.dispose()}catch{}
+  const was=scene;scene=null;going=true;note('lost after '+after()+': '+String(e?.message||e).slice(0,140));try{was.dispose()}catch{}
   if(!gone||falls>0)plain=true
-  try{if(++falls>3)throw e;await facing();scene=await start();going=false;scene.rest()}catch(x){going=false;api.lost?.(x)}
+  try{if(++falls>3)throw e;await facing();scene=await start();going=false;settle()}catch(x){going=false;api.lost?.(x)}
  }
+ const settle=()=>{const s=scene;return s?s.rest().then(()=>{if(s===scene&&s.ready())note('all of it after '+after())}):Promise.resolve()}
  const api={
   draw(...a){if(!scene)return false;try{scene.draw(...a);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
-  resize(...a){size=a;scene?.resize(...a)},settle(){return scene?scene.rest():Promise.resolve()},ready:u=>!!scene&&scene.ready(u),
+  resize(...a){size=a;scene?.resize(...a)},settle,get report(){return said.join('\n')},ready:u=>!!scene&&scene.ready(u),
   disturb(...a){scene?.disturb(...a)},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
   get instant(){return ask.instant},set instant(x){ask.instant=x},get wind(){return ask.wind},set wind(x){ask.wind=x},
   get lean(){return ask.lean},set lean(n){ask.lean=Math.max(0,Math.min(2,n|0));scene?.resize()},
@@ -157,9 +160,17 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  }
  // three.js draws the view once for every frame the browser shows. Before there are any, each one is counted here.
  const count=()=>renderer._nodes.nodeFrame.update()
+ // Draw one thing by itself in both pictures, and wait until that is done, so that the work never piles up into one long stop. (WebGL only.)
+ async function once(o){
+  listed(new Set([o]),()=>{for(const[to,eye]of o===dome||o===sea.mesh?[[frame.renderTarget,cam]]:[[mirror,under],[frame.renderTarget,cam]]){renderer.setRenderTarget(to);renderer.render(scene,eye)}renderer.setRenderTarget(null)})
+  const gl=renderer.backend.gl,mark=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.clientWaitSync(mark,gl.SYNC_FLUSH_COMMANDS_BIT,0);gl.deleteSync(mark)
+  await breathe(live);check()
+ }
  // Go through something without drawing it, so that every shader it would have used is built.
  async function rehearse(act){
-  const asked=[];count();renderer.render=(s,c)=>{asked.push(renderer.compileAsync(s,c))}
+  // A picture kept without depth needs its shaders built without it too, and three.js only looks at the renderer for that.
+  const asked=[],depth=renderer.depth;count()
+  renderer.render=(s,c)=>{const to=renderer.getRenderTarget();renderer.depth=to?to.depthBuffer:depth;asked.push(renderer.compileAsync(s,c));renderer.depth=depth}
   try{act()}finally{delete renderer.render}
   await Promise.all(asked);check()
  }
@@ -186,13 +197,15 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   if(done.has(n))return
   if(!parts[n]){await make[order(n)]();await pause();check()}
   await prepare(parts[n])
-  // WebGL finishes a shader only when it is first used, and the page waits while it does. So there they are shown one at a time.
-  for(const o of parts[n]){o.visible=true;if(!real){if(!live){count();draw(0,at())}await breathe(live);check()}}
+  // WebGL finishes a shader only when it is first used, and the page waits while it does. So there each thing is drawn once by itself, where
+  // nobody sees it, before it is shown: the next frame draws over both pictures.
+  if(!real)for(const o of parts[n])await once(o)
+  for(const o of parts[n])o.visible=true
   done.add(n)
  }
  async function first(){
   resize();pose(0,at(),0,0)
-  await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]),(async()=>{for(const n of needs(at()))await bring(n)})()])
+  await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]).then(async()=>{if(!real)for(const o of[dome,sea.mesh])await once(o)}),(async()=>{for(const n of needs(at()))await bring(n)})()])
   // Look before it is shown, more than once: a browser may hand over a frame or two late.
   for(let i=0;;i++){
    count();draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()
