@@ -31,8 +31,9 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,13svh) var(--lib-gut) 0;font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1)}
 .lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
 .title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-wrap:balance}
-.go{white-space:nowrap;position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:inline-flex;gap:.7em;align-items:center;min-height:44px;padding:0 1.3em;border-radius:99px;background:#33212f8c;color:#fff;font:400 13px/1 var(--lib-mono);text-decoration:none;opacity:var(--fade,1);pointer-events:auto}
-.lib .go{color:#fff}
+.go{white-space:nowrap;position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:#f9f6f2;color:#33212f;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;text-decoration:none;transition:background .35s,color .35s;opacity:var(--fade,1);pointer-events:auto}
+@media(hover:hover){.lib .go:hover{background:#33212f;color:#fff}}
+.lib .go:focus-visible{outline:2px solid #33212f;outline-offset:2px;box-shadow:0 0 0 6px #f9f6f2}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
 .stop{position:relative;z-index:2;height:calc(180svh + var(--bars));margin-top:64svh;pointer-events:none}

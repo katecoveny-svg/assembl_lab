@@ -44,7 +44,7 @@ h1 span{white-space:nowrap}
 .arrival p{margin-top:clamp(12px,2svh,22px);max-width:56ch;line-height:1.45;text-wrap:balance}
 .arrival a,.arrival button{pointer-events:auto}
 #services{display:inline-flex;align-items:center;gap:.5em;min-height:44px;margin-top:.35em;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
-.go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:46px;padding:0 1.35em;border-radius:99px;background:#33212f8c;color:#fff;font:400 13px/1 var(--mono);transition:background .35s}
+.go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--paper);color:var(--ink);font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:background .35s,color .35s}
 .go i{font-style:normal}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
@@ -84,8 +84,8 @@ body.resting .stop{--bars:0px}
 body.resting *{transition:none!important;animation:none!important}
 
 /* Sound and pause. */
-#playback{position:fixed;right:var(--edge);top:calc(100svh - var(--base) - 46px);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:#fff}
-#playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:#33212f8c;transition:background .35s}
+#playback{position:fixed;right:var(--edge);top:calc(100svh - var(--base) - 46px);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:var(--ink)}
+#playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:var(--paper);transition:background .35s,color .35s}
 #audio{padding:0 16px!important}
 .waves{display:flex;gap:2px;align-items:center;height:18px}
 .waves i{width:1.5px;height:6px;background:currentColor}
@@ -141,11 +141,13 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 #draft .more a{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-underline-offset:.3em}
 .meter{position:fixed;left:14px;bottom:14px;z-index:9;padding:10px 12px;border-radius:8px;background:#000b;color:#fff;font:12px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
 
-.journey :focus-visible,#playback :focus-visible,header :focus-visible{outline:2px solid;outline-offset:4px}
+.journey :focus-visible,header :focus-visible{outline:2px solid;outline-offset:4px}
+.say .pill:focus-visible{outline-color:#fff}
+.arrival .go:focus-visible,#playback :focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--paper)}
 .arrival #services:focus-visible,.useful :focus-visible,.end :focus-visible,dialog :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){
  .say .pill:hover,.useful>.pill:hover{background:var(--ink);color:#fff}
- .go:hover,#playback button:hover{background:var(--ink)}
+ .go:hover,#playback button:hover{background:var(--ink);color:#fff}
  nav a:not(.pill):hover,footer a:hover,#offer>a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
  nav .pill:hover{background:#fff;color:var(--ink);border-color:#fff}
  .contacting nav .pill:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
