@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCanvasSeal } from '../engine/env/seal';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BackdropTheme } from '../engine/env/backdrop';
 import { createBranch, GRIP_X, loadBranch, PERCH_RANGE, perchFrames } from '../engine/env/branch';
@@ -70,6 +71,7 @@ export async function createViewer(canvas: HTMLCanvasElement, opts: ViewerOption
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
+  scene.add(createCanvasSeal());
   const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 120);
 
   // reflections: a softbox studio, baked once (assembl 3D standard): a dim warm room, one big
@@ -106,7 +108,7 @@ export async function createViewer(canvas: HTMLCanvasElement, opts: ViewerOption
     });
   }
 
-  const hemi = new THREE.HemisphereLight(0xfff6f0, 0x5a4450, 0.75);
+  const hemi = new THREE.HemisphereLight(0xfff6f0, 0x74606a, 1.15);
   const key = new THREE.DirectionalLight(0xfff4ea, 2.3);
   key.position.set(-1.3, 3.6, 1.6);
   key.castShadow = true;

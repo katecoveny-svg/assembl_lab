@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en-NZ">
 <head>
-<script type="importmap">{"imports":{"/manu/assets/flora-DQLnFpmS.js":"/manu/assets/flora-DQLnFpmS.js?v=5"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Native NZ birds · manu of Aotearoa, up close · assembl lab</title>
@@ -17,21 +16,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="/manu/manu.css?v=light1">
-<link rel="stylesheet" href="/manu/stage.css?v=light1">
-<style>
-.atlas[data-still] .fg-gl{background:linear-gradient(145deg,#647155,#203020);overflow:hidden}
-.atlas[data-still] .fg-gl::before{content:'';position:absolute;inset:-40px;background:var(--saved-bird) center/cover;filter:blur(28px);opacity:.78}
-.atlas[data-still] .fg-gl>img{object-fit:cover;transform:none;object-position:53% center}
-@media(max-aspect-ratio:1/1){.atlas[data-still] .fg-gl>img{object-fit:contain}}
-</style></head>
+<link rel="stylesheet" href="/manu/manu.css?v=6d7f78b5">
+<link rel="stylesheet" href="/manu/stage.css?v=19efbc9a">
+</head>
 <body class="mt mt-index">
 <a class="skip" href="#main">Skip to the birds</a>
 <main id="main">
 
 <section class="atlas" id="field-guide" aria-labelledby="atlas-name">
 <div class="fg-stage">
-<div id="plate-stage" class="fg-gl" tabindex="0" role="group" aria-label="Tūī specimen. Drag to rotate, pinch or use plus and minus to zoom. Arrow keys turn. Zero resets."><img id="plate-image" src="/lab/ui/studios/tui.webp" width="1200" height="960" alt="Tūī perched on a kōwhai branch" fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
+<div id="plate-stage" class="fg-gl" tabindex="0" role="group" aria-label="Tūī specimen. Drag to rotate, pinch or use plus and minus to zoom. Arrow keys turn. Zero resets."><img id="plate-image" src="/manu/stills/tui-scene.webp" width="1200" height="960" alt="Tūī perched on a mossy branch" fetchpriority="high"><canvas aria-hidden="true"></canvas></div>
 <nav class="fg-dock glass" aria-label="Bird specimens"><div role="tablist" aria-label="Choose a bird"><a href="/manu/tui/" role="tab" aria-controls="atlas-info" aria-selected="true" data-bird="tui"><span class="th"><img width="134" height="107" src="/manu/stills/tui-tab.webp" alt=""></span><span class="nm" lang="mi">Tūī</span></a><a href="/manu/korimako/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="korimako"><span class="th"><img width="134" height="107" src="/manu/stills/korimako-tab.webp" alt=""></span><span class="nm" lang="mi">Korimako</span></a><a href="/manu/piwakawaka/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="piwakawaka"><span class="th"><img width="134" height="107" src="/manu/stills/piwakawaka-tab.webp" alt=""></span><span class="nm" lang="mi">Pīwakawaka</span></a><a href="/manu/tauhou/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="tauhou"><span class="th"><img width="134" height="107" src="/manu/stills/tauhou-tab.webp" alt=""></span><span class="nm" lang="mi">Tauhou</span></a><a href="/manu/miromiro/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="miromiro"><span class="th"><img width="134" height="107" src="/manu/stills/miromiro-tab.webp" alt=""></span><span class="nm" lang="mi">Miromiro</span></a><a href="/manu/toutouwai/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="toutouwai"><span class="th"><img width="134" height="107" src="/manu/stills/toutouwai-tab.webp" alt=""></span><span class="nm" lang="mi">Toutouwai</span></a><a href="/manu/hihi/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="hihi"><span class="th"><img width="134" height="107" src="/manu/stills/hihi-tab.webp" alt=""></span><span class="nm" lang="mi">Hihi</span></a><a href="/manu/kereru/" role="tab" aria-controls="atlas-info" aria-selected="false" tabindex="-1" data-bird="kereru"><span class="th"><img width="134" height="107" src="/manu/stills/kereru-tab.webp" alt=""></span><span class="nm" lang="mi">Kererū</span></a></div></nav>
 <div class="fg-scale glass scale-mark" title="Length in the plane of the specimen"><i></i><span class="mono">5 cm</span></div>
 <p class="fg-credit mono"><span class="live-only">Drawn live in your browser. Not a photograph.</span><span class="still-only">A still of the 3D model.</span></p>
@@ -99,7 +93,7 @@ function update(id, moveFocus=false) {
   for(const [field,value] of Object.entries({latin:b.latin,english:b.english,family:b.family,desc:b.description,length:b.length,weight:b.weight,cue:b.cue,habitat:b.habitat}))el(field).textContent=value;
   el('weight').parentElement.hidden=!b.weight;
   if(!viewer && el('shared').disabled)status('Species notes and quiz below');
-  el('image').src='/lab/ui/studios/'+id+'.webp';el('stage').style.setProperty('--saved-bird','url(/lab/ui/studios/'+id+'.webp)');el('image').alt='Perched '+b.name+' specimen';
+  el('image').src='/manu/stills/'+id+'-scene.webp';el('stage').style.setProperty('--saved-bird','url(/manu/stills/'+id+'-scene.webp)');el('image').alt='Perched '+b.name+' specimen';
   el('lesson').href='/manu/'+id+'/';el('source').href=b.source;
   toggle('detail',false);
   plate.dataset.started='';
@@ -139,7 +133,7 @@ measureFrame();
 async function start() {
   if(new URLSearchParams(location.search).get('renderer')==='still'||navigator.connection?.saveData){still();return;}
   try{
-    const {openPlate}=await import("/manu/assets/atlas-BxISQk94.js?v=plume7");
+    const {openPlate}=await import("/manu/assets/atlas-BoByUqyK.js");
     viewer=await openPlate(el('stage').querySelector('canvas'),plate.querySelector('.scale-mark i'), value => toggle('detail',value), () => framing);
     viewer.pause(paused);update(active);measureFrame();
     Object.defineProperty(plate,'specimenState',{get:()=>viewer?.state});

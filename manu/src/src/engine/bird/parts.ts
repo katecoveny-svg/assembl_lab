@@ -190,8 +190,8 @@ export function buildParts(rig: Rig): Parts {
   // corners (the one toward the bill sharper), cut in a low raised ring of bare slate skin
   // whose outer edge is beaded with the tiniest feathers. The lids are shells under that
   // ring, so a blink closes along the same lemon.
-  const lidCol = new THREE.Color(0x24262b);
-  const ringCol = new THREE.Color(0x77777c);
+  const lidCol = new THREE.Color(sp.eye.rim ?? 0x0c0c0e).multiplyScalar(0.7);
+  const ringCol = new THREE.Color(sp.eye.rim ?? 0x1c1b1d);
   const beadCol = new THREE.Color(0x08080a);
   for (const side of SIDES) {
     // which way the bill is along the eye's X axis (see buildRig: +X is back on the left eye)
@@ -359,10 +359,11 @@ export function buildParts(rig: Rig): Parts {
   // gape web: one quad per side, top edge on the upper mandible, bottom edge on the lower
   for (const sx of [1, -1]) {
     const web = new THREE.BufferGeometry();
+    const webZ = Math.min(0.09, B.length * 0.2); // it must end well inside a short bill
     const x0 = sx * B.radius * 0.8;
     const x1 = sx * B.radius * 0.72;
     // (upper edge is nudged up a hair so the two edges can be told apart when binding)
-    web.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0.0002, -0.05, x1, 0.0002, 0.09, x0, -0.0002, -0.05, x1, 0.0002, 0.09, x1, -0.0002, 0.09, x0, -0.0002, -0.05], 3));
+    web.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0.0002, -0.05, x1, 0.0002, webZ, x0, -0.0002, -0.05, x1, 0.0002, webZ, x1, -0.0002, webZ, x0, -0.0002, -0.05], 3));
     web.setAttribute('normal', new THREE.Float32BufferAttribute([sx, 0, 0, sx, 0, 0, sx, 0, 0, sx, 0, 0, sx, 0, 0, sx, 0, 0], 3));
     billB.add(web, 'bill', new THREE.Color(0x060203), (p) => (p.y > 0 ? 'bill' : 'jaw'));
   }
@@ -381,7 +382,7 @@ export function buildParts(rig: Rig): Parts {
         const tt = z / B.length;
         // (the last quarter sags a little: hidden inside the lower mandible at rest, a soft droop when out)
         const sag = Math.max((tt - 0.55) / 0.25, 0);
-        pts.push(new THREE.Vector3(lerp(xa, xb, k / 14), -0.0008 * (1 - tt * 0.7) - B.droop * tt * tt - 0.0028 * sag * sag, z));
+        pts.push(new THREE.Vector3(lerp(xa, xb, k / 14), -0.0008 * (1 - tt * 0.7) - droopAt(tt) - 0.0028 * sag * sag, z));
       }
       return pts;
     };
@@ -394,6 +395,8 @@ export function buildParts(rig: Rig): Parts {
   const tongueMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.4, sheenColor: 0xffe4e0, emissive: 0x4a3634, envMapIntensity: 1.1, side: THREE.DoubleSide });
   const tongue = new THREE.SkinnedMesh(tongueB.build(), tongueMat);
   tongue.name = 'bird.tongue';
+  // only the honeyeaters' brush tongue ever shows; in a short bill it poked out past the tip
+  tongue.visible = profile === 'honeyeater';
   const billMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.68, envMapIntensity: 0.35, side: THREE.DoubleSide });
   const bill = new THREE.SkinnedMesh(billB.build(), billMat);
   bill.name = 'bird.bill';
@@ -422,7 +425,7 @@ export function buildParts(rig: Rig): Parts {
     metalness: 0,
     clearcoat: 1,
     clearcoatRoughness: 0.03,
-    envMapIntensity: 1.1,
+    envMapIntensity: 0.16,
     specularIntensity: 0.12,
     ior: 1.4,
   });

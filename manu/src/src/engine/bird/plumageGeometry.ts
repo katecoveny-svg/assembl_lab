@@ -104,7 +104,9 @@ class Builder {
       const pw = lerp(1.25, 2.1, f.round);
       const tipT = clamp((v - 0.5) / 0.5, 0, 1);
       const close = Math.pow(Math.max(1 - Math.pow(tipT, pw), 0), 1 / pw);
-      const prof = f.scallop ? 1 : rows === 4 ? lerp(0.5, 1, smoothstep(0, 0.5, v)) * close : lerp(0.4, 1, smoothstep(0, f.widen ?? 0.12, v)) * (last ? 0.42 : Math.pow(Math.max(1 - Math.pow(clamp((v - 0.8) / 0.2, 0, 1), 2.2), 0), 0.45));
+      // soft cards: a wide tip row; the shader cuts the real outline out of it, and uv carries the true shape
+      const vane = f.channel === CH_NONE && !f.scallop && rows <= 4;
+      const prof = f.scallop ? 1 : vane ? (r === 0 ? 0.5 : last ? 0.9 : 1) : rows === 4 ? lerp(0.5, 1, smoothstep(0, 0.5, v)) * close : lerp(0.4, 1, smoothstep(0, f.widen ?? 0.12, v)) * (last ? 0.42 : Math.pow(Math.max(1 - Math.pow(clamp((v - 0.8) / 0.2, 0, 1), 2.2), 0), 0.45));
       for (let c = 0; c < cols; c++) {
         const u = cols === 1 ? 0 : (c / (cols - 1)) * 2 - 1;
         const side = u < 0 ? 1 - f.asym : 1 + f.asym;
@@ -135,6 +137,7 @@ class Builder {
         this.nor.push(this.Nv.x, this.Nv.y, this.Nv.z);
         // scallops carry their true shape in uv (the shader draws the ridges and the rim from it)
         if (f.scallop) this.uv.push(x / hw, along / f.length);
+        else if (vane) this.uv.push(u * prof, vv);
         else this.uv.push(u, vv);
         this.root.push(f.root.x, f.root.y, f.root.z);
         this.hinge.push(H.x, H.y, H.z);

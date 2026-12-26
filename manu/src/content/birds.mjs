@@ -443,7 +443,7 @@ export const BIRDS = {
       { anchor: 'feet', title: 'Feet', t: 'Crimson, like its eyes.', src: ['nzbo-kereru'] },
       { anchor: 'wing', title: 'Wing', t: 'Noisy wingbeats in flight. (Wing shape is shared by all eight models.)', src: ['nzbo-kereru'] },
     ],
-    model: ['A pigeon, animated with the same songbird movements as the other seven. Its posture, hops and preening aren’t based on kererū behaviour.', 'Drawn at the same size on screen as the 12 cm tauhou: in life it is about four times as long.'],
+    model: ['A pigeon, animated with the same songbird movements as the other seven. Its posture, hops and preening aren’t based on kererū behaviour.', 'Drawn at close to the same size on screen as the 12 cm tauhou: in life it is about four times as long.'],
     quiz: [
       { q: 'Why do kererū matter for forest regeneration?', options: ['They pollinate grasses', 'They are among the only birds big enough to swallow large fruit and spread the seeds', 'They eat pest insects'], answer: 1, why: 'DOC: kererū and parea are now the only birds big enough to swallow large fruit, such as karaka, miro, tawa and taraire.', src: ['doc-kereru'] },
       { q: 'How many eggs does a kererū lay at a time?', options: ['One', 'Three', 'Five'], answer: 0, why: 'NZ Birds Online gives a clutch size of one egg; Te Ara says kererū lay a single white egg.', src: ['nzbo-kereru', 'teara-pigeons'] },

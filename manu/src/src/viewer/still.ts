@@ -18,6 +18,23 @@ createViewer(canvas, { bird: q.get('bird')!, flora: q.get('flora') as 'kowhai', 
       v.camera.lookAt(h.x, h.y - 0.12, h.z);
       v.camera.updateMatrixWorld();
     }
+    if (q.has('bare')) {
+      // harness only: the body on its own, no feathers
+      v.scene.traverse((o) => {
+        if (/^bird\.(contour|flight|fuzz)/.test(o.name)) o.visible = false;
+        const m = (o as { material?: { color?: { set(c: number): void } } }).material;
+        if (o.name === 'bird.skin') m?.color?.set(0xb9a9a0);
+      });
+    }
+    if (q.has('noperch')) v.scene.children.filter((o) => o !== v.bird.root && !('isLight' in o) && o.name !== 'canvas.seal').forEach((o) => (o.visible = false));
+    if (q.has('theta')) {
+      // harness only: any angle round the bird (0 = from the front, 90 = its left side)
+      const t = (Number(q.get('theta')) * Math.PI) / 180;
+      const r = Number(q.get('r') ?? 4.4);
+      v.camera.position.set(Math.sin(t) * r, 0.62, Math.cos(t) * r);
+      v.camera.lookAt(0, 0.5, 0);
+      v.camera.updateMatrixWorld();
+    }
     v.render();
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
