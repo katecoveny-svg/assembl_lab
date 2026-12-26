@@ -1,14 +1,14 @@
 import {space,craft} from './equipment.mjs'
 import {coatings,hardware} from './deck.mjs'
-import {schemes} from './palettes.mjs'
+import {schemes} from './palettes.mjs?v=room2'
 const [rib,ski]=Object.keys(craft)
 export const stops=[
   ['Exterior','Choose a hull colour','Compare finishes in the evening light. Drag to turn the boat.',['hull',['Titanium','Deep jade','Pacific pearl','Midnight','Kauri bronze']],['coating',Object.keys(coatings)]],
   ['Above','From the air','Compare deck colours against the roof glazing and sun pads.',['deck',['Teak','Silvered teak']]],
   ['Rails','Along the rail','Match the handrail, feet and cleats to the paint. Drag for a closer look.',['hardware',Object.keys(hardware)]],
   ['Platform','What fits aft?',null,['cargo',['Clear',rib,ski]],['extension',[0,.4]]],
-  ['Saloon','Inside at anchor','Compare the upholstery, cabinetry and stone together under the same light.',['palette',Object.keys(schemes)]],
-  ['Joinery','At the helm seats','Leather over a curved oak shell, on a steel pedestal. Compare the palettes, and drag to look closer.',['palette',Object.keys(schemes)]],
+  ['Saloon','Inside at anchor','Compare the upholstery, cabinetry and table together under the same light.',['palette',Object.keys(schemes)]],
+  ['Joinery','At the helm seats','Hide seats on steel posts, with a rail behind to hold on to. Compare the palettes, and drag to look closer.',['palette',Object.keys(schemes)]],
   ['Upper lounge','Up on the flybridge','Look down the teak deck to the second helm. Compare the covered lounge with the open sky.',['skyOpen',[false,true]]],
   ['Upper table','Drinks on deck','See how stone and woven cushions change in evening light.',['palette',Object.keys(schemes)],['light',['Afternoon','Sunset','Blue hour']]],
   ['Upper helm','Take the helm','Try the panoramic display. All readings are simulated.',['sounder',['Radar','Sonar','Energy','Engines']]],

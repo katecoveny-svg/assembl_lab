@@ -33,7 +33,7 @@ def clear(M,tint,rough=.01):
     for n in list(N):
         if n.type!='OUTPUT_MATERIAL':N.remove(n)
     t=N.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(*tint,1);g=N.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=rough;f=N.new('ShaderNodeFresnel');ge=N.new('ShaderNodeNewGeometry');io=N.new('ShaderNodeMapRange');io.inputs[3].default_value=1.45;io.inputs[4].default_value=1/1.45;L.new(ge.outputs['Backfacing'],io.inputs[0]);L.new(io.outputs[0],f.inputs[0]);x=N.new('ShaderNodeMixShader');L.new(f.outputs[0],x.inputs[0]);L.new(t.outputs[0],x.inputs[1]);L.new(g.outputs[0],x.inputs[2]);L.new(x.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
-SMOOTH=('s_sofa','s_cloth','s_panel','s_leather','s_ceramic','s_leaf','s_curtain','s_steel','s_bronze','s_stone','s_rug','s_lamp','s_down','s_print','s_glassware','s_screen','s_suede','s_wick')
+SMOOTH=('s_teak','s_inset','s_holly','s_hide','s_face','s_brass','s_smoke','s_oak','s_sofa','s_cloth','s_panel','s_leather','s_ceramic','s_leaf','s_curtain','s_steel','s_bronze','s_stone','s_rug','s_lamp','s_down','s_print','s_glassware','s_screen','s_suede','s_wick')
 def mesh(name,chunks):
     V=np.concatenate([v for _,v,_,_ in chunks]);C=np.concatenate([np.broadcast_to(c,(len(v),3)) for _,v,_,c in chunks]);F=[];mi=[];slot=[];b=0
     for k,v,f,c in chunks:
@@ -230,7 +230,7 @@ if MODE=='bake':
             p.uv.append(uv)
     # 3. what gets baked. Where a finer version was made, the light falls on that and is written down on the plain one.
     for p in PIECES:
-        if not p.high:bpy.data.objects.remove(OBJ[p.name])
+        bpy.data.objects.remove(OBJ[p.name])
     def joined(name,items,uv=False,full=False):
         V=[];F=[];C=[];mi=[];U=[];slot=[];b=0;src=[]
         for p in items:
@@ -248,7 +248,7 @@ if MODE=='bake':
         m.set_sharp_from_angle(angle=math.radians(48));o=bpy.data.objects.new(name,m);S.collection.objects.link(o);return o
     glow=lambda p:all(k in GLOW or k in KEEP for k,_,_,_ in p.t)
     CH=[p for p in PIECES if p.hold=='chart' and not p.high];HI=[p for p in PIECES if p.hold=='chart' and p.high];CO=[p for p in PIECES if p.hold=='corner' and not glow(p)];GO=[p for p in PIECES if glow(p)]
-    flat=joined('flat',CH,True);low=joined('low',HI,True);shine=joined('shine',GO,full=True)
+    flat=joined('flat',CH,True);assert not HI;shine=joined('shine',GO,full=True)
     # faces nobody sees still cast shadows
     rest=[]
     for p in CH+CO:
@@ -292,12 +292,11 @@ if MODE=='bake':
         m.polygons.foreach_set('material_index',mi);a=m.color_attributes.new('tone','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.concatenate(T).ravel());m.polygons.foreach_set('use_smooth',[True]*len(mi));at=m.attributes.new('piece','INT','FACE');at.data.foreach_set('value',pc);o=bpy.data.objects.new('all',m);S.collection.objects.link(o);return o
     ALL=one(corner)
     img=bpy.data.images.new('bake',SIZE,SIZE,float_buffer=True,alpha=True);img.colorspace_settings.name='Non-Color'
-    for ob in(flat,low):
-        for m in ob.data.materials:
-            N=m.node_tree.nodes
-            if 'bake' not in N:t=N.new('ShaderNodeTexImage');t.name='bake';t.image=img
-            N.active=N['bake'];N['bake'].select=True
-    CY=S.cycles;CY.use_denoising=False;CY.use_adaptive_sampling=False;CY.sample_clamp_direct=0;B=S.render.bake;B.use_pass_direct=B.use_pass_indirect=True;B.use_pass_color=False;B.margin=2;B.margin_type='EXTEND';high=[OBJ[p.name] for p in HI]
+    for m in flat.data.materials:
+        N=m.node_tree.nodes
+        if 'bake' not in N:t=N.new('ShaderNodeTexImage');t.name='bake';t.image=img
+        N.active=N['bake'];N['bake'].select=True
+    CY=S.cycles;CY.use_denoising=False;CY.use_adaptive_sampling=False;CY.sample_clamp_direct=0;B=S.render.bake;B.use_pass_direct=B.use_pass_indirect=True;B.use_pass_color=False;B.margin=2;B.margin_type='EXTEND'
     def only(*o):
         for x in bpy.context.selected_objects:x.select_set(False)
         for x in o:x.select_set(True)
@@ -305,8 +304,7 @@ if MODE=='bake':
     Q={}
     for name,on in(('sky',False),('lamp',True)):
         lamps(on);bg.inputs[1].default_value=0 if on else EV;img.pixels.foreach_set(np.zeros(SIZE*SIZE*4,np.float32));CY.samples=SPP;B.target='IMAGE_TEXTURES'
-        low.hide_render=True;B.use_selected_to_active=False;only(flat);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);log(name,'flat')
-        low.hide_render=False;B.use_selected_to_active=True;B.cage_extrusion=.012;B.max_ray_distance=.034;only(low,*high);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);low.hide_render=True;log(name,'soft')
+        B.use_selected_to_active=False;only(flat);bpy.ops.object.bake(type='DIFFUSE',use_clear=False);log(name,'flat')
         a=np.empty(SIZE*SIZE*4,np.float32);img.pixels.foreach_get(a);np.save(f'{name}{SIZE}.npy',a.reshape(SIZE,SIZE,4)[:,:,:3]);print(np.percentile(a.reshape(-1,4)[:,:3],[50,90,99,99.9]))
         B.use_selected_to_active=False;B.target='VERTEX_COLORS';CY.samples=RAYS
         for o in [ALL]:
@@ -320,7 +318,7 @@ if MODE=='bake':
         Q.update({tag+'_P':co.reshape(-1,3)[lv[tl]],tag+'_N':no_.reshape(-1,3)[tl],tag+'_C':tn.reshape(-1,4)[lv[tl]][:,:3],tag+'_m':tm,tag+'_names':np.array([x.name for x in m.materials])})
         if uv:u=np.empty(len(m.loops)*2,np.float32);m.uv_layers['light'].data.foreach_get('uv',u);Q[tag+'_U']=u.reshape(-1,2)[tl]
         return lv[tl]
-    dump(flat,'flat',True);dump(low,'soft',True);dump(shine,'shine',False)
+    dump(flat,'flat',True);dump(shine,'shine',False)
     # which joints between boards are in the dark
     J=[]
     for p in CH:

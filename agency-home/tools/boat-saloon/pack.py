@@ -18,6 +18,13 @@ if os.path.exists('patch.npz'):
     for i in range(int(X['glows'])):
         for k in('name','P','N'):Q[f'g{g+i}_{k}']=X[f'g{i}_{k}']
     Q['glows']=g+int(X['glows']);print('patched',sorted(set(X['corner_names_'].tolist())))
+# things that were in the room when it was lit and have since been taken out of it
+GONE=('dividers',);q_=~np.isin(Q['corner_names_'],GONE)[Q['corner_piece']];q3=np.repeat(q_,3)
+for k in('P','N','C','v'):Q['corner_'+k]=Q['corner_'+k][q3]
+for k in('m','piece'):Q['corner_'+k]=Q['corner_'+k][q_]
+# the boards of the table were first drawn a hair apart
+q_=np.repeat(Q['flat_names'][Q['flat_m']]=='s_inset',3)
+for y_ in -.20-.289+.1156*np.arange(6):n_=q_&(np.abs(Q['flat_P'][:,1]-y_)<.0005);Q['flat_P'][n_,1]=y_
 exec(open('finishes.py').read())   # FIN, GLOW, KIND
 three=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1);S=1/4000;O=np.array([-.4,2.2,0.]);TINT=np.array([1.035,1.01,.95])
 meta={'scale':S,'origin':O.tolist(),'parts':[]};buf,put=packer(meta);SM,LM=4.,10.
@@ -36,7 +43,7 @@ def add(kind,P,N,C,F,uv=None,sky=None,lamp=None,over=False):
     e['wide']=bool(n>65535);e['idx']=put(t.ravel().astype(np.uint32 if n>65535 else np.uint16));meta['parts'].append(e);print(kind,'corner' if sky is not None else 'chart' if uv is not None else 'glow',n,'points',t.size//3,'triangles')
 kinds=lambda names,m:np.array([KIND.get(str(names[i]),'plain') for i in m])
 def look(names,m,C,seed=None):
-    c=np.array([FIN[str(k)][0] if str(k) in FIN else (0,0,0) for k in names]);r=np.array([[FIN[str(k)][1],1. if k=='s_rug' else FIN[str(k)][2],1. if k in('s_sofa','s_stone') else 0.] if str(k) in FIN else [.5,0,0] for k in names])
+    c=np.array([FIN[str(k)][0] if str(k) in FIN else (0,0,0) for k in names]);r=np.array([[FIN[str(k)][1],1. if k=='s_rug' else FIN[str(k)][2],1. if k in('s_sofa','s_stone','s_inset') else 0.] if str(k) in FIN else [.5,0,0] for k in names])
     return c[m]*C,r[m]
 # --- charted -----------------------------------------------------------------------------------------------------------
 PP=[];
@@ -44,7 +51,7 @@ PP=[];
 q_=np.array([str(x)=='s_black' for x in Q['flat_names']])[np.repeat(Q['flat_m'],3)]&(Q['flat_P'][:,2]<1.185)&(Q['flat_P'][:,2]>1.13);Q['flat_P'][q_,0]=np.minimum(Q['flat_P'][q_,0],2.215)
 # the board above the battens is a hand's breadth from the strips of light: kept a shadow
 q_=np.array([str(x)=='s_black' for x in Q['flat_names']])[np.repeat(Q['flat_m'],3)]&(Q['flat_P'][:,2]>3.40);Q['flat_C'][q_]=Q['flat_C'][q_]*.30
-for tag in('flat','soft'):
+for tag in('flat',):
     m=np.repeat(Q[tag+'_m'],3);names=Q[tag+'_names'];P,N,C,U=[Q[f'{tag}_{x}'].astype(np.float64) for x in 'PNCU'];col,fin=look(names,m,C);k=kinds(names,m)
     if tag=='flat':a=np.repeat(Q['flat_aside'],3);col=col*np.where(a,.38,1.)[:,None]
     # what stands between the sill and the roof goes in lists of its own (sides), so a page can leave it out when she has no roof
@@ -55,7 +62,7 @@ P,N,C,F,K,U,V_=[np.concatenate([a[i] for a in PP]) for i in range(7)]
 def number(P,C):
     t=np.repeat(np.arange(len(P)//3),3);h=np.round(C*400).astype(np.int64);return ((h[:,0]*73856093^h[:,1]*19349663^h[:,2]*83492791)%251)/250.
 F=np.concatenate([F,number(P,C)[:,None]],1);U=np.stack([U[:,0],U[:,1]],1)
-for kd in('wood','cloth','plain'):
+for kd in('wood','cloth','plain','hide'):
     for o in(False,True):
         m=(K==kd)&(V_==o)
         if m.any():add(kd,P[m],N[m],C[m],F[m],uv=U[m],over=o)
@@ -68,7 +75,7 @@ for a in(sky,lamp):a[dark]=a[~dark][j].mean(1)*.35
 E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);W=sp.csr_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(n,n));dg=np.maximum(np.asarray(W.sum(1)).ravel(),1)[:,None]
 for a in(sky,lamp):a[:]=a*.6+(W@a)/dg*.4
 col,fin=look(names,m,C);F=np.concatenate([fin,number(P,col)[:,None]],1);K=kinds(names,m);V_=np.repeat(np.array([str(n).split('-')[0] in('posts','doorframe','sheer') for n in Q['corner_names_']])[Q['corner_piece']],3)
-for kd in('wood','cloth','plain','leaf'):
+for kd in('wood','cloth','plain','leaf','hide'):
     for o in(False,True):
         q=(K==kd)&(V_==o)
         if q.any():add(kd,P[q],N[q],col[q],F[q],sky=sky[v][q],lamp=lamp[v][q],over=o)
@@ -99,9 +106,6 @@ def stray(a,K=13,most=90):
 A={}
 for n in L:
     a=stray(stray(fill(L[n],keep)),23,260)
-    # the rug is broad and evenly lit, so what little is left there shows: it takes the middle value over a hand's breadth
-    m_=np.repeat(Q['flat_m'],3);r_=Q['flat_U'][Q['flat_names'][m_]=='s_rug']*SIZE;(x0,y0),(x1,y1)=np.floor(r_.min(0)).astype(int),np.ceil(r_.max(0)).astype(int);b=a[y0:y1,x0:x1];M_=float(b.max());b8=np.clip(np.sqrt(b/M_)*255,0,255).astype(np.uint8);k_=int(SIZE/2048*27)|1
-    b8=np.stack([cv2.medianBlur(b8[...,i],k_) for i in range(3)],-1).astype(np.float32);b8=cv2.GaussianBlur(b8,(0,0),2.2);a[y0:y1,x0:x1]=(b8/255)**2*M_
     # a place light never reached stays dim, not black, and not as bright as what is beside it
     dim=cv2.GaussianBlur((ok&hard&~keep).astype(np.float32),(0,0),2.0)[...,None];a=a*(1-.55*np.clip(dim*1.4,0,1));A[n]=np.maximum(denoise(np.ascontiguousarray(a.astype(np.float32)),filter_type='RTLightmap'),0)
 A['sky']=A['sky']*TINT.astype(np.float32);R_={n:float(np.percentile(A[n][ok],99.97)*1.05) for n in A};print('light',R_,{n:np.round(np.percentile(A[n][ok],[1,50,99]),3).tolist() for n in A});meta['light']=[R_['sky'],R_['lamp']];meta['corner']=[SM,LM]

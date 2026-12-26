@@ -2,7 +2,7 @@
 // shape placed where a branch ends, and every cluster of leaves carries the light that was traced to it through the rest of the tree:
 // how much, what colour and from which side. That is what makes a crown read as a crown, dark inside and lit at its edges.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionWorld,positionLocal,cameraPosition,normalize,max,min,dot,mix,smoothstep,exp,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,hash,varying,vertexStage,reflect,fract,modelWorldMatrix,normalGeometry,positionGeometry,frontFacing} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionWorld,positionLocal,cameraPosition,normalize,max,min,dot,mix,smoothstep,exp,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,hash,varying,vertexStage,reflect,fract,modelWorldMatrix,normalGeometry,positionGeometry,frontFacing,dFdx,dFdy} from 'three/tsl'
 import {unfold} from './fold.js'
 
 const read=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r}
@@ -79,16 +79,20 @@ export function garden(scene,sky,{meta,bytes,flower,skins},{low=false}={}){
   m.positionNode=place
   const light=n=>{const d=vec4(1,n.mul(2/3));return vec4(max(L0.x.add(LX.x.mul(d.y)).add(LY.x.mul(d.z)).add(LZ.x.mul(d.w)),L0.x.mul(.12)),max(L0.y.add(LX.y.mul(d.y)).add(LY.y.mul(d.z)).add(LZ.y.mul(d.w)),L0.y.mul(.12)),max(L0.z.add(LX.z.mul(d.y)).add(LY.z.mul(d.z)).add(LZ.z.mul(d.w)),L0.z.mul(.12)),max(L0.w.add(LX.w.mul(d.y)).add(LY.w.mul(d.z)).add(LZ.w.mul(d.w)),L0.w.mul(.12)))}
   const glow=v=>v.rgb.add(WARM.mul(min(v.a,1.55)).mul(lamps))
+  // Seen from far off, the shine along a leaf's edge would be a scatter of white specks: it dies away as a leaf becomes smaller than a point.
+  const gloss=vertexStage(smoothstep(.055,.016,length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)).mul(pixel)).mul(.8).add(.2))
   const front=vertexStage(glow(light(n0))),back=vertexStage(glow(light(n0.negate()))),N=normalize(varying(n0)),pick=varying(own),see=eyeward(),toward=dot(N,see),near=toward.greaterThan(0).select(front,back),through=toward.greaterThan(0).select(back,front)
   if(kind==='flower'){
-   const t=texture(flower,uv());m.colorNode=t.rgb.mul(near.mul(1.0).add(through.mul(.6))).mul(mix(float(.8),float(1.25),pick));m.opacityNode=t.a;m.alphaTest=.34
+   // From across the water a whole spray is a few points of light. Its picture is never read smaller than it can still be seen in, or the
+   // flowers would thin out to nothing and leave the tree bare.
+   const px=uv().mul(vec2(512,256)),t=texture(flower,uv()).level(max(length(dFdx(px)),length(dFdy(px))).max(1).log2().min(4.7));m.colorNode=t.rgb.mul(near.mul(1.0).add(through.mul(.6))).mul(mix(float(.8),float(1.25),pick));m.opacityNode=t.a;m.alphaTest=.34
   }else if(reed){
    const h=uv().x,k=uv().y,tone=fract(k.div(10)).mul(10),dryness=k.div(10).floor().div(9),c=mix(vec3(.115,.135,.055),vec3(.30,.205,.090),dryness).mul(tone).mul(h.mul(.95).add(.28)),shade=smoothstep(-.05,.55,h).mul(.85).add(.15)
    m.colorNode=c.mul(near.mul(.7).add(through.mul(.5))).mul(shade).add(near.mul(pow(max(float(1).sub(abs(toward)),1e-4),4)).mul(.05).mul(h))
   }else if(own_){
    // Leaves modelled one by one: their colour, and how deep in the clump they sit, come with the shape. Ponga is silver underneath.
    const q=attribute('col','vec4'),c0=q.rgb.mul(q.rgb).mul(mix(float(.86),float(1.18),pick)),c=kind==='pf'?mix(c0,vec3(.30,.335,.285),toward.lessThan(0).select(float(.72),float(0))):kind==='po'?mix(c0,vec3(.205,.232,.178),toward.lessThan(0).select(float(.46),float(0))):c0,deep=q.a.mul(q.a.mul(.5).add(.5))
-   m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(fine?1.0:.55))).add(near.min(vec3(.75)).mul(pow(max(float(1).sub(abs(toward)),1e-4),5).mul(.45).add(kind==='nk'||kind==='tk'?.045:kind==='mt'||kind==='po'||kind==='cb'?.05:.03))).mul(deep)
+   m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(fine?1.0:.55))).add(near.min(vec3(.75)).mul(pow(max(float(1).sub(abs(toward)),1e-4),5).mul(.45).mul(gloss).add(kind==='nk'||kind==='tk'?.045:kind==='mt'||kind==='po'||kind==='cb'?.05:.03))).mul(deep)
   }else m.colorNode=vec3(.075,.060,.048).mul(near)
   m.colorNode=clamp(m.colorNode,vec3(0),vec3(6))
   const o=new T.Mesh(g,m);o.count=e.count;o.frustumCulled=false;o.userData.all=e.count;o.userData.kind=kind;root.add(o);plants.push(o);used.push(g,m)
