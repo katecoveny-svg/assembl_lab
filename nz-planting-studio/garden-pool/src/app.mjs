@@ -125,7 +125,7 @@ function estimate(){
   note('Priced items '+NZD(report.total)+' incl GST · '+report.pending+' gaps')
   button(tools,'Export CSV',()=>download('Garden-estimate-NZD.csv',schedule(state,paintbox.prices.summary)))
 }
-import {proof} from '../../../shared/design/proof.mjs?v=4'
+import {proof} from '../../../shared/design/proof.mjs?v=front1'
 let refreshStudy
 function study(){
   const seasons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']

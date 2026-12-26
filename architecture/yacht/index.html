@@ -53,23 +53,22 @@
 <link rel="modulepreload" href="src/voyage.mjs?v=room2">
 <link rel="modulepreload" href="/shared/design/studio.mjs?v=sea3">
 <link rel="modulepreload" href="src/scene.mjs?v=room2">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=room2" data-studio="yacht">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=front1" data-studio="yacht">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
   #tour-link span+span{display:none}
   @media(max-width:640px){
-    body:not(.touring) header h1,body.touring header h1{display:block;font-size:14px;line-height:1.05;letter-spacing:-.03em;padding:0;margin:0 auto 0 5px;min-width:82px;max-width:130px}
+    body:not(.touring) header h1,body.touring header h1{display:block}
     header #tour-link span:first-child{display:none}
     header #tour-link span+span{display:inline}
-    header #tour-link{font-size:14px;padding:0 7px;white-space:nowrap}
-    body header{gap:2px;padding-inline:8px}
-    body header>a:first-child{width:clamp(62px,19vw,90px);min-width:0}
+    header #tour-link{white-space:nowrap}
   }
-  @media(max-width:420px){body:not(.touring) header h1{max-width:85px}}
   #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
 </style>
-<header><a href="/" aria-label="assembl">assembl.</a><h1>Marine configurator</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener"><span>Take a tour ↗</span><span>Tour ↗</span></a><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<link rel="stylesheet" href="/shared/design/front.css?v=1">
+<style>@media(max-width:800px),(max-height:500px) and (pointer:coarse){:root{--under:12px}}</style>
+<header><a href="/" aria-label="assembl">assembl.</a><h1>boat</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener"><span>Take a tour ↗</span><span>Tour ↗</span></a><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
   <div role="status"><span>assembling</span><progress aria-label="assembling the boat"></progress></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>

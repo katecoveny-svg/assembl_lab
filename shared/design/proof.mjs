@@ -23,16 +23,16 @@ function board(name,frames){
   const w=wide?1800:910,h=Math.min(1570,Math.round(w*frames[0].image.height/frames[0].image.width))
   const sheet=surface(100+(wide?w:2*w+28),152+(wide?2:1)*(h+94))
   const ctx=sheet.getContext('2d')
-  ctx.fillStyle='#f8f5ef';ctx.fillRect(0,0,sheet.width,sheet.height)
-  ctx.fillStyle='#192e2c';ctx.font='bold 41px sans-serif';ctx.fillText('assembl',50,73)
+  ctx.fillStyle='#f9f6f2';ctx.fillRect(0,0,sheet.width,sheet.height)
+  ctx.fillStyle='#33212f';ctx.font='bold 41px sans-serif';ctx.fillText('assembl',50,73)
   ctx.font='28px sans-serif';ctx.fillText(name,245,73)
   ctx.font='22px monospace';ctx.textAlign='right';ctx.fillText('DESIGN STUDY  /  CONCEPT',sheet.width-50,73)
   ctx.textAlign='left'
   frames.forEach(({image,caption},i)=>{
     const x=50+(wide?0:(w+28)*i),y=114+(wide?(h+94)*i:0)
     const [a,b,c,d]=contained(image.width,image.height,w,h)
-    ctx.fillStyle='#172220';ctx.fillRect(x,y,w,h);ctx.drawImage(image,x+a,y+b,c,d)
-    ctx.fillStyle='#20332e';ctx.font='29px sans-serif'
+    ctx.fillStyle='#2b2228';ctx.fillRect(x,y,w,h);ctx.drawImage(image,x+a,y+b,c,d)
+    ctx.fillStyle='#33212f';ctx.font='29px sans-serif'
     ctx.fillText((i?'B':'A')+'    '+caption,x,y+h+51,w)
   })
   return sheet
@@ -45,29 +45,28 @@ export function proof({canvas,studio,describe,bar,beforePin,compactActions=false
   ui.innerHTML=`<style>
   :host{display:block;flex:none;min-width:0;grid-column:1/-1;font:500 14px/1.3 "Instrument Sans",sans-serif}
   :host([inline]){min-width:max-content}
-  .row{background:#1c2c2b;color:#fff;display:flex;align-items:center;gap:8px;padding:7px 16px;overflow:auto;scrollbar-width:thin}
+  .row{background:var(--paper,#f9f6f2);color:var(--ink,#33212f);display:flex;align-items:center;gap:8px;padding:7px 16px;overflow:auto;scrollbar-width:thin}
   :host([inline]) .row{padding:0;background:none;overflow:visible}
-  button{border-radius:32px;font:inherit;cursor:pointer;color:inherit;border:1px solid #ffffff54;background:none;min-height:44px;white-space:nowrap;padding:0 15px}
+  button{border-radius:32px;font:inherit;cursor:pointer;color:inherit;border:1px solid var(--rule,#33212f24);background:none;min-height:44px;white-space:nowrap;padding:0 15px}
   button:hover{border-color:currentColor}
-  button:focus-visible,input:focus-visible{outline:3px solid #cf8655;outline-offset:-3px}
-  #pin,.save{background:#f0d1ba;color:#172c2a;border-color:transparent}
-  #pin[data-pinned]{background:#d5ece2}
-  dialog{margin:auto;padding:0;max-width:min(96vw,1580px);max-height:95dvh;background:#f9f6f0;color:#192d2b;border:0;border-radius:16px;box-shadow:0 20px 100px #08191c77}
-  dialog::backdrop{background:#0c1b1dc9}
+  button:focus-visible,input:focus-visible{outline:2px solid #855a62;outline-offset:-3px}
+  #pin[data-pinned]{background:#eadcdf}
+  dialog{margin:auto;padding:0;max-width:min(96vw,1580px);max-height:95dvh;background:#f9f6f2;color:#33212f;border:0;border-radius:16px;box-shadow:0 20px 100px #1e161277}
+  dialog::backdrop{background:#1e1612c9}
   header,footer{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:10px;flex-wrap:wrap}
   header strong{font-size:19px;font-weight:500}
-  dialog button{border-color:#1c2c2b38}
-  .save{background:#1c332e;color:#fff;margin-left:auto}
-  .stage{position:relative;background:#172220;width:100%;isolation:isolate;--pct:50%}
+  dialog button{border-color:#33212f38}
+  .save{background:#33212f;color:#fff;margin-left:auto}
+  .stage{position:relative;background:#2b2228;width:100%;isolation:isolate;--pct:50%}
   .stage canvas{display:block;visibility:visible;width:100%;height:100%;object-fit:contain}
-  .stage canvas+canvas{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pct));background:#172220}
+  .stage canvas+canvas{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pct));background:#2b2228}
   .stage:after{content:"";position:absolute;top:0;bottom:0;left:var(--pct);width:2px;background:white;box-shadow:0 0 5px #0008;pointer-events:none}
-  .stage:before{content:"↔";font-size:23px;text-align:center;line-height:42px;color:#172220;background:#fff;border-radius:50%;position:absolute;top:50%;left:var(--pct);transform:translate(-50%,-50%);z-index:2;width:42px;pointer-events:none}
+  .stage:before{content:"↔";font-size:23px;text-align:center;line-height:42px;color:#33212f;background:#fff;border-radius:50%;position:absolute;top:50%;left:var(--pct);transform:translate(-50%,-50%);z-index:2;width:42px;pointer-events:none}
   input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;z-index:3;touch-action:none}
-  .stage:focus-within{outline:3px solid #d79568;outline-offset:-3px}
+  .stage:focus-within{outline:2px solid #855a62;outline-offset:-3px}
   .captions{display:grid;grid-template-columns:1fr 1fr;padding:16px 18px 0;gap:24px}
   .captions span:last-child{text-align:right}
-  #tip{position:fixed;bottom:190px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;max-width:85vw;width:max-content;color:#fff;background:#173430ed;padding:11px 20px;border-radius:15px;text-align:center}
+  #tip{position:fixed;bottom:190px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;max-width:85vw;width:max-content;color:#fff;background:#33212fed;padding:11px 20px;border-radius:15px;text-align:center}
   #tip:empty{display:none}
   @media(max-width:800px){.row{padding:5px 9px;gap:6px}button{padding:0 12px;font-size:13px}header,footer,.captions{padding:9px;font-size:13px}.captions{padding-bottom:0}header strong{font-size:16px}}
   @media(max-height:510px){.row{padding-block:2px}button{min-height:34px}header,footer{padding-block:5px}}
@@ -95,7 +94,7 @@ export function proof({canvas,studio,describe,bar,beforePin,compactActions=false
         .row button{padding-inline:7px;min-height:44px}
         .row button:nth-of-type(n+3){display:none}
         select{display:block;order:1;width:100%;min-width:0;height:44px;font:inherit;font-size:16px;
-          background:#1c2c2b;color:white;border:1px solid #ffffff60;border-radius:24px;padding-inline:8px}
+          background:none;color:inherit;border:1px solid var(--rule,#33212f24);border-radius:24px;padding-inline:12px}
       }
       @media(max-width:419px){
         .row{grid-template-columns:auto minmax(0,1fr)}

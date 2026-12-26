@@ -6,7 +6,7 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 .lib-home.tucked:not(:has(.lib-nav :focus-visible)) .lib-nav{translate:0 -110%}
 .lib-home .lib-mark{transition:filter .4s}
 .lib-home .lib-word__lab{color:inherit}
-.lib-home .lib-nav a:not(.lib-word):not(.lib-btn),.lib-home .motion{display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.2vw,18px);text-decoration:none;letter-spacing:-.01em}
+.lib-home .lib-nav a:not(.lib-word):not(.lib-btn){display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.2vw,18px);text-decoration:none;letter-spacing:-.01em}
 .lib-home .lib-btn{border:1px solid currentColor;border-radius:99px;padding:.3em 1.25em;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:background .35s,color .35s}
 @media(hover:hover){.lib-home .lib-btn:hover{background:#33212f;color:#fff!important}}
 /* The header is ink over sky and paper, and light under a ceiling. */
@@ -32,8 +32,14 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 .lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
 .title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-wrap:balance}
 .go{white-space:nowrap;position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:#f9f6f2;color:#33212f;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;text-decoration:none;transition:background .35s,color .35s;opacity:var(--fade,1);pointer-events:auto}
-@media(hover:hover){.lib .go:hover{background:#33212f;color:#fff}}
-.lib .go:focus-visible{outline:2px solid #33212f;outline-offset:2px;box-shadow:0 0 0 6px #f9f6f2}
+@media(hover:hover){.lib :is(.go,.motion):hover{background:#33212f;color:#fff}}
+.lib :is(.go,.motion):focus-visible{outline:2px solid #33212f;outline-offset:2px;box-shadow:0 0 0 6px #f9f6f2}
+
+/* Pause, in the corner where the homepage has it. Its words are there to be read out. */
+.lib .motion{position:fixed;z-index:3;right:var(--lib-gut);top:calc(100svh - max(18px,3svh) - 47px);display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:#f9f6f2;color:#33212f;font-size:0;transition:background .35s,color .35s}
+.motion:before{content:'';width:10px;height:13px;border-inline:3px solid}
+.resting .motion:before{width:0;height:0;margin-left:3px;border:7px solid transparent;border-left:11px solid;border-right:0}
+.on-paper .motion{visibility:hidden}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
 .stop{position:relative;z-index:2;height:calc(180svh + var(--bars));margin-top:64svh;pointer-events:none}
@@ -45,7 +51,7 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 .view .say:before{content:'';position:absolute;z-index:-1;inset:-110px auto calc(-40svh - var(--bars)) calc(-1*var(--lib-gut));width:min(1100px,74vw);background:rgb(var(--dark)/var(--shade,.44));mask:linear-gradient(transparent,#000 190px),linear-gradient(90deg,#000 34%,transparent);mask-composite:intersect}
 .view .say :is(h2,p){text-shadow:0 1px 20px rgb(var(--dark)/.5)}
 .say h2{font-weight:380;font-size:clamp(42px,min(5.6vw,10.4svh),104px);line-height:.98;letter-spacing:-.052em;max-width:12ch;text-wrap:balance}
-.say p{margin:.75em 0 0;max-width:34ch;text-wrap:pretty}
+.say p{margin:.75em 0 0;max-width:34ch;text-wrap:balance}
 .say .open,.say .try{pointer-events:auto}
 .say .open{display:inline-flex;align-items:center;gap:.55em;min-height:50px;margin-top:1.15em;padding:0 1.35em;border-radius:99px;background:#fff;color:#33212f;text-decoration:none;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:background .35s,color .35s}
 @media(hover:hover){.lib .say .open:hover{background:#33212f;color:#fff}}
@@ -127,7 +133,9 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 @media(max-width:620px){
  .lib-home .lib-nav,.lib-home .lib-nav__in{height:auto}
  .lib-home .lib-nav__in{padding-block:max(12px,env(safe-area-inset-top),2.4svh) 12px}/* where the homepage has it */
- .lib-home .motion,.lib-home .home-link{display:none!important}
+ .lib-home .lib-nav__in{gap:14px}
+ .lib-home .lib-nav .lib-btn{padding:.3em 1.05em}
+ .go{left:var(--lib-gut);translate:none;bottom:max(18px,3svh)}
  .say p{margin-top:.5em;line-height:1.36}
  .say .open{min-height:48px;margin-top:14px}
  .try{flex-wrap:nowrap;gap:8px;margin-top:14px}
@@ -135,4 +143,5 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
  .try button:before{width:24px;height:24px}
  .lib-foot a{min-width:44px}
 }
+@media(max-width:374px){.lib-home .home-link{display:none!important}}
 @media(max-width:350px){.try{gap:5px}.try button{gap:5px;padding:0 9px 0 6px;font-size:14px}}
