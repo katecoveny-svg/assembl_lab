@@ -195,7 +195,8 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  .try{flex-wrap:nowrap;gap:8px;margin-top:14px}
  .try button{gap:7px;padding:0 13px 0 8px}
  .try button:before{width:24px;height:24px}
- nav{gap:14px;font-size:15px}
+ nav{gap:14px;font-size:15px;white-space:nowrap}
+ nav a:not(.pill){padding:0 5px;margin:0 -5px}
  .contacting header{padding-bottom:12px;background:var(--paper);box-shadow:0 1px var(--line)}/* solid, so a list never shows through it */
  .asking header{background:var(--blush)}
  nav .pill{padding:0 1em}
@@ -207,7 +208,12 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  #audio{padding:0!important}
  #audio-state{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
-@media(max-width:350px){.say{bottom:calc(var(--bars) + var(--base) + 56px)}}
+@media(max-width:350px){
+ .say{bottom:calc(var(--bars) + var(--base) + 56px)}
+ header svg{width:80px}
+ nav{gap:11px}
+ nav .pill{padding:0 .8em}
+}
 @media(max-height:560px) and (min-aspect-ratio:1/1){
  .arrival{padding-top:66px}
  .arrival p,.say p:not(.note),.note{display:none}

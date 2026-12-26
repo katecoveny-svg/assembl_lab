@@ -133,4 +133,6 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
  .try{flex-wrap:nowrap;gap:8px;margin-top:14px}
  .try button{gap:7px;padding:0 13px 0 8px}
  .try button:before{width:24px;height:24px}
+ .lib-foot a{min-width:44px}
 }
+@media(max-width:350px){.try{gap:5px}.try button{gap:5px;padding:0 9px 0 6px;font-size:14px}}
