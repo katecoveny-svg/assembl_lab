@@ -108,7 +108,7 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 .everything{display:inline-flex;align-items:center;min-height:52px;margin-top:clamp(30px,6svh,60px);padding:0 1.6em;border:1px solid #33212f66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:background .35s,color .35s}
 @media(hover:hover){.lib .everything:hover{background:#33212f;color:#fff}}
 
-.lib-home .lib-close{position:relative;z-index:4;background:#f1eae9;border-top:0;padding-top:clamp(60px,12svh,140px)}
+.lib-home .lib-close{position:relative;z-index:4;margin-top:-1px;/* no seam for the picture behind to show through */background:#f1eae9;border-top:0;padding-top:clamp(60px,12svh,140px)}
 .lab-contact{display:grid;gap:20px;justify-items:start;margin-bottom:clamp(50px,10svh,110px)}
 .lib-home .lib-close h2{font-size:clamp(44px,min(6.6vw,13svh),120px);font-weight:340;letter-spacing:-.055em;line-height:.98;max-width:12ch}
 .lab-contact p{margin:0;color:#5d4b58;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
