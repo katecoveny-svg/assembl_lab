@@ -13,7 +13,7 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
 .indoors .lib-nav{color:#fff;background:linear-gradient(rgb(var(--dark)/.42),transparent)}
 .lib-home.indoors .lib-mark{filter:brightness(0) invert(1)}
 @media(hover:hover){.lib-home.indoors .lib-btn:hover{background:#fff;color:#33212f!important}}
-.on-paper .lib-nav{color:#33212f;background:#f9f6f2e6}
+.on-paper .lib-nav{color:#33212f;background:#f9f6f2;box-shadow:0 1px var(--lib-line)}/* solid, so the list never shows through it */
 .lib-home.on-paper .lib-mark{filter:none}
 @media(hover:hover){.lib-home.on-paper .lib-btn:hover{background:#33212f;color:#fff!important}}
 
@@ -114,6 +114,8 @@ body.lib-home{background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33
  .stop[data-stop='4']{--shade:.28}
 }
 @media(max-width:620px){
+ .lib-home .lib-nav,.lib-home .lib-nav__in{height:auto}
+ .lib-home .lib-nav__in{padding-block:max(12px,env(safe-area-inset-top),2.4svh) 12px}/* where the homepage has it */
  .lib-home .motion,.lib-home .home-link{display:none!important}
  .say p{margin-top:.5em;line-height:1.36}
  .say .open{min-height:48px;margin-top:14px}

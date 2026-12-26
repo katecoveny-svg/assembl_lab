@@ -179,6 +179,8 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  .try button{gap:7px;padding:0 13px 0 8px}
  .try button:before{width:24px;height:24px}
  nav{gap:14px;font-size:15px}
+ .contacting header{padding-bottom:12px;background:var(--paper);box-shadow:0 1px var(--line)}/* solid, so a list never shows through it */
+ .asking header{background:var(--blush)}
  nav .pill{padding:0 1em}
  .go{left:var(--edge);translate:none}
  #audio{padding:0!important}
