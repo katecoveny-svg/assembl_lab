@@ -46,7 +46,8 @@ function frame(t){
  // Whether there is sky behind the header, or a ceiling.
  const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.46&&place<3.45)
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.06)/.16))
- for(const[i,s]of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i+1-.25))/.12)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
+ // Words come up where they will stay, once the page is holding them, so none slide past the buttons.
+ for(const[i,s]of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i+1-.15))/.09)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
  sound.shift(clamp(at/stops.length)*.5)
  if(past)return
  const seen=!!scene&&able(scene,paused?0:at)

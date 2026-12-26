@@ -54,11 +54,12 @@ function frame(t){
  paper.style.visibility=cover.bottom<0||cover.top>h?'hidden':''
  body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40||list.top<40)
  // Whether there is sky behind the header, or a ceiling.
- const place=paused?where(scrollY):at;body.classList.toggle('indoors',place>.85&&place<1.38||place>2.35&&place<3.735)
+ const seen=!!scene&&able(scene,paused?0:at),place=paused?where(scrollY):at,under=(a,b)=>place>a&&place<b
+ body.classList.toggle('indoors',seen?under(.85,1.38)||under(2.35,3.735):under(.48,1.48)||under(2.48,3.79))
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
- for(const [i,s] of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i===3?3.945:i+1-.27))/(i===3?.03:.13))*(i<3?1-ease((at-(i+1+.13))/.12):1))
+ // Words come up where they will stay, once the page is holding them.
+ for(const [i,s] of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i===3?3.962:i+1-.15))/(i===3?.03:.09))*(i<3?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
- const seen=!!scene&&able(scene,paused?0:at)
  if(!seen){pictures.show(paused?0:at);hold.classList.remove('live')}
  if(seen&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
