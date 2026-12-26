@@ -7,7 +7,7 @@ body,header{background:var(--paper)}
 /* assembl. boat, assembl. garden, assembl. house: as the lab writes its own name. */
 header>a:first-child{width:clamp(92px,7.8vw,134px)}
 header h1,.summer-house header h1{margin:0 auto 0 0;padding:.17em 0 0 7px;border:0;max-width:none;font-weight:400;font-size:clamp(18px,1.48vw,24px);line-height:1;letter-spacing:-.04em;color:#756771;white-space:nowrap}
-header button:is(#undo,#redo){font-size:16px;font-weight:400;letter-spacing:-.01em}
+header button:where(#undo,#redo){font-size:16px;font-weight:400;letter-spacing:-.01em}
 #tour-link{padding:0 1.15em;border:1px solid;color:var(--ink);background:none;font-size:16px;font-weight:400;letter-spacing:-.01em}
 @media(hover:hover){#tour-link:hover{background:var(--ink);color:var(--paper)}}
 
@@ -32,7 +32,7 @@ footer#loading{color:var(--soft);background:none;letter-spacing:.02em}
   header h1,.summer-house header h1{font-size:18px}
   /* There is nothing to undo until something has changed. */
   header button:is(#undo,#redo):disabled{display:none}
-  header button:is(#undo,#redo){min-width:44px;padding:0 6px;font-size:15px}
+  header button:where(#undo,#redo){min-width:44px;padding:0 6px;font-size:15px}
   #tour-link{min-height:44px;margin-left:auto;font-size:15px}
   main:not(.open) section>div:not([id]):not([class]),main:not(.open) .journey>:not(button){display:none}
   #location,#angle{top:12px;border:0;box-shadow:0 1px 10px #1e161226}
@@ -46,8 +46,8 @@ footer#loading{color:var(--soft);background:none;letter-spacing:.02em}
   #tent-site a,#reframe{font-size:13px}
   footer#loading{padding:8px 16px 0;font-size:10px;letter-spacing:0;white-space:nowrap}
   /* Over the picture, where there is one to say it on. */
-  body:not(.summer-house) #viewport~footer#loading:not(:has(~#tent-site:not([hidden]))){position:absolute;left:16px;bottom:var(--under,70px);padding:5px 8px;color:#fff;background:#1e16128c;border-radius:6px;pointer-events:none}
-  body:not(.summer-house) main.open #viewport~footer#loading:not(:has(~#tent-site:not([hidden]))){bottom:calc(var(--under,70px) + 56px)}
+  body:not(.summer-house) #viewport~footer#loading:not(:has(~#tent-site)){position:absolute;left:16px;bottom:var(--under,70px);padding:5px 8px;color:#fff;background:#1e16128c;border-radius:6px;pointer-events:none}
+  body:not(.summer-house) main.open #viewport~footer#loading:not(:has(~#tent-site)){bottom:calc(var(--under,70px) + 56px)}
   #tabs{gap:6px}
   #tabs button{padding-inline:13px;font-size:14px;border:1px solid var(--rule);background:none}
   section{position:relative}
