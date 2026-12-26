@@ -160,6 +160,12 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  }
  // three.js draws the view once for every frame the browser shows. Before there are any, each one is counted here.
  const count=()=>renderer._nodes.nodeFrame.update()
+ // Draw one thing by itself in both pictures, and wait until that is done, so that the work never piles up into one long stop. (WebGL only.)
+ async function once(o){
+  listed(new Set([o]),()=>{for(const[to,eye]of o===dome||o===sea.mesh?[[frame.renderTarget,cam]]:[[mirror,under],[frame.renderTarget,cam]]){renderer.setRenderTarget(to);renderer.render(scene,eye)}renderer.setRenderTarget(null)})
+  const gl=renderer.backend.gl,mark=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.clientWaitSync(mark,gl.SYNC_FLUSH_COMMANDS_BIT,0);gl.deleteSync(mark)
+  await breathe(live);check()
+ }
  // Go through something without drawing it, so that every shader it would have used is built.
  async function rehearse(act){
   const asked=[];count();renderer.render=(s,c)=>{asked.push(renderer.compileAsync(s,c))}
@@ -191,13 +197,13 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   await prepare(parts[n])
   // WebGL finishes a shader only when it is first used, and the page waits while it does. So there each thing is drawn once by itself, where
   // nobody sees it, before it is shown: the next frame draws over both pictures.
-  if(!real)for(const o of parts[n]){listed(new Set([o]),()=>{for(const[to,eye]of[[mirror,under],[frame.renderTarget,cam]]){renderer.setRenderTarget(to);renderer.render(scene,eye)}renderer.setRenderTarget(null)});await breathe(live);check()}
+  if(!real)for(const o of parts[n])await once(o)
   for(const o of parts[n])o.visible=true
   done.add(n)
  }
  async function first(){
   resize();pose(0,at(),0,0)
-  await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]),(async()=>{for(const n of needs(at()))await bring(n)})()])
+  await Promise.all([rehearse(()=>listed(new Set(),()=>pipe.render())),prepare([dome,sea.mesh]).then(async()=>{if(!real)for(const o of[dome,sea.mesh])await once(o)}),(async()=>{for(const n of needs(at()))await bring(n)})()])
   // Look before it is shown, more than once: a browser may hand over a frame or two late.
   for(let i=0;;i++){
    count();draw(0,at());await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());check()
