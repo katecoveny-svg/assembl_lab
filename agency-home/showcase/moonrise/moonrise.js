@@ -6,8 +6,8 @@ import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 import {heavens} from './sky.js'
 import {water} from './sea.js'
 import {moored} from './yacht.js'
-import {survey,dwelling} from './house.js'
-import {nursery,garden} from './garden.js'
+import {survey,contents,dwelling} from './house.js'
+import {plot,nursery,garden} from './garden.js'
 import {firmament} from './dusk.js'
 import {voyage} from './voyage.js'
 import {stroll} from './stroll.js'
@@ -15,7 +15,7 @@ import {fitout,saloon} from './saloon.js'
 import {apple,hasten,blank,facing,breathe} from './ready.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk11'
+const ISSUE='?r=dusk12'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -67,14 +67,14 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
  const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),low,ISSUE)
- const load={house:()=>survey(here('./house/'),low,ISSUE,lab),garden:()=>nursery(here('./garden/'),low,ISSUE),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
- const order=n=>({rooms:'house',ground:'garden'})[n]||n,fetched=n=>{n=order(n);if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
+ const load={house:()=>survey(here('./house/'),low,ISSUE,lab),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
+ const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
  const trip=lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
  let lean=0,grade=1,w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,dpr=0,last=-1,since=0
- const needs=u=>trip.needs(u,w<=h);for(const n of needs(at()))fetched(n)
+ const needs=u=>trip.needs(u,w<=h);{const soon=needs(at());Promise.all(soon.map(fetched)).then(async()=>{for(const n of ACTS)if(!closed)await fetched(n)}).catch(()=>{})}
 
  let gone=null,faults=0,closed=false
  const said=renderer.onError;renderer.onError=e=>{faults++;said.call(renderer,e)}
@@ -175,27 +175,31 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   await Promise.all(asked);check()
  }
  const parts={},hide=list=>{for(const o of list)o.visible=false;return list}
+ // Whatever is put into something already standing.
+ const added=async(root,act)=>{const had=new Set(root.children);await act();return root.children.filter(o=>!had.has(o))}
  const make={
   // The house, with the light traced through its rooms. The large things you see from the water come first, and what lies about in the rooms after.
   async house(){
-   const made=await dwelling(scene,sky,await fetched('house'),low,pause),all=hide(made.root.children.filter(o=>o.isMesh))
+   const made=await dwelling(scene,sky,await fetched('house'),low,pause)
    made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned;home=made;if(ask.dress.house)home.dress(...ask.dress.house)
-   parts.house=all.filter(o=>!o.userData.small);parts.rooms=all.filter(o=>o.userData.small)
+   return home.root.children
   },
-  async garden(){const it=await garden(scene,sky,await fetched('garden'),{low,pause});place=it;place.place(site,turned);place.root.visible=true;hide(place.root.children);parts.garden=place.plants;parts.ground=place.root.children.filter(o=>!place.plants.includes(o))},
+  async rooms(){return added(home.root,async()=>home.fill(await fetched('rooms')))},
+  async ground(){const made=await garden(scene,sky,await fetched('ground'),{low,pause});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
+  async garden(){return added(place.root,async()=>place.plant(await fetched('garden')))},
   async boat(){
    const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
    hide(all());made.at.value.copy(berth);made.way.value.fromArray(trip.way);made.band.value=trip.band;vessel=made
    // Her paint and chrome mirror the evening through a softened copy of it, which three.js makes the first time it is asked for.
    await rehearse(()=>renderer.getPMREMGenerator().fromEquirectangular(made.air).dispose());await pause()
    if(inner&&hull.hollow)cabin=await saloon(made,sky,inner,pause)
-   parts.boat=hide(all());dress('yacht')
+   dress('yacht');return all()
   }
  }
  const done=new Set()
  async function bring(n){
   if(done.has(n))return
-  if(!parts[n]){await make[order(n)]();await pause();check()}
+  if(!parts[n]){parts[n]=hide([...await make[n]()].filter(o=>o.isMesh));await pause();check()}
   await prepare(parts[n])
   // WebGL finishes a shader only when it is first used, and the page waits while it does. So there each thing is drawn once by itself, where
   // nobody sees it, before it is shown: the next frame draws over both pictures.
