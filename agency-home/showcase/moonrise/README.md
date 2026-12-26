@@ -6,7 +6,8 @@ are only ever put together.
 
 | File | What it does |
 |---|---|
-| `moonrise.js` | The scene, the camera and the picture sent to the screen. `opening(canvas, low, {front, boat})`, then `settle()`, then `draw(clock, place, dx, dy, hull)` |
+| `moonrise.js` | The scene, the camera and the picture sent to the screen. `opening(canvas, low, {front, boat, at})` resolves when the view from `at()` can be drawn, `settle()` brings in the rest behind it, `ready(place)` says whether everything seen from a place is in, `draw(clock, place, dx, dy, hull)` |
+| `ready.js` | Getting a browser ready: in Safari the shaders are built side by side by four workers |
 | `stroll.js` | The homepage's way: the water, in through the door, the sofa, the table (which lays itself), the boat (which rises from the waterline) |
 | `voyage.js` | The lab's way: round the boat's stern and in through her doors, out again to the garden, the room, then overhead for the drawing and down as the house goes up out of it |
 | `house.js`, `house/` | The house and the table laid for six: geometry, traced light, curtains, glass, candles. Made by `tools/house-on-the-water/` |
@@ -25,5 +26,10 @@ blocks (the painting) and soft things hold their light at their corners instead.
 
 **When a device is slow.** The mirror in the water is drawn smaller, then the picture. Phones start with smaller pictures and fewer flames.
 
-**Build.** `moonrise.min.js` is made from these files with esbuild and three 0.188.0:
+**Starting.** Nearly all the waiting is for shaders, and a phone waits longest. So what differs between two finishes or two plants is a number
+handed to the shader, never written into it (`num`, `tint`): a new finish of a kind that is already there costs nothing. `needs` in `stroll.js`
+and `voyage.js` lists what can be seen from each place. If WebGPU fails at any point the scene starts again on WebGL 2, on a fresh canvas, and
+only then gives up. `?debug=1` on either page shows what happened (`report`).
+
+**Build.** `moonrise.min.js` is made from these files with esbuild and three 0.188.0 (check which copy it finds):
 `esbuild moonrise.js --bundle --minify --format=esm --target=es2022 --outfile=moonrise.min.js`

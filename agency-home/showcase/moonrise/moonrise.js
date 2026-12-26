@@ -30,25 +30,28 @@ const ACTS=['house','ground','rooms','garden','boat']
 export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}={}){
  // WebGPU first, then WebGL 2, and only then the page's own pictures. A canvas can only ever be one or the other, so each has a fresh one.
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
+ // What happened, in a few words, for ?debug=1: a phone can't be plugged in and looked at.
+ const began=performance.now(),said=[],after=()=>((performance.now()-began)/1000).toFixed(1)+' s',note=x=>{said.push(x);if(said.length>6)said.shift()}
  const ask={instant:false,wind:0,lean:0,dress:{}}
  async function start(){
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;canvas.opening=api}
    used=true;let s=null
-   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');return s}
-   catch(e){s?.dispose();if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
+   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
   }
  }
  // The system can take the graphics back at any time, above all while you are in another app. It starts again when you are back.
  async function fell(e,gone=false){
   if(over||going||!scene)return
-  const was=scene;scene=null;going=true;try{was.dispose()}catch{}
+  const was=scene;scene=null;going=true;note('lost after '+after()+': '+String(e?.message||e).slice(0,140));try{was.dispose()}catch{}
   if(!gone||falls>0)plain=true
-  try{if(++falls>3)throw e;await facing();scene=await start();going=false;scene.rest()}catch(x){going=false;api.lost?.(x)}
+  try{if(++falls>3)throw e;await facing();scene=await start();going=false;settle()}catch(x){going=false;api.lost?.(x)}
  }
+ const settle=()=>{const s=scene;return s?s.rest().then(()=>{if(s===scene&&s.ready())note('all of it after '+after())}):Promise.resolve()}
  const api={
   draw(...a){if(!scene)return false;try{scene.draw(...a);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
-  resize(...a){size=a;scene?.resize(...a)},settle(){return scene?scene.rest():Promise.resolve()},ready:u=>!!scene&&scene.ready(u),
+  resize(...a){size=a;scene?.resize(...a)},settle,get report(){return said.join('\n')},ready:u=>!!scene&&scene.ready(u),
   disturb(...a){scene?.disturb(...a)},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
   get instant(){return ask.instant},set instant(x){ask.instant=x},get wind(){return ask.wind},set wind(x){ask.wind=x},
   get lean(){return ask.lean},set lean(n){ask.lean=Math.max(0,Math.min(2,n|0));scene?.resize()},
@@ -186,8 +189,10 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   if(done.has(n))return
   if(!parts[n]){await make[order(n)]();await pause();check()}
   await prepare(parts[n])
-  // WebGL finishes a shader only when it is first used, and the page waits while it does. So there they are shown one at a time.
-  for(const o of parts[n]){o.visible=true;if(!real){if(!live){count();draw(0,at())}await breathe(live);check()}}
+  // WebGL finishes a shader only when it is first used, and the page waits while it does. So there each thing is drawn once by itself, where
+  // nobody sees it, before it is shown: the next frame draws over both pictures.
+  if(!real)for(const o of parts[n]){listed(new Set([o]),()=>{for(const[to,eye]of[[mirror,under],[frame.renderTarget,cam]]){renderer.setRenderTarget(to);renderer.render(scene,eye)}renderer.setRenderTarget(null)});await breathe(live);check()}
+  for(const o of parts[n])o.visible=true
   done.add(n)
  }
  async function first(){
