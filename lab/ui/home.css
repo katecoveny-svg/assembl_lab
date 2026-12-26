@@ -101,7 +101,7 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
  .more li{border:0}
  .more li a{grid-template-columns:1fr;gap:7px;padding:0}
  .more li img{order:-1;position:static;width:100%;margin-bottom:11px;opacity:1;visibility:visible;translate:none;scale:none;transition:none;background:#eadcdf;outline:1px solid #33212f1a;outline-offset:-1px}
- .more strong{font-size:clamp(28px,7.4vw,34px)}
+ .more strong{font-size:clamp(28px,7.4vw,34px);text-wrap:balance}
  .more li a>span{font-size:17px;line-height:1.42;max-width:34ch;color:#5d4b58;text-wrap:pretty}
  .more svg{display:none}
 }
