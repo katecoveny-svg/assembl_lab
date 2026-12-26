@@ -32,7 +32,7 @@
 }
 </script>
 <link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=folio8">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=dusk2" data-studio="garden">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=front1" data-studio="garden">
 <style>
   body:has(#studio-start)>header{visibility:hidden}
   #studio-start{position:fixed;inset:0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
@@ -47,7 +47,8 @@
     main.gp-open:not(.gp-plan) #viewport>.gp-dock{right:calc(var(--edge) + 96px)}
   }
 </style>
-<header><a href="/" aria-label="assembl">assembl.</a><h1>Garden &amp; pool</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<link rel="stylesheet" href="/shared/design/front.css?v=1">
+<header><a href="/" aria-label="assembl">assembl.</a><h1>garden</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
   <div role="status"><span>assembling</span><progress aria-label="assembling Garden and pool"></progress><div class="foyer"><a href="/">Back to Lab</a><a id="plan-now" href="?mode=plan">Edit in 2D</a></div></div>
   <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>

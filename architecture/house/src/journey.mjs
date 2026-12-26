@@ -28,7 +28,7 @@ export function walkPose(s,aspect,elapsed){
   return {eye:[x,y,z],dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],fov,done:elapsed>=12.6}
 }
 
-import {proof} from '../../../shared/design/proof.mjs?v=4'
+import {proof} from '../../../shared/design/proof.mjs?v=front1'
 export function guide({canvas,controls,showView,read,change}){
   let stop=()=>{},active=false
   const bar=document.createElement('div')

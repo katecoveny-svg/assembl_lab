@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f9f6f2" />
     <title>Drop a plan, get a twin · assembl lab</title>
     <meta name="description" content="Drop a plan PDF, plan model, IFC or GLB and get a furnished, finished three.js r187 twin to render: live WebGPU view, path-traced stills, fly-through video and downloads." />
     <style>
@@ -17,13 +18,14 @@
           (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4))) query.searchParams.set('tier','low')
         history.replaceState(null,'',query)
       }
+      document.documentElement.classList.toggle('sample',query.searchParams.get('example')==='1')
     </script>
     <script type="module" src="../entry.mjs?v=trace4"></script>
     <script type="module" id="twin-runtime" crossorigin src="./assets/twin-AVUBZyAj.js"></script>
     <script type="module" src="../compact-entry.mjs?v=draw3"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
-    <link rel="stylesheet" href="./src/review.css">
+    <link rel="stylesheet" href="./src/review.css?v=2">
     <script type="module" src="./src/review.mjs?v=grain3"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
@@ -34,7 +36,7 @@
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 body.panel-closed #panel {display:none}
 #panelToggle {display:inline-flex;align-items:center;gap:7px;min-height:44px;white-space:nowrap}
-#panelToggle[aria-expanded="true"] {background:#202d2d;color:#fffdfb}
+#panelToggle[aria-expanded="true"] {background:#eadcdf;border-color:transparent}
 #panelToggle:focus-visible {outline:2px solid #916a70}
 #panel .pill {min-height:44px}
 #panel .card {min-width:0}
@@ -44,11 +46,6 @@ body.panel-closed #panel {display:none}
   #panel {overscroll-behavior:contain}
   #truth {padding-bottom:max(5px,env(safe-area-inset-bottom))}
 }
-@media(max-width:420px) {
-  header {padding-inline:8px;gap:5px}
-  header .pill {padding-inline:8px}
-  #panelToggle {gap:5px}
-}
 @media(max-height:480px) and (max-width:900px) {
   main {grid-template-rows:minmax(0,1fr) min(32dvh,126px)}
 }
@@ -57,10 +54,11 @@ body.panel-closed #panel {display:none}
   <body data-project="plan">
     <a class="skip" href="#panel">Skip to the twin controls</a>
     <header>
-      <div class="brand"><a class="word" href="/">assembl</a><span class="kick mono" id="kicker">plan to twin</span></div>
+      <div class="brand"><a class="word" href="/"><img src="/lab/ui/assembl.svg" alt="assembl." width="92" height="20"></a><span class="kick mono" id="kicker">plan to twin</span></div>
       <h1 id="title">Your plan, as a twin</h1>
       <div class="chips" id="chips"><span class="chip" id="renderer">starting renderer…</span></div>
       <a class="pill" href="/plan-studio/library/" style="text-decoration:none;display:inline-flex;align-items:center" title="Every library piece in 3D, with sizes, sources, rights and downloads">Design inventory</a>
+      <a class="pill solid" id="dropYourOwnHdr" href="?drop=1">Open a plan</a>
       <button class="pill ghost" id="panelToggle" aria-controls="panel" aria-expanded="true" aria-label="Hide review panel">
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35">
           <rect x="1.5" y="2" width="15" height="14" rx="2.5"/><path d="M11 2v14"/>
@@ -160,6 +158,28 @@ body.panel-closed #panel {display:none}
       app.resize()
       app.controls?.dispatchEvent({type:'change'})
     }).observe(stage)
+    // Plain words over the viewer's own. The page waits for a status that starts with "Ready" (entry.mjs, compact-entry.mjs), so that word stays.
+    const status = document.getElementById('status')
+    const touch = matchMedia('(pointer:coarse)').matches
+    const how = touch ? 'Drag to look around, pinch to zoom, tap a part for details.'
+      : 'Drag to look around, scroll to zoom, click a part for details.'
+    function plain() {
+      const said = status.textContent
+      const words = said.startsWith('No WebGPU') ? 'Opening the model…'
+        : /^Ready\b.*\b(orbit|fallback)\b/.test(said) ? 'Ready. ' + (document.documentElement.classList.contains('sample') ? 'This is an example house. ' : '') + how
+        : said
+      if (words !== said) status.textContent = words
+    }
+    new MutationObserver(plain).observe(status,{childList:true,characterData:true,subtree:true})
+    plain()
+    function chooser() {
+      const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
+      if (title?.textContent !== 'Drop a plan, photo or 3D model') return
+      title.textContent = 'Open a plan'
+      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model (IFC, GLB or GLTF). It opens as a measured 3D model on real LINZ ground.'
+    }
+    new MutationObserver(chooser).observe(stage,{childList:true})
+    chooser()
     // A collapsed panel must still be accessible via the skip link.
     document.querySelector('.skip').addEventListener('click',()=>{
       if (!open()) toggle.click()

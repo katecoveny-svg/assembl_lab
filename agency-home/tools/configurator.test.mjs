@@ -14,5 +14,5 @@ test('The published marine chapter identifies the service and carries the chosen
   assert.equal(url.origin + url.pathname, 'https://lab.assembl.co.nz/architecture/yacht/')
   assert.equal(url.searchParams.get('view'), 'exterior')
   assert.ok(url.searchParams.get('hull'))
-  assert.match(read('../../architecture/yacht/index.html'), /<h1>Marine configurator<\/h1>/)
+  assert.match(read('../../architecture/yacht/index.html'), /<h1>boat<\/h1>/)
 })
