@@ -59,7 +59,7 @@ export function hasten(device,count){
   return done.then(async()=>{
    const t=performance.now(),x=await was(copy);asked++;least=Math.min(least,performance.now()-t)
    // If a browser doesn't remember what its workers built, not one of these is quick, and this would only be doing everything twice.
-   if(asked===12&&built&&least>.3*spent/built)close()
+   if(asked===24&&least>Math.max(40,.6*spent/built))close()
    return x
   })
  }
