@@ -154,7 +154,7 @@ new MutationObserver(()=>lift()).observe($('slow'),{attributes:true,attributeFil
 const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),slowLens=r=>r>=1?52:Math.min(74,52+(1-r)*44),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
 const slowed=()=>body.classList.contains('slow')
 function lift(){
-  if(!app)return;const px=slowed()?(wide()?0:Math.round(stage.clientHeight*.1)):body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
+  if(!app)return;const px=slowed()?Math.round(stage.clientHeight*(wide()?.1:.15)):body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
   app.lift=px;app.aside=x;app.resize()
 }
 function frame(){if(slowed())return;const f=lens(app.camera.aspect);if(app.camera.fov!==f&&!new URLSearchParams(location.search).has('cam')){app.camera.fov=f;app.camera.updateProjectionMatrix()}}
@@ -162,7 +162,7 @@ function frame(){if(slowed())return;const f=lens(app.camera.aspect);if(app.camer
 const first=document.querySelector('.first img')
 function lay0(){
   if(!first||root.classList.contains('live'))return
-  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=!slowFirst?above():r>=1?0:h*.1-k*.098;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
+  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
 new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)

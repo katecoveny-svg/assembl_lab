@@ -25,7 +25,7 @@ const billion=d=>{const n=Math.round(d/SPEED);return n===1?'1 billionth of a sec
 function reading(){
  const d=clamp(far,0,LONG),p=d/LONG*100,run=$('slowRun');$('slowThumb').style.left=p+'%';run.querySelector('.past').style.clipPath=`inset(-20% ${100-p}% -20% 0)`
  for(const[i,m]of[...run.querySelectorAll('li')].entries())m.classList.toggle('near',Math.abs(p-25*(i+1))<4)
- $('slowFar').textContent=d.toFixed(1);$('slowOf').textContent=how==='off'?'metres of dark':day?'metres in from the glass':'metres from the lamp';$('slowWhen').textContent=billion(d)+(day?how==='off'?' after the blinds came down':' after the blinds went up at '+clock(s.hour):how==='off'?' after it went off':how==='flash'?' after the flash':' after the switch')
+ $('slowFar').textContent=d.toFixed(1);$('slowOf').textContent=how==='off'?'metres of dark':day?'metres in from the glass':'metres from the lamp';$('slowWhen').textContent=billion(d)+(day?how==='off'?' after the blinds came down':' after the blinds went up':how==='off'?' after it went off':how==='flash'?' after the flash':' after the switch')
  run.setAttribute('aria-valuenow',d.toFixed(1));run.setAttribute('aria-valuetext',d.toFixed(1)+' metres, '+billion(d))
  if(found)for(const li of $('slowShares').children)if(li.dataset.at)li.style.setProperty('--in',d>=+li.dataset.at?1:0)
 }
@@ -36,7 +36,7 @@ function state(){
  for(const b of $('slowBy').children)b.setAttribute('aria-pressed',String((b.dataset.by==='day')===day))
  body.classList.toggle('slow-still',!playing);$('slowPlay').setAttribute('aria-label',playing?'Pause the light':over()?'Play it again':'Let the light go on')
  const mode=found?'found':far>=0&&(!over()||rested<2.2)?'reading':'words';for(const[n,id]of[['found','slowFound'],['reading','slowReading'],['words','slowWords']])$(id).hidden=n!==mode
- body.classList.toggle('slow-asked',!!found);$('slowStrip').style.visibility=$('slowHow').style.visibility=lamp<0||far<0?'hidden':'';$('slowStrip').hidden=$('slowHow').hidden=$('slowBy').hidden=lamp<0;body.classList.toggle('slow-day',day);rings()
+ $('slowPlace').textContent=day?s?.hour&&s.day?`${clock(s.hour)} ${when()}`:'':'One lamp, after dark';body.classList.toggle('slow-asked',!!found);$('slowStrip').style.visibility=$('slowHow').style.visibility=lamp<0||far<0?'hidden':'';$('slowStrip').hidden=$('slowHow').hidden=$('slowBy').hidden=lamp<0;body.classList.toggle('slow-day',day);rings()
 }
 // what the viewer is told: how far the light has gone, and how far behind it the dark is
 function send(){if(!s?.on)return;if(how==='on')s.set(far>LONG-1e-3?99:far);else if(how==='off')s.set(99,Math.max(far>LONG-1e-3?99:far,1e-3));else s.set(far,far-PULSE)}
@@ -125,16 +125,17 @@ function draw(){
  // clip space, so a way that starts behind you is cut where it comes into view
  project([]);const e=M.elements,clip=([x,y,z])=>[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[3]*x+e[7]*y+e[11]*z+e[15]],X=p=>(p[0]/p[2]+1)/2*w,Y=p=>(1-p[1]/p[2])/2*h
  for(const l of found.lines){
-  if(d<=l.at[0])continue;const done=d>=l.at.at(-1),dim=only>=0&&l.part!==only;ink.strokeStyle=`rgba(${l.colour},${(done?.42:.8)*(dim?.25:1)})`;ink.lineWidth=done?1.1:1.6;ink.beginPath();let pen=false
+  if(d<=l.at[0])continue;const done=d>=l.at.at(-1),dim=only>=0&&l.part!==only;ink.beginPath();let pen=false
   for(let i=0;i<l.pts.length-1&&l.at[i]<d;i++){
    const f=Math.min(1,(d-l.at[i])/(l.at[i+1]-l.at[i]||1));let a=clip(l.pts[i]),b=mix(a,clip(l.pts[i+1]),f);const head=b;if(a[2]<NEAR&&b[2]<NEAR){pen=false;continue}
    if(a[2]<NEAR){a=mix(a,b,(NEAR-a[2])/(b[2]-a[2]));pen=false}else if(b[2]<NEAR)b=mix(a,b,(NEAR-a[2])/(b[2]-a[2]))
    if(!pen)ink.moveTo(X(a),Y(a));ink.lineTo(X(b),Y(b));pen=b[2]>NEAR;if(f<1&&head[2]>NEAR&&!dim)heads.push([X(head),Y(head)])
   }
-  ink.stroke()
+  // over a bright room a way is drawn dark on a pale edge; after dark it is a line of light
+  const a=(done?.5:.85)*(dim?.25:1);if(day){ink.strokeStyle=`rgba(255,253,251,${a})`;ink.lineWidth=done?3.4:4.4;ink.stroke();ink.strokeStyle=`rgba(${l.colour.map(v=>Math.round(v*.42))},${Math.min(1,a*1.25)})`}else ink.strokeStyle=`rgba(${l.colour},${a*.92})`;ink.lineWidth=done?1.1:1.7;ink.stroke()
  }
  for(const[x,y]of heads)ink.drawImage(bead,x-12,y-12,24,24)
- ink.beginPath();for(const[i,p]of found.ring.entries()){const c=clip(p);if(c[2]<NEAR)return;ink[i?'lineTo':'moveTo'](X(c),Y(c))}ink.fillStyle=`rgba(255,226,180,${.1+.45*clamp(here(d)/top)})`;ink.fill();ink.strokeStyle='#fff';ink.lineWidth=1.8;ink.stroke()
+ ink.beginPath();for(const[i,p]of found.ring.entries()){const c=clip(p);if(c[2]<NEAR)return;ink[i?'lineTo':'moveTo'](X(c),Y(c))}ink.fillStyle=`rgba(255,226,180,${.1+.45*clamp(here(d)/top)})`;ink.fill();ink.strokeStyle='#240b21';ink.lineWidth=4.2;ink.stroke();ink.strokeStyle='#fff';ink.lineWidth=2;ink.stroke()
 }
 
 // ---- every frame

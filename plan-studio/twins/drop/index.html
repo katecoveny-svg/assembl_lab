@@ -62,7 +62,7 @@ body.panel-closed #panel {display:none}
     <main>
       <div class="stage">
         <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=1" /><img src="media/open-wide.webp?v=1" width="2000" height="1080" alt="" fetchpriority="high" /></picture>
-        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=2';e.localName==='source'?e.srcset=p:e.src=p}</script>
+        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=3';e.localName==='source'?e.srcset=p:e.src=p}</script>
         <canvas id="c" aria-label="3D view of the site and buildings"></canvas>
         <div id="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
@@ -206,11 +206,12 @@ body.panel-closed #panel {display:none}
       const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
       if (title?.textContent !== 'Drop a plan, photo or 3D model') return
       const dark = document.documentElement.classList.contains('lamplit')
-      title.textContent = dark ? 'Slow light, in your building' : 'assembl your plan'
-      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. ' + (dark ? 'It opens with every light off, and a lamp to switch on in each room.' : 'It opens as a measured 3D model, on real LINZ ground.')
+      title.textContent = dark ? 'See where your light comes from' : 'assembl your plan'
+      card.querySelector('p').textContent = dark ? 'Open your plan and watch the morning sun come across the floor, slowly enough to follow. Touch a wall to see what lit it, or try a paler ceiling and see how much light you’d gain.'
+        : (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. It opens as a measured 3D model, on real LINZ ground.'
       card.querySelector('a.pill').textContent = 'A house on Waiheke Island'
-      if (dark) card.querySelector('a.pill').href = '?example=1&slow=1'
-      card.querySelector('#dropSample').textContent = 'A timber home'
+      if (dark) { card.querySelector('label.solid').firstChild.textContent = 'Choose a plan or 3D model'; const a = card.querySelector('a.pill'); a.href = '?example=1&slow=1'; a.textContent = 'Try a house on Waiheke Island'; }
+      card.querySelector('#dropSample').textContent = dark ? 'Try a timber home' : 'A timber home'
       // the finishes are a later choice: they wait with the notes
       card.querySelector('details').append(card.querySelector('#dropPalette').closest('label'))
     }
