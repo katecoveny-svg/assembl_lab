@@ -2,41 +2,11 @@
 // local metres above the kitchen floor and merge into the house finish bins.
 export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom,
  floor,member,box,cylinder,turn,contact,lamp,clay,bronz,paint,fibre}){
- const oak=surface(0xffe8d6,.43,0,walnut,.0019)
- const shell=surface(0xfff8ed,.36,0,stone,.0013)
- const graphite=surface(0xffffff,.265,.61)
- const smoke=surface(0x293134,.114,.36,null,0,{envMapIntensity:1.65})
- // Reuse the house's contact and indirect light field for each new finish.
- for(const material of [oak,shell,graphite])shadeRoom(material)
- const woodFinish=oak.onBeforeCompile
- oak.customProgramCacheKey=()=>'galley-wood'
- oak.onBeforeCompile=s=>{
-  woodFinish(s)
-  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
-   #include <map_fragment>
-   float woodValue=dot(diffuseColor.rgb,vec3(.24,.56,.2));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(woodValue),.39);
-  `)
- }
- // The smoked glass catches the aperture and reflected pendant diffusers.
- // Use the viewer's ray rather than drawing fixed streaks on the appliance.
- smoke.onBeforeCompile=s=>{
-  s.uniforms.kitchenDimming=light
-  s.fragmentShader='uniform float kitchenDimming;\n'+s.fragmentShader
-  .replace('#include <opaque_fragment>',`
-   vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
-   vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
-   vec3 hit=p+ray*(2.79-p.z)/max(.01,ray.z);
-   float trim=abs(fract((hit.x+9.46)/2.44)-.5);
-   float frame=smoothstep(.465,.5,trim);
-   float reveal=smoothstep(-9.51,-9.46,hit.x)*(1.-smoothstep(5.6,5.68,hit.y))*smoothstep(3.26,3.37,hit.y);
-   vec3 tint=mix(vec3(.024,.028,.031),vec3(.09,.12,.14),smoothstep(-.15,.43,ray.y));
-   outgoingLight+=tint*(.28+.65*reveal*(1.-frame))*smoothstep(.07,.24,ray.z);
-   vec3 toLamp=vec3(p.x< -1.32?-2.062:-.578,4.941,-.809)-p;
-   float hot=1.-smoothstep(.072,.123,length(cross(toLamp,ray)));
-   outgoingLight+=max(0.,sign(dot(ray,toLamp)))*hot*vec3(.61,.43,.24)*kitchenDimming;
-   #include <opaque_fragment>`)
- }
+ const oak=surface(0xffffff,.43,0,walnut,.0019);oak.name='oak';oak.color.setRGB(.95,.98,1.06)
+ const shell=surface(0xffffff,.30,0,stone,.0013);shell.name='shell';shell.color.setRGB(1.02,1.13,1.36)
+ const graphite=surface(0xffffff,.265,.61);graphite.name='graphite'
+ const smoke=surface(0x0c0e10,.06,0);smoke.name='smoke'
+ for(const material of [oak,shell,graphite,smoke])shadeRoom(material)
  const b=(m,x,y,z,w,h,d,c,r=0,a=0,k=1)=>box(m,x,y+floor,z,w,h,d,c,r,a,k)
  const c=(m,x,y,z,r,h,col,rt=r,n)=>cylinder(m,x,y+floor,z,r,h,col,rt,n)
  const spin=(m,x,y,z,pts,col)=>turn(m,x,y+floor,z,pts,col)
@@ -94,7 +64,7 @@ export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom
  b(oak,-8.968,1.224,2.558,.93,2.448,.026,finish)
  b(graphite,-8.97,2.442,.001,.861,.04,5.09,iron)
  b(graphite,-7.69,.05,-2.93,3.485,.103,.506,iron)
- b(graphite,-7.69,1.26,-2.895,3.49,2.334,.595,0x171716)
+ b(graphite,-7.69,1.26,-2.895,3.49,2.334,.595,0x4a4845)
  const front=-2.548
  for(let i=0;i<6;i++){
    const x=-9.162+i*.584
@@ -145,7 +115,7 @@ export function kitchen({T,low,PI,sin,cos,V,walnut,stone,light,surface,shadeRoom
  // A folded concrete cheek, with a timber end to the island.
  const cheek=new T.BoxGeometry(.049,.793,1.97),pos=cheek.attributes.position
  for(let i=0;i<pos.count;i++){
-   if(pos.getY(i)<0)pos.setX(i,pos.getX(i)-.24)
+   if(pos.getY(i)<0)pos.setX(i,pos.getX(i)-.2)
    if(pos.getZ(i)<0&&pos.getY(i)<0)pos.setZ(i,pos.getZ(i)+.52)
  }
  cheek.computeVertexNormals()

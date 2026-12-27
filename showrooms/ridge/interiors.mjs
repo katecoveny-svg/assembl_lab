@@ -1,16 +1,16 @@
-import {kitchen} from './kitchen.mjs?v=canopy16'
+import {kitchen} from './kitchen.mjs?v=light20'
 
 // Coordinates in metres. Fixed furnishings share the house's material
 // batches. A clear strip through the middle joins the sliders to the hall.
 export function interiors(ctx){
   const {T,low,PI,sin,cos,V,rand,surface,fibre,trim,bronz,clay,wood,travertine,
-    lamp,fabric,paint,floor,upper,member,box,cylinder,turn,contact,shadeRoom}=ctx
+    lamp,fabric,paint,wool,floor,upper,member,box,cylinder,turn,contact,shadeRoom}=ctx
   const {place}=ctx
   place(-1.338,6.20,-PI/2)
   kitchen(ctx)
   place()
-  const ink=0x302921,rust=0xa45334,flax=0xe1cfb4,fern=0x586144
-  const mirror=surface(0xdfddd5,.14,.72,null,0,{envMapIntensity:1.7})
+  const ink=0x302921,rust=0xb98778,flax=0xe1cfb4,fern=0x586144
+  const mirror=surface(0xdfddd5,.05,.92);mirror.name='mirror'
   shadeRoom?.(mirror)
   function rod(m,a,b,r,c=0xffffff,t=r,n=7){
     const d=b.clone().sub(a)
@@ -121,7 +121,7 @@ export function interiors(ctx){
     })
     const map=new T.CanvasTexture(canvas)
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    const art=surface(0xffffff,.89,0,map,.0007)
+    const art=surface(0xffffff,.89,0,map,.0007);art.name='art'
     art.addEventListener('dispose',()=>map.dispose())
     shadeRoom?.(art)
     function panel(x,y,w,h,u,v,width){
@@ -143,7 +143,7 @@ export function interiors(ctx){
   // Sample two matched skins, concentrating vertices at the pulled edges.
   // A single contour is used for both faces and for the raised welt.
   function pad(m,x,y,z,w,h,d,tint,tilt=0,yaw=0,roll=0,loose=false,welt=false){
-    const X=low?10:loose?16:14,Z=low?8:loose?14:10
+    const X=loose?22:26,Z=loose?20:18
     const p=[],uv=[],ix=[],outline=[],tone=[],phase=rand()*7
     const orient=new T.Euler(tilt,yaw,roll,'YXZ')
     for(const s of [1,-1])for(let j=0;j<=Z;j++)for(let i=0;i<=X;i++){
@@ -159,7 +159,7 @@ export function interiors(ctx){
       const squish=loose?.13*settled:.037*(1-e)
       const lift=1-squish-(loose?.48:.18)*crease+(loose?.126:.039)*stress
       const tuck=back?settled**3:Math.max(0,-v)**4
-      tone.push((s===1?1.045:.85)*(1-.25*crease-.205*e**9-.182*tuck))
+      tone.push(1-.14*crease-.10*e**9-.07*tuck)
       const edge=loose?.023:.013
       const dip=loose?.026*(1-a*a)*(.67+.33*sin(phase+4*u)):0
       const pt=V(u*(w*.5-edge*b**4-(loose?.035:.003)*(1-b*b)+(loose?.008:0)*settled),
@@ -196,29 +196,21 @@ export function interiors(ctx){
       path(m,outline,.0037,new T.Color(tint).multiplyScalar(.72),true,low?32:52)
     }
   }
-  // The wool pile has a woven border and combed strands along the
-  // short edges. Thin inserts turn the weave without adding a second map.
-  function rug(x,y,z,w,d,c,detail=false){
-    box(fibre,x,y+.012,z,w,.024,d,c,.009)
-    if(!detail)return
+  // A looped wool rug with a plain woven band round it and a fringe at each end. The loops themselves are drawn by the surface (house.mjs).
+  function rug(x,y,z,w,d,c,fringed=false){
+    const band=.075,h=.022,edge=new T.Color(c).multiplyScalar(.74).getHex()
+    box(wool,x,y+h*.5,z,w-2*band,h,d-2*band,c)
     for(const s of [-1,1]){
-      for(const [inset,k] of [[.044,.46],[.063,.7],[.109,.75],[.139,.87],[.147,.54]]){
-        box(fibre,x+s*(w/2-inset),y+.024,z,.007,.0015,d-.021,c,0,0,k)
-        box(fibre,x,y+.024,z+s*(d/2-inset),w-.32,.0015,.006,c,0,0,k)
-      }
-      for(let i=0;i<(low?87:157);i++){
-        const t=i/(low?87:157)
-        const fringe=new T.PlaneGeometry(.039+.025*rand(),.008+.008*rand()).rotateX(-PI/2).rotateY((rand()-.5)*.27)
-        member(fibre,fringe,x+s*(w/2+.017),y+.005,z+d*(t-.5),c,.66+rand()*.57)
-      }
+      box(wool,x+s*(w-band)/2,y+h*.45,z,band,h*.9,d,edge)
+      box(wool,x,y+h*.45,z+s*(d-band)/2,w-2*band,h*.9,band,edge)
     }
-    for(let i=0;i<12;i++){
-      const u=x-w*.398+w*.796*i/11
-      box(fibre,u,y+.024,z,.012+rand()*.016,.001,d-.32,c,0,0,.826+rand()*.123)
+    if(fringed)for(const s of [-1,1])for(let i=0;i<150;i++){
+      const t=(i+.5)/150,fringe=new T.PlaneGeometry(.044+.022*rand(),.007+.007*rand(),2,1).rotateX(-PI/2).rotateY((rand()-.5)*.27)
+      member(fibre,fringe,x+s*(w/2+.018),y+.005,z+d*(t-.5),c,.72+rand()*.4)
     }
   }
   place(-3.42)
-  rug(-3.013,floor,-.066,4.965,3.88,0xdabfa8,true)
+  rug(-3.013,floor,-.066,4.965,3.88,0xf1eae0,true)
   function salon(){
     const x=-3.433,z=-1.359,w=3.39,y=floor+.025
     ctx.takeoff?.count('sofa-main','sofa','Living level',1,'Modeled salon sofa, width '+w+' m')
@@ -237,13 +229,13 @@ export function interiors(ctx){
       pad(fabric,q,y+.694,z-.12,.991,.229,.576,0xfdf5e6,1.39+i*.015,.019*i,.025*i,false,true)
     }
     pad(fibre,x-1.187,y+.724,z+.095,.526,.238,.493,fern,1.262,.27,-.21,true,true)
-    pad(fibre,x-.847,y+.68,z+.187,.463,.225,.412,0xd99a63,1.217,.206,.164,true,true)
+    pad(fibre,x-.847,y+.68,z+.187,.463,.225,.412,0xd8bf9f,1.217,.206,.164,true,true)
     pad(fibre,x+1.17,y+.706,z+.139,.529,.26,.498,rust,1.29,-.38,-.2,true,true)
     pad(fibre,x+.866,y+.622,z+.236,.51,.17,.288,flax,1.21,-.22,.06,true,true)
     // A folded wool runner follows the seat crown, turns over the
     // front piping and hangs free. The woven end has two ivory bands.
     const cloth=new T.BufferGeometry(),pos=[],uv=[],tri=[],value=[]
-    const folds=low?20:34
+    const folds=46
     const profile=[[.221,.496],[.286,.507],[.364,.504],[.432,.497],
       [.49,.479],[.521,.452],[.539,.404],[.542,.325],[.543,.257],
       [.545,.203],[.546,.191],[.546,.178],[.546,.17],[.547,.156],[.547,.146],[.547,.115]]
@@ -302,8 +294,8 @@ export function interiors(ctx){
       }
       rod(wood,loc(-.336,.843,-.474),loc(.336,.843,-.474),.034)
     }
-    chair(-4.431,1.022,2.496,0xb87045)
-    chair(-1.128,.031,-1.93,0xa85e39)
+    chair(-4.431,1.022,2.496,0xd9ab9b)
+    chair(-1.128,.031,-1.93,0xd9ab9b)
     contact(-3.12,y,-.064,2.1,1.51)
     // Recessed brass feet, reeded walnut pedestals and a bullnose edge.
     for(const a of [-.411,.411]){
@@ -321,7 +313,7 @@ export function interiors(ctx){
       member(wood,drum,cx,y+.193,-.064,0xe0b990)
     }
     const rim=[[0,.362],[.944,.362],[.982,.368],[.997,.38],[1,.396],[.995,.407],[.986,.415],[.966,.418],[0,.418]]
-    const top=new T.LatheGeometry(rim.map(([r,h])=>new T.Vector2(r,h)),low?32:58).scale(.827,1,.533)
+    const top=new T.LatheGeometry(rim.map(([r,h])=>new T.Vector2(r,h)),low?32:58).scale(.827,1,.533).toNonIndexed()
     member(travertine,top,-3.12,y,-.064,0xffedd6,1,1)
     const h=y+.418
     book(-3.37,h,.015,.375,0x445047,-.13)
@@ -410,7 +402,7 @@ export function interiors(ctx){
     g.fillStyle='#ffffca';g.beginPath();g.moveTo(0,61);g.lineTo(256,64);g.lineTo(0,66);g.fill()
     const map=new T.CanvasTexture(sheet)
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    const leaf=surface(0xffffff,.51,0,map,0,{side:T.DoubleSide})
+    const leaf=surface(0xffffff,.51,0,map,0,{side:T.DoubleSide});leaf.name='leaf'
     leaf.addEventListener('dispose',()=>map.dispose())
     shadeRoom?.(leaf)
     const pos=[],uv=[],idx=[],tints=[],rows=low?5:8,cols=low?2:4
@@ -504,7 +496,7 @@ export function interiors(ctx){
         for(const i of [-1,1])for(const j of [-1,1])
           rod(wood,V(q+i*.205,y+.002,v+j*.19),V(q+i*.162,y+.438,v+j*.152),.015,0xfece9d,.024)
         box(wood,q,y+.426,v,.473,.046,.431,0xe9c8a3,.021)
-        pad(fibre,q,y+.475,v,.48,.073,.419,0xbe976e)
+        pad(fibre,q,y+.475,v,.48,.073,.419,0xcdb59c)
         const pt=(a,b,c)=>V(q+a,y+b,v+sign*c)
         for(const s of [-1,1])rod(wood,pt(s*.17,.438,.15),pt(s*.195,.777,.164),.019)
         // Steam-bent crest, tapered tips and a rounded lip. Sweep the
@@ -533,7 +525,7 @@ export function interiors(ctx){
       }
     }
     const bevel=[[0,-.034],[.933,-.034],[.989,-.016],[1,.003],[.999,.023],[.992,.033],[.976,.035],[0,.035]]
-    const top=new T.LatheGeometry(bevel.map(([r,h])=>new T.Vector2(r,h)),low?36:64).scale(1.343,1,.58)
+    const top=new T.LatheGeometry(bevel.map(([r,h])=>new T.Vector2(r,h)),low?36:64).scale(1.343,1,.58).toNonIndexed()
     member(wood,top,x,y+.728,z,0xffe2be,1,1)
     const h=y+.763
     pot(x-.107,h,z,.192,.097,0x83573d)
@@ -556,7 +548,7 @@ export function interiors(ctx){
   // A draped quilt and a folded throw have separate crowns and drops.
   // The drape follows the mattress over its foot and both side returns.
   function cover(x,y,z,w,d,fall,tint,band=false){
-    const cols=low?20:31,rows=low?13:18
+    const cols=54,rows=band?20:34
     const g=new T.PlaneGeometry(1,1,cols,rows)
     const {position:p,uv}=g.attributes
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
@@ -578,9 +570,7 @@ export function interiors(ctx){
   }
   function suite(x,y,w,col,art=false){
     const z=-1.858
-    rug(x,y,z+.684,w+1.404,3.171,0xbca585)
-    for(const s of [-1,1])for(let i=0;i<3;i++)
-      box(fibre,x,y+.024,z+.684+s*(1.551-i*.031),w+1.372,.0014,.011,0x675741)
+    rug(x,y,z+.684,w+1.404,3.171,0xe6ddd0)
     // Walnut bench on through tenons. A rolled bolstered seat overlaps
     // the curved apron. Keep the aisle open beside the dressing desk.
     const bz=-.231
