@@ -12,9 +12,10 @@ const open=r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).
 const picture=n=>new T.TextureLoader().loadAsync(n)
 // What shows from the water comes first: the house, and the sofa, the chairs and the books behind its glass, which come as a set with a light
 // picture of their own. drawn: the floor plan as well, to lay on the deck before the house goes up.
-export async function survey(base,low,issue='',drawn=false){
+// single: the lamps come one at a time, in files of their own (slow-light/), so the picture of them all together stays where it is.
+export async function survey(base,low,issue='',drawn=false,single=false){
  const json=n=>read(base,n+'.json'+issue).then(r=>r.json()),light=n=>picture(base+n+(low?'-s':'')+'.webp'+issue)
- const [meta,bytes,table,day,lamp,things,plan]=await Promise.all([json('house'),read(base,'house.pack'+issue).then(open),json('table'),light('sky'),light('lamp'),furnish(base,low,issue),drawn?picture(base+'plan.webp'+issue):null])
+ const [meta,bytes,table,day,lamp,things,plan]=await Promise.all([json('house'),read(base,'house.pack'+issue).then(open),json('table'),single?null:light('sky'),single?null:light('lamp'),furnish(base,low||single,issue),drawn?picture(base+'plan.webp'+issue):null])
  unfold(bytes,meta.fold)
  return {meta,bytes,table,day,lamp,things,plan}
 }
@@ -25,18 +26,20 @@ export async function contents(base,issue,surveyed){
  return {inside,set,more,cloth}
 }
 // pause: a chance to hand the page back, so that building it never holds the page up.
-export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,plan},low,pause=()=>{}){
+// slow: the lamps one at a time, their light still on its way through the rooms (slow-light/src/lamps.js). Without it they are all on, as one picture.
+export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,plan},low,pause=()=>{},slow=null){
  let cloth=null
  const root=new T.Group(),used=[],put=o=>{o.visible=false;root.add(o)},laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
  const keep=t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;used.push(t);return t}
- keep(day);keep(lamp)
+ if(day)keep(day);if(lamp)keep(lamp)
+ const about=slow?slow.about:glow
  // p is where a point belongs once the house is up. Until then it may still be on its way there (raise.js).
  const up=raising(plan,below),p=up.place,w=positionWorld,v=normalize(cameraPosition.sub(w)),facing=max(dot(normalWorld,v),0)
  // Light was traced twice: once from the evening sky, once from the lamps and the fire, so the lamps can come on by themselves.
- const open=(t,range)=>pow(texture(t,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(range),warm=open(lamp,meta.light.lamp).toVar(),mapped=up.under(open(day,meta.light.sky)).add(mix(warm,vec3(dot(warm,vec3(.36,.50,.14))),.20).mul(glow))
+ const open=(t,range)=>pow(texture(t,attribute('uv','vec2')).rgb,vec3(2/.75)).mul(range),warm=slow?null:open(lamp,meta.light.lamp).toVar(),mapped=slow?slow.flat(p):up.under(open(day,meta.light.sky)).add(mix(warm,vec3(dot(warm,vec3(.36,.50,.14))),.20).mul(glow))
  const noise=(at)=>texture(sky.noise,at)
  // Soft things carry their light at their corners.
- const lampAt=attribute('lamp','vec4').rgb,skyAt=attribute('sky','vec4').rgb,warmAt=lampAt.mul(lampAt).mul(meta.corner?.lamp||1),held=varying(up.under(skyAt.mul(skyAt).mul(meta.corner?.sky||1)).add(mix(warmAt,vec3(dot(warmAt,vec3(.36,.50,.14))),.20).mul(glow)))
+ const lampAt=attribute('lamp','vec4').rgb,skyAt=attribute('sky','vec4').rgb,warmAt=lampAt.mul(lampAt).mul(meta.corner?.lamp||1),held=slow?varying(skyAt.mul(skyAt).mul(meta.corner?.sky||1)).mul(slow.dusk).add(slow.corner(p)):varying(up.under(skyAt.mul(skyAt).mul(meta.corner?.sky||1)).add(mix(warmAt,vec3(dot(warmAt,vec3(.36,.50,.14))),.20).mul(glow)))
  const inside=step(abs(p.x),9.45).mul(step(abs(p.z.add(.4)),3.95)).mul(step(p.y,4.21)).add(step(abs(p.x.sub(5.7)),5.35).mul(step(abs(p.z.sub(.6)),4.30)).mul(step(4.71,p.y)).mul(step(p.y,7.74))).min(1)
  // A floor under the roof mirrors the room beside it, not the sky behind the house.
  const roofed=step(abs(p.x),12.3).mul(step(p.z,6.3)).mul(step(p.y,4.3)).mul(max(smoothstep(.4,.8,normalLocal.y),step(4.13,p.y).mul(smoothstep(-.4,-.8,normalLocal.y)))),open_=smoothstep(.4,.8,normalLocal.y).mul(-.55).add(1)
@@ -50,11 +53,11 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
  const hearth=c=>c.mul(vec3(1,.36,.09)).mul(flicker.sub(.9)).mul(exp(length(p.sub(vec3(-9.4,1.9,5.05))).mul(-.55)).mul(2.2).add(exp(length(p.sub(vec3(-3.1,1.8,-.45))).mul(-.95)).mul(1.5))).mul(glow)
  // The bar of light over the table, as anything polished on it would mirror it.
  const TOP=table.top,over=float(2.915).sub(p.y).div(max(backL.y,.02)),barX=abs(p.x.add(backL.x.mul(over)).sub(7)).sub(1.05),barZ=abs(p.z.add(backL.z.mul(over)).add(.53)).sub(.026)
- const bar=blur=>smoothstep(blur,0,barX).mul(smoothstep(blur,0,barZ)).mul(step(.02,backL.y)).mul(glow)
+ const bar=blur=>smoothstep(blur,0,barX).mul(smoothstep(blur,0,barZ)).mul(step(.02,backL.y)).mul(slow?float(0):glow)
  // Light on the table top, before it is laid and after: four pictures in one.
  const [TW,TH,BH]=table.picture,tu=p.x.sub(TOP[0]).div(TOP[1]-TOP[0]).clamp(0,1),tv=p.z.negate().sub(TOP[2]).div(TOP[3]-TOP[2]),row=(top,tall,x0,wide)=>pow(texture(cloth,vec2(tu.mul(wide-1/TW).add(x0+.5/TW),tv.clamp(.5/tall,1-.5/tall).mul(tall).add(top).div(TH*2+BH))).rgb,vec3(2/.75))
  const full=smoothstep(.05,.95,laid)
- const tabled=Fn(()=>{const s=mix(row(TH*2,BH,0,.25),row(0,TH,0,1),full).mul(table.light[0]),l=mix(row(TH*2,BH,.25,.25),row(TH,TH,0,1),full).mul(table.light[1]).toVar();return s.add(mix(l,vec3(dot(l,vec3(.36,.50,.14))),.20).mul(glow))})()
+ const tabled=Fn(()=>{const s=mix(row(TH*2,BH,0,.25),row(0,TH,0,1),full).mul(table.light[0]),l=mix(row(TH*2,BH,.25,.25),row(TH,TH,0,1),full).mul(table.light[1]).toVar();return slow?s.mul(slow.dusk).add(slow.top(p,tu,tv)):s.add(mix(l,vec3(dot(l,vec3(.36,.50,.14))),.20).mul(glow))})()
  // Candles: where each flame stands, how tall it is, and when it is lit.
  const flames=table.flames,burn=i=>smoothstep(flames[i][4],flames[i][4]+.12,laid.mul(table.span)),gutter=i=>float(1).add(sin(clock.mul(9.1+i*1.3).add(i*2.1)).mul(.06)).add(sin(clock.mul(17.3-i*1.7).add(i)).mul(.05))
  const byCandle=Fn(()=>{const s=vec3(0).toVar();for(const[i,[x,y,z,h]]of flames.entries()){const d=length(p.sub(vec3(x,y+h*.4,z)));s.addAssign(vec3(1,.43,.13).mul(exp(d.mul(-7)).mul(.9)).mul(gutter(i).sub(.62)).mul(burn(i)))}return s})()
@@ -68,8 +71,8 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
   g.setAttribute('position',new T.BufferAttribute(Float32Array.from(at(f.pos,Int16Array,f.count*4).filter((_,i)=>i%4<3),(x,i)=>f.set?x*table.scale+table.origin[i%3]:x*meta.scale),3))
   g.setAttribute('normal',new T.BufferAttribute(at(f.nor,Int8Array,f.count*4),4,true))
   g.setAttribute('tone',new T.BufferAttribute(at(f.tone,Uint8Array,f.count*4),4,true))
-  if(f.corner)for(const n of['sky','lamp'])g.setAttribute(n,new T.BufferAttribute(at(f[n],Uint8Array,f.count*4),4,true));else if(f.uv!==undefined)g.setAttribute('uv',new T.BufferAttribute(at(f.uv,Uint16Array,f.count*2),2,true))
-  g.setIndex(new T.BufferAttribute(at(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
+  if(f.corner)for(const n of slow?['sky']:['sky','lamp'])g.setAttribute(n,new T.BufferAttribute(at(f[n],Uint8Array,f.count*4),4,true));else if(f.uv!==undefined)g.setAttribute('uv',new T.BufferAttribute(at(f.uv,Uint16Array,f.count*2),2,true))
+  g.setIndex(new T.BufferAttribute(at(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1));slow?.dress(g,f.set?'table':'house',f)
   const m=new T.MeshBasicNodeMaterial({side:f.name==='curtain'?T.DoubleSide:T.FrontSide});m.fog=false;const part=f.set?up.rooms:up.piece(attribute('tone','vec4').w.mul(255/40));m.positionNode=part.at(positionGeometry);m.maskNode=part.shown
   if(f.name==='glass'){
    const F=float(.040).add(float(.960).mul(pow(float(1).sub(abs(dot(normalWorld,v))),5)))
@@ -84,14 +87,19 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
     // The lamp over the sofa has a spun metal shade: enamel outside, taking the light of the room, and only its inside is bright.
     // Spun on a lathe, so its curve is worked out from where a point is: the few flat faces it is drawn with never show.
     const round=normalize(vec3(p.x.sub(2.1).div(.185**2),p.y.sub(2.985).max(.004).div(.195**2),p.z.add(1.45).div(.185**2))),lie=abs(dot(normalize(modelWorldMatrix.mul(vec4(round,0)).xyz),v))
-    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=max(faceDirection,0),room_=vec3(.30,.205,.128).mul(round.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(lie),3))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
+    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=max(faceDirection,0),room_=vec3(.30,.205,.128).mul(slow?about.mul(.8).add(.1):float(1)).mul(round.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(lie),3))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
     c=mix(c,mix(vec3(1.9,1.28,.76),room_,outside),over)
    }
-   m.colorNode=c.mul(glow).add(up.under(vec3(.040,.034,.036)).mul(vec3(.74,.69,.60)).mul(glow.oneMinus()).mul(num(f.name==='shade'||f.name==='bulb'?1:0)));m.side=T.DoubleSide
+   // One lamp at a time: whatever is off is opal glass or enamel, lit by the room it hangs in.
+   if(slow){const L=slow.shine(p),paper=step(abs(p.x.sub(5.02)),.3).mul(step(abs(p.z.add(3.78)),.3)).mul(step(p.y,1.9)).mul(num(f.name==='shade'?1:0))
+    // Paper with a bulb inside it: brightest across its middle, and warm.
+    c=mix(c,vec3(1,.66,.36).mul(smoothstep(.36,.02,abs(p.y.sub(1.42))).mul(1.7).add(.72)).mul(face.mul(.4).add(.6)),paper)
+    m.colorNode=mix(vec3(.70,.64,.55).mul(slow.air(p)).mul(mix(float(.42),float(1),pow(face,.8))).mul(num(f.name==='shade'?1:f.name==='bulb'?.4:.16)),c,L)}
+   else m.colorNode=c.mul(glow).add(up.under(vec3(.040,.034,.036)).mul(vec3(.74,.69,.60)).mul(glow.oneMinus()).mul(num(f.name==='shade'||f.name==='bulb'?1:0)));m.side=T.DoubleSide
   }else if(f.name==='d_crystal'){
    // Thin glass: almost nothing where you look through it, bright along its edges, and the lamp above it in one clean line.
    const rim=pow(float(1).sub(abs(dot(normalWorld,v))),2.4);m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.blending=T.CustomBlending;m.blendSrc=T.OneFactor;m.blendDst=T.OneMinusSrcAlphaFactor
-   const room=vec3(.34,.215,.125).mul(glow),seen=mix(room,night,smoothstep(-.2,.7,backL.x))
+   const room=vec3(.34,.215,.125).mul(about),seen=mix(room,night,smoothstep(-.2,.7,backL.x))
    m.colorNode=seen.mul(rim.mul(.44).add(.035)).add(vec3(1,.70,.42).mul(bar(float(.05))).mul(2.6)).add(byCandle.mul(rim.mul(.8).add(.05)));m.opacityNode=rim.mul(.34).add(.03)
   }else{
    const k=f.like||f.name,base=tint(f.color),wood=['oak','deck','cedar','walnut'].includes(k)
@@ -104,6 +112,8 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
    }else if(k==='concrete'||k==='boardmark'||k==='concrete_dark'||k==='render'){
     // Cast against sawn boards: their print, the stains of the pour, and here and there a bubble of air.
     const n=noise(vec2(p.x.add(p.z.mul(.7)),p.y.add(p.z.mul(.3))).mul(.33)).r;c=c.mul(n.sub(.5).mul(num(k==='render'?.12:.36)).add(1)).mul(mix(float(1),scan.face('cast',p,normalLocal),num({boardmark:1,render:.3}[k]??.75)))
+    // The joints between the blocks are deep in shade, whatever the picture says about the few millimetres of block you see inside them.
+    if(slow&&k==='boardmark'){const fire=step(-3.51,p.x).mul(step(p.x,-2.703)).mul(step(1.54,p.y)).mul(step(p.y,2.32)).mul(step(abs(p.z.add(.45)),.835)),joint=step(abs(p.y.sub(1.3).div(.25).add(.5).fract().sub(.5)),.030);c=c.mul(mix(float(1),float(.10),joint.mul(float(1).sub(fire))))}
    }else if(k==='bluestone'){
     const n=noise(p.xz.mul(vec2(.41,.63)).add(tone.r.mul(5))).r.mul(.5).add(noise(p.xz.mul(1.9)).g.mul(.3)).add(noise(p.xz.mul(7.3)).b.mul(.2));c=c.mul(n.sub(.5).mul(.55).add(1)).mul(scan.wall(p.xz.add(tone.rg.mul(vec2(31.7,17.9))),.55))
    }else if(k==='ceramic'||k==='clay'||k==='bisque'){
@@ -131,10 +141,10 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
    else if(!['black','bronze','curtain','log'].includes(k))c=c.mul(noise(p.xz.add(p.y).mul(.5)).b.sub(.5).mul(num(k==='stone'?.5:0)).add(1))
    const F=pow(float(1).sub(facing),5),shine=1-f.rough,metal=num(f.metal?1:0)
    // What a surface mirrors: warm rooms indoors, the night sea outdoors.
-   const mirror=k==='bluestone'?mix(sky.seen(normalize(vec3(back.x,abs(back.y).add(.002),back.z)),4),lit.mul(.25).add(vec3(.10,.065,.04).mul(glow)),0):mix(night,lit.mul(.55).add(night.mul(.12)),max(inside,roofed))
+   const mirror=k==='bluestone'?mix(sky.seen(normalize(vec3(back.x,abs(back.y).add(.002),back.z)),4),lit.mul(.25).add(vec3(.10,.065,.04).mul(about)),0):mix(night,lit.mul(.55).add(night.mul(.12)),max(inside,roofed))
    // Honed stone at the water's edge has a soft shine, and near the house what it mirrors is the house.
    const wall=max(p.z.sub(6.6),.01).div(max(backL.z.negate(),.001)),hitY=p.y.add(backL.y.mul(wall)),hitX=p.x.add(backL.x.mul(wall)),blocked=k==='bluestone'?step(backL.z,-.001).mul(smoothstep(4.9,4.2,hitY)).mul(smoothstep(18.5,8.5,abs(hitX))):float(0)
-   const seenIn=k==='bluestone'?mix(mirror,lit.mul(.20).add(vec3(.09,.058,.036).mul(glow)),blocked):mirror
+   const seenIn=k==='bluestone'?mix(mirror,lit.mul(.20).add(vec3(.09,.058,.036).mul(about)),blocked):mirror
    let out=c.mul(num(1-f.metal*.8)).mul(lit).add(seenIn.mul(mix(vec3(F.mul(.9).add(.04)),mix(base.mul(1.4),vec3(1),F),metal)).mul(num((shine*shine*1.5+.08)*(wood?.35:.8))).mul(k==='bluestone'?smoothstep(.52,.70,tone.r).mul(.58):open_).mul(wood?mix(float(1),smoothstep(.3,.6,tone.r),num(k==='walnut'?0:1)):1))
    // What is polished on the table mirrors the lamp over it, and every candle near it.
    if(f.set)out=out.add(c.mul(byCandle)).add(vec3(1,.70,.42).mul(bar(num(.03+f.rough*.5))).mul(mix(vec3(F.mul(.8).add(.05)),base.mul(2.2),metal)).mul(num(f.rough<.6?3.2/(1+f.rough*9):0)))
@@ -166,14 +176,14 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
    const mid=attribute('mid','vec4').div(1000),t=laid.mul(table.span).sub(mid.w).div(.30).clamp(0,1),fall=t.oneMinus()
    m.positionNode=part.at(mid.xyz.add(positionGeometry.sub(mid.xyz).mul(smoothstep(0,.34,t))).add(vec3(0,fall.mul(fall).mul(.26),0)))
   }
-  const o=new T.Mesh(g,m);o.renderOrder=f.name==='glass'?3:f.name==='d_crystal'?2:0;put(o);used.push(g,m)
+  const o=new T.Mesh(g,m);o.name=(f.set?'table':'house')+':'+(f.in?'i':'')+f.pos;o.renderOrder=f.name==='glass'?3:f.name==='d_crystal'?2:0;put(o);used.push(g,m)
  }
  for(const f of meta.finishes)if(!f.in)await build(f,bytes)
  if(plan){
   // Under where the walls will stand the slab is closed over, so the bare deck has no gaps in it.
   const g=new T.PlaneGeometry(19.28,8.36).rotateX(-Math.PI/2).translate(0,1.081,-.52),m=new T.MeshBasicNodeMaterial();g.setAttribute('tone',new T.BufferAttribute(new Uint8Array(16).fill(128),4,true));m.fog=false;m.maskNode=up.bare;m.colorNode=up.drawing(up.under(vec3(0)).mul(vec3(.20,.125,.082)).mul(grain(p.x,p.z,1)));put(new T.Mesh(g,m));used.push(g,m)
  }
- const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth,scan},pause);await suite.add(things.bytes)
+ const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth,scan,about,slow},pause);await suite.add(things.bytes)
  // The rest of what is in the rooms, and the fire.
  async function fill({inside,set,more,cloth:c}){
   cloth=keep(c)
@@ -181,6 +191,8 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
   for(const f of table.finishes)await build({...f,set:1},set)
   await suite.add(more,1);await pause()
   for(const o of fires(sky,{lit:up.lit,glow,low})){put(o);used.push(o.geometry,o.material)}
+  // The island is a cupboard, not a box of air: without this you see the lit floor behind it through the gaps between its boards.
+  if(slow){const g=new T.BoxGeometry(3.15,.88,.955).translate(-6.95,1.541,.391),m=new T.MeshBasicNodeMaterial();m.colorNode=vec3(.0022,.0024,.0030);put(new T.Mesh(g,m));used.push(g,m)}
   candles()
  }
  // The candle flames: a bright body on a dark wick, leaning a little in the air of the room, and the glow round each.
