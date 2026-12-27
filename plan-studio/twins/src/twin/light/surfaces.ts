@@ -16,7 +16,7 @@ export const around = pmremTexture(new THREE.CubeTexture());
 /** a sheet of clear glass: what is behind it a touch dimmed, and what it mirrors laid over at full strength, more of it the more side-on it is seen; a tinted one dims it more, in its own colour */
 export function clearGlass(tint?: number[]) {
   const key = tint ? tint.map((v) => v.toFixed(2)).join() : ''; let m = panes.get(key); if (m) return m;
-  m = new THREE.MeshPhysicalNodeMaterial(); m.name = 'glass_clear'; m.color.setRGB(...((tint ? tint.map((v) => v * 0.35) : [0, 0, 0]) as [number, number, number])); m.roughness = 0.015; m.metalness = 0; m.transparent = true; m.depthWrite = false; m.side = THREE.FrontSide;
+  m = new THREE.MeshPhysicalNodeMaterial(); m.name = 'glass_clear'; m.userData.through = tint ? 0.54 : 0.86; m.color.setRGB(...((tint ? tint.map((v) => v * 0.35) : [0, 0, 0]) as [number, number, number])); m.roughness = 0.015; m.metalness = 0; m.transparent = true; m.depthWrite = false; m.side = THREE.FrontSide;
   const c = abs(dot(normalView, positionViewDirection)) as N, f = c.oneMinus().pow(5).mul(0.96).add(0.04) as N, both = f.mul(2).div(f.add(1)) as N;
   m.opacityNode = both.add(both.oneMinus().mul(tint ? 0.42 : 0.07)); m.envNode = around;
   m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;

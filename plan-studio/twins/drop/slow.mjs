@@ -1,5 +1,5 @@
-// Slow light, in whatever building is open: a lamp in any of its rooms, its light let across at a walk. The light itself is worked out and drawn by
-// the viewer (src/twin/light/slow.ts). This is the page's side of it: where you stand, the strip the light is dragged along, and what a touch finds.
+// Slow light, in whatever building is open: a lamp in any of its rooms, or the day with the blinds up, let across at a walk. The light itself is worked
+// out and drawn by the viewer (src/twin/light/slow.ts). This is the page's side of it: where you stand, the strip the light is dragged along, and what a touch finds.
 // The same words, chips and strip as /slow-light/, where it began.
 const $=id=>document.getElementById(id),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),root=document.documentElement,body=document.body,stage=document.querySelector('.stage'),canvas=$('c')
 // light goes this far in a billionth of a second (metres). Here it goes at a walk (metres a second), it is followed this far, and a flash is this long
@@ -8,6 +8,8 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)'),ask_=new URLSearchPara
 const panel=$('slow'),ways=$('ways'),ink=ways.getContext('2d')
 
 let app=null,s=null,on=false,rooms=[],lamp=-1,busy=0
+// what lights the room: one lamp, or daylight with every blind going up at once
+let day=ask_.get('slow')!=='lamp'
 // how the lamp is being used: 'on', put 'off' again, or a 'flash'; how far its light has gone since; and whether it is moving
 let how='on',far=-1,playing=false,held=false,rested=9,found=null,asking=0,last=0,back=null
 
@@ -23,17 +25,18 @@ const billion=d=>{const n=Math.round(d/SPEED);return n===1?'1 billionth of a sec
 function reading(){
  const d=clamp(far,0,LONG),p=d/LONG*100,run=$('slowRun');$('slowThumb').style.left=p+'%';run.querySelector('.past').style.clipPath=`inset(-20% ${100-p}% -20% 0)`
  for(const[i,m]of[...run.querySelectorAll('li')].entries())m.classList.toggle('near',Math.abs(p-25*(i+1))<4)
- $('slowFar').textContent=d.toFixed(1);$('slowOf').textContent=how==='off'?'metres of dark':'metres from the lamp';$('slowWhen').textContent=billion(d)+(how==='off'?' after it went off':how==='flash'?' after the flash':' after the switch')
+ $('slowFar').textContent=d.toFixed(1);$('slowOf').textContent=how==='off'?'metres of dark':day?'metres in from the glass':'metres from the lamp';$('slowWhen').textContent=billion(d)+(day?how==='off'?' after the blinds came down':' after the blinds went up':how==='off'?' after it went off':how==='flash'?' after the flash':' after the switch')
  run.setAttribute('aria-valuenow',d.toFixed(1));run.setAttribute('aria-valuetext',d.toFixed(1)+' metres, '+billion(d))
  if(found)for(const li of $('slowShares').children)if(li.dataset.at)li.style.setProperty('--in',d>=+li.dataset.at?1:0)
 }
 const over=()=>far>=LONG-1e-6,say=t=>{const l=$('slowLine');if(l.textContent!==t)l.textContent=t}
 function state(){
  for(const b of $('slowRooms').children){const mine=+b.dataset.lamp===lamp||rooms.find(r=>r.lamp===+b.dataset.lamp)?.name===s?.lamps[lamp]?.room&&!!s?.lamps[lamp]?.room;b.setAttribute('aria-pressed',String(mine&&how!=='off'));b.classList.toggle('here',mine)}
- for(const b of $('slowHow').children)b.setAttribute('aria-pressed',String(b.dataset.how===how))
+ for(const b of $('slowHow').children)b.setAttribute('aria-pressed',String(b.dataset.how===how&&far>=0))
+ for(const b of $('slowBy').children)b.setAttribute('aria-pressed',String((b.dataset.by==='day')===day))
  body.classList.toggle('slow-still',!playing);$('slowPlay').setAttribute('aria-label',playing?'Pause the light':over()?'Play it again':'Let the light go on')
- const mode=found?'found':far>=0&&(!over()||rested<2.2)?'reading':'words';for(const[n,id]of[['found','slowFound'],['reading','slowReading'],['words','slowWords']])$(id).hidden=n!==mode
- body.classList.toggle('slow-asked',!!found);$('slowStrip').hidden=$('slowHow').hidden=lamp<0||far<0;rings()
+ const told=far>=0&&(!!found||!over()||rested<2.2);$('slowFound').hidden=!found;$('slowReading').hidden=!told;$('slowWords').hidden=told
+ $('slowPlace').textContent=day?s?.hour&&s.day?`${clock(s.hour)} ${when()}`:'':'One lamp, after dark';body.classList.toggle('slow-asked',!!found);$('slowStrip').style.visibility=$('slowHow').style.visibility=lamp<0||far<0?'hidden':'';$('slowStrip').hidden=$('slowHow').hidden=$('slowBy').hidden=lamp<0;body.classList.toggle('slow-day',day);rings()
 }
 // what the viewer is told: how far the light has gone, and how far behind it the dark is
 function send(){if(!s?.on)return;if(how==='on')s.set(far>LONG-1e-3?99:far);else if(how==='off')s.set(99,Math.max(far>LONG-1e-3?99:far,1e-3));else s.set(far,far-PULSE)}
@@ -41,12 +44,20 @@ function run(kind){how=kind;far=0;playing=true;held=false;rested=0;graph();state
 
 // ---- which lamp, and where to stand
 async function go(i,stay=false,start=true){
- const me=++busy;leave();lamp=i;how='on';far=-1;playing=false;state();body.classList.add('slow-busy');say('One moment. Following this lamp’s light through the building.')
+ const me=++busy;leave();lamp=i;how='on';far=-1;playing=false;state();body.classList.add('slow-busy');say(day?'One moment. Finding the hour this room gets the most sun.':'One moment. Following this lamp’s light through the building.')
  if(!stay){root.classList.add('blink');await wait(200);if(me!==busy)return}
- const ok=await s.choose(i,stay);if(me!==busy||!on)return
- if(!ok){root.classList.remove('blink');body.classList.remove('slow-busy');say('This lamp’s light could not be followed. Try another.');return}
- await s.ready();if(me!==busy||!on)return;look();root.classList.remove('blink');root.classList.add('live');body.classList.remove('slow-busy');say((app.built.traced.opened&&!hung?'Few models have lamps in them, so we’ve hung one in each room. ':'')+'Switch it on and its light sets off across the room at walking pace.');hung=true
- if(start&&!calm.matches){await wait(stay?120:1100);if(me===busy&&on&&!document.hidden)run('on')}else if(calm.matches){how='on';far=LONG;rested=9;graph();state();send();say('Drag along the strip to take its light back to the lamp, or touch a surface to see how the light got there.')}
+ const ok=await(day?s.shade(i,stay):s.choose(i,stay));if(me!==busy||!on)return
+ if(!ok){root.classList.remove('blink');body.classList.remove('slow-busy');say(day?'The daylight here could not be followed. Try a lamp.':'This lamp’s light could not be followed. Try another.');return}
+ // the room is seen lit first; then its light is taken away, and let back in slowly enough to follow
+ how='on';far=LONG;rested=9;graph();send();await s.ready();if(me!==busy||!on)return;look();root.classList.remove('blink');root.classList.add('live');body.classList.remove('slow-busy');state();reading();words();
+ if(start&&!calm.matches){await wait(day?2400:1500);if(me!==busy||!on||found||held||document.hidden||far<LONG)return;far=0;rested=0;state();send();reading();await wait(day?1100:600);if(me===busy&&on&&!found&&!held&&far===0)run('on')}else if(calm.matches){say(day?'Drag along the strip to take the daylight back to the glass, or touch a surface to see how the light got there.':'Drag along the strip to take its light back to the lamp, or touch a surface to see how the light got there.')}
+}
+// the hour, as a clock says it; and when in the year
+const clock=h=>{const m=Math.round(h*60),H=Math.floor(m/60);return`${(H+11)%12+1}:${String(m%60).padStart(2,'0')} ${H<12?'am':'pm'}`}
+const when=()=>{const q=$('season'),t=q?.selectedOptions[0];if(t?.value)return'in '+t.textContent.toLowerCase();const[y,m,d]=($('sundate')?.value||'').split('-').map(Number);return y?'on '+new Date(y,m-1,d).toLocaleDateString('en-NZ',{day:'numeric',month:'long'}):'today'}
+function words(){
+ if(day){say(s.sunlit>0?`${cap(when())} this room gets the most sun at ${clock(s.hour)}. Watch it come in.`:`Hardly any sun gets into this room ${when()}. Watch the light from the sky come in.`);return}
+ say((app.built.traced.opened&&!hung?'Few models have lamps in them, so we’ve hung one in each room. ':'')+'Watch one lamp’s light cross the room at walking pace.');hung=true
 }
 let eyes=0,marks=[],hung=false
 /** which lamps can be seen from here: each gets a ring to press */
@@ -54,7 +65,7 @@ async function look(){const me=++eyes,list=await s.seen();if(me!==eyes||!on)retu
 function press(i,seen=false){if(i!==lamp){go(i,seen);return}leave();run(how==='on'&&far>=0?'off':'on')}
 function rings(){
  if(!on||!s)return;const w=stage.clientWidth,h=stage.clientHeight
- for(const b of $('rings').children){const i=+b.dataset.lamp,[q]=project([s.lamps[i].p]),ok=q&&q[2]>.2&&q[0]>-.98&&q[0]<.98&&q[1]>-.95&&q[1]<.95;b.hidden=!ok;if(ok)b.style.transform=`translate(${((q[0]+1)/2*w).toFixed(1)}px,${((1-q[1])/2*h).toFixed(1)}px)`;b.classList.toggle('lit',i===lamp&&how!=='off'&&far>=0)}
+ for(const b of $('rings').children){const i=+b.dataset.lamp,[q]=project([s.lamps[i].p]),ok=!day&&q&&q[2]>.2&&q[0]>-.98&&q[0]<.98&&q[1]>-.95&&q[1]<.95;b.hidden=!ok;if(ok)b.style.transform=`translate(${((q[0]+1)/2*w).toFixed(1)}px,${((1-q[1])/2*h).toFixed(1)}px)`;b.classList.toggle('lit',i===lamp&&how!=='off'&&far>=0)}
  $('rings').classList.toggle('busy',playing||!!found||body.classList.contains('slow-busy'))
 }
 let M=null
@@ -83,13 +94,13 @@ async function touch(x,y){
 const lum=c=>c[0]*.27+c[1]*.6+c[2]*.13,bright=c=>c.map(v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055))),lift=c=>{const m=Math.max(...c),k=.62/Math.max(m,.02);return bright(c.map(v=>Math.min(1,v*k*.8+.1)))}
 const cap=t=>t[0].toUpperCase()+t.slice(1)
 function show(f){
- found=f;$('slowName').textContent=cap(f.on)+'.';const list=$('slowShares');list.replaceChildren();const rows=[];if(f.own>.004)rows.push({share:f.own,text:'straight from the lamp',c:[255,220,166],at:f.first})
- const big=f.parts.filter(p=>p.share>=.03).slice(0,(f.own>.004?3:4)-(innerWidth<761?1:0)),rest=1-f.own-big.reduce((a,p)=>a+p.share,0);for(const p of big)rows.push({share:p.share,text:'off '+p.name,c:lift(p.rgb),at:p.first,part:p});if(rest>.012)rows.push({share:rest,text:rows.length?'off everything else':'off all sorts of things',c:[170,155,160],at:f.half})
+ found=f;$('slowName').textContent=cap(f.on)+'.';const list=$('slowShares');list.replaceChildren();const rows=[],sky=f.sky??0;if(f.own>.004)rows.push({share:f.own,text:day?'straight from the sun':'straight from the lamp',c:[255,220,166],at:f.first});if(sky>.01)rows.push({share:sky,text:'straight from the sky',c:[176,204,250],at:f.skyFirst})
+ const big=f.parts.filter(p=>p.share>=.03).slice(0,Math.max(1,4-rows.length-(innerWidth<761?1:0))),rest=1-f.own-sky-big.reduce((a,p)=>a+p.share,0);for(const p of big)rows.push({share:p.share,text:'off '+p.name,c:lift(p.rgb),at:p.first,part:p});if(rest>.012)rows.push({share:rest,text:rows.length?'off everything else':'off all sorts of things',c:[170,155,160],at:f.half})
  // whole percentages that still add up to a hundred
  let left=100;const raw=rows.map(r=>r.share*100),n=raw.map(Math.floor);left-=n.reduce((a,b)=>a+b,0);raw.map((v,i)=>[v-n[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++)
  for(const[i,r]of rows.entries()){const li=document.createElement('li'),row=document.createElement(r.part?'button':'div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=n[i]+'%';t.textContent=r.text;t.style.setProperty('--c',`rgb(${r.c})`);li.dataset.at=r.at;row.append(b,t);if(r.part){row.type='button';row.setAttribute('aria-expanded','false');row.onclick=()=>paint(li,r.part)}li.append(row);list.append(li)}
- const bn=d=>Math.max(1,Math.round(d/SPEED));$('slowGot').textContent=!f.all?'None of this lamp’s light gets here.':f.own>=.5?`It got here after ${bn(f.first)} billionths of a second, most of it in one go.`:`First light after ${bn(f.first)} billionths of a second. Half of it by ${bn(f.half)}.`
- f.lines=f.paths.map(p=>{const pts=[],at=[0];for(let i=0;i<p.points.length;i+=3)pts.push([p.points[i],p.points[i+1],p.points[i+2]]);for(let i=1;i<pts.length;i++)at.push(at[i-1]+Math.hypot(...pts[i].map((v,q)=>v-pts[i-1][q])));return{pts,at,part:p.part,colour:p.part<0?[255,226,180]:lift(f.parts[p.part].rgb)}})
+ const bn=d=>Math.max(1,Math.round(d/SPEED));$('slowGot').textContent=!f.all?day?'No daylight gets here.':'None of this lamp’s light gets here.':f.own>=.5?`It got here after ${bn(f.first)} billionths of a second, most of it in one go.`:`First light after ${bn(f.first)} billionths of a second. Half of it by ${bn(f.half)}.`
+ f.lines=f.paths.map(p=>{const pts=[],at=[p.part<0?-(f.lead??0):0];for(let i=0;i<p.points.length;i+=3)pts.push([p.points[i],p.points[i+1],p.points[i+2]]);for(let i=1;i<pts.length;i++)at.push(at[i-1]+Math.hypot(...pts[i].map((v,q)=>v-pts[i-1][q])));return{pts,at,part:p.part,colour:p.part===-2?[186,212,255]:p.part<0?[255,226,180]:lift(f.parts[p.part].rgb)}})
  const k=Math.abs(f.normal[1])>.9?[1,0,0]:[0,1,0],u=cross(f.normal,k),v=cross(f.normal,u);f.ring=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2;f.ring.push(f.spot.map((q,e)=>q+(u[e]*Math.cos(a)+v[e]*Math.sin(a))*.085))}
  if(how==='off')how='on';run(how)
 }
@@ -110,20 +121,21 @@ let marked=false
 function draw(){
  const w=stage.clientWidth,h=stage.clientHeight,k=Math.min(devicePixelRatio,2);if(!found){if(marked){ink.setTransform(1,0,0,1,0,0);ink.clearRect(0,0,ways.width,ways.height);marked=false}return}
  if(ways.width!==Math.round(w*k)||ways.height!==Math.round(h*k)){ways.width=Math.round(w*k);ways.height=Math.round(h*k)}
- ink.setTransform(k,0,0,k,0,0);ink.clearRect(0,0,w,h);ink.lineCap=ink.lineJoin='round';marked=true;const NEAR=.12,d=how==='off'?0:far,heads=[],mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f)
+ ink.setTransform(k,0,0,k,0,0);ink.clearRect(0,0,w,h);ink.lineCap=ink.lineJoin='round';marked=true;const NEAR=.12,d=how==='off'?-99:far,heads=[],mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f)
  // clip space, so a way that starts behind you is cut where it comes into view
  project([]);const e=M.elements,clip=([x,y,z])=>[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[3]*x+e[7]*y+e[11]*z+e[15]],X=p=>(p[0]/p[2]+1)/2*w,Y=p=>(1-p[1]/p[2])/2*h
  for(const l of found.lines){
-  if(d<=0)continue;const done=d>=l.at.at(-1),dim=only>=0&&l.part!==only;ink.strokeStyle=`rgba(${l.colour},${(done?.42:.8)*(dim?.25:1)})`;ink.lineWidth=done?1.1:1.6;ink.beginPath();let pen=false
+  if(d<=l.at[0])continue;const done=d>=l.at.at(-1),dim=only>=0&&l.part!==only;ink.beginPath();let pen=false
   for(let i=0;i<l.pts.length-1&&l.at[i]<d;i++){
    const f=Math.min(1,(d-l.at[i])/(l.at[i+1]-l.at[i]||1));let a=clip(l.pts[i]),b=mix(a,clip(l.pts[i+1]),f);const head=b;if(a[2]<NEAR&&b[2]<NEAR){pen=false;continue}
    if(a[2]<NEAR){a=mix(a,b,(NEAR-a[2])/(b[2]-a[2]));pen=false}else if(b[2]<NEAR)b=mix(a,b,(NEAR-a[2])/(b[2]-a[2]))
    if(!pen)ink.moveTo(X(a),Y(a));ink.lineTo(X(b),Y(b));pen=b[2]>NEAR;if(f<1&&head[2]>NEAR&&!dim)heads.push([X(head),Y(head)])
   }
-  ink.stroke()
+  // a line of light; over a bright room it has a soft shadow of its own, to be seen by
+  const a=(done?.5:.9)*(dim?.25:1);if(day){ink.strokeStyle=`rgba(60,34,30,${a*.3})`;ink.lineWidth=done?2.6:3.6;ink.stroke()}ink.strokeStyle=day?`rgba(255,${done?250:244},${done?240:214},${Math.min(1,a*1.3)})`:`rgba(${l.colour},${a*.92})`;ink.lineWidth=day?done?1:1.6:done?1.1:1.7;ink.stroke()
  }
  for(const[x,y]of heads)ink.drawImage(bead,x-12,y-12,24,24)
- ink.beginPath();for(const[i,p]of found.ring.entries()){const c=clip(p);if(c[2]<NEAR)return;ink[i?'lineTo':'moveTo'](X(c),Y(c))}ink.fillStyle=`rgba(255,226,180,${.1+.45*clamp(here(d)/top)})`;ink.fill();ink.strokeStyle='#fff';ink.lineWidth=1.8;ink.stroke()
+ ink.beginPath();for(const[i,p]of found.ring.entries()){const c=clip(p);if(c[2]<NEAR)return;ink[i?'lineTo':'moveTo'](X(c),Y(c))}ink.fillStyle=`rgba(255,226,180,${.1+.45*clamp(here(d)/top)})`;ink.fill();ink.strokeStyle='#240b21';ink.lineWidth=4.2;ink.stroke();ink.strokeStyle='#fff';ink.lineWidth=2;ink.stroke()
 }
 
 // ---- every frame
@@ -131,12 +143,13 @@ let seen=''
 function tick(t){
  if(!on)return;requestAnimationFrame(tick);const dt=last?clamp((t-last)*.001,0,.07):.016;last=t
  if(playing&&!held&&far>=0){far=Math.min(LONG,far+dt*PACE);if(over()){playing=false;state()}send();reading()}
- if(far>=0&&over()&&!held&&rested<9){const was=rested;rested+=dt;if(was<2.2&&rested>=2.2){say(how==='off'?'Out. Switch it on again, or try another room.':'Touch any surface to see how its light got there.');state()}}
+ if(far>=0&&over()&&!held&&rested<9){const was=rested;rested+=dt;if(was<2.2&&rested>=2.2){say(how==='off'?day?'Dark again. Raise the blinds, or try another room.':'Out. Switch it on again, or try another room.':'Touch any surface to see how its light got there.');state()}}
  if(!fingers.size&&(Math.abs(spin[0])>1e-5||Math.abs(spin[1])>1e-5)){s.turn(spin[0],spin[1]);const k=Math.exp(-dt*7);spin=[spin[0]*k,spin[1]*k]}
  const c=app.camera,key=[...c.matrixWorld.elements,c.fov,c.aspect,stage.clientHeight].join();if(key!==seen){seen=key;rings();draw()}else if(found&&playing)draw()
 }
 $('slowPlay').onclick=()=>{if(playing)playing=false;else{if(over()||far<0)far=0;playing=true}rested=0;state();send()}
 $('slowHow').onclick=e=>{const b=e.target.closest('button');if(b)run(b.dataset.how)}
+$('slowBy').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.by==='day')===day)return;day=!day;chips();const mine=shown();go(mine.some(r=>r.lamp===lamp||(s.lamps[lamp]?.room&&s.lamps[r.lamp].room===s.lamps[lamp].room))?lamp:mine[0].lamp,false)}
 $('slowRooms').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.lamp,mine=s.lamps[i].room&&s.lamps[i].room===s.lamps[lamp]?.room;if(i===lamp||mine){leave();run(how==='on'&&far>=0?'off':'on')}else go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:calm.matches?'auto':'smooth'})}
 function drag(e){const r=$('slowRun').getBoundingClientRect();far=clamp((e.clientX-r.left)/r.width)*LONG;playing=false;rested=0;state();send();reading();draw()}
 $('slowRun').addEventListener('pointerdown',e=>{if(far<0||e.button)return;e.preventDefault();$('slowRun').setPointerCapture(e.pointerId);held=true;drag(e)})
@@ -148,24 +161,32 @@ addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(found){leave()
 document.addEventListener('visibilitychange',()=>{last=0})
 new ResizeObserver(()=>{if(on&&s&&app){const c=app.camera;if(Math.abs(c.fov-s.wide)>1&&!fingers.size){c.fov=s.wide;c.updateProjectionMatrix()}seen='';for(const l of s.lamps)l.view=undefined}}).observe(stage)
 
-/** rooms by name, the one with most to see first; a name in the file is used as it is written */
+/** rooms by name, the one with most to see first; a name in the file is used as it is written. By day, only the ones with a window to let it in by */
+const rank=r=>/living|lounge|family|wohn|stue|sala|séjour/i.test(r.name)?0:/kitchen|dining|küche|essen/i.test(r.name)?1:/bed|master|schlaf/i.test(r.name)?2:3
+const shown=()=>{const lit=day?rooms.filter(r=>r.windows>.012):rooms;if(!lit.length)return rooms;return day&&app.built.traced.opened?[...lit].sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))||b.windows-a.windows):lit}
 function chips(){
- $('slowRooms').replaceChildren(...rooms.map(r=>{const b=document.createElement('button');b.type='button';b.dataset.lamp=r.lamp;b.textContent=r.name;b.setAttribute('aria-pressed','false');return b}));state()
+ $('slowRooms').replaceChildren(...shown().map(r=>{const b=document.createElement('button');b.type='button';b.dataset.lamp=r.lamp;b.textContent=r.name;b.setAttribute('aria-pressed','false');return b}));state()
 }
 // the example's own rooms, stood in by eye: for a wide screen, and for a tall one
-const HERE={'Living and dining':[9,[4.73,1.52,7],[2.04,1.25,5.67],[3.4,1.52,7.3],[1.81,1.25,4.76]],Kitchen:[8,[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1.1,.9]],'Bedroom 2':[4,[7.98,1.55,4.72],[10.4,.95,6.45],[8.1,1.6,4.8],[10,.9,6.3]],Bathroom:[6,[5.3,1.6,.38],[6.95,1.02,1.9],[5.3,1.6,.38],[6.95,1.02,1.9]]}
+const HERE={'Living and dining':[9,[4.73,1.52,7],[2.04,1.25,5.67],[3.4,1.52,7.3],[1.81,1.25,4.76]],Kitchen:[8,[4.5,1.55,3.44],[.9,1,.7],[4.2,1.6,4.9],[2.3,1.1,.9]],'Bedroom 2':[4,[7.98,1.55,4.72],[10.3,.95,6.58],[8.1,1.6,4.8],[10,.9,6.3]],Bathroom:[6,[5.3,1.6,.38],[6.95,1.02,1.9],[5.3,1.6,.38],[6.95,1.02,1.9]]}
+/** the glass doors that stand open for a walk are shut while the light is watched, as the tracer had them */
+function doors(shut){app.scene.traverse(o=>{const by=o.userData.slid;if(by)o.position.x+=shut?-by:by})}
+let waiting=false
 /** `first`: the page came straight here, so nothing has been drawn yet */
 export async function open(first=false){
- if(on)return;app=window.__twin;s=app?.slowly?.();if(!s){return false}
- on=true;back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>on;body.classList.add('slow','slow-busy');panel.hidden=false;lamp=-1;far=-1;rooms=[];chips();say('Every light off. One moment.');if(!first){root.classList.add('blink');await wait(220)}app.paused=true
+ if(on||waiting)return;app=window.__twin;
+ // a big building's light can still be on its way round it
+ if(app?.traced&&!app.traced.plan){waiting=true;$('status').classList.remove('said');$('status').textContent='Following the light through every room. A big building takes a little longer.';await Promise.race([app.followed(),wait(9e4)]);waiting=false}
+ s=app?.slowly?.();if(!s)return false
+ on=true;back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>on;doors(true);body.classList.add('slow','slow-busy');panel.hidden=false;lamp=-1;far=-1;rooms=[];chips();say('One moment.');if(!first){root.classList.add('blink');await wait(220)}app.paused=true
  await s.enter();if(!on)return;rooms=await s.rooms();if(!on)return
  if(!rooms.length){shut();return false}
  // a home drawn from a plan is known by its rooms: the living room first, and one chip to a room
- const rank=r=>/living|lounge|family/i.test(r.name)?0:/kitchen|dining/i.test(r.name)?1:/bed|master/i.test(r.name)?2:3;if(!app.built.traced.opened)rooms.sort((a,b)=>rank(a)-rank(b));else{const many={};rooms=rooms.slice(0,12).sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))).map(r=>({...r,name:(many[r.name]=(many[r.name]??0)+1)>1?r.name+' '+many[r.name]:r.name}))}
+ if(!app.built.traced.opened)rooms.sort((a,b)=>rank(a)-rank(b));else{const many={};rooms=rooms.slice(0,12).sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))).map(r=>({...r,name:(many[r.name]=(many[r.name]??0)+1)>1?r.name+' '+many[r.name]:r.name}))}
  if(root.classList.contains('sample')&&s.lamps.length===10)for(const r of rooms){const h=HERE[r.name];if(h){r.lamp=h[0];s.lamps[r.lamp].set={wide:{eye:h[1],look:h[2]},tall:{eye:h[3],look:h[4]}}}}
- rooms=rooms.map(r=>({...r,name:r.name.replace(/ and dining$/i,'')}));chips();last=0;requestAnimationFrame(tick);await go(rooms[0].lamp);return true
+ rooms=rooms.map(r=>({...r,name:r.name.replace(/ and dining$/i,'')}));chips();last=0;requestAnimationFrame(tick);await go(shown()[0].lamp);return true
 }
 export function shut(){
- if(!on)return;on=false;busy++;eyes++;leave();playing=false;far=-1;root.classList.remove('blink');body.classList.remove('slow','slow-busy','slow-asked','slow-still');panel.hidden=true;$('rings').replaceChildren();app.paused=false;app.pickHook=null;s.leave();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
+ if(!on)return;on=false;busy++;eyes++;leave();playing=false;far=-1;root.classList.remove('blink');body.classList.remove('slow','slow-busy','slow-asked','slow-still');panel.hidden=true;$('rings').replaceChildren();app.paused=false;app.pickHook=null;s.leave();doors(false);app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
  if(ask_.has('slow')){ask_.delete('slow');history.replaceState(null,'',location.pathname+'?'+ask_)}dispatchEvent(new Event('assembl:slowshut'))
 }

@@ -18,7 +18,8 @@ export interface PartName { up: string; down: string; side: string; wall?: boole
 
 /** metres to a bin, how many bins, and how many of the first are kept one by one (the rest are kept in twos) */
 export const STEP = 0.4, BINS = 57, KNEE = 20, KEPT = KNEE + (BINS - 1 - KNEE) / 2 + 1;
-const kept = (j: number) => (j <= KNEE ? j : KNEE + (j - KNEE) * 2), LUM = [0.27, 0.6, 0.13], REACH = 15;
+const kept = (j: number) => (j <= KNEE ? j : KNEE + (j - KNEE) * 2);
+export const LUM = [0.27, 0.6, 0.13], REACH = 15;
 
 const soft = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** how much of a lamp goes one way: `down` is the cosine from straight down */
@@ -50,7 +51,7 @@ export function slow(t: Tracer, L: SlowLamp): Slowed {
       let e = 0; const cos0 = (nx * dx + ny * dy + nz * dz) / d, cos = B.kind[k] === LEAF ? Math.abs(cos0) * 0.75 : cos0;
       if (cos > 0 && d < REACH) { e = (L.i * goes(L.shape, dy / d) * cos) / (d2 + L.wide * L.wide); if (e < 1e-4 || B.hit(px, py, pz, dx / d, dy / d, dz / d, d - L.own, true, false, q % 61) >= 0) e = 0; }
       R[o] = D[r]; R[o + 1] = D[r + 1]; R[o + 2] = D[r + 2]; R[o + 3] = nx; R[o + 4] = ny; R[o + 5] = nz; R[o + 6] = (tone[c] * LUM[0] + tone[c + 1] * LUM[1] + tone[c + 2] * LUM[2]) * w; R[o + 7] = far / STEP;
-      R[o + 8] = e; R[o + 9] = (far + d) / STEP; R[o + 10] = near[q] < 0 ? -1 : id[near[q]]; R[o + 11] = tone[c] * w; R[o + 12] = tone[c + 1] * w; R[o + 13] = tone[c + 2] * w; o += S;
+      R[o + 8] = e; R[o + 9] = (far + d) / STEP; R[o + 10] = near[q] < 0 ? -1 : id[t.valid[near[q]] ? near[q] : t.lend[near[q]]]; R[o + 11] = tone[c] * w; R[o + 12] = tone[c + 1] * w; R[o + 13] = tone[c + 2] * w; o += S;
     }
   }
   // how much has come by the end of each bin, and from which side
@@ -78,8 +79,19 @@ export function slow(t: Tracer, L: SlowLamp): Slowed {
     } }
     const s = was; was = now; now = s;
   }
-  // for the 3D view: every place in its block of light that gets any, how far it is there from red to green to blue, its colour in the end, and how
-  // much of that has come, and from which side, by each bin
+  const out = laid(t, id, C, was);
+  // how much of its light is in the room by each bin: what goes past each point straight from the lamp, and what has come off things
+  const curve = new Array(BINS).fill(0);
+  for (let a = 0; a < A; a++) {
+    const p = who[a]; if (p >= t.inner) continue; const dx = lx - at[p * 3], dy = ly - at[p * 3 + 1], dz = lz - at[p * 3 + 2], d = Math.hypot(dx, dy, dz) || 1e-3; for (let k = 0; k < BINS; k++) curve[k] += C[(a * BINS + k) * 4];
+    if (d < L.own || B.hit(at[p * 3], at[p * 3 + 1], at[p * 3 + 2], dx / d, dy / d, dz / d, d - L.own, true, false, 0) < 0) { const e = (L.i * goes(L.shape, dy / d)) / Math.max(0.3, d * d) / (4 * PI); for (let k = Math.ceil(d / STEP); k < BINS; k++) curve[k] += e; }
+  }
+  const top = curve[BINS - 1] || 1; const lum = new Float32Array(A * 4); for (let a = 0; a < A; a++) for (let q = 0; q < 4; q++) lum[a * 4 + q] = C[(a * BINS + BINS - 1) * 4 + q];
+  last = { L, id, fin: was, lum }; return { ...out, curve: curve.map((v) => v / top), points: A };
+}
+/** for the 3D view: every place in its block of light that gets any, how far it is there from red to green to blue, its colour in the end, and how
+    much of that has come, and from which side, by each bin */
+export function laid(t: Tracer, id: Int32Array, C: Float32Array, was: Float32Array) {
   const { inner, outer, tex } = t.plan, cell: number[] = [], step: number[] = [], of: number[] = []; let base = 0, slab = 0;
   for (const G of [inner, outer]) {
     const [nx, ny, nz] = G.n;
@@ -88,14 +100,7 @@ export function slow(t: Tracer, L: SlowLamp): Slowed {
   }
   const n1 = cell.length, colour = new Float32Array(n1 * 3), time = new Float32Array(n1 * KEPT * 4);
   for (let i = 0; i < n1; i++) { const a = of[i], u = a * 12, all = C[(a * BINS + BINS - 1) * 4]; for (let q = 0; q < 3; q++) colour[i * 3 + q] = was[u + q * 4]; for (let j = 0; j < KEPT; j++) { const b = (a * BINS + kept(j)) * 4, v = (i * KEPT + j) * 4; for (let q = 0; q < 4; q++) time[v + q] = C[b + q] / all; } }
-  // how much of its light is in the room by each bin: what goes past each point straight from the lamp, and what has come off things
-  const curve = new Array(BINS).fill(0);
-  for (let a = 0; a < A; a++) {
-    const p = who[a]; if (p >= t.inner) continue; const dx = lx - at[p * 3], dy = ly - at[p * 3 + 1], dz = lz - at[p * 3 + 2], d = Math.hypot(dx, dy, dz) || 1e-3; for (let k = 0; k < BINS; k++) curve[k] += C[(a * BINS + k) * 4];
-    if (d < L.own || B.hit(at[p * 3], at[p * 3 + 1], at[p * 3 + 2], dx / d, dy / d, dz / d, d - L.own, true, false, 0) < 0) { const e = (L.i * goes(L.shape, dy / d)) / Math.max(0.3, d * d) / (4 * PI); for (let k = Math.ceil(d / STEP); k < BINS; k++) curve[k] += e; }
-  }
-  const top = curve[BINS - 1] || 1; const lum = new Float32Array(A * 4); for (let a = 0; a < A; a++) for (let q = 0; q < 4; q++) lum[a * 4 + q] = C[(a * BINS + BINS - 1) * 4 + q];
-  last = { L, id, fin: was, lum }; return { cell: Int32Array.from(cell), step: Int32Array.from(step), rgb: colour, time, curve: curve.map((v) => v / top), points: A };
+  return { cell: Int32Array.from(cell), step: Int32Array.from(step), rgb: colour, time };
 }
 
 /** what lands on a place straight from a lamp, at a point of the lamp picked by `u` and `v`; and how far that is */
@@ -104,7 +109,7 @@ function straight(t: Tracer, L: SlowLamp, p: number[], n: number[], u: number, v
   if (cos <= 0) return 0; const e = (L.i * goes(L.shape, Y / d) * cos) / (d * d + L.wide * L.wide); if (e < 1e-6) return 0;
   return t.boxes.hit(p[0], p[1], p[2], X / d, Y / d, Z / d, d - L.own, true, false, 0) >= 0 ? 0 : e;
 }
-const faces = (t: Tracer, k: number, dx: number, dy: number, dz: number) => { const m = t.boxes.nrm, s = m[k * 3] * dx + m[k * 3 + 1] * dy + m[k * 3 + 2] * dz > 0 ? -1 : 1; return [m[k * 3] * s, m[k * 3 + 1] * s, m[k * 3 + 2] * s]; };
+export const faces = (t: Tracer, k: number, dx: number, dy: number, dz: number) => { const m = t.boxes.nrm, s = m[k * 3] * dx + m[k * 3 + 1] * dy + m[k * 3 + 2] * dz > 0 ? -1 : 1; return [m[k * 3] * s, m[k * 3 + 1] * s, m[k * 3 + 2] * s]; };
 /** the light on a place in the end, in grey: straight from the lamp, off everything else, and what was there before it came on */
 function lands(t: Tracer, K: Kept, p: number[], n: number[]): [number, number, number] {
   const m = t.pointFor(p[0] + n[0] * t.slack, p[1] + n[1] * t.slack, p[2] + n[2] * t.slack), a = m < 0 ? -1 : K.id[t.valid[m] ? m : t.lend[m]]; let round = 0, before = 0;
@@ -115,7 +120,7 @@ function lands(t: Tracer, K: Kept, p: number[], n: number[]): [number, number, n
 
 // ---- where to stand to watch it --------------------------------------------------------------------------------------------------
 /** rays across a view: `f` hears each direction, and how far across and up the picture it is (-1 to 1) */
-function across(yaw: number, pitch: number, aspect: number, fov: number, nx: number, ny: number, f: (d: [number, number, number], u: number, v: number) => void) {
+export function across(yaw: number, pitch: number, aspect: number, fov: number, nx: number, ny: number, f: (d: [number, number, number], u: number, v: number) => void) {
   const T = Math.tan((fov * Math.PI) / 360), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), F = [cy * cp, sp, sy * cp], R = [-sy, 0, cy], U = [-cy * sp, cp, -sy * sp];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const u = ((i + 0.5) / nx) * 2 - 1, v = 1 - ((j + 0.5) / ny) * 2, a = u * T * aspect, b = v * T, l = Math.hypot(1, a, b); f([(F[0] + R[0] * a + U[0] * b) / l, (F[1] + R[1] * a + U[1] * b) / l, (F[2] + R[2] * a + U[2] * b) / l], u, v); }
 }
@@ -125,8 +130,8 @@ export function stand(t: Tracer, L: SlowLamp, aspect: number, fov: number): Stan
   const B = t.boxes, tall = 1.52, y = L.floor + tall, [lx, , lz] = L.p, spots: [number, number][] = []; let best: Stand | null = null;
   for (let a = 0; a < 20; a++) { const q = (a / 20) * Math.PI * 2 + 0.07, dx = Math.cos(q), dz = Math.sin(q), own = L.own + 0.02, h = B.hit(lx + dx * own, y, lz + dz * own, dx, 1e-5, dz, 12, false, true, 0), wall = own + (h >= 0 ? B.t : 12); for (const r of [wall - 0.42, wall * 0.72]) if (r > 0.9 && r < 7.5) spots.push([lx + dx * r, lz + dz * r]); }
   for (const [x, z] of spots) {
-    // room to stand: nothing within reach, and the lamp's own floor underfoot
-    let clear = true; for (let a = 0; a < 8 && clear; a++) { const q = (a * Math.PI) / 4, h = B.hit(x, y, z, Math.cos(q), 1e-5, Math.sin(q), 0.32, true, true, 0); if (h >= 0) clear = false; } if (!clear) continue;
+    // room to stand: indoors, nothing within reach, and the lamp's own floor underfoot
+    let clear = t.indoors(x, y, z); for (let a = 0; a < 8 && clear; a++) { const q = (a * Math.PI) / 4, h = B.hit(x, y, z, Math.cos(q), 1e-5, Math.sin(q), 0.32, true, true, 0); if (h >= 0) clear = false; } if (!clear) continue;
     if (B.hit(x, y, z, 1e-5, -1, 1e-5, 3, false, true, 0) < 0 || B.t < tall - 1.1) continue;
     const to = Math.atan2(lz - z, lx - x), away = Math.hypot(lx - x, lz - z), pitch = -0.09;
     for (const turn of [-0.62, -0.42, -0.24, 0, 0.24, 0.42, 0.62]) {
@@ -157,9 +162,9 @@ export function bright(t: Tracer, eye: number[], look: number[], aspect: number,
 
 // ---- a spot that is touched ------------------------------------------------------------------------------------------------------
 export interface Part { name: string; rgb: [number, number, number]; share: number; first: number; /** the light of ways that touch it no times, once, twice… */ touch: number[] }
-export interface Found { spot: number[]; normal: number[]; on: string; all: number; own: number; parts: Part[]; first: number; half: number; curve: number[]; paths: { points: number[]; part: number }[] }
-const seq = (i: number, n: number, j: number): [number, number] => { const v = j + i * 0.6180339887498949; return [(i + 0.5) / n, v - Math.floor(v)]; };
-function basis(n: number[]) { const s = n[2] >= 0 ? 1 : -1, q = -1 / (s + n[2]), r = n[0] * n[1] * q; return [[1 + s * n[0] * n[0] * q, s * r, -s * n[0]], [r, s + n[1] * n[1] * q, -n[1]]]; }
+export interface Found { spot: number[]; normal: number[]; on: string; all: number; own: number; parts: Part[]; first: number; half: number; curve: number[]; paths: { points: number[]; part: number }[]; /** by day: how much came straight from the sky, when that began, and how far outside the glass its ways are drawn from */ sky?: number; skyFirst?: number; lead?: number }
+export const seq = (i: number, n: number, j: number): [number, number] => { const v = j + i * 0.6180339887498949; return [(i + 0.5) / n, v - Math.floor(v)]; };
+export function basis(n: number[]) { const s = n[2] >= 0 ? 1 : -1, q = -1 / (s + n[2]), r = n[0] * n[1] * q; return [[1 + s * n[0] * n[0] * q, s * r, -s * n[0]], [r, s + n[1] * n[1] * q, -n[1]]]; }
 /** `ray`: where the touch starts and which way it goes. `names`: what each part is called; `north`: which way north is, if that is known */
 export function ask(t: Tracer, ray: number[], names: PartName[], north: [number, number] | null): Found | null {
   const K = last; if (!K) return null; const L = K.L, B = t.boxes, rgb = t.soup.rgb, part = t.soup.part, [x, y, z, dx, dy, dz] = ray, k0 = B.hit(x, y, z, dx, dy, dz, 80, false, false, 0); if (k0 < 0) return null;

@@ -34,15 +34,15 @@
       document.documentElement.classList.toggle('lamplit',query.searchParams.has('slow'))
     </script>
     <script type="module" src="../entry.mjs?v=light1"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-BTc7Vk17.js"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-DQiho-XD.js"></script>
     <script type="module" src="../compact-entry.mjs?v=slow1"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css?v=2">
     <link rel="stylesheet" href="./look.css?v=2">
-    <link rel="stylesheet" href="./slow.css?v=4">
+    <link rel="stylesheet" href="./slow.css?v=5">
     <script type="module" src="./src/review.mjs?v=light1"></script>
-    <script type="module" src="./dock.mjs?v=3"></script>
+    <script type="module" src="./dock.mjs?v=4"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
@@ -62,7 +62,7 @@ body.panel-closed #panel {display:none}
     <main>
       <div class="stage">
         <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=1" /><img src="media/open-wide.webp?v=1" width="2000" height="1080" alt="" fetchpriority="high" /></picture>
-        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=2';e.localName==='source'?e.srcset=p:e.src=p}</script>
+        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=4';e.localName==='source'?e.srcset=p:e.src=p}</script>
         <canvas id="c" aria-label="3D view of the site and buildings"></canvas>
         <div id="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
@@ -85,20 +85,23 @@ body.panel-closed #panel {display:none}
         <button type="button" class="leave" id="leave" hidden>Stop</button>
         <canvas id="ways" aria-hidden="true"></canvas>
         <div id="rings"></div>
-        <section class="say" id="slow" aria-labelledby="slowTitle" hidden>
-          <div class="words" id="slowWords"><h2 id="slowTitle">Slow light</h2><p id="slowLine" aria-live="polite"></p></div>
-          <div class="reading" id="slowReading" hidden><p><b id="slowFar">0.0</b><span id="slowOf">metres from the lamp</span></p><p id="slowWhen"></p></div>
+        <section id="slow" aria-labelledby="slowTitle" hidden>
           <div class="found" id="slowFound" hidden>
             <div class="found__top"><h2 id="slowName"></h2><button type="button" class="shut" id="slowShut" aria-label="Close">×</button></div>
             <ol id="slowShares"></ol>
             <p id="slowGot"></p>
           </div>
+          <div class="tell">
+            <h2 id="slowTitle">Slow light <small id="slowPlace"></small></h2>
+            <div class="words" id="slowWords"><p id="slowLine" aria-live="polite"></p></div>
+            <div class="reading" id="slowReading" hidden><p><b id="slowFar">0.0</b><span id="slowOf">metres from the lamp</span></p><p id="slowWhen"></p></div>
+          </div>
           <div class="lamps" id="slowRooms" role="group" aria-label="Rooms"></div>
-          <div class="how" id="slowHow" role="group" aria-label="What the lamp does" hidden><button type="button" data-how="on" aria-pressed="true">On</button><button type="button" data-how="flash" aria-pressed="false">One flash</button><button type="button" data-how="off" aria-pressed="false">Off</button></div>
           <div class="strip" id="slowStrip" hidden>
             <button type="button" class="play" id="slowPlay" aria-label="Pause the light"><svg viewBox="0 0 11 12" aria-hidden="true"><path class="go" d="M1 0v12l10-6z"/><path class="stop" d="M0 0h4v12H0zM7 0h4v12H7z"/></svg></button>
             <div class="run" id="slowRun" role="slider" tabindex="0" aria-label="How far the light has gone. Drag, or use the arrow keys." aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="all"/><path class="past"/><path class="edge"/></svg><i class="thumb" id="slowThumb"></i><ol class="marks" aria-hidden="true"><li style="left:25%">5 m</li><li style="left:50%">10 m</li><li style="left:75%">15 m</li></ol></div>
           </div>
+          <div class="hows"><div class="how" id="slowBy" role="group" aria-label="What lights the room" hidden><button type="button" data-by="day" aria-pressed="true">Daylight</button><button type="button" data-by="lamp" aria-pressed="false">Lamp</button></div><div class="how" id="slowHow" role="group" aria-label="What it does" hidden><button type="button" data-how="on" aria-pressed="true"><span class="by-lamp">On</span><span class="by-day">Blinds up</span></button><button type="button" class="by-lamp" data-how="flash" aria-pressed="false">Flash</button><button type="button" data-how="off" aria-pressed="false"><span class="by-lamp">Off</span><span class="by-day">Down</span></button></div></div>
         </section>
       </div>
       <nav class="panel" id="panel" aria-label="Details">
@@ -203,8 +206,8 @@ body.panel-closed #panel {display:none}
       const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
       if (title?.textContent !== 'Drop a plan, photo or 3D model') return
       const dark = document.documentElement.classList.contains('lamplit')
-      title.textContent = dark ? 'See where your light goes' : 'assembl your plan'
-      card.querySelector('p').textContent = dark ? 'Open your plan and switch on a lamp. Its light crosses the room slowly enough to follow. Touch a wall to see what lit it, or try a paler ceiling and see how much light you’d gain.'
+      title.textContent = dark ? 'See where your light comes from' : 'assembl your plan'
+      card.querySelector('p').textContent = dark ? 'Open your plan and watch the morning sun come across the floor, slowly enough to follow. Touch a wall to see what lit it, or try a paler ceiling and see how much light you’d gain.'
         : (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. It opens as a measured 3D model, on real LINZ ground.'
       card.querySelector('a.pill').textContent = 'A house on Waiheke Island'
       if (dark) { card.querySelector('label.solid').firstChild.textContent = 'Choose a plan or 3D model'; const a = card.querySelector('a.pill'); a.href = '?example=1&slow=1'; a.textContent = 'Try a house on Waiheke Island'; }

@@ -1,7 +1,8 @@
 // The contact shading (GTAO) comes out as a fine speckle at part size. This rubs it smooth over a four-by-four patch without letting it
 // run across an edge: neighbours count only if they are about as far away.
 import * as THREE from 'three/webgpu';
-import { Fn, Loop, add, cameraFar, cameraNear, float, int, max, perspectiveDepthToViewZ, rtt, screenUV, texture, vec2 } from 'three/tsl';
+import { Fn, If, Loop, add, cameraFar, cameraNear, float, int, max, perspectiveDepthToViewZ, rtt, screenUV, texture, vec2 } from 'three/tsl';
+import { sunGate } from './gate';
 type N = ReturnType<typeof float> & Record<string, any>;
 void THREE; void int;
 export function softened(ao: N, depth: N, scale: number): N {
@@ -18,6 +19,10 @@ export function softened(ao: N, depth: N, scale: number): N {
 
 /** the sun's shadow edge, evenly soft: three.js's own scatters a few samples and leaves a dot screen across cloth and leaves */
 export function sunEdge(size: number, few: boolean) {
-  const at = few ? [-0.95, 0.95] : [-1.8, -0.6, 0.6, 1.8], w = few ? [1, 1] : [0.6, 1, 1, 0.6], all = w.reduce((a, b) => a + b, 0) ** 2;
-  return Fn(({ depthTexture, shadowCoord }: any) => (add as any)(...at.flatMap((x, i) => at.map((y, j) => (texture as any)(depthTexture, shadowCoord.xy.add((vec2 as any)(x, y).div(size))).compare(shadowCoord.z).mul(w[i] * w[j])))).div(all));
+  const at = few ? [-0.95, 0.95] : [-1.8, -0.6, 0.6, 1.8], w = few ? [1, 1] : [0.6, 1, 1, 0.6], all = w.reduce((a, b) => a + b, 0) ** 2; sunGate.make(few ? 256 : 384);
+  return Fn(({ depthTexture, shadowCoord }: any) => {
+    const s = (add as any)(...at.flatMap((x, i) => at.map((y, j) => (texture as any)(depthTexture, shadowCoord.xy.add((vec2 as any)(x, y).div(size))).compare(shadowCoord.z).mul(w[i] * w[j])))).div(all).toVar();
+    // with the blinds in use (slowday.ts) the sun indoors is only as far along as it has got
+    (If as any)((sunGate.on as any).greaterThan(0.5), () => { s.mulAssign(sunGate.come()); }); return s;
+  });
 }

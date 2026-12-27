@@ -553,12 +553,15 @@ function joinery(op: Opening, a: number, b: number, th: number, M: TwinMats, ass
     // the feature door: vertical cedar boards with shadow gaps on a dark core, a full-height pull on stand-offs,
     // a lock, three hinges and an aluminium threshold. Detail assumed until the door schedule says otherwise.
     const dw = b - a - 2 * f, x0 = a + f, top = op.head - f, lh = top - 0.012, nb = Math.max(5, Math.round(dw / 0.11)), bw = dw / nb, gap = 0.006;
-    const core = mesh('door_core', boxAt(dw - 0.004, lh, 0.034, x0 + dw / 2, 0.006 + lh / 2, zc, jt, 'y'), M.joinery);
+    // the core runs a little way into the frame, as a rebated door does, so no line of daylight shows round it
+    const core = mesh('door_core', boxAt(dw + 0.016, lh + 0.022, 0.034, x0 + dw / 2, 0.006 + (lh + 0.022) / 2, zc, jt, 'y'), M.joinery);
     const boards: THREE.BufferGeometry[] = [];
     for (const side of [-1, 1]) for (let k = 0; k < nb; k++) {
       const sh = new THREE.Shape(), hw = (bw - gap) / 2, t = 0.011, c = 0.003;   // a board with eased edges
       sh.moveTo(-hw, 0); sh.lineTo(hw, 0); sh.lineTo(hw, t - c); sh.lineTo(hw - c, t); sh.lineTo(-hw + c, t); sh.lineTo(-hw, t - c); sh.closePath();
-      const bg = new THREE.ExtrudeGeometry(sh, { depth: lh - 0.004, bevelEnabled: false });
+      let bg: THREE.BufferGeometry = new THREE.ExtrudeGeometry(sh, { depth: lh - 0.004, bevelEnabled: false });
+      // the sides and ends of a board, down in a gap of a few millimetres, never see the sun: left out, or the edge of the door's own shadow lets a line of it through
+      { const P = bg.toNonIndexed(), n = P.getAttribute('normal'), keep: number[] = []; for (let i = 0; i < n.count; i += 3) if (Math.abs(n.getX(i)) < 0.95 && Math.abs(n.getZ(i)) < 0.95) keep.push(i, i + 1, i + 2); const out = new THREE.BufferGeometry(); for (const k of Object.keys(P.attributes)) { const A = P.getAttribute(k), s = A.itemSize, v = new Float32Array(keep.length * s); keep.forEach((i, j) => { for (let q = 0; q < s; q++) v[j * s + q] = A.array[i * s + q]; }); out.setAttribute(k, new THREE.BufferAttribute(v, s)); } bg = out; }
       bg.rotateX(-Math.PI / 2);                       // length up the door, face towards -z
       if (side > 0) bg.rotateY(Math.PI);
       bg.translate(x0 + (k + 0.5) * bw, 0.008, zc + side * 0.017);
