@@ -107,7 +107,8 @@ export async function garden(scene,sky,scan,{meta,bytes,soil},{low=false,pause=(
    m.colorNode=c.mul(near.mul(.7).add(through.mul(.5))).mul(shade).add(near.mul(pow(max(float(1).sub(abs(toward)),1e-4),4)).mul(.05).mul(h))
   }else if(own_){
    // Leaves modelled one by one: their colour, and how deep in the clump they sit, come with the shape. Ponga is silver underneath.
-   const q=attribute('col','vec4'),c0=q.rgb.mul(q.rgb).mul(mix(float(.86),float(1.18),pick)),under=kind==='pf'?[.30,.335,.285,.72]:kind==='po'?[.205,.232,.178,.46]:[0,0,0,0],c=mix(c0,uniform(new T.Vector3(...under.slice(0,3))),toward.lessThan(0).select(num(under[3]),float(0))),deep=q.a.mul(q.a.mul(.5).add(.5))
+   // The evening is lilac, and lilac light on a green leaf comes back grey: ferns and moss are given back the green the eye would keep.
+   const lush=['pf','pfk','fn','mt'].includes(kind)?[.93,1.13,.66]:[1,1,1],q=attribute('col','vec4'),c0=q.rgb.mul(q.rgb).mul(mix(float(.86),float(1.18),pick)).mul(uniform(new T.Vector3(...lush))),under=kind==='pf'?[.215,.275,.155,.50]:kind==='po'?[.205,.232,.178,.46]:[0,0,0,0],c=mix(c0,uniform(new T.Vector3(...under.slice(0,3))),toward.lessThan(0).select(num(under[3]),float(0))),deep=q.a.mul(q.a.mul(.5).add(.5))
    m.colorNode=c.mul(near.mul(.95).add(vec3(1.25,1.15,.65).mul(through).mul(fine?1.0:.55))).add(near.min(vec3(.75)).mul(pow(max(float(1).sub(abs(toward)),1e-4),5).mul(.45).mul(gloss).add(num(kind==='nk'||kind==='tk'?.045:kind==='mt'||kind==='po'||kind==='cb'?.05:.03)))).mul(deep)
   }else m.colorNode=vec3(.075,.060,.048).mul(near)
   m.colorNode=clamp(m.colorNode,vec3(0),vec3(6))

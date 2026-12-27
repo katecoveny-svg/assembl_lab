@@ -1,7 +1,7 @@
 // The house on the water. Modelled in code at real sizes, lit once by tracing light through every room (direct light, bounce
 // light, colour bleeding), and drawn here with that light, live reflections and moving air.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,exp,length,positionGeometry,dFdx,dFdy,faceDirection} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,exp,length,positionGeometry,dFdx,dFdy,faceDirection,modelWorldMatrix} from 'three/tsl'
 import {unfold} from './fold.js'
 import {fires,charred} from './fire.js'
 import {furnish,lounge} from './lounge.js'
@@ -82,7 +82,9 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
    const[r,gr,b,e]=f.glow,face=abs(dot(normalWorld,v)),form=f.name==='shade'?mix(float(.34),float(1),pow(face,.9)).mul(1.32):num(Math.min(3.6,e**.62));let c=tint([r,gr,b]).mul(form)
    if(f.name==='shade'){
     // The lamp over the sofa has a spun metal shade: enamel outside, taking the light of the room, and only its inside is bright.
-    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=max(faceDirection,0),room_=vec3(.30,.205,.128).mul(normalLocal.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(face),3))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
+    // Spun on a lathe, so its curve is worked out from where a point is: the few flat faces it is drawn with never show.
+    const round=normalize(vec3(p.x.sub(2.1).div(.185**2),p.y.sub(2.985).max(.004).div(.195**2),p.z.add(1.45).div(.185**2))),lie=abs(dot(normalize(modelWorldMatrix.mul(vec4(round,0)).xyz),v))
+    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=max(faceDirection,0),room_=vec3(.30,.205,.128).mul(round.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(lie),3))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
     c=mix(c,mix(vec3(1.9,1.28,.76),room_,outside),over)
    }
    m.colorNode=c.mul(glow).add(up.under(vec3(.040,.034,.036)).mul(vec3(.74,.69,.60)).mul(glow.oneMinus()).mul(num(f.name==='shade'||f.name==='bulb'?1:0)));m.side=T.DoubleSide

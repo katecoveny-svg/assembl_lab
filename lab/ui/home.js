@@ -2,6 +2,7 @@
 // Until it has loaded, pictures of the same views lie behind the page and melt one into the next as it moves (views.js). A browser that
 // can't draw the scene keeps them, reduced motion sets them one under another, and every place is a plain link either way.
 import {views} from '/agency-home/showcase/views.js?v=2'
+import {closer} from '/agency-home/showcase/closer.js?v=1'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
 const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),more=document.querySelector('.more')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
@@ -15,7 +16,7 @@ const places=stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')}));places[3
 // The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
 let whole=false
 const able=(s,u)=>!s.ready||s.ready(u)
-const pictures=views(hold,places,()=>wake())
+const pictures=views(hold,places,()=>wake()),hand=closer(journey,hold,()=>wake())
 
 // Where each place holds, in pixels down the page. Between them the camera travels. After the room, a sheet of paper slides over with
 // the house drawn on it. Behind it the camera goes overhead, and when the paper slides on, the same drawing lies underneath it on the
@@ -71,7 +72,9 @@ function frame(t){
   if(key!==size){scene.resize(w,H,scale);size=key}
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
-  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wake,(py+.10*Math.sin(clock*.37))*wake,paint)!==false;hold.classList.toggle('live',drawn);if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  // Steady while you are looking closely at something.
+  const look=hand.step(dt,paused),hush=wake/look.zoom
+  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){console.warn('Journey shown as pictures',e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
@@ -89,7 +92,7 @@ async function open(){
  if(low&&dropped())return
  risky=true;keep()
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=39'),import('/agency-home/showcase/boat.js?v=4')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=40'),import('/agency-home/showcase/boat.js?v=4')])
   const s=await m.opening(canvas,low,{front:'lab',at:()=>at??0,boat:()=>b.boat(low,undefined,true)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake();setTimeout(safe,4000)

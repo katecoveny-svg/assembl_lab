@@ -122,14 +122,16 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   const k=(low?.5:.7)*[1,.72,.6][lean];mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
  }
  let line=.5,place=null,home=null,vessel=null,cabin=null,shown=-1
+ const PLAIN={zoom:1,x:0,y:0,turn:0};let look=PLAIN
  function pose(t,u,dx,dy){
   const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
   cam.aspect=w/h;cam.fov=k.fov;line=k.line
   const reach=lerp(.35,1,first),sway=k.eye[1]>8?0:1,turn=trip.turn??.16
   cam.position.set(k.eye[0]+Math.cos(k.yaw)*dx*reach*(near*.9+.25)*sway,k.eye[1]+dy*.30*(near*.8+.2)*sway+Math.sin(t*.6)*.02*near,k.eye[2]-Math.sin(k.yaw)*dx*reach*(near*.9+.25)*sway)
-  cam.rotation.order='YXZ';cam.rotation.set(k.pitch-dy*.05*(1-first)*deck,k.yaw-dx*lerp(turn,.03,first)*deck,0)
+  cam.rotation.order='YXZ';cam.rotation.set(k.pitch-dy*.05*(1-first)*deck,k.yaw-dx*lerp(turn,.03,first)*deck+look.turn,0)
   // Start exactly on the still, then let the frame open to whatever shape the screen is.
-  const A=tall?LAND.tall:LAND.wide,y=lerp(1,Math.max(w/(h*A),1),first),H=h*y,W=w*y,X=(W-w)/2,Y=(.5-line)*H+(H-h)*LAND.at
+  // Looking closer: the same view, drawn larger about the place that was pinched, so it is as sharp as ever.
+  const A=tall?LAND.tall:LAND.wide,y=lerp(1,Math.max(w/(h*A),1),first),z=look.zoom,H=h*y*z,W=w*y*z,X=(w*y-w)/2*z+look.x*w,Y=((.5-line)*h*y+(h*y-h)*LAND.at)*z+look.y*h
   cam.setViewOffset(W,H,X,Y,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(W,H,X,-Y+(H-h),w,h);under.updateMatrixWorld()
   return {tall,k}
@@ -235,12 +237,14 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  // What has been put together stays together: the table and the yacht only ever move towards being finished.
  // The house stands finished on the homepage from the first frame, as it does in the picture before it.
  let laid=0,bow=-1e4,up=lab?0:1
- function draw(t,u,dx=0,dy=0,paint=1){
+ // closer: {zoom, x, y, turn}. How much larger to draw it, how far across and down that larger picture to look (in screens), and a turn of the head.
+ function draw(t,u,dx=0,dy=0,paint=1,closer=PLAIN){
+  look=closer
   const still=!!ask.instant,dt=last<0?.016:Math.min(.05,Math.max(.001,t-last));last=t
   // The view is never still: a slow drift from the moment the scene takes over, so the shore, the house and the island slide against each other.
   if(!still&&!lab){const ease=1-smooth(u/.5);dx+=Math.sin(since*.13)*1.25*ease;dy+=(Math.sin(since*.09+.6)-Math.sin(.6))*.22*ease}
   since+=dt
-  const {tall,k}=pose(t,u,dx,dy),lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr)
+  const {tall,k}=pose(t,u,dx,dy),lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr*look.zoom)
   sky.clock.value=t;sky.blow(still?ask.wind:since);sea.eye.value.set(cam.position.x,cam.position.z);sea.pixel.value=lens;if(place)place.pixel.value=lens
   if(vessel){
    const to=trip.bow(u),angle=trip.heading(u)-(lab?0:.012*Math.sin(t*.29))
