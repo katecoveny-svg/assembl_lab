@@ -112,6 +112,24 @@ outside, five bounces, in a worker, on the visitor's own device, and again whene
 - Oak: https://polyhaven.com/a/oak_veneer_01 and https://polyhaven.com/a/laminate_floor_02, CC0 (`tex/oak_*`, `tex/oakfloor_*`).
 - Proposed finishes and lights are a reading of the model's own names and classes, not a specification. Not checked on every authoring tool.
 
+## Slow light, in any building opened here (28 December 2026)
+
+`?slow` (or the Slow light button) puts every light off and lets one lamp's light cross the room at a walk. `/slow-light/` is where it began.
+
+- `src/twin/light/slowtrace.ts` (in the worker) sends one lamp's light on through the same points and rays the day's light uses, kept apart by how
+  far it has gone: steps of 0.4 m, so one pass carries every bounce. Each point keeps how much it gets in the end and how that arrives.
+- `src/twin/light/slow.ts` (in the page) puts that into the block of light every surface already reads, for the distance on the strip. What comes
+  straight from the lamp is a real light, cut off at the same distance, with a soft edge to its shadows.
+- A touch follows 2,600 ways back from that spot to the lamp. Each way remembers how often it met each surface, so a surface tried in another shade
+  gives the change without starting again.
+- Rooms take their names from the file or the plan. The lamps are the ones that can be seen; a room without one gets a small light let into its
+  ceiling, and the page says so. Where to stand is chosen by what can be seen from there.
+- Put aside: mirrored light, light through curtains, and the time light takes to reach your eye. How bright each lamp is was set by eye.
+- `tests/live/twin-slow-light.test.mjs` compares it with 60,000 ways followed one at a time in a plain room, and with a black ceiling.
+- The page's part is `drop/slow.mjs` and `drop/slow.css`; `media/slow-*.webp` are drawn by the scene itself, so the picture and the room line up.
+
+A square of floor beside a door that stands open counts as part of its room (`trace.ts`), so the ceiling there no longer takes the light of outdoors.
+
 ## Rebuild
 
 The source builds with Vite inside a project that has `three@0.187`, `three-gpu-pathtracer@0.0.28`, `web-ifc@0.0.79`,

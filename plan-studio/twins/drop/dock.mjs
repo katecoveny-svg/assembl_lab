@@ -144,18 +144,25 @@ $('goWalk').addEventListener('click',goWalk);$('goPlay').addEventListener('click
 leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
+// ---- slow light: one lamp, and its light let across at a walk ----
+const slow=()=>import('./slow.mjs?v=2'),slowFirst=new URLSearchParams(location.search).has('slow')
+$('goSlow').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await slow();lift();if(!await m.open())say(status,'This building’s light could not be followed on this device.');lift()})
+addEventListener('assembl:slowshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
+new MutationObserver(()=>lift()).observe($('slow'),{attributes:true,attributeFilter:['hidden']})
+
 // ---- the picture sits above the board ----
-const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
+const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),slowLens=r=>r>=1?52:Math.min(74,52+(1-r)*44),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
+const slowed=()=>body.classList.contains('slow')
 function lift(){
-  if(!app)return;const px=body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
+  if(!app)return;const px=slowed()?(wide()?0:Math.round(stage.clientHeight*.1)):body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
   app.lift=px;app.aside=x;app.resize()
 }
-function frame(){const f=lens(app.camera.aspect);if(app.camera.fov!==f&&!new URLSearchParams(location.search).has('cam')){app.camera.fov=f;app.camera.updateProjectionMatrix()}}
+function frame(){if(slowed())return;const f=lens(app.camera.aspect);if(app.camera.fov!==f&&!new URLSearchParams(location.search).has('cam')){app.camera.fov=f;app.camera.updateProjectionMatrix()}}
 // the still that is up while the house is built is this same view, drawn a little wider: laid exactly where the live one will be
 const first=document.querySelector('.first img')
 function lay0(){
   if(!first||root.classList.contains('live'))return
-  const h=stage.clientHeight,r=stage.clientWidth/h,k=h*Math.tan((r>=1?62.4:73.8)/2*rad)/Math.tan(lens(r)/2*rad);first.style.height=k+'px';first.style.top=(h-k)/2-above()+'px'
+  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=!slowFirst?above():r>=1?0:h*.1-k*.098;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
 new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)
@@ -181,11 +188,13 @@ function gauge(shown){
 async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
+  // straight into a dark room: nothing else is drawn first
+  let missed=false;if(slowFirst){const m=await slow();if(await m.open(true)){heard();return}app.paused=false;missed=true}
   // the first true frame is drawn before the still over it goes
   const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));await n();await n();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
   // the board is laid out by now, so an opened building can be stood exactly above it
   if(opened()&&!new URLSearchParams(location.search).has('cam')){lift();lay();stand(0)}
-  root.classList.add('live');lift();heard();const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
+  root.classList.add('live');lift();heard();if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
   // a plan that has just been read has things to check, so its details come up with it; a finished building is looked at first
   if(!sample&&!opened()&&innerWidth>900&&!open())toggle.click();else if(opened()&&open())toggle.click()
 }

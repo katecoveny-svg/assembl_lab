@@ -306,6 +306,7 @@ export class App {
       this.windowLights.push(l);
       this.scene.add(l);
     }
+    this.paused = new URLSearchParams(location.search).has('slow') && !!this.traced;   // slow light first: the page draws nothing until that is ready (drop/slow.mjs)
     this.renderer.setAnimationLoop(() => this.frame());
     this.log(this.webgpu ? 'Ready. Drag to orbit, scroll to zoom, click a part to inspect it.' : 'Ready on the WebGL 2 fallback. Drag to orbit, click a part to inspect it.');
     (window as unknown as { __twin: App }).__twin = this;
@@ -425,6 +426,22 @@ export class App {
   private L!: typeof Light;
   private heaven: Light.PlanSky | null = null;
   private lamps: Lamp[] = [];
+  /** the lamps that are there to be seen, and what each part the tracer knows is called */
+  fittings: Light.Fitting[] = []; partNames: Light.PartName[] = [];
+  /** one lamp with its light slowed down (light/slow.ts), made when it is first asked for */
+  slow: Light.SlowLight | null = null;
+  slowly(): Light.SlowLight | null { return this.traced?.plan ? (this.slow ??= new this.L.SlowLight(this)) : null; }
+  /** every light is off, whatever the hour */
+  private dark = false;
+  /** every light off and the sky at dusk, until the hour is asked for again */
+  async dusk(on: boolean) {
+    this.dark = on; for (const l of this.built.layers) if (l.object && (l.id === 'lights' || l.object === this.built.traced?.opened?.lights)) l.object.visible = on ? false : l.visible;
+    if (!on) { if (this.when) this.setSun(this.when); return; }
+    // the evening of the day being shown, when the sun has not long gone
+    const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), at = (h: number) => this.sunDir(App.nzToUTC(y, m, d, h)); let a = 13, b = 23.9; for (let i = 0; i < 24; i++) { const h = (a + b) / 2; if (at(h).alt > -4.6) a = h; else b = h; }
+    const s = at(b); this.night = 0; this.setTraced(s.v.clone(), s.alt); for (const cb of this.onSun) cb(0, s.alt); await this.settled();
+  }
+  get north() { return this.north2; }
   private lit: Promise<boolean> | null = null;
   private litAt = '';
   private skyEnv: THREE.RenderTarget | null = null;
@@ -440,7 +457,7 @@ export class App {
   private async takeIn() {
     const b = this.built.traced!, t = this.traced!, o = b.opened, small = this.phone;
     this.scene.updateMatrixWorld(true);
-    const L = this.L, g = L.gather(b.house, b.around(), b.groundAt, o ? { box: o.box, reach: Math.max(60, this.built.radius * 1.7), most: small ? 260000 : 700000 } : {}); this.lamps = o ? [] : g.lamps; t.stats.gather = g.ms;
+    const L = this.L, g = L.gather(b.house, b.around(), b.groundAt, o ? { box: o.box, reach: Math.max(60, this.built.radius * 1.7), most: small ? 260000 : 700000 } : {}); this.lamps = o ? [] : g.lamps; this.fittings = g.fittings; this.partNames = g.names; t.stats.gather = g.ms;
     if (g.crowns) t.cover(g.crowns.n, g.crowns.min, g.crowns.span, g.crowns.data);
     // a building of several storeys gets more points to hold its light, and fewer rays from each
     void t.start(g.soup, b.floors, g.house, { inner: small ? 0.95 : 0.8, outer: small ? 2 : 1.6, margin: small ? 4 : 5, raysIn: small ? 256 : o ? 288 : 384, raysOut: small ? 128 : 192, most: small ? 2600 : o ? 7000 : 5200 }).then((ok) => { if (ok && o) { L.downlights(o.lights, t.hang); this.wake(1); } });
@@ -492,8 +509,8 @@ export class App {
     tex.dispose();
     this.photoOn = true; this.sky.visible = false; this.scene.background = null; this.envBase = 1; this.scene.environmentIntensity = 1;
     this.scene.fog = new THREE.FogExp2(sky.haze(), 0.007 * Math.min(0.4, this.built.fogScale ?? 1));
-    this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.built.traced?.opened?.lights.visible === false ? 0 : h.lamps; this.L.glow(hung);
-    this.lit = t.light({ sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 });
+    this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : h.lamps; this.L.glow(hung);
+    this.lit = t.light({ sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 });
   }
 
   private look = false;
@@ -605,7 +622,7 @@ export class App {
   phone = false;
   /** the low tier: no post-processing passes */
   lowTier = false;
-  private orbitOn = false;
+  orbitOn = false;
   private fill: THREE.DirectionalLight | null = null;
   private photoOn = false;
   private photoEnv: THREE.Texture | null = null;
@@ -1410,6 +1427,8 @@ export class App {
   private tmpV = new THREE.Vector3();
   private tmpA = new THREE.Vector3();
   updateInterior(dt: number) {
+    // one lamp being watched: the eye is set for its room, wherever in it you look
+    if (this.slow?.on) { const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; }
     if (!this.interiors) {
       this.interiors = [];
       this.scene.traverse((o) => {

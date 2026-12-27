@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { IfcAPI } from 'web-ifc';
+import { IFCSPACE, IfcAPI } from 'web-ifc';
 import { isPresentationOnly } from './presentationDetail';
 
 // IFC in and out.
@@ -257,6 +257,8 @@ export interface LoadedIfc {
   coordination: number[];
 }
 
+/** a room the file names, as triangles */
+export interface IfcRoom { name: string; pos: Float32Array }
 export async function loadIFC(data: Uint8Array, wasmUrl: string, onProgress?: (done: number, total: number) => void, toOrigin = true): Promise<LoadedIfc> {
   const ifc = await ifcApi(wasmUrl);
   const model = ifc.OpenModel(data, { COORDINATE_TO_ORIGIN: toOrigin });
@@ -323,6 +325,17 @@ export async function loadIFC(data: Uint8Array, wasmUrl: string, onProgress?: (d
     elements++;
     onProgress?.(index + 1, total);
   });
+  // the rooms as the file names them: no part of the building, but it is how people know which is which
+  const spaces: IfcRoom[] = [];
+  try {
+    const ids = ifc.GetLineIDsWithType(model, IFCSPACE);
+    for (let i = 0; i < ids.size() && spaces.length < 400; i++) {
+      const line = ifc.GetLine(model, ids.get(i)), name = String(line?.LongName?.value || line?.Name?.value || '').trim(); if (!name) continue; const pos: number[] = [], pgs = ifc.GetFlatMesh(model, ids.get(i)).geometries, v = new THREE.Vector3();
+      for (let k = 0; k < pgs.size(); k++) { const pg = pgs.get(k), geo = ifc.GetGeometry(model, pg.geometryExpressID), verts = ifc.GetVertexArray(geo.GetVertexData(), geo.GetVertexDataSize()), idx = ifc.GetIndexArray(geo.GetIndexData(), geo.GetIndexDataSize()); mtx.fromArray(pg.flatTransformation); for (const q of idx) { v.set(verts[q * 6], verts[q * 6 + 1], verts[q * 6 + 2]).applyMatrix4(mtx); pos.push(v.x, v.y, v.z); } geo.delete(); }
+      if (pos.length) spaces.push({ name, pos: Float32Array.from(pos) });
+    }
+  } catch (e) { console.warn('the file’s rooms could not be read', e); }
+  root.userData.spaces = spaces;
   const schema = ifc.GetModelSchema(model) ?? 'IFC';
   let coordination: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   try { coordination = Array.from(ifc.GetCoordinationMatrix(model)); } catch { /* older web-ifc: nothing known moved */ }

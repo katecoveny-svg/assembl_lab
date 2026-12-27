@@ -1,0 +1,171 @@
+// Slow light: one lamp in any building that has been opened here, its light let across the room at a walk. What falls straight on a surface
+// is drawn to the pixel, with its shadows, by a real light that is only as far along as it has got; what has come off other things is mixed
+// into the block of light the surfaces already read, as the tracer worked it out for when light had gone that far (slowtrace.ts). The rest of the page stays as it is.
+import * as THREE from 'three/webgpu';
+import { Fn, abs, cross, cubeTexture, distance, dot, exp, float, length, lights, max, mix, normalWorldGeometry, normalize, positionWorld, select, smoothstep, vec3 } from 'three/tsl';
+import type { App } from '../app';
+import { shared, wake } from './gi';
+import type { Fitting } from './gather';
+import { KEPT, KNEE, STEP, type Found, type PartName, type SlowLamp, type Slowed } from './slowtrace';
+import { half } from './trace';
+
+type N = ReturnType<typeof float> & Record<string, any>;
+/** the lamp's shadows are drawn by what is on this layer: the building and what is in it, but not the lamp itself */
+const LAYER = 7, NEAR = 0.05, FAR = 26;
+
+/** the lamp as the surfaces see it */
+class SlowLamplight {
+  /** where the lamp is; how far its light has gone; and how far behind it the dark has, if it was put out again */
+  at = shared(new THREE.Vector3()); went = shared(-1); gone = shared(-9);
+  colour = shared(new THREE.Color(1, 1, 1)); shape = shared(new THREE.Vector3(1, 0, 0)); edge = shared(new THREE.Vector3(0.26, 0.5, 0.16)); wide = shared(0.1);
+  /** how much of the light that sets off towards a place `far` from the lamp is on it now: nothing before it gets there, nothing once it has passed */
+  here(far: N): N { const { went, gone } = this as unknown as Record<string, N>, w = 0.035; return smoothstep(far.sub(w), far.add(w), went).sub(smoothstep(far.sub(w), far.add(w), gone)) as unknown as N; }
+  /** what the lamp sends towards the pixel being drawn */
+  sends(): N {
+    const { at, went, colour, shape, edge, wide } = this as unknown as Record<string, N>, v = (positionWorld as unknown as N).sub(at).toVar() as N, d = length(v).toVar() as N, down = v.y.negate().div(max(d, 1e-3)) as N;
+    const up = mix(shape.z, shape.y, smoothstep(edge.y.negate().sub(edge.z), edge.y.negate().add(edge.z), down)), all = mix(up, shape.x, smoothstep(edge.x.sub(edge.z), edge.x.add(edge.z), down));
+    // where the light is only just landing it stands out a little, so the eye can follow it
+    const fresh = exp(went.sub(d).div(0.16).pow(2).negate()).mul(0.9).add(1);
+    return colour.mul(all).mul(this.here(d)).mul(fresh).mul(d.mul(d).div(d.mul(d).add(wide.mul(wide)))) as N;
+  }
+}
+/** the edge of a shadow the lamp throws, evenly soft: looked for at places round the pixel on its own surface */
+const lampEdge = (few: boolean) => {
+  const at = few ? [-0.62, 0.62] : [-1.2, -0.4, 0.4, 1.2], w = few ? [1, 1] : [0.7, 1, 1, 0.7], all = w.reduce((a, b) => a + b, 0) ** 2, A = FAR / (FAR - NEAR), B = (NEAR * FAR) / (FAR - NEAR);
+  return Fn(({ depthTexture, bd3D, distance: far }: any) => {
+    const p = bd3D.mul(far).toVar() as N, g = normalWorldGeometry as unknown as N, n = g.mul(select(dot(g, p as any).greaterThan(0), float(-1), float(1))).toVar() as N, u = normalize(cross(n as any, select(abs(n.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0)) as any)).toVar() as unknown as N, v = cross(n as any, u as any).toVar() as unknown as N, r = far.mul(0.011).add(0.006).toVar() as N, o = p.add(n.mul(far.mul(0.004).add(0.008))).toVar() as N;
+    let sum: N | null = null; at.forEach((x, i) => at.forEach((y, j) => { const q = o.add(u.mul(r.mul(x))).add(v.mul(r.mul(y))).toVar() as N, a = abs(q as any) as unknown as N, z = max(max(a.x, a.y), a.z), s = (cubeTexture as any)(depthTexture, normalize(q as any)).compare(float(A).sub(float(B).div(z))).mul(w[i] * w[j]) as N; sum = sum ? (sum.add(s) as N) : s; }));
+    return sum!.div(all);
+  });
+};
+
+/** which of the rooms the file names a place is in: straight up from it, the way out is crossed an odd number of times */
+function named(root: THREE.Object3D | null) {
+  const list = ((root as THREE.Object3D | null)?.userData.spaces ?? []) as { name: string; pos: Float32Array }[], v = new THREE.Vector3();
+  return (x: number, y: number, z: number): string => {
+    if (!list.length) return ''; root!.worldToLocal(v.set(x + 0.011, y, z + 0.007)); for (const { name, pos: p } of list) {
+      let odd = false; for (let i = 0; i < p.length; i += 9) {
+        const ax = p[i] - v.x, az = p[i + 2] - v.z, bx = p[i + 3] - v.x, bz = p[i + 5] - v.z, cx = p[i + 6] - v.x, cz = p[i + 8] - v.z, u = bx * cz - bz * cx, w = cx * az - cz * ax, t = ax * bz - az * bx; if (!((u > 0 && w > 0 && t > 0) || (u < 0 && w < 0 && t < 0))) continue;
+        if ((u * p[i + 1] + w * p[i + 4] + t * p[i + 7]) / (u + w + t) > v.y) odd = !odd;
+      } if (odd) return name.replace(/[_\s]+/g, ' ');
+    } return '';
+  };
+}
+export interface View { eye: number[]; look: number[] }
+/** a lamp that can be switched on: where it is, what sort, and which room it is in */
+export interface Place extends SlowLamp { room: string; kind: 'dome' | 'cloth' | 'ceiling'; fitting?: Fitting; view?: View; /** a place chosen by eye, for a wide screen and for a tall one */ set?: { wide: View; tall: View } }
+const WARM: [number, number, number] = [1, 0.8, 0.57];
+
+export class SlowLight {
+  on = false; lamps: Place[] = []; now = -1; found: Found | null = null; curve: number[] = [];
+  readonly nodes = new SlowLamplight(); private light = new THREE.PointLight(0xffffff, 1, FAR, 2); private seq = 0; private wait = new Map<number, (m: any) => void>();
+  private lens: THREE.MeshStandardNodeMaterial | null = null; private group = new THREE.Group(); private swapped: [THREE.Mesh, THREE.Material | THREE.Material[]][] = []; private undo: [THREE.Material, unknown][] = []; private lit = new Map<THREE.Material, THREE.Material>();
+  /** how the eye is set for the room, and the colour it takes out of it */
+  private full = 1; private light0: { l: Slowed; base: Float32Array } | null = null; readonly tint = new THREE.Color(1, 1, 1); private kept: Record<string, number | boolean> = {}; private yaw = 0; private pitch = 0;
+  constructor(private app: App) {
+    const l = this.light; l.name = 'slow_lamp'; l.visible = false; l.castShadow = true; (l as unknown as { colorNode: unknown }).colorNode = this.nodes.sends(); const s = l.shadow; s.mapSize.set(512, 512); s.camera.near = NEAR; s.camera.far = FAR; s.camera.layers.set(LAYER); s.autoUpdate = false; s.bias = 0;
+    (s as unknown as { filterNode: unknown }).filterNode = lampEdge(app.phone); this.group.name = 'slow_lights'; this.group.visible = false; app.scene.add(l, this.group); app.traced!.hear = (m) => { if (m.slow === 'all') { const w = [...this.wait.values()]; this.wait.clear(); for (const f of w) f(m); return; } const f = this.wait.get(m.slow); this.wait.delete(m.slow); f?.(m); };
+  }
+  private send(what: string, m: Record<string, unknown>): Promise<any> { const id = ++this.seq; return new Promise((ok) => { this.wait.set(id, ok); this.app.traced!.tell({ slow: id, what, ...m }); }); }
+  private plain(l: Place): SlowLamp { return { p: l.p, i: l.i, colour: l.colour, shape: l.shape, ball: l.ball, own: l.own, floor: l.floor, wide: l.wide }; }
+
+  /** the lamps there are: the ones that can be seen, and in a room with none a small light let into its ceiling */
+  find(): Place[] {
+    const a = this.app, b = a.built.traced!, out: Place[] = [], add = (p: number[], room: string, kind: Place['kind'], floor: number, fitting?: Fitting) => out.push({ p: p as [number, number, number], i: kind === 'ceiling' ? 20 : kind === 'dome' ? 20 : 9, colour: WARM, room, kind, fitting, floor,
+      shape: kind === 'ceiling' ? [1, 0, 0, 0.3, 0.5, 0.2] : kind === 'dome' ? [1, 0, 0, 0.42, 0.5, 0.09] : [1, 0.4, 1, 0.78, 0.7, 0.06], ball: kind === 'ceiling' ? 0.045 : kind === 'dome' ? 0.08 : 0.06, own: kind === 'ceiling' ? 0.07 : (fitting?.r ?? 0.1) + 0.03, wide: kind === 'cloth' ? 0.17 : 0.08 });
+    if (b.opened) {
+      const h = a.traced!.hang; let root: THREE.Object3D | null = null; a.scene.traverse((o) => { if (o.userData.spaces) root = o; }); const inside = named(root); for (let i = 0; i < h.length; i += 4) add([h[i], h[i + 1] - 0.05, h[i + 2]], inside(h[i], h[i + 3] + 1.2, h[i + 2]), 'ceiling', h[i + 3]); return (this.lamps = out);
+    }
+    const rooms: { name: string; x0: number; x1: number; z0: number; z1: number; floor: number; ceil: number }[] = [], v = new THREE.Vector3();
+    a.scene.traverse((o) => { const it = o.userData.interior as { rooms: { name: string; u0: number; u1: number; v0: number; v1: number; ceil: number }[] } | undefined; if (it) for (const r of it.rooms) { const p = o.localToWorld(v.set(r.u0, 0, r.v0)).clone(), q = o.localToWorld(v.set(r.u1, r.ceil, r.v1)); rooms.push({ name: r.name, x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), z0: Math.min(p.z, q.z), z1: Math.max(p.z, q.z), floor: p.y, ceil: q.y }); } });
+    for (const r of rooms) {
+      const mine = a.fittings.filter((f) => f.p[0] > r.x0 - 0.05 && f.p[0] < r.x1 + 0.05 && f.p[2] > r.z0 - 0.05 && f.p[2] < r.z1 + 0.05 && f.p[1] > r.floor && f.p[1] < r.ceil);
+      for (const f of mine) add([f.p[0], f.p[1] - (f.cloth ? 0 : 0.03), f.p[2]], r.name, f.cloth ? 'cloth' : 'dome', r.floor, f);
+      if (!mine.length && !/robe|closet|cupboard|store|duct/i.test(r.name) && Math.min(r.x1 - r.x0, r.z1 - r.z0) > 0.9) add([(r.x0 + r.x1) / 2, r.ceil - 0.05, (r.z0 + r.z1) / 2], r.name, 'ceiling', r.floor);
+    }
+    // every part of a lamp that glows goes on and off with it: the lining of its shade as well as its bulb
+    const c = new THREE.Vector3(); a.scene.traverse((o) => { const m = o as THREE.Mesh, k = m.material as THREE.MeshStandardMaterial | undefined; if (!m.isMesh || !k || Array.isArray(k) || !k.emissive || k.emissive.r + k.emissive.g + k.emissive.b < 0.05 || (m as THREE.InstancedMesh).isInstancedMesh) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); c.copy(m.geometry.boundingSphere!.center).applyMatrix4(m.matrixWorld); const f = a.fittings.find((f) => Math.hypot(f.p[0] - c.x, f.p[1] - c.y, f.p[2] - c.z) < 0.3); if (f && !f.meshes.includes(m)) f.meshes.push(m); });
+    return (this.lamps = out);
+  }
+
+  /** the rooms worth standing in, the best first: each with the lamp there that shows most of it. A big building is sampled, not searched */
+  async rooms(most = 24): Promise<{ name: string; lamp: number }[]> {
+    const n = this.lamps.length, step = Math.max(1, n / most), aspect = this.app.camera.aspect, fov = this.wide, best = new Map<string, { name: string; lamp: number; worth: number }>();
+    for (let k = 0; k < n; k += step) { const i = Math.floor(k), l = this.lamps[i], m = await this.send('stand', { lamp: this.plain(l), aspect, fov }); if (!m.view) continue; l.view = m.view; const key = l.room || `#${i}`, was = best.get(key); if (!was || m.view.worth > was.worth) best.set(key, { name: l.room, lamp: i, worth: m.view.worth }); }
+    const all = [...best.values()].sort((a, b) => b.worth - a.worth); let blank = 0; return all.map((r) => ({ name: r.name || `Room ${++blank}`, lamp: r.lamp }));
+  }
+  /** which lamps can be seen from here, for marking them */
+  async seen(): Promise<number[]> { const c = this.app.camera.position, near = this.lamps.map((l, i) => i).filter((i) => Math.hypot(...this.lamps[i].p.map((v, q) => v - c.getComponent(q))) < 12), m = await this.send('seen', { eye: c.toArray(), lamps: near.map((i) => this.plain(this.lamps[i])) }); return (m.seen as number[] | undefined)?.map((i) => near[i]) ?? []; }
+
+  /** dusk outside, every light off, and this in charge of the picture */
+  async enter() {
+    if (this.on) return; const a = this.app, c = a.controls; this.on = true; if (!this.lamps.length) this.find();
+    this.kept = { fov: a.camera.fov, enabled: c.enabled, max: c.maxPolarAngle, min: c.minPolarAngle, near: c.minDistance, far: c.maxDistance, damp: c.enableDamping, orbit: a.orbitOn }; c.enabled = false; c.enableDamping = false; c.maxPolarAngle = Math.PI - 0.02; c.minPolarAngle = 0.02; c.minDistance = 0.1; c.maxDistance = 1e4; a.orbitOn = false; a.controls.update();
+    this.fit(); this.light.visible = true; this.group.visible = true; this.nodes.went.value = -1; this.nodes.gone.value = -9; await a.dusk(true);
+  }
+  leave() {
+    if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = false; this.now = -1; this.found = null; this.light0 = null; this.light.visible = false; this.group.visible = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = [];
+    for (const [m, was] of this.undo) if (was instanceof THREE.Vector2) (m as THREE.MeshStandardMaterial).normalScale.copy(was); else { (m as unknown as { lightsNode: unknown }).lightsNode = was; m.needsUpdate = true; } this.undo = [];
+    a.camera.fov = k.fov as number; a.camera.updateProjectionMatrix(); c.enabled = k.enabled as boolean; c.maxPolarAngle = k.max as number; c.minPolarAngle = k.min as number; c.minDistance = k.near as number; c.maxDistance = k.far as number; c.enableDamping = k.damp as boolean; void a.dusk(false); a.wake(2);
+  }
+  /** the building throws the lamp's shadows; the lamps glow only while they are on */
+  private fit() {
+    const a = this.app, b = a.built.traced!, own = new Set(a.fittings.flatMap((f) => f.meshes)); b.house.traverse((o) => { if ((o as THREE.Mesh).isMesh && !own.has(o as THREE.Mesh)) o.layers.enable(LAYER); });
+    const { at, went, gone } = this.nodes as unknown as Record<string, N>, glows = (r: number) => smoothstep(r + 0.06, r, distance(positionWorld as any, at as any)).mul(select(went.greaterThan(0), float(1), float(0))).mul(select(gone.greaterThan(0), float(0), float(1))) as unknown as N;
+    for (const f of a.fittings) for (const m of f.meshes) {
+      const was = m.material as THREE.MeshStandardMaterial; let mine = this.lit.get(was); if (!mine) { const n = new THREE.MeshPhysicalNodeMaterial(); n.name = `${was.name}_slow`; n.color.copy(was.color); n.map = was.map; n.normalMap = was.normalMap; n.roughness = was.roughness; n.side = was.side; n.transparent = was.transparent && !/bulb|globe/i.test(m.name); n.opacity = n.transparent ? was.opacity : 1; n.emissiveNode = vec3(...(WARM as [number, number, number])).mul(glows(f.r + 0.12)).mul(/opal|lens|bulb|globe/i.test(was.name + m.name) ? 9 : f.cloth ? 2.2 : 1.6) as never; mine = n; this.lit.set(was, n); }
+      this.swapped.push([m, was]); m.material = mine;
+    }
+    const met = new Set<THREE.Material>(); b.house.traverse((o) => { const m = (o as THREE.Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) met.add(k); });
+    for (const k of met) { const m = k as THREE.MeshStandardNodeMaterial; if (/glass/.test(m.name)) { this.undo.push([m, m.lightsNode]); (m as unknown as { lightsNode: unknown }).lightsNode = lights([a.sun as never]); m.needsUpdate = true; } else if (m.normalScale) { const was = m.normalScale.clone(); this.undo.push([m, was]); m.normalScale.multiplyScalar(0.5); } }
+    if (this.group.children.length) return; const top = this.lamps.filter((l) => l.kind === 'ceiling'); if (!top.length) return;
+    const n = new THREE.MeshStandardNodeMaterial(); n.name = 'slow_lens'; n.color.set(0xf2ece2); n.roughness = 0.5; n.emissiveNode = vec3(...(WARM as [number, number, number])).mul(glows(0.1)).mul(9) as never; this.lens = n; const ring = new THREE.MeshStandardMaterial({ name: 'slow_ring', color: 0xe8e6e1, roughness: 0.45 }), m4 = new THREE.Matrix4();
+    const mk = (g: THREE.BufferGeometry, mat: THREE.Material, up: number) => { const im = new THREE.InstancedMesh(g, mat, top.length); top.forEach((l, i) => im.setMatrixAt(i, m4.makeTranslation(l.p[0], l.p[1] + 0.05 - up, l.p[2]))); im.frustumCulled = false; im.raycast = () => {}; this.group.add(im); }; mk(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 24), n, 0.008); mk(new THREE.TorusGeometry(0.054, 0.009, 10, 32).rotateX(Math.PI / 2), ring, 0.004);
+  }
+  /** how wide this screen sees */
+  get wide() { const r = this.app.camera.aspect; return r >= 1 ? 52 : Math.min(74, 52 + (1 - r) * 44); }
+  /** stands where a lamp is best watched from, and has its light worked out; false if something newer was asked for meanwhile */
+  async choose(i: number, stay = false): Promise<boolean> {
+    const a = this.app, l = this.lamps[i], me = (this.now = i); if (!l) return false; const lamp = this.plain(l), aspect = a.camera.aspect, fov = this.wide; this.nodes.went.value = -1; this.nodes.gone.value = -9;
+    if (!stay) { if (l.set) l.view = aspect >= 1 ? l.set.wide : l.set.tall; if (!l.view) { const m = await this.send('stand', { lamp, aspect, fov }); if (m.view) l.view = m.view; } if (this.now !== me) return false; if (l.view) this.standAt(l.view.eye, l.view.look); a.camera.fov = fov; a.camera.updateProjectionMatrix(); }
+    const c = a.camera.position, t = a.controls.target, m = await this.send('light', { lamp, eye: c.toArray(), look: t.toArray(), aspect, fov }); if (this.now !== me || !this.on) return false; if (m.error) { console.warn('the light could not be slowed', m.error); return false; }
+    this.lay(m.light); this.curve = m.light.curve; const n = this.nodes; n.at.value.set(...l.p); n.colour.value.setRGB(l.colour[0] * l.i, l.colour[1] * l.i, l.colour[2] * l.i); n.shape.value.set(l.shape[0], l.shape[1], l.shape[2]); n.edge.value.set(l.shape[3], l.shape[4], l.shape[5]); n.wide.value = l.wide;
+    this.light.position.set(...l.p); this.light.updateMatrixWorld(); this.light.shadow.needsUpdate = true; if (m.eye) this.see(m.eye); a.traced!.stats.trace = m.ms; wake(a.scene); a.wake(1.5); return true;
+  }
+  /** the eye is set for the room as it will be, with the lamp on */
+  private see(e: { mid: number; top: number; before: number }) { this.full = Math.min(0.2 / Math.max(e.mid, 1e-4), 1.05 / Math.max(e.top, 1e-4)); this.tint.setRGB(0.91, 1, 1.2); }
+  /** how much of the lamp's light is in the room now, 0 to 1 */
+  get filled() { const at = (far: number) => { if (far <= 0 || !this.curve.length) return 0; const x = Math.min(this.curve.length - 1.001, far / STEP), i = Math.floor(x); return this.curve[i] + (this.curve[i + 1] - this.curve[i]) * (x - i); }, n = this.nodes; return Math.max(0, at(n.went.value) - (n.gone.value > 0 ? at(n.gone.value) : 0)); }
+  /** the eye is wider open in the dark, and closes as the room fills */
+  get exposure() { return this.full * (1 + 1.1 * (1 - this.filled) ** 1.6); }
+  standAt(eye: number[], look: number[]) { const dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2]; this.app.camera.position.set(eye[0], eye[1], eye[2]); this.yaw = Math.atan2(dz, dx); this.pitch = Math.atan2(dy, Math.hypot(dx, dz)); this.turn(0, 0); }
+  /** looks round from where you stand: by how much of the picture's width and height */
+  turn(x: number, y: number) {
+    const a = this.app, c = a.camera, up = (c.fov * Math.PI) / 180; this.yaw -= x * 2 * Math.atan(Math.tan(up / 2) * c.aspect); this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch + y * up));
+    const p = c.position, k = Math.cos(this.pitch); a.controls.target.set(p.x + Math.cos(this.yaw) * k * 3, p.y + Math.sin(this.pitch) * 3, p.z + Math.sin(this.yaw) * k * 3); a.controls.update(); a.wake(0.3);
+  }
+  /** how far the light has gone, in metres; and how far the dark behind it, if the lamp has been put out */
+  set(went: number, gone = -9) { const n = this.nodes; if (n.went.value === went && n.gone.value === gone) return; n.went.value = went; n.gone.value = gone; this.mix(went, gone); this.app.wake(0.15); }
+  /** takes up what the tracer found for this lamp, and keeps what was there without it; the lamp before it is taken out first */
+  private lay(l: Slowed) {
+    this.clear(); const t = this.app.traced!, d = t.numbers, un = THREE.DataUtils.fromHalfFloat, n = l.cell.length, base = new Float32Array(n * 12);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const o = (l.cell[i] + c * l.step[i]) * 4; for (let q = 0; q < 4; q++) base[i * 12 + c * 4 + q] = un(d[o + q]); } this.light0 = { l, base };
+  }
+  private clear() { if (this.light0) this.mix(-1, -9); this.light0 = null; }
+  private mix(went: number, gone: number) {
+    const L = this.light0; if (!L) return; const t = this.app.traced!, d = t.numbers, { cell, step, rgb, time } = L.l, base = L.base, S = KEPT * 4, w = [0, 0, 0, 0];
+    const bin = (far: number) => Math.max(0, Math.min(KEPT - 1.001, far < KNEE * STEP ? far / STEP : KNEE + (far - KNEE * STEP) / (STEP * 2))), a = bin(went), b = gone > 0 ? bin(gone) : 0, ai = Math.floor(a), af = a - ai, bi = Math.floor(b), bf = b - bi;
+    for (let i = 0, n = cell.length; i < n; i++) {
+      const o = i * S; for (let q = 0; q < 4; q++) { const v = o + ai * 4 + q; w[q] = time[v] + (time[v + 4] - time[v]) * af; if (gone > 0) { const u = o + bi * 4 + q; w[q] -= time[u] + (time[u + 4] - time[u]) * bf; } }
+      for (let c = 0; c < 3; c++) { const g = rgb[i * 3 + c], e = (cell[i] + c * step[i]) * 4, z = i * 12 + c * 4; d[e] = half(base[z] + g * w[0]); d[e + 1] = half(base[z + 1] + g * w[1]); d[e + 2] = half(base[z + 2] + g * w[2]); d[e + 3] = half(base[z + 3] + g * w[3]); }
+    }
+    t.again();
+  }
+  /** what a touch finds: `x` and `y` across and down the picture, 0 to 1 */
+  async ask(x: number, y: number): Promise<Found | null> {
+    const a = this.app, p = a.camera.position, v = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(a.camera).sub(p).normalize(), n = a.built.north ? [a.north.x, a.north.y] : null, m = await this.send('ask', { ray: [p.x, p.y, p.z, v.x, v.y, v.z], names: a.partNames as PartName[], north: n }); return (this.found = m.found ?? null);
+  }
+  /** the first picture of it takes a while, as every surface learns about the lamp: it is drawn before it is shown */
+  async ready() { const a = this.app, next = () => new Promise((r) => requestAnimationFrame(r)); this.light.shadow.needsUpdate = true; a.paused = false; a.wake(1); for (let i = 0; i < 3; i++) await next(); }
+}

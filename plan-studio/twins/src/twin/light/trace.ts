@@ -5,9 +5,11 @@
 // at every pixel (gi.ts) in place of an even glow from all round.
 
 /** what light can meet: triangles, their own colour (linear, 0 to 255), and what they are made of */
-export interface Soup { pos: Float32Array; rgb: Uint8Array; kind: Uint8Array; tris: number }
+export interface Soup { pos: Float32Array; rgb: Uint8Array; kind: Uint8Array; tris: number; /** which thing each belongs to, for saying what light came off (parts.ts) */ part?: Uint16Array }
 /** solid; leaves, which let some light past; glass, which light passes and rooms end at */
 export const SOLID = 0, LEAF = 1, GLASS = 2;
+/** the ground a building stands on. Where a room has no floor of its own in the file, the ground in it is taken to be a plain concrete one */
+export const LAND = 3, SLAB = [102, 98, 92];
 export interface Lattice { min: [number, number, number]; step: [number, number, number]; n: [number, number, number] }
 /** a floor to stand on: a rectangle in plan and its level */
 export interface FloorRect { x0: number; x1: number; z0: number; z1: number; y: number }
@@ -148,13 +150,14 @@ export class Tracer {
   /** in an opened building, the space a square was given its own from: itself, for one that a line dropped from above found */
   src!: Int32Array;
   at!: Float32Array; valid!: Uint8Array; rays: number[] = [0, 0]; dirs: Float32Array[] = [];
-  private inner = 0; count = 0;
-  private hitK!: Int32Array; private near!: Int32Array; private flip!: Uint8Array; private hitP!: Float32Array; private from!: Int32Array;
+  /** how many points are indoors (they come first), and how many there are; for each ray what it met, the point that stands for the light there, whether it met its back, and where; and where each point's rays begin */
+  inner = 0; count = 0;
+  hitK!: Int32Array; near!: Int32Array; flip!: Uint8Array; hitP!: Float32Array; from!: Int32Array;
   /** eight numbers short of twenty: how much light, and which way, for red, green and blue: [r, rx, ry, rz, g, …] */
   sh!: Float32Array;
   readonly soup: Soup; readonly floors: FloorRect[]; readonly deep: number;
   /** whether the file's surfaces face outwards (1), are all inside out (-1), or face any way at all (0) */
-  private out = 1; private slack = 0.15;
+  private out = 1; slack = 0.15;
   /** where a light would hang in each room found: x, ceiling, z and the floor below */
   hang: number[] = [];
   constructor(soup: Soup, floors: FloorRect[], house: Box6, opt: Reach = {}) {
@@ -173,7 +176,9 @@ export class Tracer {
     const cell = Math.max(0.15, Math.max(oMax[0] - oMin[0], oMax[2] - oMin[2]) / 250), w = Math.ceil((oMax[0] - oMin[0]) / cell), h = Math.ceil((oMax[2] - oMin[2]) / cell), map = { x0: oMin[0], z0: oMin[2], cell, w, h, deep: 1 };
     this.room = new Uint8Array(w * h); this.low = new Float32Array(w * h).fill(-OPEN); this.high = new Float32Array(w * h).fill(OPEN);
     // a room is where there is something overhead and, looking round, walls or glass nearly every way
-    let top = y0 + 2.4;
+    let top = y0 + 2.4; const by = new Uint8Array(w * h);
+    // it goes from its floor to the top of its roof: a sofa is not the floor and a lampshade is not the ceiling
+    const roofed = (x: number, z: number, f: FloorRect) => { let y = f.y + 10.9, hi = OPEN; for (let n = 0; n < 6; n++) { const g = B.hit(x, y, z, 1e-5, -1, 1e-5, 30, false, true, 0); if (g < 0) break; y -= B.t; if (B.kind[g] !== LEAF) { hi = y - 0.01; break; } y -= 0.01; } top = Math.max(top, Math.min(hi, f.y + 6)); return hi; };
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = map.x0 + (i + 0.5) * cell, z = map.z0 + (j + 0.5) * cell, f = this.floorAt(x, z), k = j * w + i, eye = (f ? f.y : y0) + 1.9;
       const up = B.hit(x, eye, z, 1e-5, 1, 1e-5, 9, false, true, 0); let hi = up >= 0 && B.kind[up] !== LEAF ? eye + B.t : OPEN;
@@ -181,17 +186,20 @@ export class Tracer {
       if (f && hi < OPEN) {
         let shut = 0;
         for (let a = 0; a < 16; a++) { const q = (a + 0.31) * (Math.PI / 8), g = B.hit(x, eye, z, Math.cos(q), 0.002, Math.sin(q), 24, false, true, 0); if (g >= 0 && B.kind[g] !== LEAF && this.floorAt(x + Math.cos(q) * Math.max(0, B.t - 0.4), z + Math.sin(q) * Math.max(0, B.t - 0.4))) shut++; }
-        if (shut >= 12) {
-          // a room goes from its floor to the top of its roof: a sofa is not the floor and a lampshade is not the ceiling
-          this.room[k] = 1; lo = f.y; let y = eye + 9; for (let n = 0; n < 6; n++) { const g = B.hit(x, y, z, 1e-5, -1, 1e-5, 30, false, true, 0); if (g < 0) break; y -= B.t; if (B.kind[g] !== LEAF) { hi = y - 0.01; break; } y -= 0.01; }
-          top = Math.max(top, Math.min(hi, f.y + 6));
-        }
+        if (shut >= 12) { this.room[k] = 1; lo = f.y; hi = roofed(x, z, f); } else if (shut >= 9) by[k] = 1;
       }
       this.high[k] = hi;
       // a deck stands between what is over it and what is under it; the ground does not
       if (this.room[k]) this.low[k] = lo;
       else if (lo > -OPEN) { const under = B.hit(x, lo - 0.45, z, 1e-5, -1, 1e-5, 30, false, true, 0); this.low[k] = under >= 0 && B.t > 0.35 ? lo : -OPEN; }
     }
+    // beside a door that stands open, half of what is round you is outdoors: it is still the room, if most of the ways in lead to more of it
+    const more: number[] = []; for (let k = 0; k < by.length; k++) if (by[k]) {
+      const x = map.x0 + ((k % w) + 0.5) * cell, z = map.z0 + (Math.floor(k / w) + 0.5) * cell, eye = this.floorAt(x, z)!.y + 1.9; let n = 0;
+      for (let a = 0; a < 16; a++) { const q = (a + 0.31) * (Math.PI / 8), dx = Math.cos(q), dz = Math.sin(q), far = B.hit(x, eye, z, dx, 0.002, dz, 3.1, false, true, 0) >= 0 ? B.t : 3.1; for (let r = 0.6; r < far; r += 0.6) { const i = Math.floor((x + dx * r - map.x0) / cell), j = Math.floor((z + dz * r - map.z0) / cell); if (i >= 0 && j >= 0 && i < w && j < h && this.room[j * w + i]) { n++; break; } } }
+      if (n >= 5) more.push(k);
+    }
+    for (const k of more) { const x = map.x0 + ((k % w) + 0.5) * cell, z = map.z0 + (Math.floor(k / w) + 0.5) * cell, f = this.floorAt(x, z)!; this.room[k] = 1; this.low[k] = f.y; this.high[k] = roofed(x, z, f); }
     // single squares that disagree with all round them are a post or a door frame
     for (let pass = 0; pass < 2; pass++) { const was = this.room.slice(); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i, s = was[k - 1] + was[k + 1] + was[k - w] + was[k + w]; if (s === 4 && !was[k]) { this.room[k] = 1; if (this.high[k] >= OPEN) { this.high[k] = this.high[k - 1]; } this.low[k] = this.low[k - 1]; } else if (s === 0) this.room[k] = 0; } }
     const rooms = this.room.reduce((a, b) => a + b, 0) * cell * cell, rise = Math.max(1.2, top - y0);
@@ -409,7 +417,7 @@ export class Tracer {
     this.fillFrom();
   }
   /** points that stand in something solid borrow from the nearest that do not, on their own side */
-  private lend!: Int32Array;
+  lend!: Int32Array;
   private fillFrom() {
     const { inner, outer } = this.plan; this.lend = new Int32Array(this.count); let base = 0;
     for (const L of [inner, outer]) {
@@ -504,7 +512,7 @@ export class Tracer {
           else {
             const m = near[q], i = B.order[k] * 3; e3[0] = direct[q * 3]; e3[1] = direct[q * 3 + 1]; e3[2] = direct[q * 3 + 2];
             if (m < 0) { if (bounce) { e3[0] += far[0]; e3[1] += far[1]; e3[2] += far[2]; } } else if (bounce) { const g = flip[q] ? -1 : 1; land(was, m * 12, B.nrm[k * 3] * g, B.nrm[k * 3 + 1] * g, B.nrm[k * 3 + 2] * g, e3); }
-            const f = 1 / (255 * Math.PI); R = e3[0] * rgb[i] * f; G = e3[1] * rgb[i + 1] * f; Bl = e3[2] * rgb[i + 2] * f;
+            const f = 1 / (255 * Math.PI); if (B.kind[k] === LAND && m >= 0 && m < this.inner) { R = e3[0] * SLAB[0] * f; G = e3[1] * SLAB[1] * f; Bl = e3[2] * SLAB[2] * f; } else { R = e3[0] * rgb[i] * f; G = e3[1] * rgb[i + 1] * f; Bl = e3[2] * rgb[i + 2] * f; }
           }
           r0 += R; r1 += R * dx; r2 += R * dy; r3 += R * dz; g0 += G; g1 += G * dx; g2 += G * dy; g3 += G * dz; b0 += Bl; b1 += Bl * dx; b2 += Bl * dy; b3 += Bl * dz;
         }

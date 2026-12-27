@@ -31,16 +31,18 @@
         history.replaceState(null,'',query)
       }
       document.documentElement.classList.toggle('sample',query.searchParams.get('example')==='1')
+      document.documentElement.classList.toggle('lamplit',query.searchParams.has('slow'))
     </script>
     <script type="module" src="../entry.mjs?v=light1"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-UZYDFWwE.js"></script>
-    <script type="module" src="../compact-entry.mjs?v=light1"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-BTc7Vk17.js"></script>
+    <script type="module" src="../compact-entry.mjs?v=slow1"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css?v=2">
-    <link rel="stylesheet" href="./look.css?v=1">
+    <link rel="stylesheet" href="./look.css?v=2">
+    <link rel="stylesheet" href="./slow.css?v=3">
     <script type="module" src="./src/review.mjs?v=light1"></script>
-    <script type="module" src="./dock.mjs?v=2"></script>
+    <script type="module" src="./dock.mjs?v=3"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
@@ -54,12 +56,13 @@ body.panel-closed #panel {display:none}
     <a class="skip" href="#panel">Skip to the twin controls</a>
     <header class="top">
       <a class="mark" href="/" aria-label="assembl lab home">assembl. <span>from scratch</span></a>
-      <nav aria-label="This page"><a class="solid" id="dropYourOwnHdr" href="?drop=1">Open a plan</a><button type="button" id="panelToggle" aria-controls="panel" aria-expanded="false" aria-label="Show details">Details</button></nav>
+      <nav aria-label="This page"><a class="solid" id="dropYourOwnHdr" href="?drop=1">Open a plan</a><button type="button" id="panelToggle" aria-controls="panel" aria-expanded="false" aria-label="Show details">Details</button><a id="slowOpen" href="?drop=1&amp;slow=1">Your own model</a><button type="button" class="solid" id="slowLeave">Done</button></nav>
     </header>
     <noscript>Enable JavaScript to open this 3D model. <a href="/catalogue/">Return to the Lab.</a></noscript>
     <main>
       <div class="stage">
         <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=1" /><img src="media/open-wide.webp?v=1" width="2000" height="1080" alt="" fetchpriority="high" /></picture>
+        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=2';e.localName==='source'?e.srcset=p:e.src=p}</script>
         <canvas id="c" aria-label="3D view of the site and buildings"></canvas>
         <div id="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
@@ -76,10 +79,27 @@ body.panel-closed #panel {display:none}
           <div class="day"><input type="range" id="dayline" min="5" max="22" step="0.25" aria-label="Time of day" /><p class="hours" aria-hidden="true"><span style="left:5.88%">6 am</span><span style="left:41.18%">Noon</span><span style="left:76.47%">6 pm</span></p></div>
           <div class="row">
             <label class="season"><span>Time of year</span><select id="season"><option value="12-21">Midsummer</option><option value="03-20">Autumn</option><option value="06-21">Midwinter</option><option value="09-22">Spring</option><option value="" hidden>Your own date</option></select></label>
-            <button type="button" id="goWalk">Walk</button><button type="button" class="solid" id="goPlay">Fly through</button>
+            <button type="button" id="goSlow">Slow light</button><button type="button" id="goWalk">Walk</button><button type="button" class="solid" id="goPlay" aria-label="Fly through">Fly<span> through</span></button>
           </div>
         </section>
         <button type="button" class="leave" id="leave" hidden>Stop</button>
+        <canvas id="ways" aria-hidden="true"></canvas>
+        <div id="rings"></div>
+        <section class="say" id="slow" aria-labelledby="slowTitle" hidden>
+          <div class="words" id="slowWords"><h2 id="slowTitle">Slow light</h2><p id="slowLine" aria-live="polite"></p></div>
+          <div class="reading" id="slowReading" hidden><p><b id="slowFar">0.0</b><span id="slowOf">metres from the lamp</span></p><p id="slowWhen"></p></div>
+          <div class="found" id="slowFound" hidden>
+            <div class="found__top"><h2 id="slowName"></h2><button type="button" class="shut" id="slowShut" aria-label="Close">×</button></div>
+            <ol id="slowShares"></ol>
+            <p id="slowGot"></p>
+          </div>
+          <div class="lamps" id="slowRooms" role="group" aria-label="Rooms"></div>
+          <div class="how" id="slowHow" role="group" aria-label="What the lamp does" hidden><button type="button" data-how="on" aria-pressed="true">On</button><button type="button" data-how="flash" aria-pressed="false">One flash</button><button type="button" data-how="off" aria-pressed="false">Off</button></div>
+          <div class="strip" id="slowStrip" hidden>
+            <button type="button" class="play" id="slowPlay" aria-label="Pause the light"><svg viewBox="0 0 11 12" aria-hidden="true"><path class="go" d="M1 0v12l10-6z"/><path class="stop" d="M0 0h4v12H0zM7 0h4v12H7z"/></svg></button>
+            <div class="run" id="slowRun" role="slider" tabindex="0" aria-label="How far the light has gone. Drag, or use the arrow keys." aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="all"/><path class="past"/><path class="edge"/></svg><i class="thumb" id="slowThumb"></i><ol class="marks" aria-hidden="true"><li style="left:25%">5 m</li><li style="left:50%">10 m</li><li style="left:75%">15 m</li></ol></div>
+          </div>
+        </section>
       </div>
       <nav class="panel" id="panel" aria-label="Details">
         <div class="panel__top"><h2>Details</h2><button type="button" id="panelShut" aria-label="Close details">×</button></div>
@@ -182,9 +202,11 @@ body.panel-closed #panel {display:none}
     function chooser() {
       const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
       if (title?.textContent !== 'Drop a plan, photo or 3D model') return
-      title.textContent = 'assembl your plan'
-      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. It opens as a measured 3D model, on real LINZ ground.'
+      const dark = document.documentElement.classList.contains('lamplit')
+      title.textContent = dark ? 'Slow light, in your building' : 'assembl your plan'
+      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. ' + (dark ? 'It opens with every light off, and a lamp to switch on in each room.' : 'It opens as a measured 3D model, on real LINZ ground.')
       card.querySelector('a.pill').textContent = 'A house on Waiheke Island'
+      if (dark) card.querySelector('a.pill').href = '?example=1&slow=1'
       card.querySelector('#dropSample').textContent = 'A timber home'
       // the finishes are a later choice: they wait with the notes
       card.querySelector('details').append(card.querySelector('#dropPalette').closest('label'))

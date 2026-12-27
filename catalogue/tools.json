@@ -57,7 +57,7 @@
    "promise": "Switch on a lamp and watch its light cross the room at walking pace. Touch a wall to see how the light got there.",
    "group": "architecture",
    "url": "/slow-light/",
-   "also": [],
+   "also": [{"label": "In your own building", "url": "/plan-studio/twins/drop/?drop=1&slow=1"}],
    "place": "bl",
    "ink": "light",
    "keywords": [

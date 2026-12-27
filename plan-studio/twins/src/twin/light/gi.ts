@@ -9,7 +9,7 @@ void bentNormalView; void smoothstep; void texture;
 type N = ReturnType<typeof float> & Record<string, any>;
 const LUM = vec3(0.25, 0.6, 0.15);
 // one value for the whole picture, sent once a frame: three.js leaves a plain material's own values alone while nothing about it changes
-const shared = <T>(v: T) => (uniform as any)(v).setGroup(renderGroup) as { value: T };
+export const shared = <T>(v: T) => (uniform as any)(v).setGroup(renderGroup) as { value: T };
 /** has every surface pick up light that has just been swapped; without this a plant or a trunk goes on using the picture that was thrown away */
 export function wake(scene: THREE.Object3D) {
   const met = new Set<THREE.Material>();
@@ -51,20 +51,27 @@ export class TracedLight {
 
   /** hands the building to the worker; resolves when its rays are cast, or false if this browser cannot */
   start(soup: Soup, floors: FloorRect[], house: { min: [number, number, number]; max: [number, number, number] }, opt: Reach): Promise<boolean> {
-    this.worker?.terminate(); this.worker = null; this.settle(false);
+    this.worker?.terminate(); this.worker = null; this.settle(false); this.hear?.({ slow: 'all', error: 'started again' });
     return new Promise((done) => {
       try { this.worker = new Worker(new URL('./trace.worker.ts', import.meta.url), { type: 'module' }); } catch (e) { console.warn('no worker for the light', e); done(false); return; }
-      const w = this.worker; w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); };
+      const w = this.worker; w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); this.worker = null; this.hear?.({ slow: 'all', error: e.message }); };
       w.onmessage = (e: MessageEvent) => {
         const m = e.data;
+        if (m.slow) { this.hear?.(m); return; }
         if (m.error) { console.warn('the light could not be traced', m.error); done(false); this.settle(false); return; }
         if (m.plan) { this.hang = m.hang; this.next = [m.plan, m.map]; this.stats.build = m.ms; this.stats.points = m.points; this.stats.tris = m.tris; done(true); return; }
         if (m.data) { this.stats.trace = m.ms; if (m.id === this.seq) this.take(m.data); this.settle(true); }
       };
-      w.postMessage({ soup, floors, house, opt: { ...opt, deep: this.deep } }, [soup.pos.buffer, soup.rgb.buffer, soup.kind.buffer]);
+      w.postMessage({ soup, floors, house, opt: { ...opt, deep: this.deep } }, [soup.pos.buffer, soup.rgb.buffer, soup.kind.buffer, ...(soup.part ? [soup.part.buffer] : [])]);
     });
   }
   private settle(ok: boolean) { const g = this.got; this.got = []; for (const f of g) f(ok); }
+  /** the numbers the surfaces read, for changing in place; `again` sends them once they have been */
+  get numbers() { return (this.atlas.image as unknown as { data: Uint16Array }).data; }
+  again() { this.atlas.needsUpdate = true; }
+  /** something for the slowed light, and what comes back for it */
+  tell(m: Record<string, unknown>) { if (this.worker) this.worker.postMessage(m); else this.hear?.({ slow: 'all', error: 'no worker' }); }
+  hear: ((m: any) => void) | null = null;
   /** works the light out again for this sun, sky and lamps; resolves when it is in */
   light(lights: Lights): Promise<boolean> { if (!this.worker) return Promise.resolve(false); this.worker.postMessage({ id: ++this.seq, lights }); return new Promise((r) => this.got.push(r)); }
 
@@ -167,7 +174,8 @@ class RoomLight extends THREE.EnvironmentNode {
     I.addAssign(mix(open, lands, g.sure).add(glow.mul(0.018)));
     // a place that gets a tenth of the open sky mirrors a tenth of it; a room mirrors itself
     const seen = clamp(dot(g.lands, LUM).div(max(dot(glow, LUM as any), 1e-4)).mul(1.15), 0, 1) as N, part = mix(gap, seen, g.sure) as N;
-    const own = !!builder.material.envNode, fix = (s: N) => (own ? s : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;
+    // (a mirror on a wall shows the room it is in, softly, and not the sky)
+    const own = !!builder.material.envNode && !/mirror/.test(builder.material.name ?? ''), fix = (s: N) => (own ? s : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;
     R.addAssign(fix(shine)); if (coat && coatShine) coat.addAssign(fix(coatShine));
     void clearcoatNormalView;
   }

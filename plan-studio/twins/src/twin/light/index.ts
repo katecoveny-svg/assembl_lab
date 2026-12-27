@@ -5,3 +5,6 @@ export { PlanSky, hour } from './sky';
 export { around, downlights, finishSurfaces, glow, unlit } from './surfaces';
 export { undergrowth } from './undergrowth';
 export { softened, sunEdge } from './soft';
+export { SlowLight } from './slow';
+export type { Fitting } from './gather';
+export type { PartName } from './slowtrace';

@@ -100,7 +100,10 @@ export function forestFloor(old: THREE.MeshStandardMaterial, litter: THREE.Textu
   const turf = mix(vec3(0.075, 0.098, 0.03), vec3(0.2, 0.18, 0.082), clamp(mid.mul(0.9).add(small.mul(0.22)).add(big.mul(0.4)).add(0.42), 0, 1)).mul(dot(l1, vec3(0.3, 0.6, 0.1)).mul(7.5).add(0.32)) as N;
   const bare = clamp(cover.mul(2.6).add(mid.mul(0.55)).add(big.mul(0.4)).sub(0.32), 0, 1) as N;
   const near = mix(turf, leaf, max(bare, 0.18)) as N, photo = (photo0 ? texture(old.map!, uv().mul(vec2(old.map!.repeat.x, old.map!.repeat.y))).rgb.mul(vec3(old.color.r, old.color.g, old.color.b)) : near) as N;
-  m.colorNode = photo0 ? mix(near, photo, far) : near;
+  const land = (photo0 ? mix(near, photo, far) : near) as N;
+  // some files stop at the walls and draw no floor at all: indoors the ground is then a plain concrete one, and not a clearing in the bush
+  const roofed = traced.deep > 1 ? (traced.indoors().toVar() as N) : null, slab = vec3(0.4, 0.385, 0.36).mul(big.mul(0.06).add(mid.mul(0.07)).add(small.mul(0.025)).add(1)) as N;
+  m.colorNode = roofed ? mix(land, slab, roofed) : land; if (roofed) { m.roughnessNode = mix(materialRoughness as any, float(0.52), roofed as any); m.normalNode = mix(materialNormal as any, normalViewGeometry as any, roofed as any).normalize(); }
   (m as unknown as { setupLightingModel: () => unknown }).setupLightingModel = () => new GroundLight();
   return m;
 }
