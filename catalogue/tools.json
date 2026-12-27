@@ -79,6 +79,53 @@
    "alt": "A living room at dusk with the light of one lamp part of the way across the ceiling and the concrete"
   },
   {
+   "slug": "ridge-house",
+   "title": "Waiheke Ridge House",
+   "promise": "Walk through a timber house above a real Waiheke bay, by day or at dusk. Change the finishes and see the price move.",
+   "group": "architecture",
+   "url": "/showrooms/ridge/",
+   "also": [
+    {
+     "label": "Living room",
+     "url": "/showrooms/ridge/?view=1&open=1&dusk=0"
+    },
+    {
+     "label": "The bay",
+     "url": "/showrooms/ridge/?view=4&open=1&dusk=0"
+    },
+    {
+     "label": "Cut through the house",
+     "url": "/showrooms/ridge/?view=6&open=0&dusk=1"
+    }
+   ],
+   "label": "illustrative",
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "house",
+    "ridge",
+    "Waiheke",
+    "bay",
+    "walkthrough",
+    "timber",
+    "cedar",
+    "interior",
+    "kitchen",
+    "finishes",
+    "price",
+    "NZD",
+    "dusk",
+    "garden",
+    "section",
+    "brief"
+   ],
+   "poster": "/lab/ui/work/ridge.webp",
+   "compact": "/lab/ui/small/ridge-864.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "A timber house on a ridge at dusk with every room lit, tree ferns below it and a calm bay behind"
+  },
+  {
    "slug": "coastal-showroom",
    "title": "assembl Specification Studio",
    "promise": "Compare two schemes in Coastal House. Export a selections schedule with NZD allowances where available.",

@@ -100,7 +100,8 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
  }
  const air_=field(pixels,128)
  // The sky and the land across the water (heavens.mjs), and the sea between them and the garden (water.mjs).
- const outlook=seaUniforms({T,heaven,elapsed})
+ const boats=[[38,91,.28,1.05,0xfff5e5],[-66,119,.44,.88,0x385769],[-48,139,.17,.76,0xf7eee0]]
+ const outlook=seaUniforms({T,heaven,elapsed,boats})
  const dome=new T.Mesh(new T.SphereGeometry(1600,48,24),new T.ShaderMaterial({uniforms:outlook,side:T.BackSide,depthWrite:false,
   vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}',
   fragmentShader:'varying vec3 w;'+heavensGlsl+seaGlsl+`
@@ -154,9 +155,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
   rod(position(.48,-1.04,7.82),position(.48,1.04,7.82),.045,white)
   rod(tip,position(-4.46,0,.95),.025,white);rod(tip,position(4.83,0,1.21),.03,white)
  }
- mooring(38,91,.28,1.05,0xfff5e5)
- mooring(-66,119,.44,.88,0x385769)
- mooring(-48,139,.17,.76,0xf7eee0)
+ for(const b of boats)mooring(...b)
  const yachts=draw('At anchor',flotilla.geo(),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5}))
  const wood=batch(),canopy=batch(true),grass=batch(true),ferns=batch(true),rocks=batch()
  const coverSize=256,cover=new Uint8Array(coverSize**2).fill(255)
@@ -570,15 +569,21 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
    }
   }
  }
+ // A flower or a seed capsule: a narrow neck, a full middle and a mouth that closes to a point, bending a little as it goes.
  function spear(base,tip,hex,w){
-  const q=base.clone().lerp(tip,.55)
-  const b=flowers.put(base,hex,.5,0,0)
-  for(let j=0;j<4;j++)flowers.put(offset(q,PI*j*.5,w,.0),hex,1+.36*sin(j),.5,.52)
-  flowers.put(tip,hex,1.42,1,1)
-  for(let j=0;j<4;j++){
-   const n=b+1+j,m=b+1+(j+1)%4
-   flowers.index.push(b,n,m,b+5,m,n)
+  const axis=tip.clone().sub(base),len=axis.length(),sides=low?5:7,rings=low?[[.0,.34],[.30,.86],[.62,1],[.90,.42]]:[[.0,.30],[.16,.58],[.38,.95],[.62,1.02],[.82,.66],[.95,.24]]
+  const a=V().crossVectors(axis,abs(axis.y)>.9*len?V(1,0,0):up).normalize(),b=V().crossVectors(axis,a).normalize(),bow=len*.10
+  let last=-1
+  for(const [t,r] of rings){
+   const c=base.clone().lerp(tip,t).addScaledVector(a,bow*sin(PI*t));let start=0
+   for(let i=0;i<=sides;i++){
+    const q=tau*i/sides,k=w*r*(1+.10*cos(3*q)),n=flowers.put(c.clone().addScaledVector(a,k*cos(q)).addScaledVector(b,k*sin(q)),hex,.62+.52*t+.10*cos(3*q),.5,.2)
+    if(i&&last>=0)flowers.quad(last+i-1,last+i,n-1,n)
+    if(!i)start=n
+   }
+   last=start
   }
+  const end=flowers.put(tip,hex,1.18,.5,.2);for(let i=0;i<sides;i++)flowers.index.push(last+i,last+i+1,end)
  }
  // Kōrari, with opposing tiers of tubular red flowers on a dark scape.
  function blooms(x,z,size){
@@ -849,7 +854,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
      for(let i=0;i<=sides;i++){
        const a=tau*i/sides
        const q=p.clone().addScaledVector(right,r*cos(a)).addScaledVector(away,r*sin(a))
-       const idx=flowers.put(q,c,k*(.961+.043*sin(3*a+8*t)))
+       const idx=flowers.put(q,c,k*(.961+.043*sin(3*a+8*t)),2+i/sides,p.y)
        if(i===0)prev=idx
        else if(first>=0)flowers.quad(first+i-1,first+i,idx-1,idx)
      }
@@ -1044,7 +1049,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
  // The colour in a picture of leaves, a little of the hue each bush was given, and darker the further in it is.
  const leafy=(lift,extra='')=>`
     float depth_=dot(vColor,vec3(.3,.6,.1));
-    diffuseColor.rgb*=mix(vec3(1.),vColor/max(depth_,.001),.20)*clamp(pow(depth_*${lift.toFixed(2)},.55),.40,1.32);${extra}
+    diffuseColor.rgb*=mix(vec3(1.),vColor/max(depth_,.001),.20)*clamp(pow(depth_*${lift.toFixed(2)},.55),.40,1.32)*1.28;${extra}
     // Near to, a leaf has a clean edge. Far off it is smaller than a pixel, and covers only its share of one, a different share for each spray.
     vec2 grain_=vMapUv*vec2(textureSize(map,0));float far_=max(0.,.5*log2(max(dot(dFdx(grain_),dFdx(grain_)),dot(dFdy(grain_),dFdy(grain_)))));
     float edge_=clamp((diffuseColor.a-.45)/max(fwidth(diffuseColor.a),.001)+.5,0.,1.),luck_=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(vMapUv*37.)*7.+floor(gl_FragCoord.z*9000.),vec2(.06711056,.00583715))));
@@ -1053,21 +1058,21 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
  const own=file=>new URL('./planting/'+file+'.webp?v=1',import.meta.url).href
  const leafPicture=tex(own(low?'leaves-small':'leaves')),leafFaces=tex(own('leaves-faces'),1,1,true),frondPicture=tex(own(low?'fronds-small':'fronds')),frondFaces=tex(own('fronds-faces'),1,1,true)
  for(const t of [leafPicture,leafFaces,frondPicture,frondFaces])t.wrapS=t.wrapT=T.ClampToEdgeWrapping
- const cutout={map:leafPicture,normalMap:leafFaces,alphaTest:.42,alphaToCoverage:true,roughness:.47}
+ const cutout={map:leafPicture,normalMap:leafFaces,alphaTest:.42,alphaToCoverage:true,roughness:.50,normalScale:new T.Vector2(1.35,1.35)}
  standard('Coastal pōhutukawa • branches and buttresses',wood,{map:tex(asset('pohutukawa-bark')),
    normalMap:tex(asset('pohutukawa-bark-n'),1,1,true),normalScale:new T.Vector2(.81,.81)},{colour:`
     #include <color_fragment>
     float seams=sin(root.x*5.+root.y*.86+sin(root.z*8.2))*cos(root.y*4.4+root.z*13.),grain=texture2D(map,vMapUv*3.7).r;
     float moss=smoothstep(.51,.96,seams+.57*grain+.19*normalize(vNormal).y);
     diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.80,.78,.76),vec3(.060,.082,.030)*(.39+grain*1.8),moss*.75);`})
- standard('Branch sprays • pōhutukawa and coastal scrub',canopy,cutout,{uniforms:{elapsed},wave:wind('fract(uv.y*2.)*.018'),
+ standard('Branch sprays • pōhutukawa and coastal scrub',canopy,cutout,{sharp:.8,gloss:.45,uniforms:{elapsed},wave:wind('fract(uv.y*2.)*.018'),
   thin:'diffuseColor.rgb*vec3(.56,.68,.26)',colour:leafy(1.25,`
     // The undersides are pale, with a fine felt on them.
-    if(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.150,.165,.128)*(.35+7.*diffuseColor.g),.34);`)})
- standard('Ponga • arching fronds',ferns,{map:frondPicture,normalMap:frondFaces,alphaTest:.36,alphaToCoverage:true,roughness:.56},{uniforms:{elapsed},wave:wind('uv.x*uv.x*.059'),
+    if(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.150,.165,.128)*(.35+7.*diffuseColor.g),.20);`)})
+ standard('Ponga • arching fronds',ferns,{map:frondPicture,normalMap:frondFaces,alphaTest:.36,alphaToCoverage:true,roughness:.60,normalScale:new T.Vector2(1.3,1.3)},{sharp:.7,gloss:.40,uniforms:{elapsed},wave:wind('uv.x*uv.x*.059'),
   thin:'diffuseColor.rgb*(gl_FrontFacing?vec3(.62,.78,.36):vec3(.12,.17,.05))',colour:leafy(4.3,`
     // Ponga is silver underneath.
-    if(!gl_FrontFacing)diffuseColor.rgb=vec3(.30,.34,.29)*(.34+4.6*diffuseColor.g);`)})
+    if(!gl_FrontFacing)diffuseColor.rgb=vec3(.27,.29,.215)*(.34+4.4*diffuseColor.g);`)})
  const blade=`
     #include <color_fragment>
     float u=vLeaf.x,line=abs(u-.5),dp=min(1.,fwidth(u));
@@ -1078,7 +1083,10 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
     diffuseColor.rgb*=mix(vec3(.91,.98,.91),vec3(1.23,1.14,.84),old_)*.62;`
  standard('Harakeke and tī kōuka',grass,{roughness:.44},{uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.50,.62,.24)'})
  standard('Pūrei and copper tussock',meadow,{roughness:.60},{uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.62,.66,.34)'})
- standard('Toetoe, kōrari and hebe',flowers,{roughness:.68},{uniforms:{elapsed},wave:wind('.018'),colour:'#include <color_fragment>\ndiffuseColor.rgb=min(diffuseColor.rgb*.62,vec3(.8));',thin:'diffuseColor.rgb*.45'})
+ standard('Toetoe, kōrari and hebe',flowers,{roughness:.68},{uniforms:{elapsed},wave:wind('.018'),colour:`
+    #include <color_fragment>
+    diffuseColor.rgb=min(diffuseColor.rgb*.62,vec3(.8));
+    if(vLeaf.x>1.99){float r_=vLeaf.x*6.2832,fine_=1.-smoothstep(.2,1.2,fwidth(vLeaf.x)*110.);diffuseColor.rgb*=.90+.13*sin(r_*5.+vLeaf.y*1.7)+fine_*.10*sin(r_*17.+2.*sin(vLeaf.y*3.))+.07*sin(vLeaf.y*23.+3.*sin(r_*2.));}`,thin:'diffuseColor.rgb*.45'})
  standard('Greywacke',rocks,{map:tex(asset('rock_face_03'))})
  const n=low?66:88
  function coord(i){
@@ -1187,7 +1195,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
     choose([0x668149,0x4e724a,0x60845a,0x718a4b]),R(.65,1.24),R(-.9,.9))
   }
  }
- standard('Coastal canopy • shaded crowns, scrub and grass',bank,cutout,{key:'bank',uniforms:{elapsed},wave:`
+ standard('Coastal canopy • shaded crowns, scrub and grass',bank,cutout,{key:'bank',sharp:.8,gloss:.45,uniforms:{elapsed},wave:`
     float wave=dot(position.xz,vec2(.48,.61))-elapsed*1.61,tip=smoothstep(.014,.465,mod(uv.y,.5));
     transformed.xz+=tip*vec2(.037,.014)*(sin(wave)+.39*sin(2.63*wave+position.y));`,thin:'diffuseColor.rgb*vec3(.58,.70,.28)',colour:leafy(4.6)},!low)
  seed=scrubSeed
@@ -1205,7 +1213,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
   uniforms:{cover:{value:ao},stoneFace:{value:stoneFace},scrub:{value:scrubMap},airy:{value:air_}},before:'uniform sampler2D cover,stoneFace,scrub,airy;',colour:`
     #include <color_fragment>
     vec2 p=root.xz;
-    vec3 chips=texture2D(map,vMapUv).rgb;
+    vec3 chips=texture2D(map,vMapUv).rgb*(.30+2.4*dot(texture2D(map,vMapUv*3.7+.31).rgb,vec3(.3,.6,.1)));
     // Compressing the old overhead map down a bluff stretched it into streaks.
     vec3 axis=abs(normalize(cross(dFdx(root),dFdy(root))));
     vec2 slopeUV=vec2(p.x+.65*p.y,root.y-.26*p.y+.19*p.x);
@@ -1216,7 +1224,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
     float turf=smoothstep(.22,.76,.63*bank+.37*rock+.31*smoothstep(3.7,7.,abs(p.y)))*smoothstep(.49,1.12,abs(p.x+.52));
     // close under plants and stones, less of the air's light gets in than the air itself knows
     float near_=.34+.66*texture2D(cover,p/48.+.5).r;
-    vec3 soil=chips*vec3(1.11,.80,.66)*(.62+rock*.77);
+    vec3 soil=mix(chips,vec3(dot(chips,vec3(.3,.6,.1))),.35)*vec3(.92,.76,.60)*(.55+rock*.70);
     float moss=smoothstep(.39,.66,.31*bank+.21*rock+.34*grit+.14*(1.-near_));
     soil=mix(soil,heath*vec3(.46,.70,.36),.78*moss)*(.56+.59*grit);
     float outer=smoothstep(.7,2.8,max(abs(p.x)-9.68,p.y-3.26)),lichen=smoothstep(.31,.69,rock*.43+bank*.22+grit*.35);

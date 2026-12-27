@@ -11,7 +11,9 @@ def turn(a,yaw):
 def blur(a,sx,sy):p=cv2.copyMakeBorder(a,0,0,400,400,cv2.BORDER_WRAP);return cv2.GaussianBlur(p,(0,0),sigmaX=sx,sigmaY=sy,borderType=cv2.BORDER_REPLICATE)[:,400:-400]
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def day(b,e,phi):
-    w=ss(13,1.5,e)[...,None];t=np.array([.62,.74,.86],np.float32)*(1-ss(0,8,e))[...,None]+np.array([.40,.57,.82],np.float32)*ss(0,8,e)[...,None];return b*(1-w*.78)+t*.62*w*.78
+    # the haze low down: pale towards the sun, a clearer blue on the far side of the sky
+    w=ss(13,1.5,e)[...,None];away=(.5-.5*np.cos(np.radians(phi-SUN)))[...,None].astype(np.float32);t=np.array([.62,.74,.86],np.float32)*(1-ss(0,8,e))[...,None]+np.array([.40,.57,.82],np.float32)*ss(0,8,e)[...,None]
+    t=t*(1-away)+away*(np.array([.60,.80,1.02],np.float32)*(1-ss(0,9,e))[...,None]+np.array([.34,.60,1.0],np.float32)*ss(0,9,e)[...,None]);return b*(1-w*.78)+t*.62*w*.78
 def dusk(b,e,phi):
     near=np.exp(-((phi+SUN+180)%360-180)**2/(2*46**2))[...,None];w=ss(8,.6,e)[...,None];t=np.array([.60,.335,.185],np.float32)*near+np.array([.245,.215,.235],np.float32)*(1-near);return b*(1-w*.6)+t*.62*w*.6
 def go(name,src,mean,mood,tint=(1,1,1),lid=9.,vivid=1.):
@@ -29,3 +31,5 @@ def show(c,ex,phi0,fov=75,w=1300,h=640):
 if __name__=='__main__':
     d=sys.argv[1];a=go('day',d+'/kloofendal_48d_partly_cloudy_puresky.hdr',.41,day,(.95,1.,1.03),9.,1.12);b=go('dusk',d+'/industrial_sunset_02_puresky.hdr',.165,dusk,(1.05,.985,.99),14.,1.18)
     cv2.imwrite('/tmp/skies.jpg',np.vstack([np.hstack([show(a,1.85,0),show(a,1.85,np.pi)]),np.hstack([show(b,2.15,0),show(b,2.15,np.pi)])]),[1,92])
+    from PIL import Image
+    for n in('day','dusk'):Image.open(OUT/f'sky-{n}.webp').convert('RGB').save(OUT/f'sky-{n}.avif','AVIF',quality=66,subsampling='4:4:4',speed=4)   # what most browsers load

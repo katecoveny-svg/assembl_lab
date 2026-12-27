@@ -15,7 +15,7 @@ main{height:100vh;height:100dvh;width:100%;display:flex}
 #screen{display:block;height:100%;width:100%;touch-action:none;cursor:grab;outline:none;background:linear-gradient(180deg,#645767,#322521)}
 #screen:active{cursor:grabbing}
 #screen:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-#stage::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#100f1a5c,transparent 20%,transparent 74%,#16110a70);pointer-events:none}
+#stage::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#100f1a42,transparent 18%,transparent 74%,#16110a70);pointer-events:none}
 header,footer{position:absolute;inset-inline:var(--pad);display:flex;justify-content:space-between;align-items:center;z-index:2;pointer-events:none}
 header>*:not(.location),footer>*:not(.location){pointer-events:auto}
 header{top:calc(var(--edge) + env(safe-area-inset-top))}
@@ -196,7 +196,7 @@ input[aria-invalid=true]{outline:2px solid #ab3d2b}
  #design{padding:0 12px}#design svg{display:none}
 }
 
-#stage.saved #screen{background:center/cover url('/lab/ui/studios/ridge.webp');cursor:auto;touch-action:auto}
+#stage.saved #screen{background:center/cover url('/lab/ui/studios/ridge.webp?v=2');cursor:auto;touch-action:auto}
 #stage.saved :is(nav,#adjust,.location,#walkbar){display:none!important}
 #stage.saved footer{align-items:flex-end;justify-content:flex-end}
 #stage.saved #failure{inset:auto auto 25px 20px;display:flex;flex-direction:row;gap:14px;padding:9px 16px;text-align:left;background:#16130edb;border-radius:14px;z-index:1;font-size:14px}

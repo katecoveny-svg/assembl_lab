@@ -102,17 +102,17 @@ def flower(sh,p,r):
         if R.random()<.5:sh.leaf(q-d*r*.02,d,V((0,0,1)),r*.06,r*.05,(0,0,1,1),(.62,.42,.07),2,k=1)
 def cell(o,c,r):o.location=(c-.5,r-.5,0)
 def pohutukawa():
-    fresh();D=A+'/island_tree_02/textures/island_tree_02_leaves_';b=boxes(D+'alpha_2k.png',.004);mats=[material('leaf',D+'diff_2k.png',D+'alpha_2k.png',D+'nor_gl_2k.png'),material('wood'),material('stamen',near=.03,depth=.6)];print('leaves in the sheet',len(b))
+    fresh();D=A+'/island_tree_02/textures/island_tree_02_leaves_';b=boxes(D+'alpha_2k.png',.004);mats=[material('leaf',D+'diff_2k.png',D+'alpha_2k.png',D+'nor_gl_2k.png'),material('wood'),material('stamen',near=.03,depth=.6)];
     def tint(young,q):return (1.35,1.42,1.05) if young else (.60,.84,.80) if q.random()<.8 else (.86,.92,.62)
     for k in range(4):
-        sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.80,.50,.98,.112,.0085,(.115,.085,.066),first=.08,z=.16,both=.45);R.shuffle(e);print('ends',len(e));shoots(sh,e,(5,8),(.076,.108),.44,b,tint)
+        sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.80,.50,.98,.112,.0085,(.115,.085,.066),first=.08,z=.16,both=.45);R.shuffle(e);shoots(sh,e,(5,8),(.076,.108),.44,b,tint)
         if k==3:
             for p,d in R.sample(e,min(len(e),22)):
                 if p.y>-.30:flower(sh,p+d*.02+V((0,0,.05)),R.uniform(.040,.056))
         fit(sh);cell(sh.build(f's{k}',mats),k%2,k//2)
     shoot('pohutukawa',1536,1536,2.,0,0)
 def scrub():
-    fresh();D=A+'/island_tree_02/textures/island_tree_02_leaves_';S=A+'/searsia_lucida/textures/searsia_lucida_';b=boxes(D+'alpha_2k.png',.004);bs=[q for q in boxes(S+'alpha_2k.png',.0015) if q[2]<.45 and q[1]>.55];G='plain';mats=[material('leaf',D+'diff_2k.png',D+'alpha_2k.png',D+'nor_gl_2k.png'),material('wood'),material('plain',near=.06)];oval=(0,0,1,1)
+    fresh();D=A+'/island_tree_02/textures/island_tree_02_leaves_';b=boxes(D+'alpha_2k.png',.004);mats=[material('leaf',D+'diff_2k.png',D+'alpha_2k.png',D+'nor_gl_2k.png'),material('wood'),material('plain',near=.06)]
     def tiny(sh,ends,n,L,ratio,tint):
         for p,d in ends:
             for i in range(n):
@@ -120,8 +120,8 @@ def scrub():
                 for w in(q,q+e*l*.35+x+z*.5,q+e*l+z,q+e*l*.35-x+z*.5):sh.v.append(w);sh.uv.append((0,0));sh.c.append(c)
                 sh.f.append((b0,b0+1,b0+2,b0+3));sh.m.append(2)
     # the picture's cells, as the garden asks for them: top left, top right, bottom left (grass), bottom right
-    sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.86,.50,.80,.062,.0066,(.16,.12,.095),first=.05,fine=.60,both=.6,z=.12);print('ends',len(e));tiny(sh,e,20,(.024,.040),.27,lambda q:[c*q.uniform(.7,1.25) for c in((.105,.150,.058) if q.random()<.8 else (.17,.18,.075))]);fit(sh);cell(sh.build('manuka',mats),0,1)
-    sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.82,.52,1.0,.092,.0074,(.15,.115,.085),first=.06,both=.5,z=.14);print('ends',len(e));shoots(sh,e,(6,9),(.052,.076),.47,b,lambda y,q:(1.5,1.7,1.0) if y else (.75,1.12,.72));fit(sh);cell(sh.build('coprosma',mats),1,1)
+    sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.86,.50,.80,.062,.0066,(.16,.12,.095),first=.05,fine=.60,both=.6,z=.12);tiny(sh,e,20,(.024,.040),.27,lambda q:[c*q.uniform(.7,1.25) for c in((.105,.150,.058) if q.random()<.8 else (.17,.18,.075))]);fit(sh);cell(sh.build('manuka',mats),0,1)
+    sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.82,.52,1.0,.092,.0074,(.15,.115,.085),first=.06,both=.5,z=.14);shoots(sh,e,(6,9),(.052,.076),.47,b,lambda y,q:(1.5,1.7,1.0) if y else (.75,1.12,.72));fit(sh);cell(sh.build('coprosma',mats),1,1)
     sh=Sheet()
     for i in range(190):
         a=R.uniform(-1,1);x0=R.uniform(-.13,.13);H=R.uniform(.45,.94)*(1-.35*a*a);lean=a*R.uniform(.18,.5);w=R.uniform(.0035,.0085);dry=R.random()<.30;c=[q*R.uniform(.7,1.2) for q in((.30,.235,.115) if dry else (.115,.165,.052))];b0=len(sh.v);n=9;z=R.uniform(-.08,.08)
@@ -130,13 +130,13 @@ def scrub():
             for q in(-1,1):sh.v.append(p+V((q*k,0,q*k*tw)));sh.uv.append((0,0));sh.c.append([u*(.55+.6*t) for u in c])
             if j:m=b0+2*j;sh.f.append((m-2,m-1,m+1,m));sh.m.append(2)
     cell(sh.build('grass',mats),0,0)
-    sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.74,.48,1.0,.128,.0095,(.16,.13,.09),first=.08,both=.4,z=.16);print('ends',len(e));shoots(sh,e,(5,7),(.105,.150),.48,b,lambda y,q:(1.55,1.75,.95) if y else (.78,1.15,.66));fit(sh);cell(sh.build('broadleaf',mats),1,0)
+    sh=Sheet();e=twigs(sh,V((0,-.485,-.05)),.74,.48,1.0,.128,.0095,(.16,.13,.09),first=.08,both=.4,z=.16);shoots(sh,e,(5,7),(.105,.150),.48,b,lambda y,q:(1.55,1.75,.95) if y else (.78,1.15,.66));fit(sh);cell(sh.build('broadleaf',mats),1,0)
     shoot('scrub',1536,1536,2.,0,0)
 def ponga():
     fresh();D=A+'/fern_02/textures/fern_02_';b=boxes(D+'alpha_2k.png',.003);b=sorted(b,key=lambda q:-(q[3]-q[1]))[:5];mats=[material('leaf',D+'diff_2k.jpg',D+'alpha_2k.png',D+'nor_gl_2k.exr',near=.10,depth=.22),material('wood')];sh=Sheet();n=27;last=V((0,0,0))
     for i in range(1,31):q=V((2.*i/30,.012*math.sin(i*.4),0));r=.0125*(1-i/30)**.8+.0016;sh.stick(last,q,r,r,(.20,.17,.075));last=q
     for i in range(n):
-        t=.035+.955*(i/n)**.94;L=.505*(math.sin(math.pi*min(1,.13+.93*t))**.62)*(1-.10*t)*(1 if t<.9 else 1-(t-.9)*4.5)
+        t=.105+.885*(i/n)**.94;u=(t-.105)/.885;L=.505*min(1,(.20+u*4.2))*(1-.86*max(0,(u-.34)/.66)**2.1)
         for s in(-1,1):
             a=s*(1.30-.42*t+R.uniform(-.06,.06));d=turn(V((1,0,0)),a);l=max(.03,L*R.uniform(.93,1.05));q=R.choice(b);w=(q[2]-q[0])/(q[3]-q[1]);c=R.uniform(.88,1.14);p=V((2*t+R.uniform(-.004,.004),0,R.uniform(-.004,.012)));sh.leaf(p,(d+V((.0,0,R.uniform(-.06,.06)))),V((R.uniform(-.12,.12),R.uniform(-.2,.2),1)).normalized(),l,max(l*w*1.10,.066*(1-.35*t)),q,(1.28*c,1.42*c,1.18*c),0,fold=.05,curl=R.uniform(.02,.16),k=7)
     sh.build('frond',mats);shoot('ponga',1536,768,2.,1.,0)

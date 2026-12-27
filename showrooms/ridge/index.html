@@ -7,21 +7,24 @@
 <title>Architectural walkthrough | assembl.</title>
 <meta name="description" content="Explore a three-level timber house in 3D. An interpretation of Tuarangi by TOA Architects set in an imagined coastal garden.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="ridge.css?v=light20">
+<link rel="stylesheet" href="ridge.css?v=bay21">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
 <link rel="modulepreload" href="/shared/rendering/architecture.mjs?v=1">
-<link rel="modulepreload" href="./view.mjs?v=light20">
-<link rel="modulepreload" href="./land.mjs?v=arrival17">
-<link rel="modulepreload" href="./light.mjs?v=light20">
-<link rel="modulepreload" href="./floor.mjs?v=light20">
-<link rel="modulepreload" href="./house.mjs?v=light20">
+<link rel="modulepreload" href="./view.mjs?v=bay21">
+<link rel="modulepreload" href="./land.mjs?v=bay21">
+<link rel="modulepreload" href="./heavens.mjs?v=bay21">
+<link rel="modulepreload" href="./water.mjs?v=bay21">
+<link rel="modulepreload" href="./air.mjs?v=bay21">
+<link rel="modulepreload" href="./light.mjs?v=bay21">
+<link rel="modulepreload" href="./floor.mjs?v=bay21">
+<link rel="modulepreload" href="./house.mjs?v=bay21">
 <link rel="modulepreload" href="./interiors.mjs?v=light20">
 <link rel="modulepreload" href="./kitchen.mjs?v=light20">
 <link rel="modulepreload" href="/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
 
-<link rel="modulepreload" href="./app.mjs?v=light20">
+<link rel="modulepreload" href="./app.mjs?v=bay21">
 <link rel="modulepreload" href="./takeoff-snapshot.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-panel.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-catalogue.mjs">
@@ -40,18 +43,14 @@
     }
     const entry=query.size===0||query.size===1&&query.has('stats')
     const lounge=query.get('view')==='1'&&query.get('open')==='1'&&query.get('dusk')==='0'&&query.size===3
-    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=light20','image','high')
-    if(globalThis.DecompressionStream){
-      warm('./daylight16.bin','fetch')
-      if((matchMedia('(pointer:coarse)').matches||innerWidth<690)&&!navigator.connection?.saveData) {
-        warm(query.get('dusk')==='0'?'./bay-day16.bin':'./bay-dusk16.bin','fetch')
-      }
-    }
-    // The light in the house (light.mjs): the hour it opens at, and the lamps.
-    warm('./light/house.json?v=1','fetch');warm('./light/corners.pack?v=1','fetch')
-    for(const name of [query.get('dusk')==='0'?'day':'dusk','lamp'])warm('./light/'+name+'.avif?v=1','image')
+    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=bay21','image','high')
+    // The hour it opens at: the light in the house, the sky, the land across the water, the air in the garden, and the leaves.
+    const hour=query.get('dusk')==='0'?'day':'dusk',small=matchMedia('(pointer:coarse)').matches||innerWidth<690?'-small':''
+    for(const name of ['house.json','corners.pack','air.pack','coast.json','sky-'+hour+'.bin'])warm('./light/'+name+'?v=2','fetch')
+    for(const name of [hour,'lamp','sky-'+hour,'coast-'+hour,'coast-shape'])warm('./light/'+name+'.avif?v=2','image')
+    for(const name of ['leaves'+small,'leaves-faces','fronds'+small,'fronds-faces'])warm('./planting/'+name+'.webp?v=1','image')
     for(const name of ['cedar','charred','rough_linen','concrete_wall_006','studio-limestone',
-      'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n','pohutukawa-sprays',
+      'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n',
       'aerial_grass_rock','rock_face_03','chips-color'])warm('/agency-home/pavilion/assets/'+name+'.webp','image')
     for(const name of ['oak_veneer_01','walnut_veneer'])warm('/architecture/house/materials/'+name+'-diff.webp','image')
   }
@@ -117,7 +116,7 @@
   </section>
   <section id="summary" hidden>
     <h2>Your design brief</h2>
-    <p class="note">Architecture reference · <a href="https://www.toa.nz/work/tuarangi/" target="_blank" rel="noopener noreferrer">Tuarangi by TOA Architects</a><br>3D interpretation by assembl. The coastal setting, plan depths and finishes are illustrative.</p>
+    <p class="note">Architecture reference · <a href="https://www.toa.nz/work/tuarangi/" target="_blank" rel="noopener noreferrer">Tuarangi by TOA Architects</a><br>3D interpretation by assembl. The ridge it stands on, the garden, plan depths and finishes are illustrative.<br>The land across the water is real: Te Matuku Bay, Waiheke, painted from heights and aerial photos sourced from <a href="https://data.linz.govt.nz/" target="_blank" rel="noopener noreferrer">LINZ</a> (photos licensed by Auckland Council) and reused under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. The skies are photographs from <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Poly Haven</a>.</p>
     <dl id="details"></dl>
     <label for="budget">Target budget <span>NZD, optional</span></label>
     <input id="budget" type="text" inputmode="numeric" maxlength="14" placeholder="Enter a target">
@@ -131,6 +130,6 @@
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=light20"></script>
+<script type="module" src="app.mjs?v=bay21"></script>
 </body>
 </html>

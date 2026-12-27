@@ -4,7 +4,7 @@
 export function garden({T,renderer,heaven,low,posts}){
  const base=new URL('./light/',import.meta.url).href,KEY='?v=2',V=(...a)=>new T.Vector3(...a)
  const none=new T.Data3DTexture(new Uint8Array(16).fill(128),1,1,4);none.format=T.RGBAFormat;none.minFilter=none.magFilter=T.LinearFilter;none.unpackAlignment=1;none.needsUpdate=true
- const u={airPic:{value:none},airLo:{value:V()},airStep:{value:V(1,1,1)},airN:{value:V(1,1,1)},airMost:{value:V(.4,.15,.1)},lampLevel:{value:0},twilight:heaven.u.twilight,posts:{value:posts}}
+ const u={airPic:{value:none},airLo:{value:V()},airStep:{value:V(1,1,1)},airN:{value:V(1,1,1)},airMost:{value:V(.4,.15,.1)},lampLevel:{value:0},airGain:{value:1},twilight:heaven.u.twilight,posts:{value:posts}}
  const ready=fetch(base+'air.pack'+KEY).then(r=>{if(!r.ok)throw Error('air.pack');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>{
   const all=new Uint8Array(b),k=all[0]+all[1]*256,q=JSON.parse(new TextDecoder().decode(all.subarray(2,2+k))),[x,y,z]=q.n,o=new Uint8Array(x*y*z*16);let i=2+k
   // kept as steps from one cell to the next: light, mood by mood, one channel after another
@@ -13,15 +13,15 @@ export function garden({T,renderer,heaven,low,posts}){
   u.airLo.value.set(...q.lo);u.airStep.value.set(...q.step);u.airN.value.set(...q.n);u.airMost.value.set(...q.most)
  })
  const vary='varying vec3 vMean,vLean,vSpot; varying vec4 vLamp; varying float vSunny;\n'
- const vertex=vary+`uniform highp sampler3D airPic; uniform vec3 airLo,airStep,airN,airMost; uniform float twilight,lampLevel;
+ const vertex=vary+`uniform highp sampler3D airPic; uniform vec3 airLo,airStep,airN,airMost; uniform float twilight,lampLevel,airGain;
   void breathe(vec3 p){
    vec3 g=(clamp((p-airLo)/airStep,vec3(0.),airN-1.)+.5)/vec3(airN.xy,airN.z*4.);vec4 a=vec4(0.),b=a,c=a,d=a;
    if(twilight<1.){a=textureLod(airPic,g,0.);b=textureLod(airPic,g+vec3(0.,0.,.25),0.);}
    if(twilight>0.){c=textureLod(airPic,g+vec3(0.,0.,.5),0.);d=textureLod(airPic,g+vec3(0.,0.,.75),0.);}
    vec3 A=a.rgb*a.rgb*airMost.x*(1.-twilight),C=c.rgb*c.rgb*airMost.y*twilight;float x=dot(A,vec3(.2126,.7152,.0722)),y=dot(C,vec3(.2126,.7152,.0722));
-   // An eye looking into the shade opens up for it, and so does this.
+   // An eye looking into the shade opens up for it, and more so from indoors (airGain). So does this. A camera would also take some of the blue out.
    float bright=max(x+y,1e-5)/(airMost.x*(1.-twilight)+airMost.y*twilight);
-   vMean=(A+C)*pow(clamp(bright,.03,1.),-.34)*mix(1.12,1.75,twilight);vLean=((b.xyz*255.-128.)*x+(d.xyz*255.-128.)*y)/(127.*max(x+y,1e-5))*1.6;vSunny=mix(a.w,c.w,twilight);vSpot=p;
+   vMean=(A+C)*pow(clamp(bright,.03,1.),-.34)*mix(1.32,1.80,twilight)*vec3(1.07,1.,.86);vLean=((b.xyz*255.-128.)*x+(d.xyz*255.-128.)*y)/(127.*max(x+y,1e-5))*1.6;vSunny=mix(a.w,c.w,twilight);vSpot=p;vMean*=mix(airGain,1.+(airGain-1.)*.22,smoothstep(.03,.55,vSunny));
    vLamp=vec4(vec3(clamp(p.x,-9.,9.5),4.3,1.)-p,d.w*d.w*airMost.z*lampLevel);
   }
  `
@@ -40,7 +40,7 @@ export function garden({T,renderer,heaven,low,posts}){
   }
  `
  // thin: the colour of the light that comes through. shade: how much of the air's light reaches in here. crisp: whether the sun's shadow is looked up for every pixel
- const lit=({thin='vec3(0.)',shade='1.',crisp=!low}={})=>`
+ const lit=({thin='vec3(0.)',shade='1.',gloss=1,crisp=!low}={})=>`
   vec3 geometryPosition=-vViewPosition,geometryNormal=normal,geometryViewDir=normalize(vViewPosition),geometryClearcoatNormal=vec3(0.);
   vec3 N_=normal*mat3(viewMatrix),thin=${thin};float shade_=${shade};
   reflectedLight.indirectDiffuse+=(material.diffuseColor*airOn(N_)+thin*airOn(-N_))*shade_+material.diffuseColor*postOn(N_)+thin*postOn(-N_);
@@ -56,10 +56,10 @@ export function garden({T,renderer,heaven,low,posts}){
    reflectedLight.directDiffuse+=directLight.color*max(0.,-dot(geometryNormal,directLight.direction))*thin*RECIPROCAL_PI;
   #endif
   // A leaf shines with the sky it can see, and only as much of it as there is up there.
-  reflectedLight.indirectSpecular+=airOn(reflect(-geometryViewDir,normal)*mat3(viewMatrix))*EnvironmentBRDF(geometryNormal,geometryViewDir,material.specularColor,material.specularF90,material.roughness)*shade_;
+  reflectedLight.indirectSpecular+=airOn(reflect(-geometryViewDir,normal)*mat3(viewMatrix))*EnvironmentBRDF(geometryNormal,geometryViewDir,material.specularColor,material.specularF90,material.roughness)*shade_*${gloss.toFixed(2)};
  `
  // wave: how far this moves in the wind. colour: what it does to its own colour. rough: how far its shine is spread
- function dress(m,{key,wave='',colour='',before='',uniforms={},...how}={}){
+ function dress(m,{key,wave='',colour='',before='',uniforms={},sharp=0,...how}={}){
   m.customProgramCacheKey=()=>'ridge-air-1 '+key
   m.onBeforeCompile=s=>{
    Object.assign(s.uniforms,u,uniforms)
@@ -67,6 +67,8 @@ export function garden({T,renderer,heaven,low,posts}){
     vLeaf=uv;breathe(position);${wave}`)
    s.fragmentShader='varying vec2 vLeaf;\n'+s.fragmentShader.replace('void main() {',fragment+before+'\nvoid main() {\nvec3 root=vSpot;')
     .replace('#include <color_fragment>',colour||'#include <color_fragment>').replace('#include <alphatest_fragment>','')
+    .replace('#include <map_fragment>',sharp?`diffuseColor*=texture2D(map,vMapUv,-${sharp.toFixed(1)});`:'#include <map_fragment>')
+    .replace('#include <normal_fragment_maps>',sharp?`vec3 faces_=texture2D(normalMap,vNormalMapUv,-${(sharp+.4).toFixed(1)}).xyz*2.-1.;faces_.xy*=normalScale;normal=normalize(tbn*faces_);`:'#include <normal_fragment_maps>')
     .replace('#include <lights_fragment_begin>',lit(how)).replace('#include <lights_fragment_maps>','').replace('#include <lights_fragment_end>','')
   }
   return m

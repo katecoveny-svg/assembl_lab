@@ -40,7 +40,7 @@ export const SUNS={day:{at:[18,21,27],color:0xfff0d6,power:4.7},dusk:{at:[18,2,2
 export function heavens({T,renderer,low,dusk}){
  const base=new URL('./light/',import.meta.url).href,KEY='?v=2',grey=(r=.3,g=.4,b=.5)=>{const t=new T.DataTexture(new Uint8Array([r*255,g*255,b*255,255]),1,1);t.needsUpdate=true;return t}
  const u={skyDay:{value:grey(.5,.5,.5)},skyDusk:{value:grey(.5,.5,.5)},skyDayLight:{value:grey()},skyDuskLight:{value:grey(.2,.2,.25)},coastDay:{value:grey(0,0,0)},coastDusk:{value:grey(0,0,0)},coastShape:{value:grey(0,.5,0)},coastMost:{value:new T.Vector2(1,1)},twilight:{value:+dusk}}
- const picture=async(n,mips)=>{const L=new T.TextureLoader(),t=await L.loadAsync(base+n+'.avif'+KEY).catch(()=>L.loadAsync(base+n+'.webp'+KEY));t.colorSpace=T.NoColorSpace;t.flipY=false;t.wrapS=mips?T.ClampToEdgeWrapping:T.RepeatWrapping;t.generateMipmaps=!!mips;t.magFilter=T.LinearFilter;t.minFilter=mips?T.LinearMipmapLinearFilter:T.LinearFilter;renderer.initTexture(t);return t}
+ const picture=async(n,mips,two)=>{const L=new T.TextureLoader(),t=await L.loadAsync(base+n+'.avif'+KEY).catch(()=>L.loadAsync(base+n+'.webp'+KEY));if(two)t.format=T.RGFormat;t.colorSpace=T.NoColorSpace;t.flipY=false;t.wrapS=mips?T.ClampToEdgeWrapping:T.RepeatWrapping;t.generateMipmaps=!!mips;t.magFilter=T.LinearFilter;t.minFilter=mips?T.LinearMipmapLinearFilter:T.LinearFilter;renderer.initTexture(t);return t}
  const light=async n=>{
   const r=await fetch(base+'sky-'+n+'.bin'+KEY);if(!r.ok)throw Error('sky-'+n);const q=new Uint16Array(await r.arrayBuffer()),o=new Uint16Array(128*32*4)
   for(let i=0;i<4096;i++){for(let k=0;k<3;k++)o[4*i+k]=T.DataUtils.toHalfFloat((q[3*i+k]/65535)**2*8);o[4*i+3]=15360}
@@ -48,12 +48,14 @@ export function heavens({T,renderer,low,dusk}){
  }
  const had={},hour=n=>had[n]??=Promise.all([picture('sky-'+n),light(n),picture('coast-'+n,true)])
  const mood=async d=>{const n=d?'dusk':'day',N=d?'Dusk':'Day',[a,b,c]=await hour(n);u['sky'+N].value=a;u[`sky${N}Light`].value=b;u['coast'+N].value=c}
- const ready=Promise.all([mood(dusk),picture('coast-shape',true).then(t=>{u.coastShape.value=t}),fetch(base+'coast.json'+KEY).then(r=>r.json()).then(m=>u.coastMost.value.set(...m.most))])
+ // On a phone only one hour is held at a time.
+ const only=d=>{const n=d?'day':'dusk',N=d?'Day':'Dusk';had[n]?.then(all=>{for(const k of ['sky'+N,`sky${N}Light`,'coast'+N])u[k].value=grey(0,0,0);for(const t of all)t.dispose()});delete had[n]}
+ const ready=Promise.all([mood(dusk),picture('coast-shape',true,true).then(t=>{u.coastShape.value=t}),fetch(base+'coast.json'+KEY).then(r=>r.json()).then(m=>u.coastMost.value.set(...m.most))])
  // The sky as a rough mirror sees it, for metal and glass and leaves.
  let maker=null,kept=null
  const room=new T.Scene(),dome=new T.Mesh(new T.SphereGeometry(50,48,24),new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 w;'+heavensGlsl+`void main(){vec3 d=normalize(w);float f;vec4 l=landIn(vec3(0.,${PAINTED},0.),d,2.,f);vec3 c=d.y>0.?skyIn(d,.8):mix(vec3(.05,.085,.075),vec3(.022,.034,.034),twilight)*(1.+d.y*.4);gl_FragColor=vec4(mix(c,l.rgb,l.a),1.);}`}))
  room.add(dome)
  function mirror(){maker??=new T.PMREMGenerator(renderer);const was=renderer.toneMapping;const r=maker.fromScene(room,0,.1,100);renderer.toneMapping=was;kept?.dispose();kept=r;return r.texture}
- return {u,mood,ready,mirror,dispose(){for(const k in u)u[k].value?.dispose?.();kept?.dispose();maker?.dispose();dome.geometry.dispose();dome.material.dispose()}}
+ return {u,mood,only,ready,mirror,dispose(){for(const k in u)u[k].value?.dispose?.();kept?.dispose();maker?.dispose();dome.geometry.dispose();dome.material.dispose()}}
 }

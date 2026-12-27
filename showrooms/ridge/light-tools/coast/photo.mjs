@@ -1,6 +1,6 @@
 // LINZ aerial photos over a rectangle: node photo.mjs out.rgb left top width height px
-import {openCog} from '/home/claude/assembl_lab/roof-solar/linz/cog.js';import {sheetAt} from '/home/claude/assembl_lab/roof-solar/linz/nztm.js';import {createRequire} from 'module';import fs from 'fs'
-const sharp=createRequire('/opt/npm-tools/')('sharp'),[,,out,L_,T_,W_,H_,PX,SET='auckland/auckland_2010-2012_0.5m',SC='10000']=process.argv,left=+L_,top=+T_,wm=+W_,hm=+H_,px=+PX,NW=Math.round(wm/px),NH=Math.round(hm/px),o=Buffer.alloc(NW*NH*3),jobs=new Map,[w,h]=SC==='10000'?[4800,7200]:SC==='5000'?[2400,3600]:[480,720]
+import {openCog} from '../../../../roof-solar/linz/cog.js';import {sheetAt} from '../../../../roof-solar/linz/nztm.js';import fs from 'fs'
+const sharp=(await import(process.env.SHARP||'sharp')).default,[,,out,L_,T_,W_,H_,PX,SET='auckland/auckland_2010-2012_0.5m',SC='10000']=process.argv,left=+L_,top=+T_,wm=+W_,hm=+H_,px=+PX,NW=Math.round(wm/px),NH=Math.round(hm/px),o=Buffer.alloc(NW*NH*3),jobs=new Map,[w,h]=SC==='10000'?[4800,7200]:SC==='5000'?[2400,3600]:[480,720]
 const tile=(e,n)=>{const s=sheetAt(e,n);if(!s)return null;const c=Math.floor((e-s.left)/w),r=Math.floor((s.top-n)/h);return{name:`${s.code}_${SC}_${String(r+1).padStart(2,'0')}${String(c+1).padStart(2,'0')}`}}
 for(let e=left;e<=left+wm+w-1;e+=w)for(let n=top;n>=top-hm-h+1;n-=h){const t=tile(Math.min(e,left+wm),Math.max(n,top-hm));if(t)jobs.set(t.name,t)}
 let got=0

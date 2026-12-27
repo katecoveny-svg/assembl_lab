@@ -239,7 +239,7 @@ export async function createView(canvas,config){
     return drawing
   }
   let lastDoorShadow=-Infinity
-  const centre=V()
+  const centre=V(),indoors=V(-1,4.5,0)
   function draw(t){
     frame=0
     if(disposed||document.hidden)return
@@ -301,11 +301,11 @@ export async function createView(canvas,config){
     if(turning){
       const k=ease(clamp((t-turning.start)/900,0,1))
       hour=turning.from+(turning.to-turning.from)*k;light()
-      if(k>=1)turning=null
+      if(k>=1){turning=null;if(low){heaven.only(hour);traced.only(hour)}}
       else invalidate()
       stale=true
     }
-    traced.eye(camera.position)
+    traced.eye(pose===6?indoors:camera.position);land.air.u.airGain.value=1+.42*(traced.u.roomGain.value-1)
     if(stale&&!turning){stale=false;scene.environment=heaven.mirror();traced.probe()}
     if(pose!==6)traced.reflect(camera)
     if(pose===6){

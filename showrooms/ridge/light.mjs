@@ -5,7 +5,7 @@ import {mirrorFloor,mirrorGlsl} from './floor.mjs?v=bay21'
 
 export function followed({T,renderer,scene,phone,dusk}){
  const floor=mirrorFloor({T,renderer,scene,level:3.2,share:phone?.38:.5})
- const base=new URL('./light/',import.meta.url).href,KEY='?v=1'
+ const base=new URL('./light/',import.meta.url).href,KEY='?v=2'
  const one=(r=0,g=0,b=0)=>{const t=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.needsUpdate=true;return t}
  const u={dayPic:{value:one()},duskPic:{value:one()},lampPic:{value:one()},picMost:{value:new T.Vector3(1,1,1)},cornerMost:{value:new T.Vector3(1,1,1)},twilight:{value:+dusk},lampLevel:{value:0},
   roomA:{value:null},roomB:{value:null},probed:{value:0},roomGain:{value:1}}
@@ -16,6 +16,7 @@ export function followed({T,renderer,scene,phone,dusk}){
  }
  const start=Promise.all([file('house.json').then(r=>r.json()),file('corners.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())]),had={}
  const mood=async d=>{const n=d?'dusk':'day';had[n]??=picture(n);u[n+'Pic'].value=await had[n]}
+ const only=d=>{const n=d?'day':'dusk';had[n]?.then(t=>{u[n+'Pic'].value=one();t.dispose()});delete had[n]}
  const ready=Promise.all([start,mood(dusk),picture('lamp').then(t=>{u.lampPic.value=t})])
  // Where each corner looks for its light. Twelve numbers: for a flat face, where it is in the picture; otherwise the light itself.
  async function dress(meshes){
@@ -126,6 +127,6 @@ export function followed({T,renderer,scene,phone,dusk}){
   if(!heavy){heavy=[];scene.traverse(o=>{if(o.isMesh&&(o.name==='polished'||o.parent?.name.startsWith('Ridge vegetation')&&!/sky|cloud|gulf|sea|headlands|horizon/i.test(o.name)))heavy.push(o)})}
   floor.draw(camera,heavy)
  }
- return {u,mirrored,lit:light,ready,mood,probe,eye,reflect,dress(m){dressed=dress(m);dressed.catch(()=>{})},settle:()=>Promise.all([ready,dressed]),
+ return {u,mirrored,lit:light,ready,mood,only,probe,eye,reflect,dress(m){dressed=dress(m);dressed.catch(()=>{})},settle:()=>Promise.all([ready,dressed]),
   dispose(){floor.dispose();for(const c of cubes)c.dispose();for(const k of kept)k?.dispose();maker?.dispose();for(const k of ['dayPic','duskPic','lampPic'])u[k].value.dispose()}}
 }
