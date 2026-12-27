@@ -15,7 +15,7 @@ main{height:100vh;height:100dvh;width:100%;display:flex}
 #screen{display:block;height:100%;width:100%;touch-action:none;cursor:grab;outline:none;background:linear-gradient(180deg,#645767,#322521)}
 #screen:active{cursor:grabbing}
 #screen:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-#stage::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#100f1a78,transparent 22%,transparent 69%,#16110a9c);pointer-events:none}
+#stage::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#100f1a5c,transparent 20%,transparent 74%,#16110a70);pointer-events:none}
 header,footer{position:absolute;inset-inline:var(--pad);display:flex;justify-content:space-between;align-items:center;z-index:2;pointer-events:none}
 header>*:not(.location),footer>*:not(.location){pointer-events:auto}
 header{top:calc(var(--edge) + env(safe-area-inset-top))}

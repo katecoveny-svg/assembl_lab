@@ -1,5 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=joinery19'
+import { house } from './house.mjs?v=light20'
+import { followed } from './light.mjs?v=light20'
 import { landscape, entryGrade, entryX } from './land.mjs?v=arrival17'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -113,9 +114,6 @@ async function bayLight(dusk){
   }catch{return null}
 }
 
-// The fixed architecture and furniture have identical occupancy on every visit.
-// Never hold up geometry for a slow or unavailable optional bake. Keep the
-// original conservative voxelisation for fallback and the larger desktop grid.
 export async function createView(canvas,config){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<690
   const skyReady=daylight()
@@ -123,7 +121,9 @@ export async function createView(canvas,config){
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(33.5,1,.048,1800)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
-  renderer.toneMapping=T.ACESFilmicToneMapping
+  // Strong colours go pale as they get bright, as they do in a photograph, instead of turning orange.
+  if(!T.ShaderChunk.tonemapping_pars_fragment.includes('ridgeLook'))T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( color ); /* ridgeLook */ color=pow(max(color,vec3(0.)),vec3(1.3));color=mix(vec3(dot(color,vec3(.2126,.7152,.0722))),color,1.12);')
+  renderer.toneMapping=T.AgXToneMapping
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
   scene.background=new T.Color(0xdecfbd)
@@ -165,14 +165,8 @@ export async function createView(canvas,config){
   const land=landscape(context)
   // Let input, the poster and image decoding proceed between the two builds.
   await new Promise(resolve=>setTimeout(resolve,0))
-  // The head starts the optional bake in parallel with the module graph.
-  const startTag=document.getElementById('ridge-start')
-  const enclosure=low&&startTag?.enclosure?await Promise.race([
-    startTag.enclosure,new Promise(resolve=>setTimeout(()=>resolve(null),16))
-  ]):null
-  if(startTag)delete startTag.enclosure
-  if(enclosure)performance.mark('assembl-house-baked')
-  const building=house({...context,enclosure})
+  const traced=followed({T,renderer,scene,phone:low,dusk:config.dusk})
+  const building=house({...context,followed:traced})
   // Let nearby opaque walls mask the view outside before drawing foliage.
   // Preserve the depth order of glass, curtains and contact shadows.
   if(low)land.group.renderOrder=1
@@ -182,7 +176,7 @@ export async function createView(canvas,config){
   const readyMaps=Promise.all(requests)
   const prewarm=renderer.extensions.has('KHR_parallel_shader_compile')?
     renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera))
-  const [bay]=await Promise.all([reflection,readyMaps,prewarm])
+  const [bay]=await Promise.all([reflection,readyMaps,prewarm,traced.settle()])
   building.setBay(bay)
   performance.mark('assembl-house-materials')
   let notify,entered=false
@@ -204,12 +198,15 @@ export async function createView(canvas,config){
     }
     requestAnimationFrame(check)
   }
-  let frame=0,disposed=false,pose=0,angle=0,pitch=0,zoom=1
+  let stale=true,frame=0,disposed=false,pose=0,angle=0,pitch=0,zoom=1
   let width=0,height=0,flight=null,door=+config.open,doorTarget=door,prev=0
   const duskSky=new T.Color(0x97b7d4),duskGround=new T.Color(0x9e6e55),dust=new T.Color(0xdec7ad),orange=new T.Color(0xffb682)
+  // Day turns to dusk over a second or so. The sun, the sky and the light in the house move together.
+  let hour=+config.dusk,turning=null
   function light(){
-    const t=+config.dusk
-    renderer.toneMappingExposure=1.05+.17*t
+    const t=hour
+    traced.u.twilight.value=t;traced.u.lampLevel.value=config.dim/100*(.3+.7*t)
+    renderer.toneMappingExposure=1.85+.3*t
     scene.environmentIntensity=.66-.49*t
     scene.background.set(0xdecfbd).lerp(dust,t)
     scene.fog.color.copy(scene.background)
@@ -390,7 +387,17 @@ export async function createView(canvas,config){
     camera.updateProjectionMatrix()
     if(!reduced)land.tick?.(t*.001)
     pixelBudget(t,!!(dragging||flight||motion||door!==doorTarget))
+    if(turning){
+      const k=ease(clamp((t-turning.start)/900,0,1))
+      hour=turning.from+(turning.to-turning.from)*k;light()
+      if(k>=1)turning=null
+      else invalidate()
+      stale=true
+    }
     building.reflections?.()
+    traced.eye(camera.position)
+    if(stale&&!turning){stale=false;traced.probe()}
+    if(pose!==6)traced.reflect(camera)
     if(pose===6){
       if(!cut)cut=cutFaces()
       land.group.visible=false;cut.visible=true
@@ -565,8 +572,11 @@ export async function createView(canvas,config){
     fit(){goto(0,false);zoom=1},
     update(key){
       doorTarget=+config.open
-      if(key==='dusk'||!key)light()
-      building.update(config);invalidate()
+      building.update(config);stale=true
+      const to=+config.dusk
+      if(to===hour||!entered){turning=null;hour=to;light();if(!entered)traced.mood(config.dusk).then(invalidate)}
+      else{light();traced.mood(config.dusk).catch(()=>{}).then(()=>{if(+config.dusk!==to||disposed)return;turning={from:hour,to,start:performance.now()};if(reduced)turning.start-=900;invalidate()})}
+      invalidate()
     },
     dispose(){
       metrics?.remove()
