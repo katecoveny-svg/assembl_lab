@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css?v=2">
     <link rel="stylesheet" href="./look.css?v=2">
-    <link rel="stylesheet" href="./slow.css?v=3">
+    <link rel="stylesheet" href="./slow.css?v=4">
     <script type="module" src="./src/review.mjs?v=light1"></script>
     <script type="module" src="./dock.mjs?v=3"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
@@ -203,11 +203,12 @@ body.panel-closed #panel {display:none}
       const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
       if (title?.textContent !== 'Drop a plan, photo or 3D model') return
       const dark = document.documentElement.classList.contains('lamplit')
-      title.textContent = dark ? 'Slow light, in your building' : 'assembl your plan'
-      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. ' + (dark ? 'It opens with every light off, and a lamp to switch on in each room.' : 'It opens as a measured 3D model, on real LINZ ground.')
+      title.textContent = dark ? 'See where your light goes' : 'assembl your plan'
+      card.querySelector('p').textContent = dark ? 'Open your plan and switch on a lamp. Its light crosses the room slowly enough to follow. Touch a wall to see what lit it, or try a paler ceiling and see how much light you’d gain.'
+        : (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. It opens as a measured 3D model, on real LINZ ground.'
       card.querySelector('a.pill').textContent = 'A house on Waiheke Island'
-      if (dark) card.querySelector('a.pill').href = '?example=1&slow=1'
-      card.querySelector('#dropSample').textContent = 'A timber home'
+      if (dark) { card.querySelector('label.solid').firstChild.textContent = 'Choose a plan or 3D model'; const a = card.querySelector('a.pill'); a.href = '?example=1&slow=1'; a.textContent = 'Try a house on Waiheke Island'; }
+      card.querySelector('#dropSample').textContent = dark ? 'Try a timber home' : 'A timber home'
       // the finishes are a later choice: they wait with the notes
       card.querySelector('details').append(card.querySelector('#dropPalette').closest('label'))
     }
