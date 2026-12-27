@@ -7,6 +7,9 @@ HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];WORK=Path(os.environ.g
 SEE,LEAF,GLOW,GROUND=1,2,4,16
 f32=np.float32;i32=np.int32;ptr=lambda a:a.ctypes.data_as(C.c_void_p)
 shapes=json.load(open(WORK/'shapes.json'));lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
+# the page's own two suns, and how strong each is there (SUNS in heavens.mjs); the lamps' colour
+unit=lambda v:np.array(v,f32)/np.linalg.norm(v)
+SUN=np.array([lin(np.array([0xff,0xf0,0xd6])/255.)*4.7/np.pi,lin(np.array([0xff,0xb6,0x82])/255.)*1.16/np.pi,[1,.79,.56]],f32);dirs=np.ascontiguousarray(np.r_[unit([18,21,27]),unit([18,2,27])],f32)
 def average(name):
     for d in('agency-home/pavilion/assets/','architecture/house/materials/'):
         f=ROOT/d/name

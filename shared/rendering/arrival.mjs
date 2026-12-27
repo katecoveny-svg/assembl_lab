@@ -38,16 +38,12 @@ export function prepareWalkthrough(){
    const fast=connection?.effectiveType==='4g'&&connection.downlink>=5
    if(url.origin===location.origin||phone){
      const prefix=url.origin+'/showrooms/ridge/'
-     for(const module of ['app.mjs?v=joinery19','view.mjs?v=joinery19','house.mjs?v=joinery19','land.mjs?v=arrival17']){
+     for(const module of ['app.mjs?v=bay21','view.mjs?v=bay21','house.mjs?v=bay21','land.mjs?v=bay21']){
        hint(prefix+module,'script')
      }
-     // Hold back larger light maps if speed is unknown, including on iOS.
-     if(globalThis.DecompressionStream&&phone){
-       hint(prefix+'enclosure18.bin','fetch')
-       if(fast){
-         hint(prefix+'daylight16.bin','fetch')
-         hint(prefix+(url.searchParams.get('dusk')==='0'?'bay-day16.bin':'bay-dusk16.bin'),'fetch')
-       }
+     // Hold back the light and the views if speed is unknown, including on iOS.
+     if(phone&&fast){
+       hint(prefix+'light/house.json?v=2','fetch');hint(prefix+'light/corners.pack?v=2','fetch')
      }
    }
  }

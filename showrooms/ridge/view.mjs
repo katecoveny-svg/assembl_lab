@@ -1,7 +1,8 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=light20'
-import { followed } from './light.mjs?v=light20'
-import { landscape, entryGrade, entryX } from './land.mjs?v=arrival17'
+import { house } from './house.mjs?v=bay21'
+import { followed } from './light.mjs?v=bay21'
+import { landscape, entryGrade, entryX } from './land.mjs?v=bay21'
+import { heavens, SUNS } from './heavens.mjs?v=bay21'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -32,92 +33,8 @@ function walkable(id,x,z){
     !furnishings.some(([l,r,b,f])=>x>=l&&x<=r&&z>=b&&z<=f)
 }
 const ease=t=>t*t*(3-2*t)
-// A small half-float reflection source from the shared pavilion materials.
-async function environment(){
-  const raw=await fetch('/agency-home/pavilion/assets/pavilion-daylight-512.hdr')
-  if(!raw.ok)throw Error('Daylight unavailable')
-  const bytes=new Uint8Array(await raw.arrayBuffer())
-  const dimensions=new TextDecoder().decode(bytes.subarray(0,180)).match(/-Y 256 \+X 512\n/)
-  if(!dimensions)throw Error('Unexpected HDR dimensions')
-  let read=dimensions.index+dimensions[0].length
-  const data=new Uint16Array(512*256*4)
-  const scan=new Uint8Array(2048)
-  for(let y=255;y>=0;y--){
-    read+=4
-    for(let i=0;i<2048;){
-      const c=bytes[read++]
-      if(!c||c===128)throw Error('Incomplete daylight probe')
-      if(c>128){scan.fill(bytes[read++],i,i+c-128);i+=c-128}
-      else{scan.set(bytes.subarray(read,read+c),i);read+=c;i+=c}
-    }
-    for(let x=0;x<512;x++){
-      const m=2**(scan[x+1536]-136),u=(y*512+x)*4
-      for(let i=0;i<3;i++)data[u+i]=T.DataUtils.toHalfFloat(Math.min(28,m*scan[x+512*i]))
-      data[u+3]=15360
-    }
-  }
-  const texture=new T.DataTexture(data,512,256,T.RGBAFormat,T.HalfFloatType)
-  texture.mapping=T.EquirectangularReflectionMapping
-  texture.minFilter=texture.magFilter=T.LinearFilter;texture.needsUpdate=true
-  return texture
-}
-
-// The fixed sky is prefiltered once, with this site's Three r170 PMREM
-// generator. The atlas stores the exact RGB half floats of that result.
-// Undo row and colour differences in integer space, preserving every bit.
-async function daylight(){
-  if(!globalThis.DecompressionStream)return environment().catch(()=>null)
-  try{
-    const res=await fetch('./daylight16.bin')
-    if(!res.ok)throw Error('Missing light atlas')
-    const stream=res.body.pipeThrough(new DecompressionStream('gzip'))
-    const planes=new Uint8Array(await new Response(stream).arrayBuffer())
-    const w=384,h=512,n=w*h
-    if(planes.length!==6*n)throw Error('Incomplete light atlas')
-    const rgbe=new Uint16Array(4*n)
-    for(let c=0;c<3;c++){
-      for(let y=0;y<h;y++){
-        let word=0,j=c*n+w*y,k=w*y*4
-        for(let x=0;x<w;x++,j++,k+=4){
-          word+=planes[j]|(planes[j+3*n]<<8)
-          rgbe[k+c]=word+(c?rgbe[k]:0)
-          if(!c)rgbe[k+3]=15360
-        }
-      }
-    }
-    const t=new T.DataTexture(rgbe,w,h,T.RGBAFormat,T.HalfFloatType)
-    t.mapping=T.CubeUVReflectionMapping
-    t.minFilter=t.magFilter=T.LinearFilter
-    t.needsUpdate=true
-    return t
-  }catch{return environment().catch(()=>null)}
-}
-
-// Exact mobile reflection target for each sun position. Fall back to the
-// normal in-scene capture if the atlas isn't supported or can't be read.
-async function bayLight(dusk){
-  if(!globalThis.DecompressionStream||navigator.connection?.saveData)return null
-  try{
-    const file=await fetch(dusk?'./bay-dusk16.bin':'./bay-day16.bin')
-    if(!file.ok)return null
-    const rgb=new Uint8Array(await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-    if(rgb.length!==640*320*3)return null
-    const rgba=new Uint8Array(640*320*4)
-    for(let j=0,i=0;i<rgb.length;j+=4,i+=3){
-      rgba[j]=rgb[i];rgba[j+1]=rgb[i+1];rgba[j+2]=rgb[i+2];rgba[j+3]=255
-    }
-    const texture=new T.DataTexture(rgba,640,320)
-    texture.magFilter=T.LinearFilter
-    texture.minFilter=T.LinearMipmapLinearFilter
-    texture.generateMipmaps=texture.needsUpdate=true
-    return {dusk,texture}
-  }catch{return null}
-}
-
 export async function createView(canvas,config){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<690
-  const skyReady=daylight()
-  const reflection=low?bayLight(+config.dusk):Promise.resolve(null)
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(33.5,1,.048,1800)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
@@ -127,11 +44,9 @@ export async function createView(canvas,config){
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
   scene.background=new T.Color(0xdecfbd)
-  scene.fog=new T.FogExp2(0xdecfbd,.0024)
+  scene.fog=new T.FogExp2(0xdecfbd,.0007)
   const sun=new T.DirectionalLight(0xffe7b9,4.3)
-  const hemi=new T.HemisphereLight(0xc2dcff,0xd4b89f,1.16)
-  scene.add(sun,hemi,sun.target)
-  sun.target.position.set(0,3,0)
+  scene.add(sun,sun.target)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.25,far:74})
   sun.shadow.camera.updateProjectionMatrix()
@@ -156,12 +71,13 @@ export async function createView(canvas,config){
   // Begin fetching the shared material maps before building the meshes.
   // The regular texture cache supplies the same Texture for every use.
   for(const name of ['cedar','charred','rough_linen','concrete_wall_006','studio-limestone',
-    'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n','pohutukawa-sprays',
+    'plastered_wall_04-n','pohutukawa-bark','pohutukawa-bark-n',
     'aerial_grass_rock','rock_face_03','chips-color']){
     tex('/agency-home/pavilion/assets/'+name+'.webp',1,1,name.endsWith('-n'))
   }
   for(const name of ['oak_veneer_01','walnut_veneer'])tex('/architecture/house/materials/'+name+'-diff.webp')
-  const context={T,scene,renderer,camera,low,tex,shadow,sun}
+  const heaven=heavens({T,renderer,low,dusk:config.dusk})
+  const context={T,scene,renderer,camera,low,tex,shadow,sun,heaven}
   const land=landscape(context)
   // Let input, the poster and image decoding proceed between the two builds.
   await new Promise(resolve=>setTimeout(resolve,0))
@@ -171,13 +87,11 @@ export async function createView(canvas,config){
   // Preserve the depth order of glass, curtains and contact shadows.
   if(low)land.group.renderOrder=1
   performance.mark('assembl-house-geometry')
-  scene.environment=await skyReady
-  scene.environmentRotation.y=.7
+  await heaven.ready;scene.environment=heaven.mirror()
   const readyMaps=Promise.all(requests)
   const prewarm=renderer.extensions.has('KHR_parallel_shader_compile')?
     renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera))
-  const [bay]=await Promise.all([reflection,readyMaps,prewarm,traced.settle()])
-  building.setBay(bay)
+  await Promise.all([readyMaps,prewarm,traced.settle(),land.ready])
   performance.mark('assembl-house-materials')
   let notify,entered=false
   const presented=new Promise(resolve=>{notify=resolve})
@@ -200,20 +114,17 @@ export async function createView(canvas,config){
   }
   let stale=true,frame=0,disposed=false,pose=0,angle=0,pitch=0,zoom=1
   let width=0,height=0,flight=null,door=+config.open,doorTarget=door,prev=0
-  const duskSky=new T.Color(0x97b7d4),duskGround=new T.Color(0x9e6e55),dust=new T.Color(0xdec7ad),orange=new T.Color(0xffb682)
   // Day turns to dusk over a second or so. The sun, the sky and the light in the house move together.
   let hour=+config.dusk,turning=null
+  const by=(a,b,t)=>a+(b-a)*t,pair=[SUNS.day,SUNS.dusk].map(q=>({at:V(...q.at),color:new T.Color(q.color),power:q.power}))
   function light(){
-    const t=hour
-    traced.u.twilight.value=t;traced.u.lampLevel.value=config.dim/100*(.3+.7*t)
+    const t=hour,[a,b]=pair
+    traced.u.twilight.value=heaven.u.twilight.value=t;traced.u.lampLevel.value=land.air.u.lampLevel.value=config.dim/100*(.3+.7*t)
     renderer.toneMappingExposure=1.85+.3*t
-    scene.environmentIntensity=.66-.49*t
-    scene.background.set(0xdecfbd).lerp(dust,t)
-    scene.fog.color.copy(scene.background)
-    hemi.color.set(0xc2dcff).lerp(duskSky,t);hemi.groundColor.set(0xd4b89f).lerp(duskGround,t)
-    hemi.intensity=1.16-.35*t
-    sun.position.set(18,22-17*t,27)
-    sun.color.set(0xffe3b8).lerp(orange,t);sun.intensity=4.73-3.9*t
+    sun.position.copy(a.at).lerp(b.at,t);sun.color.copy(a.color).lerp(b.color,t);sun.intensity=by(a.power,b.power,t);sun.target.position.set(0,0,0)
+    land.outlook.sunWay.value.copy(sun.position).normalize();land.outlook.sunPower.value.copy(sun.color).multiplyScalar(sun.intensity)
+    // Far off, the air between is the colour of the sky low down.
+    scene.fog.color.setRGB(by(.40,.21,t),by(.48,.19,t),by(.55,.19,t));scene.background.copy(scene.fog.color)
     shadow();land.update?.(t)
   }
   const feet=V(),forward=V(),right=V(),up=V(0,1,0),raycaster=new T.Raycaster()
@@ -328,7 +239,7 @@ export async function createView(canvas,config){
     return drawing
   }
   let lastDoorShadow=-Infinity
-  const centre=V()
+  const centre=V(),indoors=V(-1,4.5,0)
   function draw(t){
     frame=0
     if(disposed||document.hidden)return
@@ -390,13 +301,12 @@ export async function createView(canvas,config){
     if(turning){
       const k=ease(clamp((t-turning.start)/900,0,1))
       hour=turning.from+(turning.to-turning.from)*k;light()
-      if(k>=1)turning=null
+      if(k>=1){turning=null;if(low){heaven.only(hour);traced.only(hour)}}
       else invalidate()
       stale=true
     }
-    building.reflections?.()
-    traced.eye(camera.position)
-    if(stale&&!turning){stale=false;traced.probe()}
+    traced.eye(pose===6?indoors:camera.position);land.air.u.airGain.value=1+.42*(traced.u.roomGain.value-1)
+    if(stale&&!turning){stale=false;scene.environment=heaven.mirror();traced.probe()}
     if(pose!==6)traced.reflect(camera)
     if(pose===6){
       if(!cut)cut=cutFaces()
@@ -574,8 +484,8 @@ export async function createView(canvas,config){
       doorTarget=+config.open
       building.update(config);stale=true
       const to=+config.dusk
-      if(to===hour||!entered){turning=null;hour=to;light();if(!entered)traced.mood(config.dusk).then(invalidate)}
-      else{light();traced.mood(config.dusk).catch(()=>{}).then(()=>{if(+config.dusk!==to||disposed)return;turning={from:hour,to,start:performance.now()};if(reduced)turning.start-=900;invalidate()})}
+      if(to===hour||!entered){turning=null;hour=to;light();if(!entered)Promise.all([traced.mood(config.dusk),heaven.mood(config.dusk)]).then(invalidate)}
+      else{light();Promise.all([traced.mood(config.dusk),heaven.mood(config.dusk)]).catch(()=>{}).then(()=>{if(+config.dusk!==to||disposed)return;turning={from:hour,to,start:performance.now()};if(reduced)turning.start-=900;invalidate()})}
       invalidate()
     },
     dispose(){
@@ -585,7 +495,7 @@ export async function createView(canvas,config){
       events.abort();observe.disconnect()
       scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()})
       cache.forEach(t=>t.dispose())
-      land.dispose?.();building.dispose();scene.environment?.dispose()
+      land.dispose?.();building.dispose();heaven.dispose()
       sun.shadow.dispose();renderer.dispose()
     }
   }

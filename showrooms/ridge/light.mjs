@@ -1,11 +1,11 @@
 // The light in the Ridge House. It was followed through these very shapes ahead of time (light-tools/): daylight, the last of the sun, and
 // the lamps, each until it had bounced itself out. Flat surfaces keep theirs in a picture, everything small or soft at its corners.
 // The page only has to look it up, so there are no lights and no shadow passes to pay for indoors.
-import {mirrorFloor,mirrorGlsl} from './floor.mjs?v=light20'
+import {mirrorFloor,mirrorGlsl} from './floor.mjs?v=bay21'
 
 export function followed({T,renderer,scene,phone,dusk}){
  const floor=mirrorFloor({T,renderer,scene,level:3.2,share:phone?.38:.5})
- const base=new URL('./light/',import.meta.url).href,KEY='?v=1'
+ const base=new URL('./light/',import.meta.url).href,KEY='?v=2'
  const one=(r=0,g=0,b=0)=>{const t=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.needsUpdate=true;return t}
  const u={dayPic:{value:one()},duskPic:{value:one()},lampPic:{value:one()},picMost:{value:new T.Vector3(1,1,1)},cornerMost:{value:new T.Vector3(1,1,1)},twilight:{value:+dusk},lampLevel:{value:0},
   roomA:{value:null},roomB:{value:null},probed:{value:0},roomGain:{value:1}}
@@ -16,6 +16,7 @@ export function followed({T,renderer,scene,phone,dusk}){
  }
  const start=Promise.all([file('house.json').then(r=>r.json()),file('corners.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())]),had={}
  const mood=async d=>{const n=d?'dusk':'day';had[n]??=picture(n);u[n+'Pic'].value=await had[n]}
+ const only=d=>{const n=d?'day':'dusk';had[n]?.then(t=>{u[n+'Pic'].value=one();t.dispose()});delete had[n]}
  const ready=Promise.all([start,mood(dusk),picture('lamp').then(t=>{u.lampPic.value=t})])
  // Where each corner looks for its light. Twelve numbers: for a flat face, where it is in the picture; otherwise the light itself.
  async function dress(meshes){
@@ -34,14 +35,8 @@ export function followed({T,renderer,scene,phone,dusk}){
  const vertex=`attribute vec4 la,lb,lc; varying vec4 vLa,vLb,vLc; varying vec3 vPlace;\n`
  const common=`
   varying vec4 vLa,vLb,vLc; varying vec3 vPlace;
-  uniform sampler2D dayPic,duskPic,lampPic,roomA,roomB; uniform vec3 picMost,cornerMost; uniform float twilight,lampLevel,probed,roomGain;
+  uniform sampler2D dayPic,duskPic,lampPic; uniform vec3 picMost,cornerMost; uniform float twilight,lampLevel,roomGain;
   vec3 opened(sampler2D t,vec2 at){return pow(textureLod(t,at,0.).rgb,vec3(1./.375));}
-  // The three parts of the house you can stand in: living level, bedroom floor, wine cellar.
-  vec3 rooms(vec3 p){
-   float up=step(6.1,p.y),down=step(p.y,3.05);
-   return vec3((1.-up)*(1.-down)*smoothstep(2.95,2.80,p.z)*step(-9.3,p.x)*step(p.x,10.4)*step(-3.4,p.z)*step(p.y,5.95),
-    up*smoothstep(3.42,3.25,p.z)*step(-10.4,p.x)*step(p.x,-1.55)*step(-3.4,p.z)*step(p.y,9.2),down*step(2.8,p.x)*step(p.x,8.5)*step(-2.8,p.z)*step(p.z,2.1)*step(.6,p.y));
-  }
   // All the light that lands here, whichever way it came.
   vec3 came(vec3 place){
    vec4 b=clamp(vLb,0.,1.);vec3 e;
@@ -61,6 +56,13 @@ export function followed({T,renderer,scene,phone,dusk}){
  `
  // What a surface mirrors indoors is the room it stands in: a small picture taken from the middle of it, read as if the room were a box.
  const mirrored=`
+  uniform sampler2D roomA,roomB; uniform float probed;
+  // The three parts of the house you can stand in: living level, bedroom floor, wine cellar.
+  vec3 rooms(vec3 p){
+   float up=step(6.1,p.y),down=step(p.y,3.05);
+   return vec3((1.-up)*(1.-down)*smoothstep(2.95,2.80,p.z)*step(-9.3,p.x)*step(p.x,10.4)*step(-3.4,p.z)*step(p.y,5.95),
+    up*smoothstep(3.42,3.25,p.z)*step(-10.4,p.x)*step(p.x,-1.55)*step(-3.4,p.z)*step(p.y,9.2),down*step(2.8,p.x)*step(p.x,8.5)*step(-2.8,p.z)*step(p.z,2.1)*step(.6,p.y));
+  }
   vec3 inBox(vec3 p,vec3 r,vec3 lo,vec3 hi,vec3 c){vec3 t=max((lo-p)/r,(hi-p)/r);return p+r*max(min(min(t.x,t.y),t.z),.02)-c;}
   vec3 mirrored(vec3 p,vec3 r,float rough){
    r+=vec3(1e-5);
@@ -77,12 +79,12 @@ export function followed({T,renderer,scene,phone,dusk}){
   }
  `
  function light(m,surfaceOf='',{cloth=false,floor:ground=false,boards=false,detail=''}={}){
-  m.customProgramCacheKey=()=>'ridge-followed-2 '+m.name+(m.map?' map':'')
+  m.customProgramCacheKey=()=>'ridge-followed-3 '+m.name+(m.map?' map':'')
   m.onBeforeCompile=s=>{
    Object.assign(s.uniforms,u,ground?floor.u:{})
    s.vertexShader=(boards?'attribute vec4 edge; varying vec4 vEdge;\n':'')+vertex+s.vertexShader.replace('#include <project_vertex>',(boards?'#include <project_vertex>\nvEdge=edge;':'#include <project_vertex>')+'\nvLa=la;vLb=lb;vLc=lc;vPlace=(modelMatrix*vec4(transformed,1.)).xyz;')
    s.fragmentShader=s.fragmentShader
-    .replace('void main() {',(boards?'varying vec4 vEdge;\n':'')+common+detail+mirrored+(ground?mirrorGlsl:'')+'\nvoid main() {\nvec3 place=vPlace;')
+    .replace('void main() {',(boards?'varying vec4 vEdge;\n':'')+mirrored+common+detail+(ground?mirrorGlsl:'')+'\nvoid main() {\nvec3 place=vPlace;')
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      vec3 across=nonPerturbedNormal*mat3(viewMatrix);
      ${surfaceOf}`)
@@ -125,6 +127,6 @@ export function followed({T,renderer,scene,phone,dusk}){
   if(!heavy){heavy=[];scene.traverse(o=>{if(o.isMesh&&(o.name==='polished'||o.parent?.name.startsWith('Ridge vegetation')&&!/sky|cloud|gulf|sea|headlands|horizon/i.test(o.name)))heavy.push(o)})}
   floor.draw(camera,heavy)
  }
- return {u,lit:light,ready,mood,probe,eye,reflect,dress(m){dressed=dress(m);dressed.catch(()=>{})},settle:()=>Promise.all([ready,dressed]),
+ return {u,mirrored,lit:light,ready,mood,only,probe,eye,reflect,dress(m){dressed=dress(m);dressed.catch(()=>{})},settle:()=>Promise.all([ready,dressed]),
   dispose(){floor.dispose();for(const c of cubes)c.dispose();for(const k of kept)k?.dispose();maker?.dispose();for(const k of ['dayPic','duskPic','lampPic'])u[k].value.dispose()}}
 }

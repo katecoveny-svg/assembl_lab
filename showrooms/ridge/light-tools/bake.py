@@ -23,10 +23,7 @@ for a in(0,3):RN[:,a:a+3]/=np.linalg.norm(RN[:,a:a+3],axis=1,keepdims=True)+1e-9
 s=np.sign((RN[:,:3]*RN[:,3:]).sum(1));s[s==0]=1;RN[:,3:]*=s[:,None];RN=np.ascontiguousarray(RN,f32);n=len(RP);nc=len(at)+len(vi)
 PW=np.array([W],i32);PH=np.array([H_],i32);PM=(C.c_void_p*1)(m.ctypes.data);L.places(ptr(RP),ptr(RN),n,ptr(TL),ptr(uv),ptr(corner),ptr(V));L.pictures(1,ptr(PW),ptr(PH),PM);log('places',n,'corners',len(vi),'both sides',len(bi))
 views=[np.ascontiguousarray(around(q),f32) for q in('day-front','day-behind','dusk-front','dusk-behind')];SP=(C.c_void_p*4)(*[v.ctypes.data for v in views]);L.sky(views[0].shape[1],views[0].shape[0],SP)
-unit=lambda v:np.array(v,f32)/np.linalg.norm(v)
-# the page's own sun, and how strong it is there
-SUN=np.array([lin(np.array([0xff,0xe3,0xb8])/255.)*4.73/np.pi,lin(np.array([0xff,0xb6,0x82])/255.)*.83/np.pi*1.4,[1,.79,.56]],f32)
-dirs=np.ascontiguousarray(np.r_[unit([18,19,27]),unit([18,2.6,27])],f32);wide=np.array([.011,.02],f32)
+wide=np.array([.011,.02],f32)
 from lamps import lamps;G=lamps();D=np.zeros((n,3),f32);PASS=SEE|GLOW
 t=time.time();L.suns(ptr(D),8 if QUICK else 32,PASS,None,ptr(dirs),ptr(wide));log('sun',round(time.time()-t,1),'s; lands on',(D[:nc,:2]>.02).mean(0).round(3))
 t=time.time();L.lamps(ptr(D),len(G),ptr(G),6 if QUICK else 14,PASS,None);log('lamps',round(time.time()-t,1),'s',np.percentile(D[:nc,2],[50,90,99]).round(3))
