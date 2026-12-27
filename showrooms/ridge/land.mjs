@@ -1,6 +1,9 @@
 // A west-facing ridge above a fictional Hauraki Gulf inlet. Metres. The
 // platforms are part of the slope, so roots, buttresses and stones all
 // meet the same surface, even from the uphill side.
+import {heavensGlsl} from './heavens.mjs?v=bay21'
+import {water,seaUniforms,seaGlsl} from './water.mjs?v=bay21'
+import {garden} from './air.mjs?v=bay21'
 const {PI,sin,cos,abs,min,max,pow,hypot,floor}=Math
 const tau=PI*2,sea=-15
 function ease(x){x=max(0,min(1,x));return x*x*(3-2*x)}
@@ -39,13 +42,13 @@ export function height(x,z){
  return raw+(min(grade,2.87+max(0,z-3.5)*.44)-raw)*apron
 }
 
-export function landscape({T,scene,low,tex}){
+export function landscape({T,scene,renderer,low,tex,heaven}){
  const group=new T.Group()
  group.name='Ridge vegetation and coast';scene.add(group)
  const V=(...a)=>new T.Vector3(...a),up=V(0,1,0)
  const at=(x,z)=>V(x,height(x,z),z)
  const offset=(p,a,d,y)=>V(p.x+d*cos(a),p.y+y,p.z+d*sin(a))
- const dusk={value:0},elapsed={value:0}
+ const elapsed={value:0}
  let seed=140918
  const R=(a=0,b=1)=>a+(b-a)*((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  const choose=a=>a[floor(R(0,a.length))]
@@ -95,250 +98,24 @@ export function landscape({T,scene,low,tex}){
   t.generateMipmaps=t.needsUpdate=true
   return t
  }
- const air=field(pixels,128)
- const shoreBytes=new Uint8Array(512*4)
- const shore=new T.DataTexture(shoreBytes,512,1)
- shore.minFilter=shore.magFilter=T.NearestFilter
- shore.wrapS=T.RepeatWrapping
- const atmos={air:{value:air},dusk,elapsed,shore:{value:shore}}
- const vertexShader=`
- varying vec3 w;
- void main(){
-  w=(modelMatrix*vec4(position,1.)).xyz;
-  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
- }`
- function weather(name,geometry,main){
-  const mat=new T.ShaderMaterial({vertexShader,uniforms:atmos,side:T.DoubleSide,
-   fragmentShader:`
-   varying vec3 w;
-   uniform sampler2D air,shore;
-   uniform float dusk,elapsed;
-   float noiseAt(vec2 p){return texture2D(air,(p+.5)/128.).r;}
-   float cloud(vec2 p){
-    return .47*noiseAt(p)+.25*noiseAt(p*2.07)+.15*noiseAt(p*4.27)+.084*noiseAt(p*8.66)+.046*noiseAt(p*17.4);
-   }
-   // Blend visibility after projecting the two banks. Interpolating their
-   // distances instead creates a phantom wall between separate islands.
-   vec2 bankLight(float bearing,float radius,float slope){
-     vec3 bank=texture2D(shore,vec2(bearing,.5)).rgb;
-     // The waterline and crest have different ranges. A rising slope
-     // reflects below the ridge, all the way to its foot at low tide.
-     float gap=765.*bank.r-radius;
-     float intercept=51.*bank.g/max(gap+128.*bank.b,2.);
-     float visible=smoothstep(-.065,.075,intercept-slope)
-          *smoothstep(-14.,-2.,gap)*exp(-.012*max(gap,0.))
-          * (1.-smoothstep(240.,545.,765.*bank.r))*smoothstep(.0,.14,bank.g);
-     return vec2(visible,(1.-smoothstep(0.,36.,abs(gap)))*step(.01,bank.g));
-   }
+ const air_=field(pixels,128)
+ // The sky and the land across the water (heavens.mjs), and the sea between them and the garden (water.mjs).
+ const outlook=seaUniforms({T,heaven,elapsed})
+ const dome=new T.Mesh(new T.SphereGeometry(1600,48,24),new T.ShaderMaterial({uniforms:outlook,side:T.BackSide,depthWrite:false,
+  vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}',
+  fragmentShader:'varying vec3 w;'+heavensGlsl+seaGlsl+`
    void main(){
-    vec3 d=normalize(w-cameraPosition);
-    vec3 col;
-    ${main}
-    gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
+    vec3 d=normalize(w),c;
+    if(d.y<-.0004)c=seaIn(cameraPosition,d);
+    else{float far;vec4 land=landIn(cameraPosition,d,0.,far);c=mix(skyIn(vec3(d.x,max(d.y,.001),d.z),1.),land.rgb,land.a);}
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
-   }`})
-  return draw(name,geometry,mat)
- }
- const sky=weather('High cloud and afterglow',new T.SphereGeometry(1710,24,12),`
-   float h=max(.0,d.y);
-   float west=pow(max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.)))),5.);
-   float glow=exp(-13.*h);
-   vec2 p=d.xz*vec2(1.64,1.52)/(h+.18)+vec2(42.24+elapsed*.006,7.3);
-   vec2 off=vec2(noiseAt(p*.78),noiseAt(p*.67+5.))-.5;
-   p+=off*.78;
-   float a=cloud(p),b=cloud(p*vec2(2.7,1.75)+vec2(28.,1.));
-   float density=.48*a+.38*b+.14*cloud(5.1*p);
-   float cover=smoothstep(.467,.602,density)*smoothstep(.019,.12,h);
-   float facing=clamp((density-cloud(p+vec2(-.06,.08)))*2.6+.63-1.95*(density-.53),0.,1.);
-   vec3 duskSky=mix(vec3(.96,.834,.69),vec3(.19,.38,.56),1.-exp(-4.85*h));
-   duskSky+=vec3(.003,.05,.106)*exp(-75.*(h-.16)*(h-.16));
-   duskSky+=west*vec3(.17,.058,-.064)*exp(-3.*h);
-   vec3 day=mix(vec3(.875,.926,.958),vec3(.19,.49,.75),1.-exp(-4.7*h));
-   vec3 lastLight=mix(vec3(.35,.443,.536),vec3(.98,.777,.593),facing*(.36+glow+west*.41));
-   vec3 white=mix(vec3(.586,.678,.774),vec3(1.,.977,.936),facing);
-   col=mix(mix(day,duskSky,dusk),mix(white,lastLight,dusk),cover*.72);
-   float core=max(0.,dot(d,normalize(vec3(18.,22.-17.*dusk,27.))));
-   col+=vec3(.79,.64,.37)*(pow(core,220.)*.33+smoothstep(.99995,.99999,core))*(1.-.82*cover);
- `)
- sky.material.depthWrite=false;sky.renderOrder=50;sky.frustumCulled=false
- const tide=weather('Sheltered gulf',new T.PlaneGeometry(3280,3280).rotateX(-PI/2),`
-   float distanceToShore=length(w.xz);
-   // Two wind directions in metres. Sample at an angle to the glass
-   // line and attenuate subpixel waves as the view approaches the horizon.
-   vec2 q=mat2(.84,.543,-.543,.84)*w.xz;
-   float fetch=cloud(.023*q+elapsed*vec2(.006,.003));
-   float shelter=smoothstep(.19,.82,fetch);
-   float distanceFade=1.-smoothstep(69.,383.,distanceToShore);
-   vec2 advect=vec2(-.21,.43)*elapsed;
-   float swell=noiseAt(.165*q+advect*.19);
-   // Long wind lanes and crossing capillary waves, filtered by the
-   // projected footprint. Preserve small highlights in sheltered water.
-   vec2 drift=vec2(q.x+.8*swell,q.y+.45*fetch);
-   float lane=noiseAt(drift*vec2(.051,.21)+advect*.16+swell*.62);
-   float chopA=noiseAt(drift*vec2(.92,1.75)+advect);
-   float chopB=noiseAt(mat2(1.92,-2.16,1.27,2.63)*q-advect*1.3);
-   float ripples=.55*chopA+.45*chopB;
-   // Metre-scale cross chop disappears in the footprint of a shallow
-   // viewing ray. Carry the wind across the inlet on longer, curved fronts.
-   // Both noise bands share a drift but travel at different speeds.
-   vec2 reach=w.xz+vec2(7.*fetch,5.*lane+2.8*swell);
-   float catspaw=noiseAt(reach*vec2(.038,.31)+elapsed*vec2(.019,.083));
-   float crest=noiseAt(mat2(.093,.134,-.072,.72)*reach+elapsed*vec2(.012,.28));
-   float band=.62*(catspaw-.5)+.38*(crest-.5);
-   float midSea=1.-smoothstep(185.,710.,distanceToShore);
-   float slope=((ripples-.5)*(.39+.64*shelter)*(.34+.66*distanceFade)
-               +.39*band*midSea)*(.75+.54*lane);
-   float grazing=exp(-4.05*max(0.,-d.y+.152*slope));
-   float facing=max(0.,dot(normalize(d.xz+vec2(.00001)),normalize(vec2(18.,27.))));
-   vec3 deep=mix(vec3(.023,.363,.413),vec3(.048,.202,.259),dusk);
-   vec3 reflected=mix(vec3(.55,.739,.831),vec3(.426,.614,.707),dusk);
-   vec3 horizon=mix(vec3(.811,.892,.925),vec3(.933,.824,.686),dusk);
-   col=mix(deep,reflected,grazing);
-   col=mix(col,horizon,.86*pow(grazing,4.1));
-   // At a grazing angle the bright faces return sky and the low faces
-   // show the blue-green water. Maintain the sign of the Fresnel response.
-   col+=vec3(.098,.088,.076)*(lane-.52)*midSea;
-   col-=vec3(.083,.068,.041)*band*midSea;
-   col+=.095*(fetch-.5)+.036*(swell-.5)*distanceFade-.035*slope;
-   float bearing=atan(w.x,-w.z)/6.283185+.5;
-   float viewSlope=-d.y+.28*slope+.048*(swell-.5);
-   float texel=(bearing+.003*slope)*512.-.5;
-   float u=(floor(texel)+.5)/512.;
-   vec2 light=mix(bankLight(u,distanceToShore,viewSlope),
-                  bankLight(u+1./512.,distanceToShore,viewSlope),fract(texel));
-   float mirrored=light.x;
-   // Gently broken shallows. Avoid a continuous bright outline around land.
-   float fringe=smoothstep(.28,.84,fetch*.53+.29*lane+.18*swell);
-   light.y*=fringe;
-   col=mix(col,mix(vec3(.105,.289,.31),vec3(.116,.235,.269),dusk),
-      mirrored*(.89-.36*chopA));
-   col+=vec3(.0,.066,.041)*light.y*(1.-.85*mirrored)*(1.-.71*dusk);
-   col=mix(col,horizon,smoothstep(650.,1680.,distanceToShore)*.76);
-   float path=pow(facing,55.)*exp(-10.*abs(viewSlope-.145));
-   col+=vec3(.78,.411,.14)*dusk*path*(.35+1.28*smoothstep(.57,.83,ripples));
-   float glitter=smoothstep(.70,.92,ripples)*smoothstep(.32,.72,lane);
-   float broken=smoothstep(.147,.375,band+.56*(ripples-.5));
-   float sheen=broken*smoothstep(.42,.73,lane)*midSea;
-   col+=mix(vec3(.135,.167,.153),vec3(.113,.109,.087),dusk)*sheen;
-   col+=vec3(.58,.63,.62)*glitter*distanceFade*(.52-.29*dusk);
-   col+=vec3(1.,.79,.47)*dusk*path*glitter*1.85;
-   vec2 scatter=vec2(1.93*(chopA-.5),4.8*(chopB-.5));
-   float wake=length((w.xz-vec2(38.,91.)+scatter)/vec2(5.1,3.71));
-   float wakeB=length((w.xz-vec2(-66.,119.)+scatter)/vec2(4.11,3.03));
-   float wakeC=length((w.xz-vec2(-48.,139.)+scatter)/vec2(3.9,3.4));
-   col*=1.-.58*(1.-smoothstep(0.,1.31,min(wake,min(wakeB,wakeC))));
- `)
- tide.position.y=sea
- // Independent irregular ridges leave navigable channels between headlands.
- const land=batch()
- // Isolate the original planting sequence from coastline tessellation.
- const coastSeed=seed
- // Each spine has its own elevations and shoreline setbacks, in metres.
- // The samples describe a fictional inlet, not surveyed topography.
- function profile(stations,t){
-  const last=stations.length-1,u=t*last,i=min(last-1,floor(u)),v=u-i
-  const a=stations[max(i-1,0)],b=stations[i],c=stations[i+1],d=stations[min(last,i+2)]
-  return b+.5*v*((c-a)+v*((2*a-5*b+4*c-d)+v*(3*(b-c)+d-a)))
- }
- function island(a,radius,span,phase,peaks,bays){
-  const near=radius<360
-  const n=near?(low?94:154):(low?49:91),m=near?(low?6:9):(low?4:7)
-  for(let i=0;i<=n;i++){
-   const t=i/n,angle=a+(t-.5)*span
-   const head=max(0,profile(peaks,t))
-   const foot=radius+profile(bays,t)+min(1,head/4)*(2.6*cos(53*t+phase)+1.24*sin(94*t+phase))
-   // Bring short bluffs closer to the shore. Leave long fingers
-   // between them to break up the convex, equally rounded skyline.
-   const bluff=ease(.44+.61*cos(21*t+phase)+.23*sin(47*t-phase))
-   const shoulder=.425+.092*sin(phase+8*t)+.057*cos(16*t)-.212*bluff
-   const depth=min(138,radius*.35)*(.82+.19*cos(t*16+phase))
-   const j0=floor((angle/tau+.5)*512)
-   const j1=floor((angle/tau+.5+span/n/tau)*512)
-   for(let o=j0;o<=j1;o++){
-    const id=((o+512)%512)*4
-    if(head>.65&&foot<765&&(!shoreBytes[id]||shoreBytes[id]>foot/3)){
-     shoreBytes[id]=Math.round(foot/3)
-     shoreBytes[id+1]=min(255,Math.round(head*5))
-     shoreBytes[id+2]=Math.round(depth*shoulder*255/128)
-    }
-   }
-   for(let j=0;j<=m;j++){
-    const v=j/m,rad=foot+depth*v
-    const across=v<shoulder?v/shoulder:(1-v)/(1-shoulder)
-    const slope=pow(max(0,sin(.5*PI*across)),.87+.15*sin(phase+13*t))
-    const fold=sin(phase*3+33*t+v*4)+.51*cos(68*t-5*v)+.25*sin(121*t+v)
-    const grain=ease(head/3)*(near?R(-.57,.51):R(-.29,.29))
-    const spur=.071*sin(38*t+phase+v*6)+.036*cos(86*t-7*v+phase)
-    const y=sea+(head+1.35)*slope*(1+.043*fold+spur)-1.35+grain
-    const shade=.82+.074*fold+.096*cos(16*t+v*4+phase)+R(-.04,.04)
-    const idx=land.put(V(sin(angle)*rad,y,-cos(angle)*rad),0xffffff,shade,t*span*radius+phase*51,y+15+v*depth*.31)
-    if(i&&j)land.quad(idx-m-2,idx-1,idx-m-1,idx)
-   }
-  }
- }
- // A low saddle, a bluff and a distant gap to open water line up
- // differently from the living room, the entry and the bay lookout.
- ;[[-.327,973,.747,4.1,[0,23,41,39,53,48,34,18,9,0],[0,-40,67,-18,12]],
-   [.452,1080,.617,1.91,[0,12,16,31,33,25,27,0],[0,71,-39,20]],
-   [-.36,474,.83,2.98,[0,13,17,18,12,22,24,19,9,7,2,0],[0,-48,-7,20,3,-30,-5]],
-   [.372,508,.43,4.8,[0,4,5,14,16,12,13,20,12,0],[24,0,-58,14,-12]],
-   [-.617,193,.92,3.38,[0,6,15,10,12,14,16,13,10,5,6,5,1,1.5,0],[0,-32,14,23,8,18,-10,4,-17]],
-   [.598,190,.676,5.22,[0,1.2,4.9,5,4,7,8,11,9,16,12,5,0],[0,12,6,-20,-19,21,6]],
-   [1.16,420,1.09,3.,[0,13,22,28,26,23,14,28,17,0],[12,-60,-30,33,38,0]],
-   [1.63,208,.72,2.14,[0,3,9,9,7,14,12,9,5,0],[8,-6,19,-6,-27,11]],
-   [2.41,832,1.48,1.43,[0,8,17,15,35,43,39,21,16,7,0],[20,-55,46,70,-28]],
-   [2.49,314,.98,4.73,[0,15,13,9,12,19,16,8,7,2,0],[0,31,-41,14,-18,0]],
-   [3.47,596,.66,4.2,[0,5,7,19,24,17,13,9,0],[0,14,-16,41,22]],
-   [3.85,209,.87,1.91,[0,4,10,12,15,9,8,13,8,0],[16,-13,0,-40,25]],
-   [4.67,512,1.14,2.38,[0,13,24,15,10,16,22,17,0],[4,-18,25,-34,12]],
-   [5.14,152,.71,2.62,[0,3,6,4,8,9,8,3,0],[0,19,-8,-5,8]]].forEach(a=>island(...a))
- seed=coastSeed
- // The previous ten ridges consumed two samples per vertex.
+   }`}))
+ dome.name='Sky and far shore';dome.frustumCulled=false;dome.renderOrder=50;group.add(dome)
+ const tide=water({T,uniforms:outlook});tide.position.y=sea;group.add(tide)
+ // The hills that used to be drawn here took their shapes from the same run of numbers. Skip as many, so every plant stays where it was.
  for(let i=0;i<10*(low?61*6:85*7)*2;i++)R()
- shore.needsUpdate=true
- const islandNode=weather('Offshore headlands',land.geo(),`
-   float l=length(w.xz);
-   float above=w.y+15.;
-   // Map by distance along and up the bank. Projecting everything
-   // vertically streaks the bluffs at steep viewing angles.
-   vec2 plane=ridgeUV;
-   vec2 grove=plane*vec2(.062,.08);
-   float fold=cloud(grove);
-   float f=noiseAt(grove*.32+4.2);
-   float fineCrown=noiseAt(plane*.97);
-   float crown=noiseAt(plane*.48)+.51*fineCrown;
-   float thicket=noiseAt(plane*.16+vec2(f,fold)*1.9);
-   // Filter the smallest relief as the bank recedes. The second sample
-   // follows the sun across the canopy, picking up sheltered slopes.
-   float groveDetail=1.-smoothstep(.55,2.8,length(fwidth(plane)));
-   float shadeEdge=noiseAt(plane*.48+vec2(-.36,.41));
-   float shelter=(crown-.51*fineCrown-shadeEdge)*groveDetail;
-   float shoreGrove=smoothstep(.04,.93,thicket+.18*(crown-.73));
-   float windward=clamp(.42+.38*dot(terrainNormal,normalize(vec3(.68,.33,.65)))+.5*(shade-.79),.07,1.);
-   float haze=1.-exp(-max(0.,l-55.)*.00177);
-   vec3 bush=mix(vec3(.085,.187,.164),vec3(.049,.121,.13),dusk);
-   vec3 pasture=mix(vec3(.423,.484,.244),vec3(.294,.286,.188),dusk);
-   float grassland=smoothstep(.435,.69,fold*.56+.44*f+.18*(windward-.53))*smoothstep(.75,7.,above);
-   vec3 head=mix(bush,pasture,grassland);
-   head+=mix(vec3(.16,.20,.115),vec3(.043,.039,.014),grassland)*shelter;
-   head+=vec3(.023,.017,.006)*shoreGrove*windward;
-   head*=(.68+.64*windward)*shade;
-   head+=vec3(.061,.105,.034)*(shoreGrove-.48)*(1.-grassland);
-   head+=dusk*vec3(.058,.026,.003)*smoothstep(.52,.89,windward);
-   head+=((.195-.117*grassland)*(crown-.755)+.124*(fold-.49))*(1.-.51*dusk);
-   float scarp=1.-smoothstep(.31,.89,abs(normalize(terrainNormal).y));
-   float rockHeight=.54+1.88*noiseAt(plane*.079)+.69*(fold-.5)+4.1*scarp;
-   float rock=1.-smoothstep(.1,rockHeight,above);
-   vec3 stone=mix(vec3(.39,.36,.299),vec3(.207,.199,.173),dusk);
-   float shelf=noiseAt(vec2(.27*plane.x,above*1.59+plane.x*.078));
-   head=mix(head,stone*(.58+.72*shelf)+.137*(crown-.75),rock*.91);
-   head*=.64+.36*smoothstep(.02,.85,above);
-   vec3 mist=mix(vec3(.688,.809,.889),vec3(.452,.563,.639),dusk);
-   col=mix(head,mist,haze);
-   col+=mix(vec3(.094,.097,.085),vec3(.292,.163,.062),dusk)*haze*haze;
- `)
- islandNode.material.vertexShader='attribute vec3 color; varying float shade;varying vec3 terrainNormal;varying vec2 ridgeUV;'+vertexShader.replace('w=','shade=color.r;terrainNormal=normal;ridgeUV=uv;w=')
- islandNode.material.fragmentShader='varying float shade;varying vec3 terrainNormal;varying vec2 ridgeUV;'+islandNode.material.fragmentShader
 
  // Moored yachts give the open water scale. Deck, topsides, cabin lights,
  // shrouds and spars share one small indexed mesh. Distances in metres.
@@ -421,7 +198,11 @@ export function landscape({T,scene,low,tex}){
  }
  function spray(p,a,h,w,value,tint=0xe0dfbf){
   const base=V(cos(a),h,sin(a)).normalize(),side=V(-sin(a),0,cos(a)).applyAxisAngle(base,R(-1.35,1.35))
-  const u=R()>.5?.502:.002,v=R()>.5?.502:.002
+  // Which quarter of which sheet: a pōhutukawa's own, more of them in flower towards the light, or one kind of shrub for the whole bush.
+  let col=+(R()>.5),row=+(R()>.5)
+  if(species<0){const luck=abs(sin(p.x*12.9+p.y*78.2+p.z*37.7)*43758.5)%1;if(col&&row){if(h<-.35)col=0}else if(h>.05&&luck<.24)col=row=1}
+  else [col,row]=[[3,1],[3,0],[col*(1-row),row],[2,1]][species]
+  const u=.0008+.25*col,v=.002+.5*row
   const lean=V().crossVectors(base,side)
   // Cull the innermost, overlapping sprays on distant trees. Consume
   // the same random samples so the rest of the garden stays in place.
@@ -432,13 +213,16 @@ export function landscape({T,scene,low,tex}){
    const f=j/steps,m=p.clone().addScaledVector(base,w*f).addScaledVector(lean,.13*w*sin(PI*f))
    const span=w*(.343+.128*f)
    const i=canopy.put(m.clone().addScaledVector(side,-span),tint,value*(.45+.72*f),u,v+.496*f)
-   canopy.put(m.addScaledVector(side,span),tint,value*(.42+.67*f),u+.496,v+.496*f)
+   canopy.put(m.addScaledVector(side,span),tint,value*(.42+.67*f),u+.2484,v+.496*f)
    if(j)canopy.quad(i-2,i-1,i,i+1)
   }
  }
  const leafJoints=[]
+ let species=0,grove=0
+ const planted=f=>(...a)=>{grove++;species=-1;f(...a);grove--;species=0}
  const palette=[0xfde9ab,0xe5e2af,0xcfcaaf,0x9ea996,0xdedebb]
  function crown(p,w,n,level,tint=choose(palette)){
+  if(!grove)species=floor(4*(abs(sin(p.x*3.7+p.z*9.1)*7919.3)%1))
   for(let i=0;i<n;i++){
    const a=i*2.39996+.41*p.x+.76*p.z,d=R(0,.42),z=R(-.15,.36)
    const b=offset(p,a,d*w*.32,w*z*.34)
@@ -446,7 +230,7 @@ export function landscape({T,scene,low,tex}){
    spray(b,a,R(-.65,1.07)-fall,w*R(.66,1.17),level*(.88+z)*R(.77,1.18),tint)
   }
  }
- function tree(x,z,h,w,lean){
+ const tree=planted(function(x,z,h,w,lean){
   seed=abs((x*47387+z*86314)|0)
   const base=at(x,z)
   contact(x,z,2.3*w,.82)
@@ -475,11 +259,11 @@ export function landscape({T,scene,low,tex}){
     }
    }
   }
- }
+ })
  // Two old trees grown in opposite directions under prevailing winds.
  // Each line traces a limb from the crook out to a clump of finer twigs.
  // The left bole forks low. The right bole has a longer, leaning leader.
- function veteran(x,z,right){
+ const veteran=planted(function(x,z,right){
   seed=right?783:5379
   const p=at(x,z)
   const here=([u,h,v])=>p.clone().add(V(u,h,v))
@@ -552,11 +336,11 @@ export function landscape({T,scene,low,tex}){
     }
    }
   }
- }
+ })
  // Low, wind-pruned limbs break the bare zone below each crown.
  // Work outwards from existing forks. Each pair of tips shares a parent.
  const lowerBoughs=[],tips=[]
- function branchFans(p,heading,length){
+ const branchFans=planted(function(p,heading,length){
   const knee=offset(p,heading,length*.53,-.18)
   const crook=offset(knee,heading+.34,length*.42,.31)
   limb(p,knee,.147,.091,.23,3,0xaa9984)
@@ -573,7 +357,7 @@ export function landscape({T,scene,low,tex}){
     spray(end,b,-1.44,R(.36,.76),.99,0xd0d5b7)
    }
   }
- }
+ })
  veteran(-13.12,.51,false)
  veteran(12.78,.12,true)
  for(const [x,z,h,w] of [[-15,-7,9,1.13],[-17,5,7,1.12],[-19,10.8,9.26,1.11],[15,-6,7,1.07],[18.4,4.6,8.34,1.23],[20.9,11.4,9.37,1.04],
@@ -647,37 +431,6 @@ export function landscape({T,scene,low,tex}){
   }
   contact(x,z,.97)
  }
- // Three crown ages share one cutout. The spine, alternating pinnae
- // and irregular secondary notches are drawn once in frond coordinates.
- function fernTexture(){
-  const sheet=document.createElement('canvas')
-  sheet.width=low?1024:1536;sheet.height=low?256:384
-  const g=sheet.getContext('2d')
-  g.scale(sheet.width/1024,sheet.height/256)
-  for(const sign of [-1,1])for(let i=0;i<36;i++){
-   const t=i/36,x=102+t*865+(sign>0?8:0)
-   const reach=110*pow(sin(PI*(.113+.885*t)),.67)*(1+.071*cos(7.35*i+sign))
-   const w=(11.3-6.1*t*t)*(1+.15*sin(i*4.3))
-   const sweep=(29+45*t)*(1-.26*t*t)+8*sin(i*3.76+sign)
-   g.fillStyle=i%3===0?'#dee4c6':i%3===1?'#f0f2db':'#fffef0'
-   g.beginPath()
-   for(const side of [-1,1])for(let j=0;j<=32;j++){
-    const u=side<0?j/32:1-j/32
-    const width=w*(1-.94*u*u)*(j%2?.37+.14*sin(i*1.82+j):1.07)
-    const X=x+u*sweep-.094*reach*sin(PI*u)+side*width
-    const Y=128+sign*(reach*u-1.5+(j%2?0:2.6))
-    if(!j&&side<0)g.moveTo(X,Y);else g.lineTo(X,Y)
-   }
-   g.fill()
-   g.strokeStyle='#a2ac76';g.lineWidth=1.3
-   g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+.29*sweep,128+sign*reach*.46,x+sweep,128+sign*reach);g.stroke()
-  }
-  g.fillStyle='#c6bb8e';g.beginPath();g.moveTo(0,122);g.lineTo(1019,128);g.lineTo(0,134);g.fill()
-  const map=new T.CanvasTexture(sheet)
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=low?2:4
-  return map
- }
- const fernMap=fernTexture()
  function fern(x,z,h,s){
   const p=at(x,z);p.y-=.145
   const phase=R(0,tau)
@@ -1012,7 +765,7 @@ export function landscape({T,scene,low,tex}){
  // Wind-shaped limbs with hanging tufts, rather than more radial
  // sprays on the outside of the old tree crowns.
  seed=20912
- function coastalArm(start,bearing,len){
+ const coastalArm=planted(function(start,bearing,len){
   const elbow=offset(start,bearing,len*.54,-len*.136)
   const tip=offset(elbow,bearing+.43,len*.53,len*.228)
   const branch=limb(start,elbow,.202,.13,.32,4,0xac9278)
@@ -1029,7 +782,7 @@ export function landscape({T,scene,low,tex}){
     spray(q,a,-1.29,R(.46,.98),.95,0xb2bf91)
    }
   }
- }
+ })
  for(const [index,bearing,len] of [[0,1.33,4.26],[1,.85,3.48],[2,2.07,3.92],[3,1.41,4.55]])
   coastalArm(lowerBoughs[index][0],bearing,len)
  // Layer the shady bank with young trees, ferns and pockets of leaf litter.
@@ -1231,8 +984,10 @@ export function landscape({T,scene,low,tex}){
  }
  seed=pathSeed
  const vegetation={side:T.DoubleSide,vertexColors:true,roughness:.91}
- function standard(name,batch,options,cast=true){
-  return draw(name,batch.geo(),new T.MeshStandardMaterial({...vegetation,...options}),cast,true)
+ // Everything in the garden is lit by the air it stands in, the sun, and the shaded lights beside the steps (air.mjs).
+ const air=garden({T,renderer,heaven,low,posts:Array.from({length:6},(_,i)=>{const z=4.035+2.16*i;return V(-1.404,height(-1.404,z)+.47,z)})})
+ function standard(name,batch,options,how,cast=true){
+  return draw(name,batch.geo(),air.dress(new T.MeshStandardMaterial({...vegetation,...options}),{key:name.split(' ')[0],...how}),cast,true)
  }
  // A natural stone stair on the bank reaches the living sliders.
  // Homogeneous risers and eased arrises catch a sliver of evening light.
@@ -1280,119 +1035,51 @@ export function landscape({T,scene,low,tex}){
   bollard(edge,z+.535)
   bollard(edge,z+.535+period/2)
  }
- const stepMesh=standard('Split limestone garden steps',path,{map:tex(asset('studio-limestone')),roughness:.76})
+ standard('Split limestone garden steps',path,{map:tex(asset('studio-limestone')),roughness:.76})
  const stepLights=draw('Shielded path lights',insets.geo(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
- function footlights(s){
-  s.uniforms.twilight=dusk
-  s.vertexShader='varying vec2 stair;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstair=position.xz;')
-  s.fragmentShader='varying vec2 stair;uniform float twilight;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`
-   #include <lights_fragment_end>
-   float zLamp=mod(stair.y-4.035+1.08,2.16)-1.08;
-   float xLamp=stair.x+1.404;
-   vec2 beam=vec2(xLamp,zLamp);
-   float light=exp(-3.8*dot(beam,beam))*smoothstep(2.94,3.8,stair.y)*smoothstep(-16.,-15.,-stair.y);
-   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.29,.612,.236)*light*twilight;
-  `)
- }
- stepMesh.material.onBeforeCompile=footlights
- const trunk=standard('Coastal pōhutukawa • branches and buttresses',wood,{map:tex(asset('pohutukawa-bark')),
-   normalMap:tex(asset('pohutukawa-bark-n'),1,1,true),normalScale:new T.Vector2(.81,.81)})
- const leaves=standard('Branch sprays • pōhutukawa and coastal scrub',canopy,{map:tex(asset('pohutukawa-sprays')),alphaTest:.36})
- const frond=standard('Ponga • arching fronds',ferns,{map:fernMap,alphaTest:.24,alphaToCoverage:true})
- const grassNode=standard('Harakeke and tī kōuka',grass,{roughness:.54})
- const sedges=standard('Pūrei and copper tussock',meadow,{roughness:.71})
- const blossom=standard('Toetoe, kōrari and hebe',flowers,{roughness:.68})
- standard('Greywacke',rocks,{map:tex(asset('rock_face_03'))})
- // Match wind phase across the plants at each root. Position weights
- // stop movement below ground and let flexible leaf tips lift in a gust.
- for(const m of [leaves,frond,grassNode,sedges,blossom,trunk]){
-  const isSpray=m===leaves
-  const isBlade=m===grassNode||m===sedges
-  const isFern=m===frond
-  const foliage=m!==trunk
-  const wave=isSpray?'fract(uv.y*2.)*.018':isFern?'uv.x*uv.x*.059':m===blossom?'.018':m===trunk?'0.':'uv.y*uv.y*.046'
-  m.material.customProgramCacheKey=()=>'ridge4-'+(isBlade?'blade':m.name)
-  m.material.onBeforeCompile=s=>{
-   s.uniforms.twilight=dusk;s.uniforms.elapsed=elapsed
-   s.vertexShader='varying vec2 leafUV; varying vec3 root; uniform float elapsed;\n'+s.vertexShader
-    .replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      leafUV=uv;root=position;
-      float phase=elapsed*1.68-dot(position.xz,vec2(.59,.32));
-      float gust=.71+.27*sin(phase*.35+position.y*.46);
-      float bend=gust*(sin(phase)+.28*cos(2.81*phase+position.y*1.85))*${wave};
-      transformed+=bend*vec3(1.,-.27,.42);
-    `)
-   s.fragmentShader='uniform float twilight;varying vec2 leafUV; varying vec3 root;\n'+s.fragmentShader
-   if(m===trunk)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
-     #include <color_fragment>
-     float seams=sin(root.x*5.+root.y*.86+sin(root.z*8.2))*cos(root.y*4.4+root.z*13.);
-     float grain=texture2D(map,vMapUv*3.7).r;
-     float moss=smoothstep(.51,.96,seams+.57*grain+.19*vNormal.y);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.029,.054,.011)*(.39+grain*3.6),moss*.86);
-   `)
-   if(isSpray)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
-     #include <color_fragment>
-     // Silver lower leaves and sun-warmed tips. Break up the uniform
-     // colour of the canopy without another texture fetch.
-     float crownLight=.5+.5*sin(root.x*1.37+root.z*.67+root.y*2.53);
-     float tipLight=fract(leafUV.y*2.);
-     crownLight*=.86+.14*sin(4.21*root.y+6.1*root.x);
-     diffuseColor.rgb*=mix(vec3(.64,.91,.83),vec3(1.26,1.14,.83),crownLight);
-     diffuseColor.rgb+=vec3(.016,.023,.012)*tipLight*(.29+.71*crownLight);
-   `)
-   if(isBlade)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
-     #include <color_fragment>
-     float u=leafUV.x;
-     float line=abs(u-.5);
-     float dp=min(1.,fwidth(u));
-     float spine=1.-smoothstep(.008,.055+dp,line);
-     float edge=smoothstep(.45-dp,.497,line);
-     float vein=abs(fract(leafUV.y*13.-line*3.)-.5);
-     float ribs=(1.-smoothstep(.018,.094,vein))*(1.-smoothstep(.025,.41,fwidth(leafUV.y)*13.));
-     float strands=(.1*sin(u*76.)+.058*sin(u*178.))*(1.-smoothstep(.01,.1,dp));
-     float bladeAge=smoothstep(.72,1.,leafUV.y);
-     diffuseColor.rgb*=1.+strands+ribs*.081+spine*.37+edge*vec3(.59,.28,.06);
-     diffuseColor.rgb*=mix(vec3(.91,.98,.91),vec3(1.23,1.14,.84),bladeAge);
-   `)
-   if(isBlade||isFern||m===blossom)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
+ // How plants move: in step with whatever grows beside them, still at the root, most at the tip.
+ const wind=much=>`
+    float phase=elapsed*1.68-dot(position.xz,vec2(.59,.32)),gust=.71+.27*sin(phase*.35+position.y*.46);
+    transformed+=gust*(sin(phase)+.28*cos(2.81*phase+position.y*1.85))*(${much})*vec3(1.,-.27,.42);`
+ // The colour in a picture of leaves, a little of the hue each bush was given, and darker the further in it is.
+ const leafy=(lift,extra='')=>`
+    float depth_=dot(vColor,vec3(.3,.6,.1));
+    diffuseColor.rgb*=mix(vec3(1.),vColor/max(depth_,.001),.20)*clamp(pow(depth_*${lift.toFixed(2)},.55),.40,1.32);${extra}
+    // Near to, a leaf has a clean edge. Far off it is smaller than a pixel, and covers only its share of one, a different share for each spray.
+    vec2 grain_=vMapUv*vec2(textureSize(map,0));float far_=max(0.,.5*log2(max(dot(dFdx(grain_),dFdx(grain_)),dot(dFdy(grain_),dFdy(grain_)))));
+    float edge_=clamp((diffuseColor.a-.45)/max(fwidth(diffuseColor.a),.001)+.5,0.,1.),luck_=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(vMapUv*37.)*7.+floor(gl_FragCoord.z*9000.),vec2(.06711056,.00583715))));
+    diffuseColor.a=mix(edge_,clamp(diffuseColor.a*(1.+.10*far_)+(luck_-.5)*.28,0.,1.),smoothstep(.3,1.8,far_));
+    if(diffuseColor.a<.12)discard;`
+ const own=file=>new URL('./planting/'+file+'.webp?v=1',import.meta.url).href
+ const leafPicture=tex(own(low?'leaves-small':'leaves')),leafFaces=tex(own('leaves-faces'),1,1,true),frondPicture=tex(own(low?'fronds-small':'fronds')),frondFaces=tex(own('fronds-faces'),1,1,true)
+ for(const t of [leafPicture,leafFaces,frondPicture,frondFaces])t.wrapS=t.wrapT=T.ClampToEdgeWrapping
+ const cutout={map:leafPicture,normalMap:leafFaces,alphaTest:.42,alphaToCoverage:true,roughness:.47}
+ standard('Coastal pōhutukawa • branches and buttresses',wood,{map:tex(asset('pohutukawa-bark')),
+   normalMap:tex(asset('pohutukawa-bark-n'),1,1,true),normalScale:new T.Vector2(.81,.81)},{colour:`
     #include <color_fragment>
-    diffuseColor.rgb*=mix(.75,.4,twilight);
-   `)
-   s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>' ,`
-    #include <lights_fragment_end>
-    vec3 keyLight=normalize(mat3(viewMatrix)*vec3(18.,19.-17.*twilight,27.));
-    float sky=.58+.42*dot(normal,viewMatrix[1].xyz);
-    float through=max(0.,-dot(keyLight,normal));
-    float rim=pow(max(0.,dot(normalize(vViewPosition),-keyLight)),4.);
-    float tissue=smoothstep(.45,.999,leafUV.y);
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-twilight)*rim*through*(.44+tissue)*vec3(1.16,1.01,.43);
-    float chamber=exp(-.166*(root.z-4.8)*(root.z-4.8)-.004*root.x*root.x);
-    float lamp=chamber*pow(.52+.48*cos(root.x*1.7+.64*root.z),2.);
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.83,.81,.42)*through*(1.-.83*twilight);
-    reflectedLight.indirectDiffuse+=vec3(.009,.012,.013)*twilight*sky;
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.32,.366,.34)*(.28+.57*twilight)*sky;
-    ${foliage?`
-    float lift=.24+.046*sin(root.z*1.19+root.x*.78)+.095*cos(root.z*1.71);
-    vec3 skylight=vec3(.36,.52,.69)*(.62+.48*sky);
-    // Use the same lamp centres as the stone shader. Occlude above the cap.
-    float dz=mod(root.z-4.035+1.08,2.16)-1.08;
-    float dx=root.x+1.404;
-    float dh=max(0.,root.y+.51*root.z-5.32);
-    float pathLight=exp(-3.3*(dx*dx+dz*dz)-7.*dh*dh)*smoothstep(3.2,3.96,root.z)
-                    *(1.-smoothstep(14.94,15.84,root.z));
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.31,.68,.22)*pathLight*twilight;
-    vec3 indirect=twilight*(skylight+vec3(.94,.51,.28)*(.71*chamber+1.18*lamp));
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*lift*(vec3(.22)+indirect);
-    `:''}
-    ${isFern?`
-     float lower=step(.0,-dot(normal,viewMatrix[1].xyz));
-     reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.077+sky*.083)*vec3(.7,.91,.88);
-     reflectedLight.indirectDiffuse+=lower*vec3(.019,.034,.026)*(.45+.71*sky);
-    `:''}
-   `)
-  }
- }
+    float seams=sin(root.x*5.+root.y*.86+sin(root.z*8.2))*cos(root.y*4.4+root.z*13.),grain=texture2D(map,vMapUv*3.7).r;
+    float moss=smoothstep(.51,.96,seams+.57*grain+.19*normalize(vNormal).y);
+    diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.80,.78,.76),vec3(.060,.082,.030)*(.39+grain*1.8),moss*.75);`})
+ standard('Branch sprays • pōhutukawa and coastal scrub',canopy,cutout,{uniforms:{elapsed},wave:wind('fract(uv.y*2.)*.018'),
+  thin:'diffuseColor.rgb*vec3(.56,.68,.26)',colour:leafy(1.25,`
+    // The undersides are pale, with a fine felt on them.
+    if(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.150,.165,.128)*(.35+7.*diffuseColor.g),.34);`)})
+ standard('Ponga • arching fronds',ferns,{map:frondPicture,normalMap:frondFaces,alphaTest:.36,alphaToCoverage:true,roughness:.56},{uniforms:{elapsed},wave:wind('uv.x*uv.x*.059'),
+  thin:'diffuseColor.rgb*(gl_FrontFacing?vec3(.62,.78,.36):vec3(.12,.17,.05))',colour:leafy(4.3,`
+    // Ponga is silver underneath.
+    if(!gl_FrontFacing)diffuseColor.rgb=vec3(.30,.34,.29)*(.34+4.6*diffuseColor.g);`)})
+ const blade=`
+    #include <color_fragment>
+    float u=vLeaf.x,line=abs(u-.5),dp=min(1.,fwidth(u));
+    float spine=1.-smoothstep(.008,.055+dp,line),edge=smoothstep(.45-dp,.497,line);
+    float vein=abs(fract(vLeaf.y*13.-line*3.)-.5),ribs=(1.-smoothstep(.018,.094,vein))*(1.-smoothstep(.025,.41,fwidth(vLeaf.y)*13.));
+    float strands=(.1*sin(u*76.)+.058*sin(u*178.))*(1.-smoothstep(.01,.1,dp)),old_=smoothstep(.72,1.,vLeaf.y);
+    diffuseColor.rgb*=1.+strands+ribs*.081+spine*.37+edge*vec3(.59,.28,.06);
+    diffuseColor.rgb*=mix(vec3(.91,.98,.91),vec3(1.23,1.14,.84),old_)*.62;`
+ standard('Harakeke and tī kōuka',grass,{roughness:.44},{uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.50,.62,.24)'})
+ standard('Pūrei and copper tussock',meadow,{roughness:.60},{uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.62,.66,.34)'})
+ standard('Toetoe, kōrari and hebe',flowers,{roughness:.68},{uniforms:{elapsed},wave:wind('.018'),colour:'#include <color_fragment>\ndiffuseColor.rgb=min(diffuseColor.rgb*.62,vec3(.8));',thin:'diffuseColor.rgb*.45'})
+ standard('Greywacke',rocks,{map:tex(asset('rock_face_03'))})
  const n=low?66:88
  function coord(i){
   const a=(i-n*.5)/(n*.5)
@@ -1421,69 +1108,19 @@ export function landscape({T,scene,low,tex}){
  // the scale of shrubs, with dense branchlets on the exposed edges. Their
  // roots are in metres in the terrain mesh, independent of the camera.
  const scrubSeed=seed
- seed=0x70261
- const folio=document.createElement('canvas')
- folio.width=folio.height=768
- const ink=folio.getContext('2d')
- // Each cell is a single spray. The lower cells hold grass and manuka.
- // Greyscale stores diffuse response across a folded leaf, tinted per stem.
- for(let cell=0;cell<4;cell++){
-  ink.save()
-  ink.translate((cell%2)*384+192,384*floor(cell/2)+374)
-  ink.beginPath();ink.rect(-188,-370,376,376);ink.clip()
-  if(cell===2){
-   for(let i=0;i<92;i++){
-    const d=R(-1,1),u=d*R(96,189),v=-R(229,360)*(1-.4*d*d)
-    const edge=R(1.9,6),k=R(90,241)|0
-    ink.fillStyle='rgb('+k+','+k+','+k+')'
-    ink.beginPath();ink.moveTo(d*33,6)
-    ink.bezierCurveTo(d*53,v*.66,u*.72,v,u,v*(1-.49*d*d))
-    ink.bezierCurveTo(u*.7+edge,v+6,d*53+edge,v*.62,d*33+edge,6)
-    ink.fill()
-   }
-  }else{
-   function leaf(x,y,a,w,l,k){
-    const u=cos(a),v=sin(a)
-    for(const hand of [-1,1]){
-     const shade=floor(k*(hand<0?.69:1))
-     ink.fillStyle='rgb('+shade+','+shade+','+shade+')'
-     ink.beginPath();ink.moveTo(x,y)
-     ink.quadraticCurveTo(x+u*l*.63-v*w*hand,y+v*l*.63+u*w*hand,x+u*l,y+v*l)
-     ink.lineTo(x+u*l*.44+v*w*.08,y+v*l*.44-u*w*.08);ink.fill()
-    }
-   }
-   for(let j=0;j<(cell===3?29:cell===1?12:18);j++){
-    const s=(j%2?1:-1)*R(.04,1),tip=s*R(101,153),h=R(181,318)*(1-.34*s*s)
-    let x=R(-56,56),y=0
-    for(let i=1;i<=9;i++){
-     const v=i/9,dx=tip*v**1.14+R(-8,8),dy=-h*v
-     ink.beginPath();ink.moveTo(x,y);ink.lineTo(dx,dy)
-     ink.lineWidth=4.2-3*v;ink.strokeStyle='#66635b';ink.stroke()
-     x=dx;y=dy
-     if(i<2)continue
-     const angle=-1.57+s*.95+.32*sin(i+j)
-     for(let l=-1;l<=1;l++){
-      const length=R(19,cell===3?39:cell===1?47:56)
-      leaf(x,y,angle+l*R(.54,1.38),length*(cell===3?.31:.53),length,R(117,249)*(.66+.34*v))
-     }
-    }
-   }
-  }
-  ink.restore()
- }
- const sprays=new T.CanvasTexture(folio)
+ seed=2970986302
  const bank=batch(),paletteBank=[0x7b9149,0x5a8451,0x728a58,0x557046,0x859544,0x68794b]
  // Share one lightweight cutout pass for the distant foliage. Light is
  // evaluated at the root, shoulder and tip, with shade down in the crown.
  function tuft(root,a,w,h,spread,cell,tint,k,sideTilt){
   const side=V(-sin(a),sideTilt,cos(a)).normalize()
-  const u=(cell%2)*.5+.25,v=cell>1?0:.5
+  const u=(cell>3?0:.5)+(cell%2)*.25+.125,v=(cell>3?cell<6:cell>1)?.002:.502
   const end=offset(root,a,spread,h)
   const w0=.69*w,w1=1.04*w
-  const start=bank.put(root.clone().addScaledVector(side,-w0),tint,k*.115,u-.246,v+.004)
-  bank.put(root.clone().addScaledVector(side,w0),tint,k*.18,u+.246,v+.004)
-  bank.put(end.clone().addScaledVector(side,-w1),tint,k*.97,u-.246,v+.496)
-  bank.put(end.addScaledVector(side,w1),tint,k*1.19,u+.246,v+.496)
+  const start=bank.put(root.clone().addScaledVector(side,-w0),tint,k*.115,u-.1236,v)
+  bank.put(root.clone().addScaledVector(side,w0),tint,k*.18,u+.1236,v)
+  bank.put(end.clone().addScaledVector(side,-w1),tint,k*.97,u-.1236,v+.496)
+  bank.put(end.addScaledVector(side,w1),tint,k*1.19,u+.1236,v+.496)
   bank.quad(start,start+1,start+2,start+3)
  }
  function shrub(x,z,r,h,blade,k){
@@ -1546,29 +1183,13 @@ export function landscape({T,scene,low,tex}){
   for(let j=0;j<count;j++){
    // Offset successive sprays along each fork, with a shorter windward face.
    const b=a+j*2.39996+.29*sin(j*3.7+p.z),outer=w*R(.72,1.25)*(1.-.17*cos(b-.61))
-   tuft(p,b,outer*.59,R(-.21,1.33)*outer,outer*R(.47,1.11),j%3?1:0,
+   tuft(p,b,outer*.59,R(-.21,1.33)*outer,outer*R(.47,1.11),4+(j*3+floor(abs(p.x*7.3+p.y*3.1)))%4,
     choose([0x668149,0x4e724a,0x60845a,0x718a4b]),R(.65,1.24),R(-.9,.9))
   }
  }
- const bankGeo=bank.geo(false)
- const mass=new T.MeshBasicMaterial({map:sprays,alphaTest:.33,alphaToCoverage:true,vertexColors:true,side:T.DoubleSide})
- mass.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{elapsed,dusk})
-  s.vertexShader='uniform float elapsed,dusk;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-    #include <begin_vertex>
-    float wave=dot(position.xz,vec2(.48,.61))-elapsed*1.61;
-    float tip=smoothstep(.014,.465,mod(uv.y,.5));
-    transformed.xz+=tip*vec2(.037,.014)*(sin(wave)+.39*sin(2.63*wave+position.y));
-    float sunward=.72+.22*sin(dot(position,vec3(.89,1.65,.73)))+.12*cos(position.x*.51-position.z*.78);
-    float high=smoothstep(-1.,5.,position.y);
-    float speck=sin(4.02*position.y+2.18*position.x)*cos(2.1*position.z+position.y);
-    sunward*=.92+.14*high+.09*speck;
-    vColor.rgb*=mix(vec3(.83,.94,1.07),vec3(1.11,1.03,.89),clamp(sunward*tip+.19*high,0.,1.));
-    vec3 last=mix(vec3(.21,.29,.41),vec3(.69,.55,.38),smoothstep(.34,1.,sunward));
-    vColor.rgb*=mix(vec3(1.13,1.13,1.07),last,dusk)*sunward;
-  `)
- }
- draw('Coastal canopy • shaded crowns, scrub and grass',bankGeo,mass)
+ standard('Coastal canopy • shaded crowns, scrub and grass',bank,cutout,{key:'bank',uniforms:{elapsed},wave:`
+    float wave=dot(position.xz,vec2(.48,.61))-elapsed*1.61,tip=smoothstep(.014,.465,mod(uv.y,.5));
+    transformed.xz+=tip*vec2(.037,.014)*(sin(wave)+.39*sin(2.63*wave+position.y));`,thin:'diffuseColor.rgb*vec3(.58,.70,.28)',colour:leafy(4.6)},!low)
  seed=scrubSeed
  const ao=field(cover,coverSize),scrubMap=tex(asset('aerial_grass_rock'))
  ao.wrapS=ao.wrapT=T.ClampToEdgeWrapping
@@ -1580,46 +1201,29 @@ export function landscape({T,scene,low,tex}){
   if(i&&j)terrain.quad(k-n-2,k-n-1,k-1,k)
  }
  const stoneFace=tex(asset('rock_face_03'))
- const soil=standard('Mulch, weathered clay and native ground cover',terrain,{map:tex(asset('chips-color'))},false)
- // Shade the distant gulf only in gaps between the building, bank and trees.
- if(low){soil.renderOrder=-1;islandNode.renderOrder=20;tide.renderOrder=30}
- soil.material.onBeforeCompile=s=>{
-  footlights(s)
-  Object.assign(s.uniforms,{cover:{value:ao},stoneFace:{value:stoneFace},scrub:{value:scrubMap},air:{value:air},dusk,elapsed})
-  s.vertexShader='varying vec3 site;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsite=position;')
-  s.fragmentShader='varying vec3 site; uniform sampler2D cover,stoneFace,scrub,air; uniform float dusk;\n'+s.fragmentShader
-   .replace('#include <map_fragment>',`
-    vec2 p=site.xz;
+ const soil=standard('Mulch, weathered clay and native ground cover',terrain,{map:tex(asset('chips-color'))},{shade:'near_',
+  uniforms:{cover:{value:ao},stoneFace:{value:stoneFace},scrub:{value:scrubMap},airy:{value:air_}},before:'uniform sampler2D cover,stoneFace,scrub,airy;',colour:`
+    #include <color_fragment>
+    vec2 p=root.xz;
     vec3 chips=texture2D(map,vMapUv).rgb;
     // Compressing the old overhead map down a bluff stretched it into streaks.
-    vec3 axis=abs(normalize(cross(dFdx(site),dFdy(site))));
-    vec2 slopeUV=vec2(p.x+.65*p.y,site.y-.26*p.y+.19*p.x);
+    vec3 axis=abs(normalize(cross(dFdx(root),dFdy(root))));
+    vec2 slopeUV=vec2(p.x+.65*p.y,root.y-.26*p.y+.19*p.x);
     vec3 rockFace=texture2D(stoneFace,slopeUV*vec2(.146,.215)).rgb;
     float bluff=1.-smoothstep(.54,.91,axis.y);
-    vec3 heath=texture2D(scrub,p*.123+site.y*.023).rgb;
-    float bank=texture2D(air,p*.0048).r;
-    float rock=texture2D(air,p*.038).r;
+    vec3 heath=texture2D(scrub,p*.123+root.y*.023).rgb;
+    float bank=texture2D(airy,p*.0048).r,rock=texture2D(airy,p*.038).r,grit=texture2D(airy,p*.27).r;
     float turf=smoothstep(.22,.76,.63*bank+.37*rock+.31*smoothstep(3.7,7.,abs(p.y)))*smoothstep(.49,1.12,abs(p.x+.52));
-    float shade=texture2D(cover,p/48.+.5).r;
-    float shelter=1.-smoothstep(-.45,1.4,max(abs(p.x)-9.5,abs(p.y)-3.53));
-    float shadowFoot=(1.-smoothstep(-.1,.92,abs(p.x-5.5)-2.94))*(1.-smoothstep(3.4,4.45,abs(p.y)));
-    vec3 soil=chips*vec3(1.11,.76,.61)*(.62+rock*.77);
-    float grit=texture2D(air,p*.27).r;
-    float moss=smoothstep(.39,.66,.31*bank+.21*rock+.34*grit+.14*(1.-shade));
-    soil=mix(soil,heath*vec3(.37,.64,.29),.78*moss);
-    soil*=.56+.59*grit;
-    soil*=1.-.44*exp(-1.33*abs(p.y-3.64))*step(abs(p.x),9.3);
-    float outer=smoothstep(.7,2.8,max(abs(p.x)-9.68,p.y-3.26));
-    float lichen=smoothstep(.31,.69,rock*.43+bank*.22+grit*.35);
-    vec3 face=rockFace*mix(vec3(.42,.41,.35),vec3(.22,.34,.14),lichen);
-    vec3 ground=mix(soil,heath*vec3(.41,.67,.43),max(turf,outer*.94));
-    ground*=mix(1.,.51+.41*grit,outer);
-    diffuseColor.rgb*=mix(ground,face,bluff*outer*.83)*(.42+.58*shade)*(1.-.71*shelter)*(1.-.77*shadowFoot);
-   `).replace('#include <lights_fragment_end>',`
-    #include <lights_fragment_end>
-    float pool=exp(-.43*dot(p-vec2(.11,1.03),p-vec2(.11,1.03)))+.59*exp(-.29*dot(p-vec2(4.03,3.78),p-vec2(4.03,3.78)));
-    reflectedLight.indirectDiffuse+=dusk*diffuseColor.rgb*vec3(1.61,.62,.28)*pool+vec3(.0056,.0026,.0084)*dusk;
-   `)
- }
- return {group,update(evening=0){dusk.value=evening;stepLights.material.color.setScalar(.36+3.54*evening)},tick(seconds){elapsed.value=seconds},dispose(){sprays.dispose();fernMap.dispose();ao.dispose();air.dispose();shore.dispose()}}
+    // close under plants and stones, less of the air's light gets in than the air itself knows
+    float near_=.34+.66*texture2D(cover,p/48.+.5).r;
+    vec3 soil=chips*vec3(1.11,.80,.66)*(.62+rock*.77);
+    float moss=smoothstep(.39,.66,.31*bank+.21*rock+.34*grit+.14*(1.-near_));
+    soil=mix(soil,heath*vec3(.46,.70,.36),.78*moss)*(.56+.59*grit);
+    float outer=smoothstep(.7,2.8,max(abs(p.x)-9.68,p.y-3.26)),lichen=smoothstep(.31,.69,rock*.43+bank*.22+grit*.35);
+    vec3 face=rockFace*mix(vec3(.52,.50,.44),vec3(.30,.40,.20),lichen);
+    vec3 ground=mix(soil,heath*vec3(.50,.72,.46),max(turf,outer*.94))*mix(1.,.51+.41*grit,outer);
+    diffuseColor.rgb=mix(ground*.62,face,bluff*outer*.83);`},false)
+ // Shade the distant gulf only in gaps between the building, bank and trees.
+ soil.renderOrder=-1;tide.renderOrder=30
+ return {group,outlook,air,ready:air.ready,update(evening=0){stepLights.material.color.setScalar(.36+3.54*evening)},tick(seconds){elapsed.value=seconds},dispose(){air.dispose();ao.dispose();air_.dispose();outlook.waveTile.value.dispose()}}
 }

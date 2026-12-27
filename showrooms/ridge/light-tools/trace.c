@@ -73,6 +73,8 @@ static inline void frame(const float*n,float*a,float*b){float s=n[2]>=0?1:-1,q=-
 // Three lights are followed at once, each with its own colour: the day, the last of the sun, and the lamps.
 #define NL 3
 #define LEAF 2
+#define SEE 1
+#define GLOW_ 4
 // What there is to see from in front of the house and from behind it: day in front, day behind, dusk in front, dusk behind.
 static const float*SKY[4];static int SW,SH;
 void sky(int w,int h,const float**p){SW=w;SH=h;for(int i=0;i<4;i++)SKY[i]=p[i];}
@@ -151,3 +153,35 @@ void covered(uint8_t*o,float near_,int stuff){
   uint32_t s=(uint32_t)(r*2654435761u)|1u;for(int i=0;i<8;i++)rnd(&s);float a[3],b[3];frame(f,a,b);int back=0;float j=fr(&s);
   for(int i=0;i<10;i++){float u=(i+.5f)/10,v=j+i*.6180339887f,R=sqrtf(u),F=6.2831853f*v,x=R*cosf(F),y=R*sinf(F),z=sqrtf(1-u),d[3];for(int e=0;e<3;e++)d[e]=x*a[e]+y*b[e]+z*f[e];if(cast(q,d,30,stuff,0,&h)){const float*t=nrm[h.k];back+=d[0]*t[0]+d[1]*t[1]+d[2]*t[2]>.02f;}}
   o[r]=back>=7;}}
+// --- the garden ------------------------------------------------------------------------------------------------------------
+// How much light passes through every point of the air outside, and from which side. A card of leaves is a card with holes: a ray meets it
+// only as often as there is a leaf there. cover: how much of each triangle there is. send, let: what it sends back, and what comes through it.
+static const float*COV,*SND,*LET,*CLEAR[2];static int CW,CH;static int GX,GY,GZ;static float G0[3],GS[3];static const float*GA;
+void leaves(const float*cover,const float*send,const float*let,int w,int h,const float*day,const float*dusk){COV=cover;SND=send;LET=let;CW=w;CH=h;CLEAR[0]=day;CLEAR[1]=dusk;}
+void grid(const int*n,const float*lo,const float*step,const float*a){GX=n[0];GY=n[1];GZ=n[2];for(int e=0;e<3;e++){G0[e]=lo[e];GS[e]=step[e];}GA=a;}
+// what the air at p sends onto something facing n: for each light, red green blue
+static inline void falls(const float*p,const float*n,float*o){float f[3];int i[3];const int m[3]={GX,GY,GZ};for(int e=0;e<3;e++){float x=(p[e]-G0[e])/GS[e];x=x<0?0:x>m[e]-1.001f?m[e]-1.001f:x;i[e]=(int)x;f[e]=x-i[e];}
+ float a[12*NL]={0};for(int k=0;k<8;k++){float w=1;int q[3];for(int e=0;e<3;e++){int b=k>>e&1;w*=b?f[e]:1-f[e];q[e]=i[e]+b;}const float*g=GA+12*NL*(size_t)((q[2]*GY+q[1])*GX+q[0]);for(int e=0;e<12*NL;e++)a[e]+=w*g[e];}
+ for(int c=0;c<3*NL;c++){const float*g=a+4*c;float v=g[0]+2*(g[1]*n[0]+g[2]*n[1]+g[3]*n[2]);o[c]=v>.04f*g[0]?v:.04f*g[0];}}
+static float sunny(const float*o,const float*d){Hit h;float k=1,p[3]={o[0],o[1],o[2]};for(int i=0;i<9;i++){if(!cast(p,d,120,SEE|GLOW_,0,&h))return k;k*=1-COV[h.k];if(k<.03f)return 0;for(int e=0;e<3;e++)p[e]+=d[e]*(h.t+.003f);}return k*.5f;}
+// n places p; m rays each. sun: day and dusk, rgb each. E: the light already kept in the house. a: mean light and its lean, 4 numbers for each colour of each light. s: how much of each sun gets there. in: how much of what it sees is the back of something
+void air_(int n,const float*p_,int m,const float*dir,const float*sun,const float*E,int nl,const float*lamp,float*a,float*s_,float*in){
+#pragma omp parallel for schedule(dynamic,64)
+ for(int r=0;r<n;r++){uint32_t s=(uint32_t)(r*2654435761u)^4211u;if(!s)s=1;for(int i=0;i<8;i++)rnd(&s);const float*p=p_+3*r;float*A=a+12*NL*(size_t)r;memset(A,0,sizeof(float)*12*NL);float back=0,j0=fr(&s),j1=fr(&s);
+  for(int i=0;i<m;i++){float z=1-2*(i+j0)/m,F=6.2831853f*(j1+i*.6180339887f),R=sqrtf(fmaxf(0,1-z*z)),d[3]={R*cosf(F),z,R*sinf(F)},o[3]={p[0],p[1],p[2]},c[3*NL]={0};
+   for(int g=0;g<14;g++){Hit h;if(!cast(o,d,120,SEE|GLOW_,0,&h)){float u=(atan2f(d[0],d[2])+3.14159265f)*(.15915494f*CW),v=acosf(d[1]<-1?-1:d[1]>1?1:d[1])*(.31830989f*CH);int x=(int)u,y=(int)v;x=x<0?0:x>=CW?CW-1:x;y=y<0?0:y>=CH?CH-1:y;for(int l=0;l<2;l++)for(int e=0;e<3;e++)c[3*l+e]=CLEAR[l][3*(y*CW+x)+e];break;}
+    const float*t=nrm[h.k];float x[3],f[3];float w=d[0]*t[0]+d[1]*t[1]+d[2]*t[2];int q=place(h.k,h.u,h.v);
+    if(q>=0){if(w>.02f&&h.t<6)back+=1;float k[3];colour(h.k,h.u,h.v,k);for(int l=0;l<NL;l++)for(int e=0;e<3;e++)c[3*l+e]=E[3*NL*q+3*l+e]*k[e];break;}
+    if(fr(&s)>COV[h.k]){for(int e=0;e<3;e++)o[e]+=d[e]*(h.t+.003f);continue;}
+    for(int e=0;e<3;e++){f[e]=w>0?-t[e]:t[e];x[e]=o[e]+d[e]*h.t;}if(COV[h.k]>=1&&LET[3*h.k]==0&&w>.02f)back+=1;
+    float near_[3*NL],far_[3*NL],y[3],b[3];for(int e=0;e<3;e++){y[e]=x[e]+f[e]*.05f;b[e]=-f[e];}falls(y,f,near_);falls(y,b,far_);
+    for(int l=0;l<2;l++){const float*D=dir+3*l;float N_=D[0]*f[0]+D[1]*f[1]+D[2]*f[2],v[3];int same=N_>0;for(int e=0;e<3;e++)v[e]=x[e]+(same?f[e]:-f[e])*.004f;float k=fabsf(N_)*sunny(v,D);for(int e=0;e<3;e++)(same?near_:far_)[3*l+e]+=k*sun[3*l+e];}
+    for(int l=0;l<NL;l++)for(int e=0;e<3;e++)c[3*l+e]=near_[3*l+e]*SND[3*h.k+e]+far_[3*l+e]*LET[3*h.k+e];break;}
+   for(int k=0;k<3*NL;k++){A[4*k]+=c[k];for(int e=0;e<3;e++)A[4*k+1+e]+=c[k]*d[e];}}
+  for(int k=0;k<12*NL;k++)A[k]/=m;in[r]=back/m;
+  // the lamps themselves
+  for(int l=0;l<nl;l++){const float*q=lamp+8*l;float d[3],t=0;for(int e=0;e<3;e++){float u=q[1+e]+(e==0?q[4]*(2*fr(&s)-1):0);d[e]=u-p[e];t+=d[e]*d[e];}t=sqrtf(t)+1e-6f;for(int e=0;e<3;e++)d[e]/=t;float v=q[7]*(q[0]==1?(d[1]>0?.10f*d[1]+step_(.70f,.93f,d[1]):0):q[0]==2?(d[1]>0?d[1]*2*q[4]*(.35f+.65f*step_(-.2f,.8f,-d[2])):0):1)/fmaxf(t*t,.25f);if(v<.0008f)continue;
+   Hit h;float o[3]={p[0],p[1],p[2]},far_=t-.16f,k=1;for(int g=0;g<8&&k>0&&far_>0;g++){if(!cast(o,d,far_,SEE|GLOW_,0,&h))break;k*=1-COV[h.k];if(k<.03f)k=0;for(int e=0;e<3;e++)o[e]+=d[e]*(h.t+.003f);far_-=h.t+.003f;}
+   v*=k*.25f;static const float W_[3]={1,.79f,.56f};for(int e=0;e<3;e++){float*g=A+4*(6+e);g[0]+=v*W_[e];for(int b=0;b<3;b++)g[1+b]+=v*W_[e]*d[b];}}
+  // each sun
+  for(int l=0;l<2;l++){float k=0,x[3],y[3];frame(dir+3*l,x,y);for(int i=0;i<12;i++){float R=sqrtf((i+.5f)/12),F=2.399963f*i,o[3];for(int e=0;e<3;e++)o[e]=p[e]+.45f*R*(cosf(F)*x[e]+sinf(F)*y[e]);k+=sunny(o,dir+3*l);}s_[2*r+l]=k/12;}}}

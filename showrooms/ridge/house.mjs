@@ -3,12 +3,13 @@ import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
 import { interiors } from './interiors.mjs?v=light20'
+import { heavensGlsl } from './heavens.mjs?v=bay21'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
 // Every visitor gets the same shapes, to the last corner: the light in light/ was followed through exactly these (light-tools/), and each
 // corner has its own number in it.
-export function house({T,scene,renderer,camera,tex,low:phone,shadow,followed}){
+export function house({T,scene,renderer,camera,tex,shadow,followed,heaven}){
   const low=false
   const {PI,sin,cos}=Math
   const V=(...v)=>new T.Vector3(...v)
@@ -19,7 +20,7 @@ export function house({T,scene,renderer,camera,tex,low:phone,shadow,followed}){
   const walnut=tex('/architecture/house/materials/walnut_veneer-diff.webp')
   const concrete=asset('concrete_wall_006'),stone=asset('studio-limestone')
   const oak=tex('/architecture/house/materials/oak_veneer_01-diff.webp')
-  const light={value:1},clock={value:1}
+  const light={value:1},clock=followed.u.twilight
   const surface=(color,roughness,metalness=0,map=null,bumpScale=0,extra={})=>
     new T.MeshStandardMaterial({color,roughness,metalness,map,vertexColors:true,
       ...(bumpScale?{bumpMap:map,bumpScale}:{}),...extra})
@@ -473,29 +474,20 @@ export function house({T,scene,renderer,camera,tex,low:phone,shadow,followed}){
   // a surface does with it: the weave of a cloth, the boards that concrete was cast in, the saw cuts in a floor.
   function shadeRoom(m,windowPane=false){
     if(windowPane){
-      m.customProgramCacheKey=()=>'ridge-glass-3'
+      m.customProgramCacheKey=()=>'ridge-glass-5'
       m.onBeforeCompile=s=>{
-        Object.assign(s.uniforms,{twilight:clock,coastline:panorama})
-        const reflection=`
-        vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
-        vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
-        float cosine=abs(dot(normal,normalize(vViewPosition)));
-        float fresnel=.121+.879*pow(max(0.,1.-cosine),5.);
-        vec2 dir=ray.xy/max(.14,ray.z)+(p.xy-vec2(.3,4.52))/22.;
-        vec2 q=.5+dir*vec2(-.1953,.39065);
-        float border=min(min(q.x,1.-q.x),min(q.y,1.-q.y));
-        float usable=smoothstep(.08,.44,ray.z)*smoothstep(0.,.087,border);
-        vec3 land=texture2D(coastline,clamp(q,.003,.997)).rgb;
-        vec3 sceneSpec=reflectedLight.indirectSpecular+reflectedLight.directSpecular;
-        vec3 reflected=mix(sceneSpec*3.,land*(1.05+.55*twilight),usable);
-        float shade=1.-smoothstep(-.02,.48,ray.y);
-        float mullion=1.-smoothstep(0.,.045,abs(abs(fract(p.x*.9)-.5)-.5));
-        float thickness=1.+.39*mullion;
-        diffuseColor.a=clamp(.061*thickness+.041*shade+.87*fresnel,.104,.88);
-        outgoingLight=reflected*fresnel/diffuseColor.a+
-          vec3(.015,.022,.032)*(1.-.4*twilight)+sceneSpec*.64;
-      `
-        s.fragmentShader='uniform float twilight; uniform sampler2D coastline;\n'+s.fragmentShader.replace('#include <opaque_fragment>',reflection+'\n#include <opaque_fragment>')
+        Object.assign(s.uniforms,heaven.u,followed.u)
+        s.fragmentShader=s.fragmentShader.replace('void main() {',heavensGlsl+followed.mirrored+'\nvoid main() {').replace('#include <opaque_fragment>',`
+        // Two faces of clean glass. Each sends back a little of what is on your side of it: the bay and the sky from the terrace, the room and
+        // its lamps from indoors.
+        vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix),ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+        float square=abs(dot(normal,normalize(vViewPosition))),sent=.13+.85*pow(1.-square,5.);
+        vec3 here=rooms(p+ray*.35),shown;
+        if(max(here.x,max(here.y,here.z))>.5)shown=mirrored(p+ray*.35,ray,.04);
+        else if(ray.y>-.03){float far;vec4 land=landIn(p,ray,1.,far);shown=mix(skyIn(vec3(ray.x,max(ray.y,.002),ray.z),.9),land.rgb,land.a);}
+        else shown=mix(vec3(.030,.042,.026),vec3(.012,.015,.012),twilight)*(1.+.6*ray.y)+skyIn(vec3(ray.x,.05,ray.z),0.)*.10*(1.+ray.y);
+        diffuseColor.a=sent;outgoingLight=shown;
+        #include <opaque_fragment>`)
       }
       return
     }
@@ -548,44 +540,7 @@ export function house({T,scene,renderer,camera,tex,low:phone,shadow,followed}){
   }
   stores.clear()
   followed.dress([...body.children,...glazing.children.flatMap(g=>g.children)])
-  // A single, wide environment view for the entire seaward facade.
-  // Recapture only when the outdoor light changes. Reflection vectors
-  // continue to follow the visitor with a parallax correction for the bay.
-  const horizon=new T.WebGLRenderTarget(phone?640:1024,phone?320:512,{
-    minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true
-  })
-  const reflector=new T.PerspectiveCamera(104,2,.066,1800)
-  reflector.position.set(.3,4.52,4.02)
-  reflector.lookAt(.3,4.52,10)
-  const panorama={value:horizon.texture}
-  let staticBay=null
-  function setBay(source){staticBay=source}
-  let reflectionDirty=true
-  function reflections(){
-    if(!reflectionDirty||!renderer)return
-    // The fixed probe sees only landscape. The view-dependent glazing,
-    // Fresnel and parallax still run per pixel as the visitor moves.
-    if(staticBay&&staticBay.dusk===clock.value){
-      panorama.value=staticBay.texture
-      reflectionDirty=false
-      return
-    }
-    panorama.value=horizon.texture
-    const target=renderer.getRenderTarget(),map=renderer.shadowMap
-    const needs=map.needsUpdate
-    try{
-      body.visible=glazing.visible=false
-      map.needsUpdate=false
-      renderer.setRenderTarget(horizon)
-      renderer.render(scene,reflector)
-      reflectionDirty=false
-    }finally{
-      renderer.setRenderTarget(target)
-      body.visible=glazing.visible=true
-      map.needsUpdate=needs
-    }
-  }
-  return {reflections,setBay, quantities:takeoff.snapshot(),
+  return {quantities:takeoff.snapshot(),
 
     update({cladding,frame,sofa,floor:finish=0,dim,dusk}){
       deck.color.setRGB(...[[1.11,1.27,1.58],[1.17,1.13,1.12],[.36,.37,.51]][finish])
@@ -593,8 +548,6 @@ export function house({T,scene,renderer,camera,tex,low:phone,shadow,followed}){
       fins.color.setRGB(...[[1,.95,.92],[.87,.82,.9],[.41,.39,.48]][cladding])
       trim.color.set([0x2d2827,0xa0855f,0xf1e7d9][frame])
       fabric.color.set([0xfff7e6,0xbc653e,0x63775e][sofa])
-      if(clock.value!==+dusk)reflectionDirty=true
-      clock.value=+dusk
       light.value=(.37+1.03*dusk)*dim/100
       lamp.emissiveIntensity=light.value*3.1
       lamp.color.set(dim>0?0xffedd9:0xa3988f)
@@ -603,6 +556,6 @@ export function house({T,scene,renderer,camera,tex,low:phone,shadow,followed}){
       for(const [panel,dx] of movable)panel.position.x=progress*dx
       if(refresh)shadow()
     },
-    dispose(){horizon.dispose();staticBay?.texture.dispose()}
+    dispose(){}
   }
 }
