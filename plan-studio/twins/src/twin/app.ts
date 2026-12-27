@@ -478,6 +478,8 @@ export class App {
     }
   }
   /** the light asked for last, however often it is asked again meanwhile */
+  /** resolves once the light has been followed through the building: false if it cannot be, here or at all */
+  followed(): Promise<boolean> { return this.traced && this.lit ? this.settled() : Promise.resolve(false); }
   private async settled(): Promise<boolean> { for (;;) { const l = this.lit, ok = await l; if (l === this.lit) return !!ok; } }
   private grass: THREE.Object3D | null = null;
   private again = 0;

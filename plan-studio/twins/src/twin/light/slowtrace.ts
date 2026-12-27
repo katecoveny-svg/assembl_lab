@@ -130,8 +130,8 @@ export function stand(t: Tracer, L: SlowLamp, aspect: number, fov: number): Stan
   const B = t.boxes, tall = 1.52, y = L.floor + tall, [lx, , lz] = L.p, spots: [number, number][] = []; let best: Stand | null = null;
   for (let a = 0; a < 20; a++) { const q = (a / 20) * Math.PI * 2 + 0.07, dx = Math.cos(q), dz = Math.sin(q), own = L.own + 0.02, h = B.hit(lx + dx * own, y, lz + dz * own, dx, 1e-5, dz, 12, false, true, 0), wall = own + (h >= 0 ? B.t : 12); for (const r of [wall - 0.42, wall * 0.72]) if (r > 0.9 && r < 7.5) spots.push([lx + dx * r, lz + dz * r]); }
   for (const [x, z] of spots) {
-    // room to stand: nothing within reach, and the lamp's own floor underfoot
-    let clear = true; for (let a = 0; a < 8 && clear; a++) { const q = (a * Math.PI) / 4, h = B.hit(x, y, z, Math.cos(q), 1e-5, Math.sin(q), 0.32, true, true, 0); if (h >= 0) clear = false; } if (!clear) continue;
+    // room to stand: indoors, nothing within reach, and the lamp's own floor underfoot
+    let clear = t.indoors(x, y, z); for (let a = 0; a < 8 && clear; a++) { const q = (a * Math.PI) / 4, h = B.hit(x, y, z, Math.cos(q), 1e-5, Math.sin(q), 0.32, true, true, 0); if (h >= 0) clear = false; } if (!clear) continue;
     if (B.hit(x, y, z, 1e-5, -1, 1e-5, 3, false, true, 0) < 0 || B.t < tall - 1.1) continue;
     const to = Math.atan2(lz - z, lx - x), away = Math.hypot(lx - x, lz - z), pitch = -0.09;
     for (const turn of [-0.62, -0.42, -0.24, 0, 0.24, 0.42, 0.62]) {

@@ -162,7 +162,8 @@ document.addEventListener('visibilitychange',()=>{last=0})
 new ResizeObserver(()=>{if(on&&s&&app){const c=app.camera;if(Math.abs(c.fov-s.wide)>1&&!fingers.size){c.fov=s.wide;c.updateProjectionMatrix()}seen='';for(const l of s.lamps)l.view=undefined}}).observe(stage)
 
 /** rooms by name, the one with most to see first; a name in the file is used as it is written. By day, only the ones with a window to let it in by */
-const shown=()=>{const lit=day?rooms.filter(r=>r.windows>.012):rooms;return lit.length?lit:rooms}
+const rank=r=>/living|lounge|family|wohn|stue|sala|séjour/i.test(r.name)?0:/kitchen|dining|küche|essen/i.test(r.name)?1:/bed|master|schlaf/i.test(r.name)?2:3
+const shown=()=>{const lit=day?rooms.filter(r=>r.windows>.012):rooms;if(!lit.length)return rooms;return day&&app.built.traced.opened?[...lit].sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))||b.windows-a.windows):lit}
 function chips(){
  $('slowRooms').replaceChildren(...shown().map(r=>{const b=document.createElement('button');b.type='button';b.dataset.lamp=r.lamp;b.textContent=r.name;b.setAttribute('aria-pressed','false');return b}));state()
 }
@@ -170,14 +171,18 @@ function chips(){
 const HERE={'Living and dining':[9,[4.73,1.52,7],[2.04,1.25,5.67],[3.4,1.52,7.3],[1.81,1.25,4.76]],Kitchen:[8,[4.5,1.55,3.44],[.9,1,.7],[4.2,1.6,4.9],[2.3,1.1,.9]],'Bedroom 2':[4,[7.98,1.55,4.72],[10.3,.95,6.58],[8.1,1.6,4.8],[10,.9,6.3]],Bathroom:[6,[5.3,1.6,.38],[6.95,1.02,1.9],[5.3,1.6,.38],[6.95,1.02,1.9]]}
 /** the glass doors that stand open for a walk are shut while the light is watched, as the tracer had them */
 function doors(shut){app.scene.traverse(o=>{const by=o.userData.slid;if(by)o.position.x+=shut?-by:by})}
+let waiting=false
 /** `first`: the page came straight here, so nothing has been drawn yet */
 export async function open(first=false){
- if(on)return;app=window.__twin;s=app?.slowly?.();if(!s){return false}
+ if(on||waiting)return;app=window.__twin;
+ // a big building's light can still be on its way round it
+ if(app?.traced&&!app.traced.plan){waiting=true;$('status').classList.remove('said');$('status').textContent='Following the light through every room. A big building takes a little longer.';await Promise.race([app.followed(),wait(9e4)]);waiting=false}
+ s=app?.slowly?.();if(!s)return false
  on=true;back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>on;doors(true);body.classList.add('slow','slow-busy');panel.hidden=false;lamp=-1;far=-1;rooms=[];chips();say('One moment.');if(!first){root.classList.add('blink');await wait(220)}app.paused=true
  await s.enter();if(!on)return;rooms=await s.rooms();if(!on)return
  if(!rooms.length){shut();return false}
  // a home drawn from a plan is known by its rooms: the living room first, and one chip to a room
- const rank=r=>/living|lounge|family/i.test(r.name)?0:/kitchen|dining/i.test(r.name)?1:/bed|master/i.test(r.name)?2:3;if(!app.built.traced.opened)rooms.sort((a,b)=>rank(a)-rank(b));else{const many={};rooms=rooms.slice(0,12).sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))).map(r=>({...r,name:(many[r.name]=(many[r.name]??0)+1)>1?r.name+' '+many[r.name]:r.name}))}
+ if(!app.built.traced.opened)rooms.sort((a,b)=>rank(a)-rank(b));else{const many={};rooms=rooms.slice(0,12).sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))).map(r=>({...r,name:(many[r.name]=(many[r.name]??0)+1)>1?r.name+' '+many[r.name]:r.name}))}
  if(root.classList.contains('sample')&&s.lamps.length===10)for(const r of rooms){const h=HERE[r.name];if(h){r.lamp=h[0];s.lamps[r.lamp].set={wide:{eye:h[1],look:h[2]},tall:{eye:h[3],look:h[4]}}}}
  rooms=rooms.map(r=>({...r,name:r.name.replace(/ and dining$/i,'')}));chips();last=0;requestAnimationFrame(tick);await go(shown()[0].lamp);return true
 }

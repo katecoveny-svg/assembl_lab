@@ -2,7 +2,7 @@
 // is drawn to the pixel, with its shadows, by a real light that is only as far along as it has got; what has come off other things is mixed
 // into the block of light the surfaces already read, as the tracer worked it out for when light had gone that far (slowtrace.ts). The rest of the page stays as it is.
 import * as THREE from 'three/webgpu';
-import { Fn, abs, cross, cubeTexture, distance, dot, exp, float, fwidth, length, lights, max, mix, mrt, mx_noise_float, normalLocal, normalWorldGeometry, normalize, positionWorld, select, smoothstep, transformNormalToView, uv, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cross, cubeTexture, distance, dot, exp, float, fwidth, length, lights, max, mix, mrt, mx_noise_float, normalLocal, normalWorldGeometry, normalize, positionWorld, select, smoothstep, transformNormalToView, uv, vec3, vec4 } from 'three/tsl';
 import type { App } from '../app';
 import { shared, wake } from './gi';
 import type { Fitting } from './gather';
@@ -151,7 +151,7 @@ export class SlowLight {
       white; and a grey film on the windows if what is outside them would be lost in the glare */
   private meter(k: Look | null) {
     const c = this.film.value; if (!k) { this.full = 1; this.tint.setRGB(1, 1, 1); c.setRGB(1, 1, 1); return; }
-    const room = (0.33 * Math.pow(k.mid / 0.056, 0.15)) / k.mid, high = 1.6 / Math.max(k.top, 1e-4); this.full = Math.max(0.65, Math.min(36, room < high ? room : Math.cbrt(high * high * room))); this.app.traced!.glare.value = Math.min(1, 1.6 / this.full); const w = k.light.map((v) => Math.pow(Math.max(v, 0.05), -0.85)); this.tint.setRGB(w[0] * 1.03, w[1], w[2] * 0.95);
+    const room = (0.33 * Math.pow(k.mid / 0.056, 0.15)) / k.mid, high = 1.6 / Math.max(k.top, 1e-4), good = room < high ? room : Math.cbrt(high * high * room), burnt = (k.peak * good) / 4.2; this.full = Math.max(0.65, Math.min(36, burnt > 1 ? good * Math.pow(burnt, -0.3) : good)); this.app.traced!.glare.value = Math.min(1, 1.6 / this.full); const w = k.light.map((v) => Math.pow(Math.max(v, 0.05), -0.85)); this.tint.setRGB(w[0] * 1.03, w[1], w[2] * 0.95);
     const g = w.map((v) => Math.pow(v, -0.55)), l = g[0] * LUM[0] + g[1] * LUM[1] + g[2] * LUM[2], s = Math.min(1 / Math.max(...g), Math.min(1, Math.pow(1.1 / Math.max(k.out * this.full, 1e-4), 0.85)) / l); c.setRGB(g[0] * s, g[1] * s, g[2] * s);
   }
   private film = shared(new THREE.Color(1, 1, 1)); private gel: THREE.Mesh | null = null;
@@ -165,27 +165,32 @@ export class SlowLight {
   private bare() { if (this.blind) this.blind.visible = this.gel!.visible = false; }
   /** a blind over every pane that has a room on one side of it and outdoors on the other: pale cloth, lit from outside, a little of it coming through */
   private hang() {
-    if (this.blind) return; const t = this.app.traced!, P: number[] = [], M: number[] = [], U: number[] = [], m4 = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(), side = new THREE.Vector3();
+    if (this.blind) return; const t = this.app.traced!, all: { v: THREE.Vector3[]; n: THREE.Vector3; c: THREE.Vector3; r: number; /** how much gets through it, as it is drawn from indoors */ through: number }[] = [], m4 = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(), side = new THREE.Vector3();
     this.app.built.traced!.house.traverse((o) => {
       const im = o as THREE.InstancedMesh, k = (Array.isArray(im.material) ? im.material[0] : im.material) as THREE.MeshPhysicalMaterial | undefined; if (!im.isMesh || !k || !(o.userData.glass || (/glass|pane|glaz/i.test(`${o.name} ${k.name}`) && (k.transparent || (k.transmission ?? 0) > 0.3)))) return;
-      const g = im.geometry, p = g.getAttribute('position'), ix = g.index, tris = (ix ? ix.count : p.count) / 3; if (tris > 4000) return;
+      const g = im.geometry, p = g.getAttribute('position'), ix = g.index, tris = (ix ? ix.count : p.count) / 3; if (tris > 4000) return; const lets = Math.max(0.15, Math.min(1, (k.userData.through as number | undefined) ?? (k.transparent && !(k.transmission > 0) ? 1 - k.opacity : 1))), both = k.side === THREE.DoubleSide;
       for (let c = 0; c < (im.isInstancedMesh ? im.count : 1); c++) {
         m4.copy(o.matrixWorld); if (im.isInstancedMesh) { const q = new THREE.Matrix4(); im.getMatrixAt(c, q); m4.multiply(q); }
         for (let f = 0; f < tris; f++) {
           for (let q = 0; q < 3; q++) v[q].fromBufferAttribute(p, ix ? ix.getX(f * 3 + q) : f * 3 + q).applyMatrix4(m4); n.subVectors(v[1], v[0]).cross(e.subVectors(v[2], v[0])); const area = n.length() / 2; if (area < 0.012) continue; n.divideScalar(area * 2);
           const x = (v[0].x + v[1].x + v[2].x) / 3, y = (v[0].y + v[1].y + v[2].y) / 3, z = (v[0].z + v[1].z + v[2].z) / 3, front = t.inRoom(x + n.x * 0.3, y + n.y * 0.3, z + n.z * 0.3), rear = t.inRoom(x - n.x * 0.3, y - n.y * 0.3, z - n.z * 0.3); if (front === rear) continue; if (front) n.negate();
-          side.set(-n.z, 0, n.x); if (side.lengthSq() < 0.01) side.set(1, 0, 0); side.normalize(); for (const q of v) { P.push(q.x - n.x * 0.008, q.y - n.y * 0.008, q.z - n.z * 0.008); M.push(n.x, n.y, n.z); U.push(q.dot(side), Math.abs(n.y) > 0.7 ? q.z : q.y); }
+          const mid = new THREE.Vector3(x, y, z); all.push({ v: v.map((q) => q.clone()), n: n.clone(), c: mid, r: Math.max(...v.map((q) => q.distanceTo(mid))), through: front || both ? lets : 1 });
         }
       }
     });
-    if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    // a double-glazed window has four faces, and wants one blind: the one furthest in. What the rest of them take off the view is made up for by the film
+    const P: number[] = [], M: number[] = [], U: number[] = [], C: number[] = [], q = new THREE.Vector3(), w1 = new THREE.Vector3(), w2 = new THREE.Vector3(), many = all.length > 4000;
+    /** how much further out than `g` the face `f` is, where the two are one window; NaN where they are not */
+    const past = (f: (typeof all)[0], g: (typeof all)[0]) => { const e = f.n.dot(q.subVectors(f.c, g.c)); if (Math.abs(e) > 0.2 || q.length() > g.r + 0.2 || g.n.dot(f.n) < 0.98) return NaN; const w = q.copy(f.c).addScaledVector(f.n, -e), s = [0, 1, 2].map((i) => w1.subVectors(g.v[(i + 1) % 3], g.v[i]).cross(w2.subVectors(w, g.v[i])).dot(g.n)); return s.every((k) => k > -1e-5) || s.every((k) => k < 1e-5) ? e : NaN; };
+    for (const f of all) { let hid = false, lets = f.through; if (!many) for (const g of all) { if (g === f) continue; const e = past(f, g); if (e > 1e-4) { hid = true; break; } if (e <= 1e-4) lets *= g.through; } if (hid) continue; for (let i = 0; i < 3; i++) C.push(Math.min(5, 1 / lets)); side.set(-f.n.z, 0, f.n.x); if (side.lengthSq() < 0.01) side.set(1, 0, 0); side.normalize(); for (const p of f.v) { P.push(p.x - f.n.x * 0.008, p.y - f.n.y * 0.008, p.z - f.n.z * 0.008); M.push(f.n.x, f.n.y, f.n.z); U.push(p.dot(side), Math.abs(f.n.y) > 0.7 ? p.z : p.y); } }
+    if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('clear', new THREE.Float32BufferAttribute(C, 1));
     const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); m.name = 'slow_blind'; m.roughness = 1; const out = normalLocal as unknown as N, u = uv() as unknown as N, thread = (a: number, b: number, s: number) => (mx_noise_float((vec3 as any)(u.x.mul(a), u.y.mul(b), s)) as N).mul(float(1).div(fwidth(u.x.mul(a).add(u.y.mul(b)) as any).pow(2).add(1))) as N, weave = thread(420, 18, 0).add(thread(18, 420, 7)).mul(0.3).add((mx_noise_float((vec3 as any)(u.x.mul(3), u.y.mul(70), 3)) as N).mul(0.05)).add(1).toVar() as N;
     // it hangs in shallow folds: where one laps the next the cloth is double, and less comes through
     const f = u.y.div(0.29).fract().toVar() as N, lap = smoothstep(0.0, 0.02, f).sub(smoothstep(0.13, 0.15, f)) as unknown as N, fold = mix(float(1.03), float(0.93), f).mul(lap.mul(-0.27).add(1)) as unknown as N, cloth = vec3(1, 0.93, 0.82).mul(0.12).mul(weave as any).mul(fold as any) as unknown as N;
     m.colorNode = cloth as never; m.normalNode = transformNormalToView(out as any) as never; // (its glow is its own, not a haze over the whole picture)
     m.mrtNode = mrt({ emissive: vec4(0, 0, 0, 0) }) as never; m.emissiveNode = t.outdoors((positionWorld as unknown as N).add(out.mul(0.9)) as N, out).mul(cloth).div(Math.PI) as never;
     const b = (this.blind = new THREE.Mesh(g, m)); b.name = 'slow_blinds'; b.receiveShadow = true; b.castShadow = false; b.frustumCulled = false; b.raycast = () => {}; b.visible = false; this.app.scene.add(b);
-    const f1 = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); f1.name = 'slow_film'; f1.fog = false; f1.colorNode = this.film as never;
+    const f1 = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); f1.name = 'slow_film'; f1.fog = false; f1.colorNode = (this.film as unknown as N).mul(attribute('clear', 'float') as any) as never;
     const e1 = (this.gel = new THREE.Mesh(g, f1)); e1.name = 'slow_film'; e1.renderOrder = -5; e1.castShadow = e1.receiveShadow = false; e1.frustumCulled = false; e1.raycast = () => {}; e1.visible = false; this.app.scene.add(e1);
   }
   /** the eye is set for the room as it will be, with the lamp on */

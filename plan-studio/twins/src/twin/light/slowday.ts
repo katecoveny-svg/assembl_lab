@@ -47,7 +47,8 @@ export function standDay(t: Tracer, p: V3, floor: number, aspect: number, fov: n
   const B = t.boxes, L = t.lit?.L, tall = 1.52, y = floor + tall, [lx, , lz] = p, S = L?.sun ?? [0, -1, 0], spots: [number, number][] = []; let best: Stand | null = null;
   for (let a = 0; a < 18; a++) { const q = (a / 18) * Math.PI * 2 + 0.07, dx = Math.cos(q), dz = Math.sin(q), h = B.hit(lx, y, lz, dx, 1e-5, dz, 12, false, true, 0), wall = h >= 0 ? B.t : 12; for (const r of [wall - 0.42, wall * 0.62]) if (r > 0.3 && r < 7.5) spots.push([lx + dx * r, lz + dz * r]); }
   for (const [x, z] of spots) {
-    let clear = true; for (let a = 0; a < 8 && clear; a++) { const q = (a * Math.PI) / 4, h = B.hit(x, y, z, Math.cos(q), 1e-5, Math.sin(q), 0.32, true, true, 0); if (h >= 0) clear = false; } if (!clear) continue;
+    // (by an open door the next clear place can be out on the deck)
+    let clear = t.indoors(x, y, z); for (let a = 0; a < 8 && clear; a++) { const q = (a * Math.PI) / 4, h = B.hit(x, y, z, Math.cos(q), 1e-5, Math.sin(q), 0.32, true, true, 0); if (h >= 0) clear = false; } if (!clear) continue;
     if (B.hit(x, y, z, 1e-5, -1, 1e-5, 3, false, true, 0) < 0 || B.t < tall - 1.1) continue;
     for (let a = 0; a < 16; a++) {
       const yaw = (a * Math.PI) / 8, pitch = -0.12; let sum = 0, n = 0, out = 0, close = 0, lit = 0; const seen = new Set<number>();
@@ -62,8 +63,8 @@ export function standDay(t: Tracer, p: V3, floor: number, aspect: number, fov: n
   return best;
 }
 
-/** how a room looks from where you stand, with the day all the way in: how bright what is indoors is, in the middle and at its brightest; what colour the light on it is; and how bright, and how much of the picture, is out of doors (what stands there, not the sky, which can take it) */
-export interface Look { mid: number; top: number; light: V3; out: number; share: number }
+/** how a room looks from where you stand, with the day all the way in: how bright what is indoors is, in the middle, in its brightest tenth and at its very brightest; what colour the light on it is; and how bright, and how much of the picture, is out of doors (what stands there, not the sky, which can take it) */
+export interface Look { mid: number; top: number; peak: number; light: V3; out: number; share: number }
 export function lookDay(t: Tracer, eye: V3, look: V3, aspect: number, fov: number): Look | null {
   if (!t.lit) return null; const B = t.boxes, { L, far } = t.lit, S = L.sun, rgb = t.soup.rgb, dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2], room: number[] = [], out: number[] = [], open: number[] = [], light = [0, 0, 0], e3 = [0, 0, 0]; let n = 0;
   across(Math.atan2(dz, dx), Math.atan2(dy, Math.hypot(dx, dz)), aspect, fov, 30, 20, (d) => {
@@ -74,7 +75,7 @@ export function lookDay(t: Tracer, eye: V3, look: V3, aspect: number, fov: numbe
     let g = 0; for (let e = 0; e < 3; e++) g += (e3[e] * LUM[e] * (slab ? SLAB[e] : rgb[c + e])) / (255 * Math.PI); (mine ? room : out).push(g);
   });
   if (room.length < 20) return null; const at = (v: number[], f: number) => (v.length ? v.sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * f))] : 0);
-  return { mid: Math.exp(room.reduce((s, x) => s + Math.log(x + 1e-5), 0) / room.length), top: at(room, 0.9), light: light.map((v) => v / room.length) as V3, out: out.length > open.length * 0.2 ? at(out, 0.75) : at(open, 0.5) * 0.3, share: (out.length + open.length) / n };
+  return { mid: Math.exp(room.reduce((s, x) => s + Math.log(x + 1e-5), 0) / room.length), top: at(room, 0.9), peak: at(room, 0.98), light: light.map((v) => v / room.length) as V3, out: out.length > open.length * 0.2 ? at(out, 0.75) : at(open, 0.5) * 0.3, share: (out.length + open.length) / n };
 }
 
 /** for the sun's own light: seen from the sun, which pane each line of it comes in by, as the flat that pane lies in (which way it faces, and how far along that), so a pixel can tell exactly how far its light has come since the glass */
