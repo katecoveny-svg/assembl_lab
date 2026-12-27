@@ -13,12 +13,12 @@ export async function furnish(base,low,issue=''){
 }
 // Where the lamps are that a polished thing could mirror: place, size, and how bright.
 const LAMPS=[[2.1,3.03,-1.45,.05,[132,87,47]],[2.1,2.99,-1.45,.24,[9.5,6.7,4]]]
-export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hearth,scan},pause=()=>{}){
+export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hearth,scan,about=glow,slow=null},pause=()=>{}){
  used.push(light);light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=up.place,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0),noise=q=>texture(sky.noise,q)
  // Two pictures, one above the other: what the evening gives, and what the lamps give.
  const at=attribute('uv','vec2'),open=(row,range)=>pow(texture(light,vec2(at.x,at.y.add(row).mul(.5))).rgb,vec3(2/.75)).mul(range),calm=c=>mix(c,vec3(dot(c,vec3(.36,.50,.14))),.20)
- const mapped=up.under(open(0,meta.light[0])).add(calm(open(1,meta.light[1])).mul(glow)),sq=(k,m)=>{const a=attribute(k,'vec4').rgb;return a.mul(a).mul(m)},held=varying(up.under(sq('sky',meta.corner[0])).add(calm(sq('lamp',meta.corner[1])).mul(glow)))
+ const mapped=slow?slow.cloth(p):up.under(open(0,meta.light[0])).add(calm(open(1,meta.light[1])).mul(glow)),sq=(k,m)=>{const a=attribute(k,'vec4').rgb;return a.mul(a).mul(m)},held=slow?varying(sq('sky',meta.corner[0])).mul(slow.dusk).add(slow.corner(p)):varying(up.under(sq('sky',meta.corner[0])).add(calm(sq('lamp',meta.corner[1])).mul(glow)))
  const tint=attribute('col','vec4').rgb.mul(255/184),base=tint.mul(tint),fin=attribute('fin','vec4'),own=fin.w
  // The evening through the glass along the front and at the end by the table, the lamps, and otherwise the room.
  const mirrored=(lit,rough)=>Fn(()=>{
@@ -27,11 +27,11 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   const front=step(.001,local.z).mul(within(p.y.add(local.y.mul(t)),1.12,4.13,s)).mul(within(p.x.add(local.x.mul(t)),-9.4,9.4,s)),end=step(.001,local.x).mul(within(p.y.add(local.y.mul(e)),1.12,4.13,r)).mul(within(p.z.add(local.z.mul(e)),-4.3,3.6,r))
   const far=sky.seen(normalize(vec3(back.x,abs(back.y).add(.035),back.z)),2.2),k=2/rough**4-2,glint=vec3(0).toVar()
   for(const[x,y,z,size,c]of LAMPS){const d=vec3(x,y,z).sub(p),l=length(d);glint.addAssign(vec3(...c).mul(pow(max(dot(local,d.div(l)),0),k)).mul((k+8)/25.1*Math.PI*size*size).div(l.mul(l)))}
-  return mix(lit.mul(.46).add(vec3(.030,.021,.014).mul(glow)),far.mul(.86),max(front,end)).add(glint.mul(glow))
+  return mix(lit.mul(.46).add(vec3(.030,.021,.014).mul(about)),far.mul(.86),max(front,end)).add(glint.mul(slow?slow.level(0):glow))
  })()
  const surface=(kind,lit,corded)=>{
   // The cord sewn into a seam sits half inside the cushion, where hardly any light was found for it. It is the same cloth, so it is lit nearly as brightly.
-  if(corded)lit=lit.mul(1.7).add(vec3(.05,.036,.024).mul(glow))
+  if(corded)lit=lit.mul(1.7).add(vec3(.05,.036,.024).mul(about))
   if(kind==='boucle'||kind==='wool'||kind==='linen'||kind==='loop'){
    // The fuzz on cloth catches a little light at the edge of every shape.
    const c=(kind==='boucle'?base.mul(fabric):base).mul(scan.face(kind,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95));return c.mul(lit).add(hearth(c))
@@ -79,10 +79,10 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   const g=new T.BufferGeometry(),take=(o,C,n)=>new C(bytes,o,n),q=take(f.pos,Int16Array,f.count*4),xyz=new Float32Array(f.count*3)
   for(let i=0;i<f.count;i++)for(let k=0;k<3;k++)xyz[i*3+k]=q[i*4+k]*meta.scale+meta.origin[k]
   g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('normal',new T.BufferAttribute(take(f.nor,Int8Array,f.count*4),4,true))
-  for(const k of['col','fin','sky','lamp','leaf'])if(f[k]!==undefined)g.setAttribute(k,new T.BufferAttribute(take(f[k],Uint8Array,f.count*4),4,true))
+  for(const k of['col','fin','sky','lamp','leaf'])if(f[k]!==undefined&&!(slow&&k==='lamp'))g.setAttribute(k,new T.BufferAttribute(take(f[k],Uint8Array,f.count*4),4,true))
   if(f.uv!==undefined)g.setAttribute('uv',new T.BufferAttribute(take(f.uv,Uint16Array,f.count*2),2,true))
   g.setIndex(new T.BufferAttribute(take(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
-  put(new T.Mesh(g,look(f.kind,f.uv!==undefined)));used.push(g)
+  slow?.dress(g,'lounge',f);const o=new T.Mesh(g,look(f.kind,f.uv!==undefined));o.name='lounge:'+(f.in?'i':'')+f.pos;put(o);used.push(g)
  }}
  return {add}
 }

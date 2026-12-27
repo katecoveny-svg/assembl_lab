@@ -1,7 +1,7 @@
 {
  "about": "The one list of assembl lab tools, curated by hand: shelves (groups), order (best first), honest status, one line each, and artwork, model details or renders from each tool. Both the lab home (/) and /catalogue/ are written from it by tools/catalogue/library.mjs; run it after any change, and run it with --check before committing.",
  "version": 2,
- "generated": "2026-12-17",
+ "generated": "2026-12-28",
  "intro": "Working 3D tools from assembl. Open any of them in your browser.",
  "description": "Walk through a design, change its materials, explore gardens and pools, or fly over Auckland’s LiDAR landscape in assembl lab’s interactive 3D studies.",
  "status": {
@@ -51,6 +51,33 @@
   }
  ],
  "tools": [
+  {
+   "slug": "slow-light",
+   "title": "Slow light",
+   "promise": "Switch on a lamp and watch its light cross the room at walking pace. Touch a wall to see how the light got there.",
+   "group": "architecture",
+   "url": "/slow-light/",
+   "also": [],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "light",
+    "lamp",
+    "lighting",
+    "interior",
+    "house",
+    "bounce",
+    "reflection",
+    "ray",
+    "room",
+    "evening"
+   ],
+   "poster": "/lab/ui/work/slow-light.webp",
+   "compact": "/lab/ui/small/slow-light-864.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "A living room at dusk with the light of one lamp part of the way across the ceiling and the concrete"
+  },
   {
    "slug": "coastal-showroom",
    "title": "assembl Specification Studio",

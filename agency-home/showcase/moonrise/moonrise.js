@@ -28,7 +28,9 @@ const ACTS=['house','ground','surfaces','rooms','garden','boat']
 // front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht. at: where on the way the page is.
 // It resolves as soon as the view from there can be drawn. settle() goes on with the rest, ready(u) says whether everything seen from u is in, and
 // ready() whether everything is. draw() answers false when there is nothing to show.
-export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}={}){
+// root: where the scene's own files are, when this is part of another page's script. way: another way through it. acts: only some of what it is made
+// of. lamps: the lamps one at a time, with their light on its way ({load,build}: slow-light/src/slow.js).
+export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,root=import.meta.url,way=null,acts=ACTS,lamps=null}={}){
  // WebGPU first, then WebGL 2, and only then the page's own pictures. A canvas can only ever be one or the other, so each has a fresh one.
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
  // What happened, in a few words, for ?debug=1: a phone can't be plugged in and looked at.
@@ -38,7 +40,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}=
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;canvas.opening=api}
    used=true;let s=null
-   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell,root,way,acts,lamps});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
    catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
   }
  }
@@ -53,7 +55,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}=
  const api={
   draw(...a){if(!scene)return false;try{scene.draw(...a);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
   resize(...a){size=a;scene?.resize(...a)},settle,get report(){return said.join('\n')},ready:u=>!!scene&&scene.ready(u),
-  disturb(...a){scene?.disturb(...a)},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
+  disturb(...a){scene?.disturb(...a)},aim(...a){return scene?.home?scene.aim(...a):null},project(...a){return scene?.home?scene.project(...a):null},get slow(){return scene?.slow},get home(){return scene?.home},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
   get instant(){return ask.instant},set instant(x){ask.instant=x},get wind(){return ask.wind},set wind(x){ask.wind=x},
   get lean(){return ask.lean},set lean(n){ask.lean=Math.max(0,Math.min(2,n|0));scene?.resize()},
   get pixels(){return scene?scene.pixels:[0,0,1]},get vivid(){return !!scene?.vivid},get real(){return !!scene?.real},get renderer(){return scene?.renderer},get place(){return scene?.place}}
@@ -62,20 +64,20 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0}=
  return api
 }
 
-async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
+async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps}){
  // On a screen that can show it, highlights are sent brighter than white. Not on a phone, where it doubles what the canvas takes.
  const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
- const here=n=>new URL(n,import.meta.url).href,files={},arriving=firmament(here('./sky/'),ISSUE)
- const load={house:()=>survey(here('./house/'),low,ISSUE,lab),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
+ const here=n=>new URL(n,root).href,files={},arriving=firmament(here('./sky/'),ISSUE),single=lamps?.load();single?.catch(()=>{})
+ const load={house:()=>survey(here('./house/'),low,ISSUE,lab,!!lamps),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
  const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
- const trip=lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
+ const trip=way?way(local):lab?voyage(local):stroll(local),berth=new T.Vector3(...trip.berth)
  let lean=0,grade=1,w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,dpr=0,last=-1,since=0
- const needs=u=>trip.needs(u,w<=h);{const soon=needs(at());Promise.all(soon.map(fetched)).then(async()=>{for(const n of ACTS)if(!closed)await fetched(n)}).catch(()=>{})}
+ const needs=u=>trip.needs(u,w<=h);{const soon=needs(at());Promise.all(soon.map(fetched)).then(async()=>{for(const n of acts)if(!closed)await fetched(n)}).catch(()=>{})}
 
  let gone=null,faults=0,closed=false
  const said=renderer.onError;renderer.onError=e=>{faults++;said.call(renderer,e)}
@@ -121,7 +123,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   const k=(low?.5:.7)*[1,.72,.6][lean];mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
  }
- let line=.5,place=null,home=null,vessel=null,cabin=null,shown=-1
+ let line=.5,place=null,home=null,slow=null,vessel=null,cabin=null,shown=-1
  const PLAIN={zoom:1,x:0,y:0,turn:0};let look=PLAIN
  function pose(t,u,dx,dy){
   const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
@@ -137,6 +139,16 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   return {tall,k}
  }
  const v=new T.Vector3(),ray=new T.Raycaster()
+ // Where a touch points, and where things are in the view (across, up, and how far in: divide by that), in the house's own measure: x along its
+ // front, y up, z towards the water.
+ function aim(a,b){
+  ray.setFromCamera(new T.Vector2(2*a-1,1-2*b),cam);const o=home.root.worldToLocal(ray.ray.origin.clone()),d=home.root.worldToLocal(ray.ray.origin.clone().add(ray.ray.direction)).sub(o).normalize();return [o.x,o.y,o.z,d.x,d.y,d.z]
+ }
+ const onto=new T.Matrix4()
+ function project(points,out){
+  onto.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(home.root.matrixWorld);const e=onto.elements
+  for(let i=0;i<points.length;i+=3){const x=points[i],y=points[i+1],z=points[i+2];out[i]=e[0]*x+e[4]*y+e[8]*z+e[12];out[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13];out[i+2]=e[3]*x+e[7]*y+e[11]*z+e[15]}return out
+ }
  function disturb(a,b,amount){
   ray.setFromCamera(new T.Vector2(2*a-1,1-2*b),cam);const d=ray.ray.direction,o=ray.ray.origin;if(d.y>-.01)return
   const k=-o.y/d.y;if(k<90)sea.touch(o.x+d.x*k,o.z+d.z*k,amount)
@@ -184,7 +196,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  const make={
   // The house, with the light traced through its rooms. The large things you see from the water come first, and what lies about in the rooms after.
   async house(){
-   const made=await dwelling(scene,sky,scan,await fetched('house'),low,pause)
+   const made=await dwelling(scene,sky,scan,await fetched('house'),low,pause,lamps?slow=lamps.build(await single):null)
    made.root.position.copy(site);made.root.rotation.y=turned;made.spin.value=turned;home=made;if(ask.dress.house)home.dress(...ask.dress.house)
    return home.root.children
   },
@@ -227,16 +239,16 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
  let resting=null
  const rest=()=>resting??=(async()=>{
   // The rest, starting with whatever comes next from where you are now.
-  try{for(;;){const next=needs(at()).find(n=>!done.has(n))??ACTS.find(n=>!done.has(n));if(!next)break;await bring(next)}}
+  try{for(;;){const next=needs(at()).find(n=>!done.has(n))??acts.find(n=>!done.has(n));if(!next)break;await bring(next)}}
   catch(e){if(!closed&&!gone)console.warn('Part of the scene could not be brought in',e)}
   finally{release()}
  })()
- const ready=u=>u===undefined?ACTS.every(n=>done.has(n)):needs(u).every(n=>done.has(n))
+ const ready=u=>u===undefined?acts.every(n=>done.has(n)):needs(u).every(n=>done.has(n))
  function dress(where){const c=ask.dress[where];if(!c)return;if(where==='yacht')cabin?cabin.dress(...c):vessel?.dress(c);else home?.dress(...c)}
 
  // What has been put together stays together: the table and the yacht only ever move towards being finished.
  // The house stands finished on the homepage from the first frame, as it does in the picture before it.
- let laid=0,bow=-1e4,up=lab?0:1
+ let laid=lamps?1:0,bow=-1e4,up=lab?0:1
  // closer: {zoom, x, y, turn}. How much larger to draw it, how far across and down that larger picture to look (in screens), and a turn of the head.
  function draw(t,u,dx=0,dy=0,paint=1,closer=PLAIN){
   look=closer
@@ -261,7 +273,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
    laid=still||lab?(lab?1:trip.laid(u)):Math.max(laid,Math.min(trip.laid(u),laid+dt*.42));home.laid.value=laid
    // Indoors the eye settles to lamplight: whites turn cream instead of orange, and the evening outside goes bluer.
    const q=home.root.worldToLocal(v.copy(cam.position)),d=Math.hypot(Math.max(0,Math.abs(q.x)-9.2),Math.max(0,q.y-4),Math.max(0,Math.abs(q.z+.4)-3.6));let c=1-smooth(d/3.4)
-   lamplit.value=Math.max(c,k.aboard*.35);balance.value.set(1-.12*c,1+.055*c,1+.28*c)
+   lamplit.value=Math.max(c,k.aboard*.35)*(slow?.6:1);if(k.bright)expose.value=1.12*k.bright(slow.mean);balance.value.set(1-.12*c,1+.055*c,1+.28*c)
   }
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
@@ -272,5 +284,5 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell}){
   pipe.render()
  }
  function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
