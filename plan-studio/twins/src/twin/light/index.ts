@@ -1,7 +1,7 @@
 // Everything that lights a generated home by tracing, in one piece that only a page showing one asks for.
-export { TracedLight, useTraced } from './gi';
+export { TracedLight, useTraced, wake } from './gi';
 export { gather } from './gather';
 export { PlanSky, hour } from './sky';
-export { around, finishSurfaces, unlit } from './surfaces';
+export { around, downlights, finishSurfaces, glow, unlit } from './surfaces';
 export { undergrowth } from './undergrowth';
 export { softened, sunEdge } from './soft';

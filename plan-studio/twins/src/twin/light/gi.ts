@@ -2,45 +2,66 @@
 // back of a room or out on the grass. Here that glow is swapped for what the tracer found at that spot (trace.ts), so rooms are lit
 // through their own windows, the underside of a deck is dim, and a timber floor warms the wall beside it.
 import * as THREE from 'three/webgpu';
-import { bentNormalView, cameraPosition, cameraWorldMatrix, ceil, clamp, clearcoatNormalView, dot, float, floor, int, ivec2, length, max, min, mix, normalView, normalWorld, normalWorldGeometry, positionViewDirection, positionWorld, pow, select, smoothstep, texture, texture3D, textureLoad, uniform, vec2, vec3 } from 'three/tsl';
-import type { FloorRect, Lamp, Lights, Plan, Soup } from './trace';
+import { bentNormalView, cameraPosition, cameraWorldMatrix, ceil, clamp, clearcoatNormalView, dot, float, floor, int, ivec2, length, max, min, mix, normalView, normalWorld, normalWorldGeometry, positionViewDirection, positionWorld, pow, renderGroup, select, smoothstep, texture, texture3D, textureLoad, uniform, vec2, vec3 } from 'three/tsl';
+import type { FloorRect, Lamp, Lights, Plan, Reach, Soup } from './trace';
 void bentNormalView; void smoothstep; void texture;
 
 type N = ReturnType<typeof float> & Record<string, any>;
 const LUM = vec3(0.25, 0.6, 0.15);
+// one value for the whole picture, sent once a frame: three.js leaves a plain material's own values alone while nothing about it changes
+const shared = <T>(v: T) => (uniform as any)(v).setGroup(renderGroup) as { value: T };
+/** has every surface pick up light that has just been swapped; without this a plant or a trunk goes on using the picture that was thrown away */
+export function wake(scene: THREE.Object3D) {
+  const met = new Set<THREE.Material>();
+  scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) met.add(x); });
+  for (const m of met) { const e = m as THREE.MeshStandardMaterial; if (typeof e.envMapIntensity === 'number') e.envMapIntensity += nudge; }
+  nudge = -nudge;
+}
+let nudge = 1e-6;
+/** new numbers for a picture: it is only thrown away and made again when its size is different */
+function refill(t: THREE.Texture, data: Uint16Array | Float32Array, width: number, height: number, depth?: number) {
+  const was = t.image as unknown as { width: number; height: number; depth?: number };
+  if (was.width !== width || was.height !== height || was.depth !== depth) t.dispose();
+  t.image = (depth === undefined ? { data, width, height } : { data, width, height, depth }) as never; t.needsUpdate = true;
+}
 
 export class TracedLight {
   /** how much of the traced light is in: 0 leaves the plain sky light */
-  amount = uniform(0);
-  private iMin = uniform(new THREE.Vector3()); private iStep = uniform(new THREE.Vector3(1, 1, 1)); private iN = uniform(new THREE.Vector3(1, 1, 1));
-  private oMin = uniform(new THREE.Vector3()); private oStep = uniform(new THREE.Vector3(1, 1, 1)); private oN = uniform(new THREE.Vector3(1, 1, 1));
-  private mMin = uniform(new THREE.Vector2()); private mCell = uniform(1); private mSize = uniform(new THREE.Vector2(1, 1)); private dims = uniform(new THREE.Vector3(1, 1, 1));
+  amount = shared(0);
+  private iMin = shared(new THREE.Vector3()); private iStep = shared(new THREE.Vector3(1, 1, 1)); private iN = shared(new THREE.Vector3(1, 1, 1));
+  private oMin = shared(new THREE.Vector3()); private oStep = shared(new THREE.Vector3(1, 1, 1)); private oN = shared(new THREE.Vector3(1, 1, 1));
+  private mMin = shared(new THREE.Vector2()); private mCell = shared(1); private mSize = shared(new THREE.Vector2(1, 1)); private dims = shared(new THREE.Vector3(1, 1, 1));
+  /** how far off a surface its light is read: past the middle of the next square of the map */
+  private off = shared(0.11);
   private atlas: THREE.Data3DTexture; private map: THREE.DataTexture;
   /** crowns over the wider ground: [cover, level of the ground, how high they stand] */
-  private crowns: THREE.DataTexture; private cMin = uniform(new THREE.Vector2(-1e5, -1e5)); private cSpan = uniform(1); private cOn = uniform(0);
+  private crowns: THREE.DataTexture; private cMin = shared(new THREE.Vector2(-1e5, -1e5)); private cSpan = shared(1); private cOn = shared(0);
   private worker: Worker | null = null; private seq = 0; private got: ((ok: boolean) => void)[] = [];
   plan: Plan | null = null; stats = { gather: 0, build: 0, trace: 0, points: 0, tris: 0 };
-  /** told each time new light has gone in */
-  onLight: (() => void) | null = null;
-
-  constructor() {
+  /** where a light would hang in each room of a building opened from a file: x, ceiling, z, floor */
+  hang: number[] = [];
+  /** more than one for a building of several storeys (trace.ts `spaces`): fixed before anything is drawn */
+  constructor(readonly deep = 1) {
     this.atlas = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); this.atlas.format = THREE.RGBAFormat; this.atlas.type = THREE.HalfFloatType; this.atlas.minFilter = this.atlas.magFilter = THREE.LinearFilter; this.atlas.needsUpdate = true;
     this.map = new THREE.DataTexture(new Float32Array(8), 2, 1, THREE.RGBAFormat, THREE.FloatType); this.map.needsUpdate = true;
     this.crowns = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); this.crowns.magFilter = this.crowns.minFilter = THREE.LinearFilter; this.crowns.needsUpdate = true;
   }
+  /** told each time new light has gone in */
+  onLight: (() => void) | null = null;
 
   /** hands the building to the worker; resolves when its rays are cast, or false if this browser cannot */
-  start(soup: Soup, floors: FloorRect[], house: { min: [number, number, number]; max: [number, number, number] }, opt: Record<string, number>): Promise<boolean> {
+  start(soup: Soup, floors: FloorRect[], house: { min: [number, number, number]; max: [number, number, number] }, opt: Reach): Promise<boolean> {
+    this.worker?.terminate(); this.worker = null; this.settle(false);
     return new Promise((done) => {
       try { this.worker = new Worker(new URL('./trace.worker.ts', import.meta.url), { type: 'module' }); } catch (e) { console.warn('no worker for the light', e); done(false); return; }
       const w = this.worker; w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); };
       w.onmessage = (e: MessageEvent) => {
         const m = e.data;
         if (m.error) { console.warn('the light could not be traced', m.error); done(false); this.settle(false); return; }
-        if (m.plan) { this.shape(m.plan, m.map); this.stats.build = m.ms; this.stats.points = m.points; this.stats.tris = m.tris; done(true); return; }
+        if (m.plan) { this.hang = m.hang; this.next = [m.plan, m.map]; this.stats.build = m.ms; this.stats.points = m.points; this.stats.tris = m.tris; done(true); return; }
         if (m.data) { this.stats.trace = m.ms; if (m.id === this.seq) this.take(m.data); this.settle(true); }
       };
-      w.postMessage({ soup, floors, house, opt }, [soup.pos.buffer, soup.rgb.buffer, soup.kind.buffer]);
+      w.postMessage({ soup, floors, house, opt: { ...opt, deep: this.deep } }, [soup.pos.buffer, soup.rgb.buffer, soup.kind.buffer]);
     });
   }
   private settle(ok: boolean) { const g = this.got; this.got = []; for (const f of g) f(ok); }
@@ -51,26 +72,44 @@ export class TracedLight {
     this.plan = p; const v = (u: { value: THREE.Vector3 }, a: number[]) => u.value.set(a[0], a[1], a[2]);
     v(this.iMin, p.inner.min); v(this.iStep, p.inner.step); v(this.iN, p.inner.n); v(this.oMin, p.outer.min); v(this.oStep, p.outer.step); v(this.oN, p.outer.n); v(this.dims, [p.tex.w, p.tex.h, p.tex.d]);
     this.mMin.value.set(p.map.x0, p.map.z0); this.mCell.value = p.map.cell; this.mSize.value.set(p.map.w, p.map.h);
-    this.map.image = { data: map, width: p.map.w * 2, height: p.map.h } as never; this.map.minFilter = this.map.magFilter = THREE.NearestFilter; this.map.generateMipmaps = false; this.map.dispose(); this.map.needsUpdate = true;
+    this.off.value = this.deep > 1 ? Math.max(0.11, p.map.cell * 0.75) : 0.11;
+    this.map.minFilter = this.map.magFilter = THREE.NearestFilter; this.map.generateMipmaps = false; refill(this.map, map, p.map.w * (this.deep > 1 ? 1 : 2), p.map.h * (this.deep > 1 ? this.deep * 1.5 : 1));
   }
-  private take(data: Uint16Array) { const t = this.plan!.tex; this.atlas.image = { data, width: t.w, height: t.h, depth: t.d } as never; this.atlas.dispose(); this.atlas.needsUpdate = true; this.onLight?.(); }
+  /** a building read again keeps its old light until the new is ready to go in with it */
+  private next: [Plan, Float32Array] | null = null;
+  private take(data: Uint16Array) { if (this.next) { this.shape(...this.next); this.next = null; } const t = this.plan!.tex; refill(this.atlas, data, t.w, t.h, t.d); this.onLight?.(); }
 
   /** trees over the ground further out, as a small picture from above: how thick the cover is, the ground's level and the height of the crowns */
-  cover(n: number, min: [number, number], span: number, data: Uint16Array) { this.crowns.image = { data, width: n, height: n } as never; this.crowns.dispose(); this.crowns.needsUpdate = true; this.cMin.value.set(min[0], min[1]); this.cSpan.value = span; this.cOn.value = 1; }
+  cover(n: number, min: [number, number], span: number, data: Uint16Array) { refill(this.crowns, data, n, n); this.cMin.value.set(min[0], min[1]); this.cSpan.value = span; this.cOn.value = 1; }
 
+  /** 1 where the face being drawn looks into a room, 0 where it does not */
+  indoors(): N { return select(this.where().room, float(1), float(0)) as N; }
+  private where() {
+    const { iMin, iStep, iN, oMin, oStep, mMin, mCell, mSize } = this as unknown as Record<string, N>;
+    const g0 = normalWorldGeometry as N, away = (cameraPosition as N).sub(positionWorld), ng = g0.mul(select((dot as any)(g0, away).lessThan(0), float(-1), float(1)));
+    const q = (positionWorld as N).add(ng.mul(this.off as any)).toVar() as N, m = q.xz.sub(mMin).div(mCell).toVar() as N;
+    const on = m.x.greaterThan(0).and(m.y.greaterThan(0)).and(m.x.lessThan(mSize.x)).and(m.y.lessThan(mSize.y)) as N;
+    const ix = int(clamp(m.x, 0, mSize.x.sub(1))) as N, iy = int(clamp(m.y, 0, mSize.y.sub(1))) as N, a = q.sub(iMin).div(iStep).sub(0.5).toVar() as N, b = q.sub(oMin).div(oStep).sub(0.5).toVar() as N;
+    const lay = (y: N) => y.sub(oMin.y).div(oStep.y).sub(0.5) as N; let room: N, reach: N, y: N, ya: N;
+    if (this.deep > 1) {
+      // several storeys: the space this height falls in, out of those the square holds, or the nearest to it
+      const D = this.deep, rows = int(mSize.y) as N, at = (r: N | number) => (textureLoad as any)(this.map, (ivec2 as any)(ix, iy.add(rows.mul(r as any)))) as N; let far = float(900) as N, lo = float(-1e3) as N, hi = float(6e3) as N, own = float(0) as N;
+      for (let t = 0; t < D / 2; t++) { const two = at(t).toVar() as N; for (const [f, c0] of [[two.x, two.y], [two.z, two.w]].map((v, i) => [vec2(v[0], v[1]) as N, t * 2 + i] as [N, number])) { const top = select(f.y.greaterThan(2500), f.y.sub(5000), f.y) as N, d = max(max(f.x.sub(q.y), q.y.sub(top)), 0).toVar() as N, near = d.lessThan(far) as N; lo = select(near, f.x, lo).toVar() as N; hi = select(near, f.y, hi).toVar() as N; own = select(near, float(c0), own).toVar() as N; far = min(far, d).toVar() as N; } }
+      const open = on.not() as N; room = on.and(hi.lessThan(2500)).toVar() as N; reach = at((int as any)(own.add(D / 2 + 0.25))).toVar() as N; hi = select(hi.greaterThan(2500), hi.sub(5000), hi) as N;
+      ya = clamp(a.y, max(ceil(lo.sub(iMin.y).div(iStep.y).sub(0.501)), 0), min(floor(hi.sub(iMin.y).div(iStep.y).sub(0.499)), iN.y.sub(1))) as N;
+      y = select(open, b.y, clamp(b.y, ceil(lay(lo)), max(floor(lay(hi)), ceil(lay(lo))))) as N;
+    } else {
+      reach = (textureLoad as any)(this.map, (ivec2 as any)(ix, iy)).toVar() as N; const lv = (textureLoad as any)(this.map, (ivec2 as any)(ix.add(int(mSize.x)), iy)).toVar() as N;
+      room = on.and(lv.z.greaterThan(0.5)).and(q.y.greaterThan(lv.x.sub(0.06))).and(q.y.lessThan(lv.y.add(0.06))).toVar() as N; ya = clamp(a.y, 0, iN.y.sub(1)) as N;
+      const over = q.y.greaterThan(lv.y), under = q.y.lessThan(lv.x.sub(0.05));
+      y = select(over, max(b.y, ceil(lay(lv.y as N))), select(under, min(b.y, floor(lay(lv.x as N))), max(min(b.y, floor(lay(lv.y as N))), ceil(lay(lv.x as N))))) as N;
+    }
+    return { room, reach, on, a, b, y, ya };
+  }
   /** what reaches the pixel being drawn: what lands on it, what it would mirror along `r`, how far to believe them, and whether it is indoors */
   read(n: N, r: N) {
-    const { iMin, iStep, iN, oMin, oStep, oN, mMin, mCell, mSize, dims } = this as unknown as Record<string, N>;
-    const g0 = normalWorldGeometry as N, away = (cameraPosition as N).sub(positionWorld), ng = g0.mul(select((dot as any)(g0, away).lessThan(0), float(-1), float(1)));
-    const q = (positionWorld as N).add(ng.mul(0.11)).toVar('giPlace') as N, m = q.xz.sub(mMin).div(mCell).toVar() as N;
-    const on = m.x.greaterThan(0).and(m.y.greaterThan(0)).and(m.x.lessThan(mSize.x)).and(m.y.lessThan(mSize.y));
-    const ix = int(clamp(m.x, 0, mSize.x.sub(1))) as N, iy = int(clamp(m.y, 0, mSize.y.sub(1))) as N;
-    const reach = (textureLoad as any)(this.map, (ivec2 as any)(ix, iy)).toVar() as N, lv = (textureLoad as any)(this.map, (ivec2 as any)(ix.add(int(mSize.x)), iy)).toVar() as N;
-    const room = on.and(lv.z.greaterThan(0.5)).and(q.y.greaterThan(lv.x.sub(0.06))).and(q.y.lessThan(lv.y.add(0.06))).toVar() as N;
-    const a = q.sub(iMin).div(iStep).sub(0.5).toVar() as N, b = q.sub(oMin).div(oStep).sub(0.5).toVar() as N;
-    const inner = vec3(clamp(a.x, reach.x, reach.y), clamp(a.y, 0, iN.y.sub(1)), clamp(a.z, reach.z, reach.w)) as N;
-    const lay = (y: N) => y.sub(oMin.y).div(oStep.y).sub(0.5) as N, over = q.y.greaterThan(lv.y), under = q.y.lessThan(lv.x.sub(0.05));
-    const y = select(over, max(b.y, ceil(lay(lv.y as N))), select(under, min(b.y, floor(lay(lv.x as N))), max(min(b.y, floor(lay(lv.y as N))), ceil(lay(lv.x as N))))) as N;
+    const { iN, oN, dims } = this as unknown as Record<string, N>, { room, reach, on, a, b, y, ya } = this.where();
+    const inner = vec3(clamp(a.x, reach.x, reach.y), ya, clamp(a.z, reach.z, reach.w)) as N;
     const outer = vec3(clamp(b.x, 0, oN.x.sub(1)), clamp(y, 0, oN.y.sub(1)), clamp(b.z, 0, oN.z.sub(1))) as N;
     const c = select(room, inner, outer) as N, nz = select(room, iN.z, oN.z) as N, z0 = select(room, float(0), iN.z.mul(3)) as N;
     const at = vec3(c.x.add(0.5), c.y.add(0.5), z0.add(c.z).add(0.5)).div(dims).toVar() as N, dz = nz.div(dims.z) as N;
@@ -82,7 +121,7 @@ export class TracedLight {
     const mirror = max(l0.add(way(r).mul(2.4)), 0).toVar('giMirror') as N;
     // the outdoor lattice hands over to the plain sky light over its last few metres
     const edge = min(min(b.x.add(0.5), oN.x.sub(0.5).sub(b.x)), min(b.z.add(0.5), oN.z.sub(0.5).sub(b.z))) as N;
-    const sure = select(room, float(1), clamp(edge.div(2), 0, 1).mul(select(on, float(1), float(0)))).mul(this.amount as any).toVar('giSure') as N;
+    const sure = select(room, float(1), clamp(edge.div(2), 0, 1).mul(this.deep > 1 ? float(1) : select(on, float(1), float(0)))).mul(this.amount as any).toVar('giSure') as N;
     return { lands, mirror, sure, room: select(room, float(1), float(0)).mul(this.amount as any) as N };
   }
   /** how thick the trees stand over a place, 0 to 1 */
@@ -97,8 +136,12 @@ export class TracedLight {
   level(p: { x: number; y: number; z: number }): [number, number, number] | null {
     const P = this.plan, d = (this.atlas.image as unknown as { data: Uint16Array }).data; if (!P || d.length < 16) return null;
     const m = P.map, i = Math.floor((p.x - m.x0) / m.cell), j = Math.floor((p.z - m.z0) / m.cell); if (i < 0 || j < 0 || i >= m.w || j >= m.h) return null;
-    const r = (this.map.image as unknown as { data: Float32Array }).data, o = (j * m.w * 2 + i) * 4, L = P.inner, un = THREE.DataUtils.fromHalfFloat; if (r[o + m.w * 4 + 2] < 0.5) return null;
-    const x = Math.max(r[o], Math.min(r[o + 1], Math.round((p.x - L.min[0]) / L.step[0] - 0.5))), z = Math.max(r[o + 2], Math.min(r[o + 3], Math.round((p.z - L.min[2]) / L.step[2] - 0.5))), y = Math.max(0, Math.min(L.n[1] - 1, Math.round((p.y - L.min[1]) / L.step[1] - 0.5)));
+    const r = (this.map.image as unknown as { data: Float32Array }).data, L = P.inner, un = THREE.DataUtils.fromHalfFloat; let o = (j * m.w * 2 + i) * 4, y0 = 0, y1 = L.n[1] - 1;
+    if (this.deep > 1) {
+      const k = j * m.w + i, all = m.w * m.h; let own = -1; for (let g = 0; g < this.deep && own < 0; g++) { const a = ((g >> 1) * all + k) * 4 + (g & 1) * 2; if (r[a + 1] < 2500 && p.y > r[a] - 0.1 && p.y < r[a + 1] + 0.1) { own = g; y0 = Math.max(0, Math.ceil((r[a] - L.min[1]) / L.step[1] - 0.501)); y1 = Math.min(y1, Math.floor((r[a + 1] - L.min[1]) / L.step[1] - 0.499)); } } if (own < 0) return null;
+      o = ((this.deep / 2 + own) * all + k) * 4;
+    } else if (r[o + m.w * 4 + 2] < 0.5) return null;
+    const x = Math.max(r[o], Math.min(r[o + 1], Math.round((p.x - L.min[0]) / L.step[0] - 0.5))), z = Math.max(r[o + 2], Math.min(r[o + 3], Math.round((p.z - L.min[2]) / L.step[2] - 0.5))), y = Math.max(y0, Math.min(y1, Math.round((p.y - L.min[1]) / L.step[1] - 0.5)));
     return [0, 1, 2].map((a) => un(d[((a * L.n[2] + z) * P.tex.h * P.tex.w + y * P.tex.w + x) * 4])) as [number, number, number];
   }
   dispose() { this.worker?.terminate(); this.worker = null; this.atlas.dispose(); this.map.dispose(); this.crowns.dispose(); }
@@ -119,7 +162,9 @@ class RoomLight extends THREE.EnvironmentNode {
     const n = normalWorld as N, g = this.from.read(n, mirrorOf(normalView as N)), gap = this.from.gap().toVar() as N;
     // green comes through leaves better than the rest
     const open = glow.mul(gap).mul(mix(vec3(0.86, 1.0, 0.72), vec3(1), gap)) as N;
-    I.addAssign(mix(open, g.lands, g.sure).add(glow.mul(0.018)));
+    // a camera set for the day takes most of the grass and the sky out of a white wall in the shade: a building opened from a file keeps its own colours
+    const lands = this.from.deep > 1 ? (mix(vec3(dot(g.lands, LUM)), g.lands, mix(float(0.6), float(0.82), g.room)) as N) : g.lands;
+    I.addAssign(mix(open, lands, g.sure).add(glow.mul(0.018)));
     // a place that gets a tenth of the open sky mirrors a tenth of it; a room mirrors itself
     const seen = clamp(dot(g.lands, LUM).div(max(dot(glow, LUM as any), 1e-4)).mul(1.15), 0, 1) as N, part = mix(gap, seen, g.sure) as N;
     const own = !!builder.material.envNode, fix = (s: N) => (own ? s : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;

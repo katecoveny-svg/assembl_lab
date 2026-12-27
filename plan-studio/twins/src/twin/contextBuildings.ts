@@ -31,7 +31,7 @@ const getSets = (): Sets => (sets ??= {
   board: weatherboardPaint(SIZE, { colour: 0xffffff, gloss: 0.35, seed: 61, name: 'context_weatherboard' }),
   brick: mutedBrick(SIZE),
   // corrugated iron: 76 mm pitch, 17 mm deep, as the common NZ profile; greyscale, the colour comes from each roof
-  roof: reliefPaint(SIZE, { colour: 0xffffff, gloss: 0.5, tile: 0.76, height: (u) => 0.5 + 0.5 * Math.cos(u * 10 * 2 * Math.PI), relief: 2.2, seed: 62, name: 'context_corrugate' }),
+  roof: reliefPaint(SIZE, { colour: 0xffffff, gloss: 0.5, tile: 0.76, height: (u) => 0.5 + 0.5 * Math.cos(u * 10 * 2 * Math.PI), relief: 1.1, seed: 62, name: 'context_corrugate' }),
 });
 
 /** one bucket of merged geometry: positions, normals, uvs (metres over the tile), colours */
