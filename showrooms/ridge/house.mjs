@@ -3,7 +3,7 @@ import {createTakeoff} from '../shared/measure.mjs'
 // Dimensions are in metres. The three floor datums leave an open slot
 // between the bedroom plinth and the uphill retaining wall.
 import { interiors } from './interiors.mjs?v=light20'
-import { heavensGlsl } from './heavens.mjs?v=bay22'
+import { heavensGlsl } from './heavens.mjs?v=bay23'
 import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
 
@@ -474,14 +474,14 @@ export function house({T,scene,renderer,camera,tex,shadow,followed,heaven}){
   // a surface does with it: the weave of a cloth, the boards that concrete was cast in, the saw cuts in a floor.
   function shadeRoom(m,windowPane=false){
     if(windowPane){
-      m.customProgramCacheKey=()=>'ridge-glass-5'
+      m.customProgramCacheKey=()=>'ridge-glass-6'
       m.onBeforeCompile=s=>{
         Object.assign(s.uniforms,heaven.u,followed.u)
         s.fragmentShader=s.fragmentShader.replace('void main() {',heavensGlsl+followed.mirrored+'\nvoid main() {').replace('#include <opaque_fragment>',`
         // Two faces of clean glass. Each sends back a little of what is on your side of it: the bay and the sky from the terrace, the room and
         // its lamps from indoors.
         vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix),ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
-        float square=abs(dot(normal,normalize(vViewPosition))),sent=.13+.85*pow(1.-square,5.);
+        float square=abs(dot(normal,normalize(vViewPosition))),sent=.085+.90*pow(1.-square,5.);
         vec3 here=rooms(p+ray*.35),shown;
         if(max(here.x,max(here.y,here.z))>.5)shown=mirrored(p+ray*.35,ray,.04);
         else if(ray.y>-.03){float far;vec4 land=landIn(p,ray,1.,far);shown=mix(skyIn(vec3(ray.x,max(ray.y,.002),ray.z),.9),land.rgb,land.a);}

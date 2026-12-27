@@ -19,9 +19,9 @@ export function garden({T,renderer,heaven,low,posts}){
    if(twilight<1.){a=textureLod(airPic,g,0.);b=textureLod(airPic,g+vec3(0.,0.,.25),0.);}
    if(twilight>0.){c=textureLod(airPic,g+vec3(0.,0.,.5),0.);d=textureLod(airPic,g+vec3(0.,0.,.75),0.);}
    vec3 A=a.rgb*a.rgb*airMost.x*(1.-twilight),C=c.rgb*c.rgb*airMost.y*twilight;float x=dot(A,vec3(.2126,.7152,.0722)),y=dot(C,vec3(.2126,.7152,.0722));
-   // An eye looking into the shade opens up for it, and more so from indoors at the bank behind the house (airGain). So does this. A camera would also take some of the blue out.
+   // An eye looking into the shade opens up for it, and more so from indoors at the banks behind and beside the house (airGain). So does this. A camera would also take some of the blue out.
    float bright=max(x+y,1e-5)/(airMost.x*(1.-twilight)+airMost.y*twilight);
-   vMean=(A+C)*pow(clamp(bright,.03,1.),-.34)*mix(1.32,1.80,twilight)*vec3(1.07,1.,.86);vLean=((b.xyz*255.-128.)*x+(d.xyz*255.-128.)*y)/(127.*max(x+y,1e-5))*1.6;vSunny=mix(a.w,c.w,twilight);vSpot=p;vMean*=1.+(airGain-1.)*mix(1.,.16,max(smoothstep(-4.4,-2.2,p.z),smoothstep(.03,.55,vSunny)));
+   vMean=(A+C)*pow(clamp(bright,.03,1.),-.34)*mix(1.32,1.80,twilight)*vec3(1.07,1.,.86);vLean=((b.xyz*255.-128.)*x+(d.xyz*255.-128.)*y)/(127.*max(x+y,1e-5))*1.6;vSunny=mix(a.w,c.w,twilight);vSpot=p;float bank=max(smoothstep(-2.2,-4.4,p.z),smoothstep(-9.6,-11.,p.x)*smoothstep(4.6,2.6,p.z));vMean*=1.+(airGain-1.)*mix(1.,.16,max(1.-bank,smoothstep(.03,.55,vSunny)));
    vLamp=vec4(vec3(clamp(p.x,-9.,9.5),4.3,1.)-p,d.w*d.w*airMost.z*lampLevel);
   }
  `

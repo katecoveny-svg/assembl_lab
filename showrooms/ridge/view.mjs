@@ -1,8 +1,8 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=bay22'
-import { followed } from './light.mjs?v=bay22'
-import { landscape, entryGrade, entryX } from './land.mjs?v=bay22'
-import { heavens, SUNS } from './heavens.mjs?v=bay22'
+import { house } from './house.mjs?v=bay23'
+import { followed } from './light.mjs?v=bay23'
+import { landscape, entryGrade, entryX } from './land.mjs?v=bay23'
+import { heavens, SUNS } from './heavens.mjs?v=bay23'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
@@ -305,7 +305,7 @@ export async function createView(canvas,config){
       else invalidate()
       stale=true
     }
-    traced.eye(pose===6?indoors:camera.position);land.air.u.airGain.value=1+.42*(traced.u.roomGain.value-1)
+    traced.eye(pose===6?indoors:camera.position);land.air.u.airGain.value=1+1.05*(traced.u.roomGain.value-1)*(1-.5*hour)
     if(stale&&!turning){stale=false;scene.environment=heaven.mirror();traced.probe()}
     if(pose!==6)traced.reflect(camera)
     if(pose===6){

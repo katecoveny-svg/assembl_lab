@@ -1,9 +1,9 @@
 // A west-facing ridge above a fictional Hauraki Gulf inlet. Metres. The
 // platforms are part of the slope, so roots, buttresses and stones all
 // meet the same surface, even from the uphill side.
-import {heavensGlsl} from './heavens.mjs?v=bay22'
-import {water,seaUniforms,seaGlsl} from './water.mjs?v=bay22'
-import {garden} from './air.mjs?v=bay22'
+import {heavensGlsl} from './heavens.mjs?v=bay23'
+import {water,seaUniforms,seaGlsl} from './water.mjs?v=bay23'
+import {garden} from './air.mjs?v=bay23'
 const {PI,sin,cos,abs,min,max,pow,hypot,floor}=Math
 const tau=PI*2,sea=-15
 function ease(x){x=max(0,min(1,x));return x*x*(3-2*x)}

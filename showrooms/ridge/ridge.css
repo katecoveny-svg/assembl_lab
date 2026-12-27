@@ -196,7 +196,7 @@ input[aria-invalid=true]{outline:2px solid #ab3d2b}
  #design{padding:0 12px}#design svg{display:none}
 }
 
-#stage.saved #screen{background:center/cover url('/lab/ui/studios/ridge.webp?v=2');cursor:auto;touch-action:auto}
+#stage.saved #screen{background:center/cover url('/lab/ui/studios/ridge.webp?v=3');cursor:auto;touch-action:auto}
 #stage.saved :is(nav,#adjust,.location,#walkbar){display:none!important}
 #stage.saved footer{align-items:flex-end;justify-content:flex-end}
 #stage.saved #failure{inset:auto auto 25px 20px;display:flex;flex-direction:row;gap:14px;padding:9px 16px;text-align:left;background:#16130edb;border-radius:14px;z-index:1;font-size:14px}
