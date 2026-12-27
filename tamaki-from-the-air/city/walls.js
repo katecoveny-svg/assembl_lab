@@ -8,7 +8,7 @@ const KIND=[[2.8,3.4,.30,.72,.34,.80,.05,.34],[4.4,6,.12,.88,.26,.70,.10,.16],[3
 const FACE=[['#e6e2d8','#d8d2c4','#c9cfcf','#b9b1a0','#e9e6df','#a3adab'],['#cfcabf','#b9b5ac','#9d9b96','#dcd8ce','#b0a493','#c3c9c7'],['#c2bbae','#d1c4a7','#94705c','#b3a998','#d8d4ca','#9b9994'],['#cbc6bb','#aba79e','#d6d2c8','#938d84','#bdb19c','#b4bbbc'],['#6d7880','#7d7a73','#56626b','#8b959b','#676057','#76848a'],['#dedbd3','#cfcbc1','#b4b1a9','#e4e1da','#9b9a96','#c6c0b0'],['#ddd3bd','#d0c5ad','#c8bca4','#ddd3bd','#d0c5ad','#c8bca4'],['#b08d68','#a98562','#b89672','#b08d68','#a98562','#b89672'],['#a29e96','#98948c','#7b756b','#a29e96','#a29e96','#a29e96']]
 const GLASS=['#9fb4bd','#a9bab6','#8ba0b0','#b4b9bc','#b3a48f','#9ab3ac'],BOX=['#7e3227','#8f4a2c','#2f4a6b','#5f6b72','#a9a69e','#2d5a4b','#a88432','#6b2b2f','#3c5f86','#8a8d8f'],HULL=['#1f2c3f','#3c4650','#d2d0ca']
 
-export function facade({sky,shade,photo,noise,night,rise,low}){
+export function facade({sky,shade,photo,lamp,noise,night,rise,low}){
  const chosen=uniform(-1),more_=uniform(0),picked=uniform(0)
  const kind=uniformArray(KIND.map(k=>new T.Vector4(...k.slice(0,4)))),more=uniformArray(KIND.map(k=>new T.Vector4(...k.slice(4)))),face=uniformArray(FACE.flatMap(f=>f.map(C)),'vec3'),glass=uniformArray(GLASS.map(C),'vec3'),box=uniformArray(BOX.map(C),'vec3'),hull=uniformArray(HULL.map(C),'vec3')
  const wall=attribute('wall','vec4'),mark=attribute('mark','vec4'),m=new T.MeshBasicNodeMaterial();m.fog=false
@@ -28,7 +28,7 @@ export function facade({sky,shade,photo,noise,night,rise,low}){
   // light from the whole sky, as much of it as the survey says gets here, and light thrown up from the street and across from the other side
   const round=sky.all(N).mul(see.mul(1.12).add(.04)).add(shade.thrown(P.add(N.mul(vec3(12,0,12))),2.2).mul(roof.select(float(.06),float(.46)))).add(shade.thrown(P.add(N.mul(vec3(22,0,22))),3.6).mul(see.oneMinus()).mul(.34)).toVar()
   If(roof,()=>{
-   const flat=face.element(style.min(8).mul(6).add(tint.mod(6)).toInt()),shot=photo(P.xz),low_=smoothstep(46,24,H).max(step(7.5,style))
+   const flat=face.element(style.min(8).mul(6).add(tint.mod(6)).toInt()),shot=photo(P.xz).min(.52),low_=smoothstep(46,24,H).max(step(7.5,style))
    own.assign(mix(mix(vec3(.30,.295,.285),flat,.30).mul(speck.mul(.5).add(.92)),shot,low_))
   }).Else(()=>{
    const s=style.min(7).toInt(),K=kind.element(s),M=more.element(s),own1=fract(seed.mul(.3819)),own2=fract(seed.mul(.7548)),bay=K.y.mul(own1.mul(.55).add(.80)),floor_=K.x.mul(own2.mul(.14).add(.94)),x=u.div(bay).add(seed.mul(.37).fract()),y=h.div(floor_),wx=max(fwidth(u).div(bay),.004),wy=max(fwidth(h).div(floor_),.004)
@@ -58,15 +58,19 @@ export function facade({sky,shade,photo,noise,night,rise,low}){
    sun.assign(hall.and(h.lessThan(18.9)).select(mix(sun,mix(max(dot(bow,sky.sun),0).mul(shade.sunAt(out,.5)),sun,gap_),stand_.mul(smoothstep(2.6,2.8,h)).mul(smoothstep(14.6,14.3,h))),sun))
    // a window sits back in its wall, so its head is in shade
    sun.mulAssign(mix(float(1),smoothstep(.98,.72,fract(y)).mul(.55).add(.45),near.mul(win).mul(towers.select(float(0),float(1))).mul(.8).mul(hall.select(float(0),float(1)))))
-   const share_=M.w.mul(mix(float(.05),float(.95),night)).add(shop.mul(mix(float(.12),float(.45),night))),crew=rnd(cy.add(3),seed.mul(.071)),busy=mix(step(.72,crew).mul(.80).add(.05),float(1),flats.select(float(1),float(0)).max(step(style,.5))),on=mix(share_,step(share_.mul(busy).mul(2.1).min(.92).oneMinus(),r1),near),warm=mix(vec3(1,.56,.24),vec3(1,.80,.55),r3.mul(near).add(near.oneMinus().mul(.5)))
-   glow.assign(warm.mul(on).mul(r2.mul(.8).add(.45)).mul(win).mul(mix(float(.42),float(.92),night)))
+   const home=flats.select(float(1),float(0)).max(step(style,.5)),crew=rnd(cy.add(3),seed.mul(.071)),keen=rnd(seed.mul(.031),float(9)),busy=mix(step(.80,crew).mul(1.9).add(.12),float(.62).add(keen.mul(.7)),home).mul(keen.mul(.8).add(.55)),share_=M.w.mul(mix(float(.012),float(.95),night)).mul(busy).add(shop.mul(mix(float(.10),float(.55),night))).min(.9)
+   // the lit part of a window: a curtain half drawn, a lamp in one corner, a ceiling brighter than the floor
+   const part=share(x,wx,za,mix(za,zb,r3.mul(.75).add(.32).min(1))).mul(share(y,wy,M.x,M.y)).mul(open),lit_=mix(win.mul(.72),mix(part,win,home.oneMinus().mul(.7)),near),on=mix(share_,step(share_.oneMinus(),r1),near),bright=mix(float(.72),pow(r2,2.1).mul(1.25).add(.10),near),hue=r3.mul(near).add(near.oneMinus().mul(.45)),warm=mix(mix(vec3(1,.55,.25),vec3(1,.74,.45),hue),vec3(.92,.90,.80),home.oneMinus().mul(step(.55,hue)).mul(.75)),fall=mix(float(.8),smoothstep(M.x.sub(.25),M.y,fract(y)).mul(.75).add(.38),near)
+   glow.assign(warm.mul(on).mul(bright).mul(fall).mul(mix(lit_,win,shop)).mul(mix(float(.34),float(1.0),night)))
    // decks, stacks and ships
    const crate=vec2(floor(u.div(12.3).add(seed.mul(.11))),floor(h.div(2.62))),which=box.element(rnd(crate.x.add(seed),crate.y.add(3)).mul(9.99).toInt()),rib=share(u.div(.28),fwidth(u).div(.28).max(.01),float(0),float(.5)).sub(.5).mul(.24).add(1),gap=share(u.div(12.3).add(seed.mul(.11)),fwidth(u).div(12.3).max(.002),float(.012),float(.988)).mul(share(h.div(2.62),fwidth(h).div(2.62).max(.004),float(.03),float(.985)))
    const stack=which.mul(rib).mul(gap.mul(.8).add(.2)),paint=hull.element(tint.min(2).toInt()),deckline=smoothstep(8.6,8.4,h),big=step(tint,1.5),ship=mix(mix(paint,vec3(.72,.71,.69).mul(share(h.div(2.7),fwidth(h).div(2.7).max(.004),float(.35),float(.72)).mul(share(u.div(1.9),fwidth(u).div(1.9).max(.01),float(.1),float(.9))).mul(-.72).add(1)),step(2.8,h).mul(big.oneMinus())),stack,big.mul(deckline.oneMinus())),foot=mix(vec3(.24,.05,.035),ship,smoothstep(.9,1.2,h).max(big.oneMinus()))
    const other=style.greaterThan(8.5);own.assign(other.select(style.greaterThan(9.5).select(foot,stack),own));If(style.greaterThan(7.5),()=>{shine.assign(vec3(0));glow.assign(vec3(0));If(style.lessThan(8.5),()=>{own.assign(face.element(int48(tint)).mul(speck.mul(.3).add(1)))})})
   })
-  own.assign(mix(own,vec3(.52,.22,.27),fm.mul(picked).mul(.42)))
-  const c=own.mul(sky.sunlight.mul(sun).add(round)).add(shine).add(glow),haze=sky.air(vec3(v.x.negate(),.02,v.z.negate()))
+  // the chosen building is touched with rose, and any floors that were added to it more so
+  own.assign(mix(own,vec3(.46,.205,.245),fm.mul(picked).mul(mix(float(.14),float(.62),smoothstep(H0.sub(.15),H0.add(.15),h).mul(step(.5,more_))))))
+  const street=lamp(P.add(N.mul(vec3(7,0,7))),2.2).mul(exp(h.max(0).div(-7.5))).mul(roof.select(float(0),float(1.8)))
+  const c=own.mul(sky.sunlight.mul(sun).add(round).add(street)).add(shine).add(glow),haze=sky.air(vec3(v.x.negate(),.02,v.z.negate()))
   return mix(c,haze,float(1).sub(exp(far.mul(sky.clear).negate())))
  })()
  function int48(t){return t.min(2).add(48).toInt()}

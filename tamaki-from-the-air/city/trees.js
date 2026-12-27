@@ -50,12 +50,12 @@ export function trees(scene,sky,shade,look,noise,raw,low){
    const tile=uv().mul(.5).add(vec2(fract(h1.mul(7)).greaterThan(.5).select(float(.5),float(0)),fract(h1.mul(13)).greaterThan(.5).select(float(.5),float(0)))),vt=varying(tile)
    m.colorNode=Fn(()=>{
     const t=texture(sheet,vt).toVar(),P=positionWorld,view=cameraPosition.sub(P),far=length(view),v=view.div(far),lx=t.g.mul(2).sub(1),ly=t.b.mul(2).sub(1),tx=lx.mul(vr.w).sub(ly.mul(vo.w)),ty=lx.mul(vo.w).add(ly.mul(vr.w)),N=normalize(vn.add(vr.xyz.mul(tx).add(vo.xyz.mul(ty)).mul(.46)))
-    const grey=clamp(dot(own,vec3(.3,.55,.15)),.028,.115),leafy=smoothstep(-.004,.020,own.g.sub(own.r.mul(.62).add(own.b.mul(.42)))),green=mix(vec3(grey).mul(vec3(.80,1.10,.42)),own.min(vec3(.13,.16,.09)),leafy.mul(.55)).mul(vh.x.mul(.18).add(.91)).mul(t.r.mul(1.9).add(.08)).mul(mix(vec3(.92,.99,1.04),vec3(1.09,1.03,.84),kin)).toVar()
+    const grey=clamp(dot(own,vec3(.3,.55,.15)),.028,.115),leafy=smoothstep(-.004,.020,own.g.sub(own.r.mul(.62).add(own.b.mul(.42)))),green=mix(vec3(grey).mul(vec3(.74,1.0,.45)),own.min(vec3(.105,.135,.080)),leafy.mul(.55)).mul(vh.x.mul(.18).add(.91)).mul(t.r.mul(1.9).add(.08)).mul(mix(vec3(.92,.99,1.04),vec3(1.07,1.02,.84),kin)).toVar()
     // it is the end of December: here and there a crown is in flower
-    green.assign(mix(green,vec3(.135,.008,.012).mul(t.r.mul(1.4).add(.3)),flower.mul(mix(smoothstep(.50,.57,t.r).mul(.9),float(.40),smoothstep(.015,.10,slim)))))
+    green.assign(mix(green,vec3(.150,.007,.021).mul(t.r.mul(1.3).add(.3)),flower.mul(mix(smoothstep(.47,.55,t.r).mul(.93),float(.66),smoothstep(.015,.10,slim)))))
     const facing=clamp(dot(N,sky.sun).mul(.72).add(.28),0,1),through=pow(clamp(dot(v.negate(),sky.sun),0,1),3).mul(.55),sun=lit.mul(facing.add(through)),e=sky.sunlight.mul(sun).add(sky.all(N).mul(vs.mul(1.1)).mul(t.r.mul(.7).add(.55))).add(ground.mul(.22))
     const cover=t.a.mul(smoothstep(.03,.22,slim).mul(1.1).add(1))
-    return vec4(look.haze(green.mul(1.32).mul(e).mul(smoothstep(-.95,.75,high).mul(.62).add(.52)),far,v),cover)
+    return vec4(look.haze(green.mul(1.12).mul(e).mul(smoothstep(-.95,.75,high).mul(.62).add(.52)),far,v),cover)
    })()
    m.alphaTest=.5;m.alphaToCoverage=true
    // seen from straight above, for the shadows

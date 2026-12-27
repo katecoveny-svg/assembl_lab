@@ -2,7 +2,7 @@
 // how high you would have to be at each spot to see it. Anything above that height is in the sun, anything below is in shade, whether it is a street,
 // a wall, a tree or a roof. It takes eleven quick passes, so the sun can be moved by hand and every shadow in the city goes with it.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec4,float,uniform,texture,max,smoothstep,uv,mix} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,float,uniform,texture,max,smoothstep,uv,mix} from 'three/tsl'
 export const BLOCK={x:-1980,z:-1660,w:4320,h:4040}
 const map=(w,h,mips=false)=>{const t=new T.RenderTarget(w,h,{type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter,magFilter:T.LinearFilter});t.texture.wrapS=t.texture.wrapT=T.ClampToEdgeWrapping;return t}
 
@@ -32,9 +32,9 @@ export function shade(renderer,sky,cell){
  return {scene,from,high,lit,place,sunAt,top,cell,
   // light thrown back up by streets, roofs, water and grass, soft enough to fall on whatever stands beside them
   thrown:(p,lod)=>read(lit.texture,place(p),lod).rgb,
-  prepare(ground){
+  prepare(ground,lamp){
    const m=new T.NodeMaterial();m.depthTest=m.depthWrite=false
-   m.fragmentNode=Fn(()=>{const q=uv().toVar(),h=texture(T0,q).x,p=vec2(q.x.mul(BLOCK.w).add(BLOCK.x),q.y.mul(BLOCK.h).add(BLOCK.z)),s=texture(out,q),soft=s.y.mul(cell*.0052).add(.4),sun=smoothstep(s.x.sub(soft),s.x.add(soft),h.add(.5));return vec4(ground(p,h).mul(sky.sunlight.mul(max(sky.sun.y,0)).mul(sun).add(sky.flat.mul(.72))),1)})()
+   m.fragmentNode=Fn(()=>{const q=uv().toVar(),h=texture(T0,q).x,p=vec2(q.x.mul(BLOCK.w).add(BLOCK.x),q.y.mul(BLOCK.h).add(BLOCK.z)),s=texture(out,q),soft=s.y.mul(cell*.0052).add(.4),sun=smoothstep(s.x.sub(soft),s.x.add(soft),h.add(.5));return vec4(ground(p,h).mul(sky.sunlight.mul(max(sky.sun.y,0)).mul(sun).add(sky.flat.mul(.72)).add(lamp?lamp(vec3(p.x,0,p.y),1).mul(.8):0)),1)})()
    this.back=m
   },
   measure(){renderer.setRenderTarget(high);renderer.render(scene,from);renderer.setRenderTarget(null)},

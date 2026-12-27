@@ -18,6 +18,8 @@ export function build(f,{vis=null,probe=null,when=null}={}){
  let cap=1<<16,nv=0,ni=0,icap=1<<17,pos=new Float32Array(cap*3),wall=new Int16Array(cap*4),mark=new Uint8Array(cap*4),index=new Uint32Array(icap)
  const more=()=>{cap*=2;const a=new Float32Array(cap*3);a.set(pos);pos=a;const b=new Int16Array(cap*4);b.set(wall);wall=b;const c=new Uint8Array(cap*4);c.set(mark);mark=c}
  const tri=(a,b,c)=>{if(ni+3>icap){icap*=2;const t=new Uint32Array(icap);t.set(index);index=t}index[ni]=a;index[ni+1]=b;index[ni+2]=c;ni+=3}
+ // a roof always faces the sky, whichever way its corners were listed
+ const lid=(a,b,c)=>{const A=a*3,B=b*3,D=c*3,up=(pos[B+2]-pos[A+2])*(pos[D]-pos[A])-(pos[B]-pos[A])*(pos[D+2]-pos[A+2]);up>0?tri(a,b,c):tri(a,c,b)}
  let g=0,H=0,style=0,tint=0,seed=0,when_=0
  const put=(x,y,z,u,v,roof,nx,ny,nz)=>{if(nv===cap)more();const i=nv*3,j=nv*4;pos[i]=x;pos[i+1]=y;pos[i+2]=z;wall[j]=Math.min(32767,Math.round(u*10));wall[j+1]=Math.max(-32768,Math.min(32767,Math.round(v*10)));wall[j+2]=Math.min(32767,Math.round(H*10));wall[j+3]=seed;mark[j]=vis?vis[nv]:255;mark[j+1]=style;mark[j+2]=tint;mark[j+3]=roof*128+when_;probe?.push(nx,ny,nz);return nv++}
  let L=0,C=0,Z=0,E=0,T_=0,X=0,R=0;const list=[],runs=[];let run_=null,mid_=null
@@ -39,8 +41,8 @@ export function build(f,{vis=null,probe=null,when=null}={}){
      along+=l
     }
    })
-   const base=nv;if(kind<2){rings.forEach(o=>o.forEach((p,i)=>put(p[0],zs?zs[i]:flat,p[1],0,(zs?zs[i]:flat)-g,1,0,1,0)));for(const [p,q,r] of ShapeUtils.triangulateShape(rings[0].map(p=>new Vector2(...p)),rings.slice(1).map(o=>o.map(p=>new Vector2(...p)))))tri(base+p,base+q,base+r)}
-   else{rings[0].forEach((p,i)=>put(p[0],zs[i],p[1],0,zs[i]-g,1,0,1,0));const [x0,y0]=rings[0][0];for(let i=0;i<f.extra[L];i++,X++)put(x0+f.px[X]/10,f.py[X]/10,y0+f.pz[X]/10,0,f.py[X]/10-g,1,0,1,0);for(let i=0;i<f.tris[L];i++,T_+=3)tri(base+f.tri[T_],base+f.tri[T_+1],base+f.tri[T_+2])}
+   const base=nv;if(kind<2){rings.forEach(o=>o.forEach((p,i)=>put(p[0],zs?zs[i]:flat,p[1],0,(zs?zs[i]:flat)-g,1,0,1,0)));for(const [p,q,r] of ShapeUtils.triangulateShape(rings[0].map(p=>new Vector2(...p)),rings.slice(1).map(o=>o.map(p=>new Vector2(...p)))))lid(base+p,base+q,base+r)}
+   else{rings[0].forEach((p,i)=>put(p[0],zs[i],p[1],0,zs[i]-g,1,0,1,0));const [x0,y0]=rings[0][0];for(let i=0;i<f.extra[L];i++,X++)put(x0+f.px[X]/10,f.py[X]/10,y0+f.pz[X]/10,0,f.py[X]/10-g,1,0,1,0);for(let i=0;i<f.tris[L];i++,T_+=3)lid(base+f.tri[T_],base+f.tri[T_+1],base+f.tri[T_+2])}
    boxes.push({ring:rings[0],y:zs?Math.max(...zs):flat})
   }
   if(!run_||run_.n>=220){run_={first:from_,count:0,n:0,box:[1e9,1e9,1e9,-1e9,-1e9,-1e9]};runs.push(run_)}

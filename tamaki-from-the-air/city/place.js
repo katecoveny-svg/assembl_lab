@@ -34,9 +34,14 @@ export function hours(g,p,from,to,sunAt,step=300){
 const inside=(r,x,z)=>{let on=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])on=!on}return on}
 /** Which building stands at a spot, if any: the tallest whose outline holds it, or whose wall it is on. */
 export function which(list,x,z,y){
- let best=-1,top=-1;for(let i=0;i<list.length;i++){const b=list[i];if(b.style===8)continue;b.box??=b.levels.reduce((k,l)=>{for(const p of l.ring){k[0]=Math.min(k[0],p[0]);k[1]=Math.min(k[1],p[1]);k[2]=Math.max(k[2],p[0]);k[3]=Math.max(k[3],p[1])}return k},[1e9,1e9,-1e9,-1e9]);const k=b.box;if(x<k[0]-2.5||z<k[1]-2.5||x>k[2]+2.5||z>k[3]+2.5)continue
+ let best=-1,top=-1;for(let i=0;i<list.length;i++){const b=list[i];b.box??=b.levels.reduce((k,l)=>{for(const p of l.ring){k[0]=Math.min(k[0],p[0]);k[1]=Math.min(k[1],p[1]);k[2]=Math.max(k[2],p[0]);k[3]=Math.max(k[3],p[1])}return k},[1e9,1e9,-1e9,-1e9]);const k=b.box;if(x<k[0]-2.5||z<k[1]-2.5||x>k[2]+2.5||z>k[3]+2.5)continue
   let on=false;for(const l of b.levels)if(inside(l.ring,x,z)){on=true;break}
   if(!on)for(const[a,c]of[[2,0],[-2,0],[0,2],[0,-2]]){for(const l of b.levels)if(inside(l.ring,x+a,z+c)){on=true;break}if(on)break}
   if(on&&b.top>top&&b.top>y-6){best=i;top=b.top}}
  return best
+}
+/** The top of the tree a spot belongs to: uphill from cell to cell until there is no higher one beside it. */
+export function crown(g,x,z){
+ let h=g.at(x,z);for(let i=0;i<14;i++){let bx=x,bz=z,b=h;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const v=g.at(x+a*g.cell,z+c*g.cell);if(v>b){b=v;bx=x+a*g.cell;bz=z+c*g.cell}}if(b===h)break;h=b;x=bx;z=bz}
+ return {x,y:h,z}
 }

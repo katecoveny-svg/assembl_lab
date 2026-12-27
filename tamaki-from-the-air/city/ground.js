@@ -3,7 +3,7 @@
 // the maunga and the hills stand at their real heights too, on a grid that opens out as it goes.
 import * as T from 'three/webgpu'
 import Delaunator from 'delaunator'
-import {Fn,If,pow,vec2,vec3,vec4,float,mix,smoothstep,max,min,exp,dot,cross,normalize,floor,fract,fwidth,length,texture,positionWorld,cameraPosition,dFdx,dFdy,sign,attribute,varying,sin,step,Discard,uniform} from 'three/tsl'
+import {Fn,If,pow,vec2,vec3,vec4,float,mix,smoothstep,max,min,exp,dot,cross,normalize,floor,fract,fwidth,length,texture,positionWorld,cameraPosition,dFdx,dFdy,sign,attribute,varying,sin,step,Discard,uniform,uniformTexture} from 'three/tsl'
 import {BLOCK} from './shade.js'
 import {MID,unzip} from './town.js'
 const zig=b=>{const n=b.length/2,o=new Int32Array(n);for(let i=0;i<n;i++){const c=b[i]|b[n+i]<<8;o[i]=c>>>1^-(c&1)}return o},run=(a,k=.1,add=0)=>{let s=0;return Float32Array.from(a,v=>(s+=v)*k+add)}
@@ -48,7 +48,10 @@ export function round(raw,step_){
  const hole=[BLOCK.x,BLOCK.x+BLOCK.w,BLOCK.z,BLOCK.z+BLOCK.h],mid=make(head.mid,hole,step_),far=make(head.far,mid.box,false);return {mid:mid.g,far:far.g,inner:mid.box}
 }
 
-export function land(scene,sky,shade,noise,{edge,round:R,city,open,suburbs,hills}){
+export function land(scene,sky,shade,noise,{edge,round:R,city,open,suburbs,hills,night}){
+ // Street lamps, along the real roads. Where each one stands on its road is ours
+ const LAMP=vec3(1,.76,.47),dark=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);dark.needsUpdate=true
+ const lamps=uniformTexture(dark),lamp=(p,lod=0)=>{const v=lamps.sample(shade.place(p)).level(lod).r;return LAMP.mul(v.mul(v).mul(1.5).mul(night))}
  // what the ground is coloured, from the photographs. Measured off white paint and asphalt they are a little bright, so they come down
  const blank_=()=>{const t=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
  const finer=[{name:'viaduct',x:-1060,z:-1290,s:1024},{name:'lawn',x:790,z:1160,s:256}].map(f=>({...f,map:texture(blank_()),on:uniform(0)}))
@@ -60,7 +63,7 @@ export function land(scene,sky,shade,noise,{edge,round:R,city,open,suburbs,hills
   const P=positionWorld,view=cameraPosition.sub(P),far=length(view),v=view.div(far),N=lean(P),at=shade.place(P),see=texture(open,at).r,own=photo(P.xz).toVar(),fine=smoothstep(700,90,far)
   // close to, a photograph of asphalt or grass runs out of detail, so a little is added
   own.mulAssign(texture(noise,P.xz.div(17)).g.sub(.5).mul(.5).add(texture(noise,P.zx.div(4.7)).r.sub(.5).mul(.5)).mul(fine).add(1))
-  const sun=max(dot(N,sky.sun),0).mul(shade.sunAt(vec3(P.x,mix(P.y,shade.top(P),smoothstep(350,900,far)),P.z),.12)),e=sky.sunlight.mul(sun).add(sky.all(N).mul(pow(see,.8))).add(shade.thrown(P,3.2).mul(see.oneMinus()).mul(.75))
+  const sun=max(dot(N,sky.sun),0).mul(shade.sunAt(vec3(P.x,mix(P.y,shade.top(P),smoothstep(350,900,far)),P.z),.12)),e=sky.sunlight.mul(sun).add(sky.all(N).mul(pow(see,.8))).add(shade.thrown(P,3.2).mul(see.oneMinus()).mul(.75)).add(lamp(P).mul(1.55))
   return haze(own.mul(e),far,v)
  })()
  const g=new T.Mesh(edge.ground,ground);g.frustumCulled=false
@@ -73,18 +76,20 @@ export function land(scene,sky,shade,noise,{edge,round:R,city,open,suburbs,hills
   const sun=max(dot(N,sky.sun),0).mul(shade.sunAt(P.add(N.mul(vec3(4,0,4))),.3));return haze(c.mul(sky.sunlight.mul(sun).add(sky.all(N).mul(.62)).add(sky.flat.mul(vec3(.05,.07,.08)))),far,v)
  })
  wall.colorNode=face();const s=new T.Mesh(edge.side,wall);s.frustumCulled=false
- const plank=new T.MeshBasicNodeMaterial();plank.fog=false;plank.side=T.DoubleSide;plank.colorNode=Fn(()=>{const P=positionWorld,view=cameraPosition.sub(P),far=length(view);return haze(vec3(.36,.345,.315).mul(texture(noise,P.xz.div(9)).r.mul(.5).add(.75)).mul(sky.sunlight.mul(max(sky.sun.y,0)).mul(shade.sunAt(P,.3)).add(sky.flat.mul(.86))),far,view.div(far))})()
+ const plank=new T.MeshBasicNodeMaterial();plank.fog=false;plank.side=T.DoubleSide;plank.colorNode=Fn(()=>{const P=positionWorld,view=cameraPosition.sub(P),far=length(view);return haze(vec3(.36,.345,.315).mul(texture(noise,P.xz.div(9)).r.mul(.5).add(.75)).mul(sky.sunlight.mul(max(sky.sun.y,0)).mul(shade.sunAt(P,.3)).add(sky.flat.mul(.86)).add(lamp(P).mul(1.3))),far,view.div(far))})()
  const p=new T.Mesh(edge.pontoon,plank);p.frustumCulled=false
  // Beyond the survey: trees and roofs are too far off to draw one by one, so the photograph is darkened by what they would shade at this height of sun
  const past=(map,half,mid,near)=>{
   const m=new T.MeshBasicNodeMaterial();m.fog=false;const n=varying(attribute('normal','vec3'))
-  m.colorNode=Fn(()=>{const P=positionWorld,view=cameraPosition.sub(P),far=length(view),v=view.div(far),at=vec2(P.x.sub(mid.x).div(half*2).add(.5),P.z.sub(mid.z).div(half*2).add(.5)),c=texture(map,at).toVar();Discard(c.a.lessThan(.5));const N=normalize(n),low=smoothstep(.02,.55,sky.sun.y).mul(.55).add(.38),sun=max(dot(N,sky.sun),0).mul(low).add(max(dot(normalize(vec3(sky.sun.x,.25,sky.sun.z)),normalize(vec3(v.x,.2,v.z))),0).mul(.10).mul(near?1:.6));return haze(c.rgb.mul(.80).mul(sky.sunlight.mul(sun).add(sky.all(N).mul(.80))),far,v)})()
+  m.colorNode=Fn(()=>{const P=positionWorld,view=cameraPosition.sub(P),far=length(view),v=view.div(far),at=vec2(P.x.sub(mid.x).div(half*2).add(.5),P.z.sub(mid.z).div(half*2).add(.5)),c=texture(map,at).toVar();Discard(c.a.lessThan(.5));const N=normalize(n),low=smoothstep(.02,.55,sky.sun.y).mul(.55).add(.38),sun=max(dot(N,sky.sun),0).mul(low).add(max(dot(normalize(vec3(sky.sun.x,.25,sky.sun.z)),normalize(vec3(v.x,.2,v.z))),0).mul(.10).mul(near?1:.6));// windows and lamps of an evening, thicker where it is built up, averaged once they are too small to see one by one
+   const s=48,g=P.xz.div(s),i=floor(g),w=fwidth(g.x).max(fwidth(g.y)),h=fract(sin(i.x.mul(12.9898).add(i.y.mul(78.233))).mul(43758.5453)),j=vec2(fract(h.mul(57.3)),fract(h.mul(131.7))).mul(.6).add(.2),d=fract(g).sub(j),spot=exp(dot(d,d).mul(-160)).mul(3.2),built=smoothstep(.034,.0,c.g.sub(c.r.max(c.b))).mul(near?1:.55),glint=mix(spot,float(.030),smoothstep(.10,.45,w)).mul(step(.42,h)).mul(built).mul(night)
+   return haze(c.rgb.mul(.80).mul(sky.sunlight.mul(sun).add(sky.all(N).mul(.80))).add(vec3(1,.72,.42).mul(glint)),far,v)})()
   return m
  }
  const E0=1757680-1757500,N0=5920300-5919940,a=new T.Mesh(R.mid,past(suburbs,6400,{x:E0,z:N0},true)),b=new T.Mesh(R.far,past(hills,40000,{x:E0,z:N0},false));a.frustumCulled=b.frustumCulled=false
  for(const x of[g,s,p,a,b])scene.add(x)
  // the ground as heights, for the shadows
  const high=new T.MeshBasicNodeMaterial();high.fog=false;high.side=T.DoubleSide;high.colorNode=vec4(positionWorld.y,0,0,1);const h=new T.Mesh(edge.ground,high);h.frustumCulled=false;shade.scene.add(h);const h2=new T.Mesh(edge.pontoon,high);h2.frustumCulled=false;shade.scene.add(h2)
- return {photo,haze,finer,meshes:{ground:g,side:s,pontoon:p,mid:a,far:b},low:{ground:h}}
+ return {photo,haze,lamp,lamps,finer,meshes:{ground:g,side:s,pontoon:p,mid:a,far:b},low:{ground:h}}
 }
 export {unzip}

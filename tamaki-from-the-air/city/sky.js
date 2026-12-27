@@ -1,7 +1,7 @@
 // The sky over the city and the light that comes out of it. Three photographs of real skies (Poly Haven, CC0), each laid out with its own sun in
 // the middle, so as the sun goes round the sky goes round with it. Light and cloud are kept apart, so nothing bands. (As on the beach in Waitematā tides.)
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,float,uniform,uniformArray,texture,mix,exp2,max,pow,log,sqrt,atan,asin,clamp,dot,fract} from 'three/tsl'
+import {Fn,uniformTexture,vec2,vec3,float,uniform,uniformArray,texture,mix,exp2,max,pow,log,sqrt,atan,asin,clamp,dot,fract} from 'three/tsl'
 const K=.9,SK=Math.sinh(K),BW=128,BH=32,half=T.DataUtils.toHalfFloat,RAD=Math.PI/180
 
 export async function sky(base,name,small,issue=''){
@@ -26,7 +26,8 @@ function gather(lum,yaw){
 }
 
 export function heaven(first){
- const pa=texture(first.picture),ba=texture(first.body),pb=texture(first.picture),bb=texture(first.body),k=uniform(0),gain=uniform(new T.Color(1,1,1)),yaw=uniform(0),coef=uniformArray(Array.from({length:9},()=>new T.Vector3()),'vec3')
+ // two slots that can hold the same sky are only kept apart if three is told not to merge them
+ const pa=uniformTexture(first.picture),ba=uniformTexture(first.body),pb=uniformTexture(first.picture),bb=uniformTexture(first.body),k=uniform(0),gain=uniform(new T.Color(1,1,1)),yaw=uniform(0),coef=uniformArray(Array.from({length:9},()=>new T.Vector3()),'vec3')
  const sun=uniform(new T.Vector3(0,1,0)),sunlight=uniform(new T.Color(1,1,1)),glow=uniform(new T.Color(0,0,0)),clear=uniform(1/30000),bounce=uniform(new T.Color(.3,.27,.2)),flat=uniform(new T.Color(1,1,1))
  const turn=d=>atan(d.x,d.z.negate()),lift=d=>asin(clamp(d.y,-1,1)).mul(180/Math.PI)
  const spot=(phi,el)=>{const p=fract(phi.sub(yaw).div(2*Math.PI).add(.5)).sub(.5).mul(2*Math.PI),x=p.mul(SK/Math.PI),s=log(x.abs().add(sqrt(x.mul(x).add(1)))).div(K).mul(x.lessThan(0).select(float(-1),float(1))),e=max(el,.12),t=e.lessThan(45).select(e.div(45).mul(.8),e.sub(45).div(45).mul(.2).add(.8));return vec2(s.mul(.5).add(.5),float(1).sub(t))}
