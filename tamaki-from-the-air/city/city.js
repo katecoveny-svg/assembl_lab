@@ -52,7 +52,7 @@ async function stage(canvas,{low,webgl,ask,fell,note,got}){
  const get=async n=>{const r=await fetch(here+'data/'+n+ISSUE);if(!r.ok)throw new Error(n+' '+r.status);return unzip(r)}
  // AVIF is a third of the weight; the few browsers without it get a smaller WebP
  const picture=async(n,srgb=true)=>{const L=new T.TextureLoader(),one=u=>L.loadAsync(here+'data/'+u+ISSUE);let t;try{t=await one(n+s_+'.avif')}catch{t=await one(n+'-s.webp')}t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
- const skies={},fetching={},sky_=n=>fetching[n]??=fetchSky(here+'sky/',n,low,ISSUE).then(s=>skies[n]=s)
+ const skies={},fetching={},sky_=n=>fetching[n]??=fetchSky(here+'sky/',n,low,'?r=city2').then(s=>skies[n]=s)
  const now=()=>{const s=sunPosition(ask.time),m=moonPosition(ask.time);return {s,m,h:hour(s.alt)}}
  const first_=now().h,need=[...new Set([first_.t<1?first_.a:first_.b,first_.t>0?first_.b:first_.a])]
  const arriving=Promise.all([Promise.all(need.map(sky_)),get('town.bin'),get('light.bin'),get('trees'+s_+'.bin'),get('quay.bin'),get('round.bin'),get('marks.bin'),get('trunks.bin'),picture('city'),picture('suburbs'),picture('hills'),new T.TextureLoader().loadAsync(here+'data/shade.avif'+ISSUE).catch(()=>null)].map(p=>p.then(v=>{got();return v})));arriving.catch(()=>{})

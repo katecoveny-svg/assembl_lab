@@ -121,7 +121,7 @@ async function openCity(){
  if(q.has('poster'))return plain()
  root.classList.add('loading')
  try{
-  const {open}=await import('./city/city.min.js?v=city1'),whole=reduced||STILL
+  const {open}=await import('./city/city.min.js?v=city2'),whole=reduced||STILL
   city=await open($('view').querySelector('canvas'),{low,webgl:q.has('webgl'),time:at,along:along??aim,rise:whole?1:0,tick:f=>$('hint').style.setProperty('--done',f.toFixed(2))})
   city.lost=e=>{city=null;plain(e)};sized();root.classList.remove('loading');root.classList.add('live');moment(at);begin()
   window.tamaki={city,go:t=>pick(T.dateOf(t),{t,user:true})}
