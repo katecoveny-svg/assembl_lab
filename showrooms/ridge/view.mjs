@@ -1,8 +1,8 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
-import { house } from './house.mjs?v=bay21'
-import { followed } from './light.mjs?v=bay21'
-import { landscape, entryGrade, entryX } from './land.mjs?v=bay21'
-import { heavens, SUNS } from './heavens.mjs?v=bay21'
+import { house } from './house.mjs?v=bay22'
+import { followed } from './light.mjs?v=bay22'
+import { landscape, entryGrade, entryX } from './land.mjs?v=bay22'
+import { heavens, SUNS } from './heavens.mjs?v=bay22'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const V=(...p)=>new T.Vector3(...p)
