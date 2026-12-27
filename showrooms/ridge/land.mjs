@@ -1,9 +1,9 @@
 // A west-facing ridge above a fictional Hauraki Gulf inlet. Metres. The
 // platforms are part of the slope, so roots, buttresses and stones all
 // meet the same surface, even from the uphill side.
-import {heavensGlsl} from './heavens.mjs?v=bay21'
-import {water,seaUniforms,seaGlsl} from './water.mjs?v=bay21'
-import {garden} from './air.mjs?v=bay21'
+import {heavensGlsl} from './heavens.mjs?v=bay22'
+import {water,seaUniforms,seaGlsl} from './water.mjs?v=bay22'
+import {garden} from './air.mjs?v=bay22'
 const {PI,sin,cos,abs,min,max,pow,hypot,floor}=Math
 const tau=PI*2,sea=-15
 function ease(x){x=max(0,min(1,x));return x*x*(3-2*x)}
@@ -1081,8 +1081,8 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
     float strands=(.1*sin(u*76.)+.058*sin(u*178.))*(1.-smoothstep(.01,.1,dp)),old_=smoothstep(.72,1.,vLeaf.y);
     diffuseColor.rgb*=1.+strands+ribs*.081+spine*.37+edge*vec3(.59,.28,.06);
     diffuseColor.rgb*=mix(vec3(.91,.98,.91),vec3(1.23,1.14,.84),old_)*.62;`
- standard('Harakeke and tī kōuka',grass,{roughness:.44},{uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.50,.62,.24)'})
- standard('Pūrei and copper tussock',meadow,{roughness:.60},{uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.62,.66,.34)'})
+ standard('Harakeke and tī kōuka',grass,{roughness:.44},{gloss:.6,uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.50,.62,.24)'})
+ standard('Pūrei and copper tussock',meadow,{roughness:.60},{gloss:.42,uniforms:{elapsed},wave:wind('uv.y*uv.y*.046'),colour:blade,thin:'diffuseColor.rgb*vec3(.62,.66,.34)'})
  standard('Toetoe, kōrari and hebe',flowers,{roughness:.68},{uniforms:{elapsed},wave:wind('.018'),colour:`
     #include <color_fragment>
     diffuseColor.rgb=min(diffuseColor.rgb*.62,vec3(.8));

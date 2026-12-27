@@ -38,7 +38,7 @@ export function prepareWalkthrough(){
    const fast=connection?.effectiveType==='4g'&&connection.downlink>=5
    if(url.origin===location.origin||phone){
      const prefix=url.origin+'/showrooms/ridge/'
-     for(const module of ['app.mjs?v=bay21','view.mjs?v=bay21','house.mjs?v=bay21','land.mjs?v=bay21']){
+     for(const module of ['app.mjs?v=bay22','view.mjs?v=bay22','house.mjs?v=bay22','land.mjs?v=bay22']){
        hint(prefix+module,'script')
      }
      // Hold back the light and the views if speed is unknown, including on iOS.

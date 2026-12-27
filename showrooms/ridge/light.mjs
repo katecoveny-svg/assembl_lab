@@ -1,7 +1,7 @@
 // The light in the Ridge House. It was followed through these very shapes ahead of time (light-tools/): daylight, the last of the sun, and
 // the lamps, each until it had bounced itself out. Flat surfaces keep theirs in a picture, everything small or soft at its corners.
 // The page only has to look it up, so there are no lights and no shadow passes to pay for indoors.
-import {mirrorFloor,mirrorGlsl} from './floor.mjs?v=bay21'
+import {mirrorFloor,mirrorGlsl} from './floor.mjs?v=bay22'
 
 export function followed({T,renderer,scene,phone,dusk}){
  const floor=mirrorFloor({T,renderer,scene,level:3.2,share:phone?.38:.5})
