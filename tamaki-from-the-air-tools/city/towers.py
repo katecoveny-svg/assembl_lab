@@ -49,4 +49,12 @@ for m in M:
     if not lev:continue
     if max(l[0].area for l in lev)<.55*p.area:lev.insert(0,(p.simplify(.4),0,round(max(m['g0']+4,min(Z[0],float(np.percentile(v,6)))),2),None,None))
     m['lev']=lev;m['tower']=True;n+=1
+# the museum's dome, from its own heights: a glass drum with a shallow copper wave on it
+for m in M:
+    if m['id']!=7:continue
+    cx,cy=2956.1,2888.6;m['lev']=[l for l in m['lev'] if not (np.hypot(l[0].centroid.x-cx,l[0].centroid.y-cy)<14 and l[0].area<2300)]
+    ring=lambda r,n:np.c_[cx+r*np.cos(np.arange(n)/n*2*np.pi),cy+r*np.sin(np.arange(n)/n*2*np.pi)]
+    m['lev'].append((Polygon(ring(23.6,40)),0,99.6,None,None));P=ring(20.6,36);V=[P];Zv=[np.full(36,100.4)]
+    for r,z,q in((16.5,101.5,24),(12,102.5,18),(7,103.4,12)):V.append(ring(r,q));Zv.append(np.full(q,z))
+    V.append(np.array([[cx,cy]]));Zv.append(np.array([103.9]));V=np.vstack(V);Zv=np.concatenate(Zv);seg=np.c_[np.arange(36),(np.arange(36)+1)%36];t=tr.triangulate(dict(vertices=V,segments=seg),'p')['triangles'];m['lev'].append((Polygon(P),2,None,(V,Zv,36),t.astype(np.int32)));print('museum',[(round(l[0].area),l[1],l[2]) for l in m['lev']])
 pickle.dump(M,open('mesh2.pkl','wb'));print(n,'towers restacked, floors each',np.mean([len(m['lev']) for m in M if m.get('tower')]).round(1))

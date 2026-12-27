@@ -27,7 +27,7 @@ h,w=8080,8640;rf=np.load('roof.npy');gd=np.load('ground.npy');top=np.where(rf>gd
 # the towers' neighbours are asked about their own floors, not the ragged picture
 for m in M:
     if m.get('tower'):
-        for l in sorted(m['lev'],key=lambda l:l[2]):cv2.fillPoly(top,[np.round((np.array(l[0].exterior.coords)*2-.5)*16).astype(np.int32)],float(l[2]),cv2.LINE_8,4)
+        for l in sorted(m['lev'],key=lambda l:l[2] if l[2] is not None else 999):cv2.fillPoly(top,[np.round((np.array(l[0].exterior.coords)*2-.5)*16).astype(np.int32)],float(l[2] if l[2] is not None else np.median(l[3][1])),cv2.LINE_8,4)
 T=Transformer.from_crs(4326,2193,always_xy=True);NM=[]
 for e in json.load(open('names.json'))['elements']:
     t=e['tags'];c=e.get('center')
@@ -44,6 +44,7 @@ print(len(named),'buildings with a name')
 KNOW={'PwC':(4,1),'Commercial Bay':(4,1),'Vero Centre':(4,2),'The Pacifica':(5,1),'Seascape':(5,3),'Metropolis':(2,5),'ANZ Centre':(4,3),'ANZ Building':(4,3),'Deloitte Tower':(4,0),'SAP Tower':(4,2),'Auckland War Memorial Museum':(6,0),'Ferry Building':(7,0),'Auckland Town Hall':(6,1),'Hilton Auckland':(5,0),'The Cloud':(1,0),'Spark Arena':(1,2),'Park Hyatt':(3,2)}
 def style(m,i):
     H=m['top']-m['g0'];r=((m['id']*2654435761)>>7)%1000/1000;A=m['area'];n=named.get(i);b=(n[3] if n else '') or ''
+    if n and b=='silo':return (8,1)
     if n:
         for k,v in KNOW.items():
             if k.lower() in n[0].lower():return v

@@ -10,7 +10,8 @@ same look. Both pages are written whole by `node tools/catalogue/library.mjs` fr
 hand: shelves, order, hero media, text placement, truth labels, also-inside links); `--check` fails on a stale page,
 a missing poster or loop, or a link that does not resolve. Look and rules: `lab/ui/library.css`, `lab/ui/library.js`,
 `lab/ui/LIBRARY-UI.md` (which also sets the rules for each tool's own chrome). The LiDAR flight moved to
-`/tamaki-from-the-air/` (`/#flight` forwards there). The older catalogue look (`catalogue/catalogue.css`, `render.mjs`)
+`/tamaki-from-the-air/` (`/#flight` forwards there), which since December 2026 draws the city from the survey itself
+(`tamaki-from-the-air/city/`, made by `tamaki-from-the-air-tools/city/`). The older catalogue look (`catalogue/catalogue.css`, `render.mjs`)
 is gone; `catalogue/shots/` stays because assembl.co.nz uses those stills. Tests: `node --test tests/catalogue/*.test.mjs
 tests/live/lab-home-tiles.test.mjs tests/live/catalogue-unique.test.mjs`.
 

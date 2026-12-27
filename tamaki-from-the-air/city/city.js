@@ -109,7 +109,9 @@ async function stage(canvas,{low,webgl,ask,fell,note,got}){
   const dt=last<0?.016:clamp(t-last,.001,.05);last=t;since+=dt;rise.value=ask.rise;{const b=B.buildings[ask.chosen],to=b?1:0;if(b)front.chosen.value=b.seed;front.more.value=b?ask.more:0;front.picked.value+=(to-front.picked.value)*(1-Math.exp(-dt*9))}
   const moved=dawn(),grew=risen!==state()&&(ask.rise<=0||ask.rise>=1||since-measured>.09);if(grew)measured=since;if(grew)measure();if(moved||grew)shade.sweep()
   for(const f of look.finer)if(f.want)f.on.value=ask.still?1:Math.min(1,f.on.value+dt*1.2)
-  const focal=pose(since);sea.mesh.position.set(cam.position.x,SEA,cam.position.z);dome.position.copy(cam.position);sea.pixel.value=1/(focal*dpr);sea.step(since);wood.pixel.value=sea.pixel.value;wood.thin(cam.position,low?800:2400);wood.wood.visible=cam.position.z>-700
+  const focal=pose(since);sea.mesh.position.set(cam.position.x,SEA,cam.position.z);dome.position.copy(cam.position);sea.pixel.value=1/(focal*dpr);sea.step(since);wood.pixel.value=sea.pixel.value;wood.thin(cam.position,(low?800:2400)*ask.quality);wood.wood.visible=cam.position.z>-700
+  // the boats are all along the north side, so they are left out once the harbour is behind you
+  const afloat=cam.position.z<-560||Math.cos(cam.rotation.y)>-.15;for(const b of fleet.meshes)b.visible=afloat
   // the water only needs its mirror while there is water to be seen close by
   const near=cam.position.z<-250;sea.mirrored.value=near?1:0
   if(near){const off=[dome,sea.mesh,look.meshes.ground,look.meshes.far,look.meshes.pontoon],on=wood.tiles.map(t=>t.mesh.visible);off.forEach(o=>o.visible=false);wood.tiles.forEach(t=>t.mesh.visible=t.Z<-700);if(low)houses.forEach(m=>m.visible=m.north<-420);renderer.setClearColor(0,0);renderer.setRenderTarget(glass);renderer.render(scene,under);renderer.setRenderTarget(null);renderer.setClearColor(0,1);off.forEach(o=>o.visible=true);wood.tiles.forEach((t,i)=>t.mesh.visible=on[i]);houses.forEach(m=>m.visible=true)}

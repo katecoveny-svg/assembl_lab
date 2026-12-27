@@ -54,7 +54,7 @@ test('standalone flight, old bookmarks and direct links survive', () => {
   const fl = read('tamaki-from-the-air/index.html');
   assert.match(fl, /id="flight"/);
   assert.match(fl, /id="lidar-about"/);
-  assert.match(fl, /\/landing\/flight\.js/);
+  assert.match(fl, /src=\"page\.js\?v=/);
   assert.match(fl, /LINZ[^<]*CC BY 4\.0/);
 });
 

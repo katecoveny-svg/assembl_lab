@@ -10,11 +10,11 @@ export function grid(data,w,h){
 }
 /** The first thing a line of sight meets. */
 export function meet(g,o,d,reach=9000){
- let t=0,step=g.cell*.7;const span=Math.hypot(d[0],d[2])||1e-6;for(let i=0;i<9000&&t<reach;i++){
+ let t=0,step=g.cell*.7;const span=Math.hypot(d[0],d[2])||1e-6,go=Math.min(step/span,6);for(let i=0;i<9000&&t<reach;i++){
   const x=o[0]+d[0]*t,y=o[1]+d[1]*t,z=o[2]+d[2]*t;if(y<-1)return null
   const inn=x>BLOCK.x&&x<BLOCK.x+BLOCK.w&&z>BLOCK.z&&z<BLOCK.z+BLOCK.h
-  if(inn){const h=g.at(x,z);if(y<=h){let lo=t-step/span,hi=t;for(let k=0;k<7;k++){const m=(lo+hi)/2;if(o[1]+d[1]*m<=g.at(o[0]+d[0]*m,o[2]+d[2]*m))hi=m;else lo=m}const X=o[0]+d[0]*hi,Z=o[2]+d[2]*hi;return {x:X,z:Z,y:Math.min(o[1]+d[1]*hi,g.at(X,Z)),t:hi}}}
-  t+=Math.max(step/span,y>345?(y-345)/Math.max(-d[1],1e-3)*.9:0)
+  if(inn){const h=g.at(x,z);if(y<=h){let lo=t-go,hi=t;for(let k=0;k<7;k++){const m=(lo+hi)/2;if(o[1]+d[1]*m<=g.at(o[0]+d[0]*m,o[2]+d[2]*m))hi=m;else lo=m}const X=o[0]+d[0]*hi,Z=o[2]+d[2]*hi;return {x:X,z:Z,y:Math.min(o[1]+d[1]*hi,g.at(X,Z)),t:hi}}}
+  t+=Math.max(go,y>345?(y-345)/Math.max(-d[1],1e-3)*.9:0)
  }
  return null
 }

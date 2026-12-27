@@ -18,9 +18,9 @@ const dayWord=d=>{const t=T.dateOf(now());return d===t?'Today':d===T.addDays(t,1
 const atClock=(d,sec)=>{const a=T.dayStart(d),t=a+sec;return t-(T.offsetMinutes(t)-T.offsetMinutes(a))*60}
 
 // ---- the day, as a line you can drag ----
-const VB={w:1000,h:200,t:46,b:26},LOW=-16,HIGH=78
+const VB={w:1000,h:200,t:62,b:38},HIGH=78
 let t0=0,t1=1,sun={},turnsAt=[],hoursAt=[]
-const xOf=t=>(t-t0)/(t1-t0)*VB.w,yOf=a=>VB.t+(1-(clamp(a,LOW,HIGH)-LOW)/(HIGH-LOW))*(VB.h-VB.t-VB.b)
+const xOf=t=>(t-t0)/(t1-t0)*VB.w,yOf=a=>VB.t+(1-clamp(a,0,HIGH)/HIGH)*(VB.h-VB.t-VB.b)
 function sunTimes(d){
  const [a,b]=T.dayRange(d);let p=sunAt(a).alt,rise=null,set=null,noon=a,top=-99
  for(let t=a+60;t<=b;t+=60){const s=sunAt(t).alt;if(p<-.833&&s>=-.833)rise=t;if(p>=-.833&&s<-.833)set=t;if(s>top){top=s;noon=t}p=s}
@@ -32,7 +32,7 @@ function drawDay(){
  [t0,t1]=T.dayRange(date);sun=sunTimes(date);const pts=(a,b)=>{const p=[];for(let t=a;t<b;t+=600)p.push(t);p.push(b);return 'M'+p.map(t=>xOf(t).toFixed(1)+' '+yOf(sunAt(t).alt).toFixed(1)).join('L')},flat=yOf(0),R=sun.rise,S=sun.set,up=pts(R,S)
  $('curve').innerHTML=`<defs><clipPath id="gone"><rect id="goneBox" x="0" y="0" width="0" height="${VB.h}"/></clipPath></defs>`+
   `<rect class="night" x="0" y="0" width="${xOf(R).toFixed(1)}" height="${VB.h-VB.b}"/><rect class="night" x="${xOf(S).toFixed(1)}" y="0" width="${(VB.w-xOf(S)).toFixed(1)}" height="${VB.h-VB.b}"/>`+
-  `<path class="sun" d="${up}Z"/><path class="sun past" clip-path="url(#gone)" d="${up}Z"/><line class="flat" x1="0" x2="${VB.w}" y1="${flat}" y2="${flat}"/><path class="line under" d="${pts(t0,R)}"/><path class="line" d="${up}"/><path class="line under" d="${pts(S,t1)}"/><line id="mast" class="mast" y1="0" y2="${VB.h-VB.b}"/>`
+  `<path class="sun" d="${up}Z"/><path class="sun past" clip-path="url(#gone)" d="${up}Z"/><line class="flat" x1="0" x2="${VB.w}" y1="${flat}" y2="${flat}"/><path class="line" d="${up}"/><line id="mast" class="mast" y1="0" y2="${VB.h-VB.b}"/>`
  turnsAt=[R,sun.noon,S];const words=['Sunrise',Math.round(sun.top)+'° up','Sunset'],kinds=['rise','noon','set']
  $('turns').innerHTML=turnsAt.map((t,i)=>`<li class="${kinds[i]}" style="left:${(xOf(t)/VB.w*100).toFixed(2)}%;top:${(yOf(i===1?sun.top:0)/VB.h*100).toFixed(2)}%"><button type="button" data-t="${t}" aria-label="${i===1?'Top of the day, '+T.clockOf(t)+', sun '+Math.round(sun.top)+' degrees up':words[i]+', '+T.clockOf(t)}"><b>${T.clockOf(t)}</b><i>${words[i]}</i></button></li>`).join('')
  hoursAt=[0,6,12,18,24].map(h=>h?h===24?1:(atClock(date,h*3600)-t0)/(t1-t0):0);[...$('hours').children].forEach((s,i)=>{s.style.left=hoursAt[i]*100+'%'})
@@ -55,7 +55,7 @@ function moment(t,{user=false}={}){
  ;[...$('hours').children].forEach((e,i)=>e.classList.toggle('near',Math.abs(hoursAt[i]-x/VB.w)<(n?.12:.05)));$('mast').setAttribute('x1',x);$('mast').setAttribute('x2',x);$('mast').setAttribute('y1',y);$('goneBox').setAttribute('width',x)
  ;[...$('turns').children].forEach((li,i)=>li.classList.toggle('near',Math.abs(turnsAt[i]-at)/(t1-t0)<(i===1?(n?.09:.045):(n?.05:.03))))
  const c=$('clock'),clock=T.clockOf(at),zone=T.zoneName(at);c.textContent=clock;c.style.left=clamp(x/VB.w*100,n?5:2,n?95:98)+'%';$('thumb').style.left=x/VB.w*100+'%';$('thumb').style.top=y/VB.h*100+'%'
- $('clockBig').textContent=clock;$('zone').textContent=zone;$('way').textContent=s.alt>-.833?`sun ${Math.max(0,Math.round(s.alt))}° up`:'after dark'
+ $('clockBig').textContent=clock;$('zone').textContent=' · '+zone;$('way').textContent=s.alt>-.833?`sun ${Math.max(0,Math.round(s.alt))}° up`:'after dark'
  const w=sentence();if(w!==said)$('soon').textContent=said=w
  $('curve').setAttribute('aria-valuenow',String(Math.round((at-t0)/60)));$('curve').setAttribute('aria-valuetext',`${clock} ${zone}, ${s.alt>-.833?'sun '+Math.max(0,Math.round(s.alt))+' degrees up':'after dark'}`)
  city?.set({time:at})
@@ -77,12 +77,12 @@ function play(){
 const roll=ms=>{if(!playing)return;const f=(ms-playing.start)/playing.ms;if(f>=1){moment(playing.b,{user:true});quiet();settle()}else moment(playing.a+f*(playing.b-playing.a),{user:true})}
 
 // ---- what stands where you tap ----
-const span=h=>{
- if(!h.length)return 'No direct sun on this spot on this date.';const [a]=h,z=h.at(-1);if(h.length===1&&a[0]-sun.rise<1500&&sun.set-z[1]<1500)return 'In the sun from sunrise to sunset.'
- const two=[...h].sort((p,r)=>r[1]-r[0]-p[1]+p[0]).slice(0,2).sort((p,r)=>p[0]-r[0]);return 'Sun on this spot '+two.map(p=>`${T.clockOf(p[0])} to ${T.clockOf(p[1])}`).join(', then ')+'.'
+const span=all=>{
+ const long=all.filter(s=>s[1]-s[0]>=1500),h=long.length?long:all;if(!h.length)return 'No direct sun here on this date.';const [a]=h,z=h.at(-1);if(h.length===1&&a[0]-sun.rise<1500&&sun.set-z[1]<1500)return 'In the sun from sunrise to sunset.'
+ const two=[...h].sort((p,r)=>r[1]-r[0]-p[1]+p[0]).slice(0,2).sort((p,r)=>p[0]-r[0]);return 'Sun here '+two.map(p=>`${T.clockOf(p[0])} to ${T.clockOf(p[1])}`).join(', then ')+'.'
 }
 function words(){
- const el=$('pin'),p=pin;el.hidden=!p;if(!p)return;const m=n=>Math.round(n)+' m';let a='',b=''
+ const el=$('pin'),p=pin;if(el.hidden)el.style.opacity=0;el.hidden=!p;if(!p)return;const m=n=>Math.round(n)+' m';let a='',b=''
  if(p.kind==='tower')a='Sky Tower, 328 m'
  else if(p.kind==='building'){a=p.name||(p.home?'A house':'This building');b=floors?`${m(p.tall)} tall, now ${m(p.tall+floors*FLOOR)}.`:`${m(p.tall)} tall.`}
  else if(p.kind==='tree')a=`A tree, about ${m(p.tall)} tall`
