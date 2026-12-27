@@ -136,7 +136,7 @@ export function fitOut(spec: BuildingSpec, q: Quality, fin: Finishes, ceiling: (
   root.name = 'fit_out';
   root.userData = { kind: 'fitout', name: 'Fit-out (proposed)', source: 'proposed', palette: fin.name };
   const lights: THREE.PointLight[] = [];
-  const skirt: THREE.BufferGeometry[] = [];
+  const skirt: THREE.BufferGeometry[] = [], stops: THREE.BufferGeometry[] = [];
 
   const sidesOf = (r: RoomSpec): SideInfo[] => {
     const u0 = r.u;
@@ -218,6 +218,14 @@ export function fitOut(spec: BuildingSpec, q: Quality, fin: Finishes, ceiling: (
           }
         }
       }
+    }
+
+    // a square stop where each wall meets the ceiling, following its slope: without it daylight shows along the top of the lining
+    for (const s of ss) for (const [a0, a1] of hasWall(r, s.side)) {
+      const P0 = at(s.side, a0, 0.02), P1 = at(s.side, a1, 0.02), y0 = ceiling(P0[0], P0[1]), y1 = ceiling(P1[0], P1[1]), run = a1 - a0; if (run < 0.05 || !Number.isFinite(y0 + y1)) continue;
+      const long = s.side === 'N' || s.side === 'S', len = Math.hypot(run, y1 - y0), tilt = Math.atan2(y1 - y0, run), geo = new THREE.BoxGeometry(long ? len : 0.03, 0.034, long ? 0.03 : len);
+      if (long) geo.rotateZ(tilt); else geo.rotateX(-tilt);
+      geo.translate((P0[0] + P1[0]) / 2, (y0 + y1) / 2 - 0.012, (P0[1] + P1[1]) / 2); stops.push(boxUV(geo, 0.5, 'x'));
     }
 
     // sheer curtains, stacked either side of every floor-length opening in living rooms and bedrooms
@@ -647,6 +655,10 @@ export function fitOut(spec: BuildingSpec, q: Quality, fin: Finishes, ceiling: (
     }
     root.add(g);
   }
+  if (stops.length) {
+    const st = new THREE.Mesh(mergeGeometries(stops), M.trim); st.name = 'ceiling_stops'; st.receiveShadow = true;
+    st.userData = { kind: 'fitout', name: 'Square stops at the ceiling, 30 mm painted', source: 'proposed' }; root.add(st);
+  }
   if (skirt.length) {
     const sk = new THREE.Mesh(mergeGeometries(skirt), M.trim);
     sk.name = 'skirtings';
@@ -680,7 +692,7 @@ export function setInteriorLights(fitouts: THREE.Object3D[], night: number) {
     const lights = (f.userData.lights ?? []) as THREE.PointLight[];
     for (const l of lights) {
       l.intensity = night * 7;
-      l.visible = night > 0.05;
+      l.visible = night > 0.05 && !l.userData.traced;   // a traced view lights its rooms itself (light/)
     }
     const M = f.userData.mats as InteriorMats | undefined;
     if (M) M.lampGlow.emissiveIntensity = night * 2.2;

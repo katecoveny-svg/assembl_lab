@@ -1,0 +1,141 @@
+// The board under the house: where to stand, the hour and the time of year. It works the viewer's own controls, so the drawer, a shared
+// link and the board always agree.
+const $=id=>document.getElementById(id),root=document.documentElement,body=document.body,stage=document.querySelector('.stage')
+const sample=root.classList.contains('sample'),quiet=matchMedia('(prefers-reduced-motion: reduce)')
+const date=$('sundate'),time=$('suntime'),line=$('dayline'),season=$('season'),places=$('places'),status=$('status'),leave=$('leave'),board=$('board')
+let app=null
+const say=(el,t)=>{if(el.textContent!==t)el.textContent=t},wait=ms=>new Promise(r=>setTimeout(r,ms))
+
+// ---- the hour ----
+const clock=h=>{const m=Math.round(h*60),H=Math.floor(m/60)%24;return [((H+11)%12+1)+':'+String(m%60).padStart(2,'0'),H<12?'am':'pm']}
+const height=h=>{const [y,m,d]=date.value.split('-').map(Number);return app.sunDir(app.constructor.nzToUTC(y,m,d,h)).alt}
+let day='',up=6,down=20
+function turns(){
+  // sunrise and sunset for this date, to the nearest few minutes
+  if(day===date.value)return
+  day=date.value;const cross=(a,b,rising)=>{for(let i=0;i<22;i++){const c=(a+b)/2;(height(c)>-.6)===rising?b=c:a=c}return b}
+  up=cross(3,12,true);down=cross(12,23,false)
+  const at=h=>Math.max(0,Math.min(100,(h-line.min)/(line.max-line.min)*100)).toFixed(1)+'%',dark='rgba(36,11,33,.3)'
+  line.style.setProperty('--track',`linear-gradient(90deg,${dark} ${at(up-.5)},var(--blush) ${at(up)},#ecd9c4 ${at((up+down)/2)},var(--rose) ${at(down)},${dark} ${at(down+.7)})`)
+  season.value=[...season.options].some(o=>o.value===day.slice(5))?day.slice(5):''
+}
+function tell(){
+  if(!app||!date.value)return
+  turns();const h=+time.value,[a,b]=clock(h),alt=height(h),[r,rm]=clock(up),[s,sm]=clock(down)
+  say($('clock'),a);say($('half'),b)
+  say($('sunword'),alt>-.6?`Sun ${Math.max(0,Math.round(alt))}° up. It sets at ${s} ${sm}.`:h<12?`Sunrise is at ${r} ${rm}.`:`The sun set at ${s} ${sm}.`)
+  if(document.activeElement!==line||Math.abs(line.value-h)>.01)line.value=h
+  line.setAttribute('aria-valuetext',a+' '+b)
+}
+let asked=0
+line.addEventListener('input',()=>{const v=line.value;say($('clock'),clock(+v)[0]);say($('half'),clock(+v)[1]);if(asked)return;asked=requestAnimationFrame(()=>{asked=0;time.value=line.value;time.dispatchEvent(new Event('input',{bubbles:true}))})})
+season.addEventListener('change',()=>{if(!season.value)return;date.value=(date.value||'2026-12-21').slice(0,5)+season.value;date.dispatchEvent(new Event('input',{bubbles:true}))})
+for(const el of [date,time])el.addEventListener('input',tell)
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-sunpreset]'))setTimeout(tell)})
+
+// ---- where to stand ----
+// The example's places, chosen by eye for this page, some with their own spot for a tall screen. Another plan uses the views it was built with.
+const here=[
+  ['Outside',[6,3,17.6],[-4,1.1,3],[5.7,3.3,17.8],[1.2,1.1,5]],['The way up',[-13.6,-3.9,14.6],[1.8,.5,5.4]],['On the deck',[-.9,1.6,10.9],[4.4,1.15,6.2]],['The view',[1.6,1.62,10.3],[-20,-2.2,7.2]],
+  ['Living room',[4.55,1.55,7],[.9,1,3.4]],['Kitchen',[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1,.9]],['Bedroom',[7.98,1.55,4.72],[10.4,.85,6.45],[8.1,1.6,4.8],[10,.8,6.3]],['Bathroom',[5.3,1.6,.38],[6.95,1.02,1.9]],['The setting',[-58,33,50],[2,-1,4]]]
+const wide=()=>app.camera.aspect>=1
+let spots=[]
+function stand(i){
+  const s=spots[i];if(!s)return;const {camera,controls}=app
+  if(app.playing)play.click();if(app.walk.on)walk.click()
+  const tall=!wide();camera.position.copy(tall&&s.tall?s.tall[0]:s.eye);controls.target.copy(tall&&s.tall?s.tall[1]:s.look)
+  // on a tall screen step back, where there is room to
+  if(tall&&s.out&&!s.tall)camera.position.sub(s.look).multiplyScalar(1.16).add(s.look)
+  controls.update()
+  for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
+}
+let going=0
+async function go(i){
+  const me=++going;app.orbitOn=false
+  if(quiet.matches){stand(i);return}
+  root.classList.add('blink');await wait(190);if(me!==going)return
+  stand(i);await wait(90);root.classList.remove('blink')
+}
+function lay(){
+  const V=app.camera.position,at=p=>V.clone().set(...p)
+  spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:k.label==='Approach'?'Outside':k.label,eye:k.eye,look:k.look,out:i<2}))
+  places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
+}
+// ---- the way through: in over the deck, through the rooms by their doors, and out again to where it began ----
+const way=[[6,3,17.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[6,3,17.6,-4,1.1,3]]
+function tour(){
+  const V=app.camera.position,n=way.length-1,cr=(k,t)=>{const i=Math.min(n-1,Math.floor(t)),f=t-i,p=j=>way[Math.max(0,Math.min(n,j))][k],a=p(i-1),b=p(i),c=p(i+1),d=p(i+2);return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f)}
+  // even speed along the way, and quicker down the hall
+  const N=700,run=[0];let q=[0,1,2].map(k=>cr(k,0));for(let i=1;i<=N;i++){const r=[0,1,2].map(k=>cr(k,i/N*n));const t=i/N*n,hall=Math.max(0,Math.min(1,(t-7.6)*1.6,(11.6-t)*1.6));run.push(run[i-1]+(Math.hypot(r[0]-q[0],r[1]-q[1],r[2]-q[2])+.012)*(1-.45*hall));q=r}
+  const all=run[N],eye=V.clone(),look=V.clone()
+  return {dur:all/1.15*1000,at(e){const want=e*all;let i=run.findIndex(v=>v>=want);if(i<1)i=1;const t=(i-1+(want-run[i-1])/(run[i]-run[i-1]))/N*n;return {eye:eye.set(cr(0,t),cr(1,t),cr(2,t)),look:look.set(cr(3,t),cr(4,t),cr(5,t))}}}
+}
+// the glass doors to the deck stand open for it, and the two doors on the way lie back against their walls
+function ajar(){
+  app.scene.traverse(o=>{const n=o.name==='leaf_hinge'&&o.parent?.name||'';if(/living_door/.test(n))o.rotation.y=-3.03;if(/bedroom_2_door/.test(n))o.rotation.y=-Math.PI/2})
+  for(const name of ['door_living_bi_fold_doors','door_bedroom_2_slider']){
+    let g=null;app.scene.traverse(o=>{if(o.name===name)g=o});const s=g?.getObjectByName('sliding_panel'),f=g?.getObjectByName('fixed_panel');if(!s||!f)continue
+    app.stir=1.5
+    const mid=o=>{const m=o.children[0];m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;return (b.min.x+b.max.x)/2},d=mid(f)-mid(s);s.position.x+=d-Math.sign(d)*.06
+  }
+}
+// ---- walking and flying: the board steps aside ----
+const walk=$('walk'),play=$('play')
+function touring(){const w=walk.classList.contains('on'),p=/stop/i.test(play.textContent),on=w||p;body.classList.toggle('touring',on);leave.hidden=!on;say(leave,w?'Leave the walk':'Stop');lift()}
+// a walk begins on the deck, or in a room, unless you are standing in one already
+function goWalk(){
+  const p=app.camera.position,b=app.built.traced?.floors[0],inHere=b&&p.x>b.x0-1&&p.x<b.x1+4&&p.z>b.z0-1&&p.z<b.z1+4&&p.y>b.y&&p.y<b.y+3
+  if(!inHere&&spots.length){
+    if(sample){p.set(.35,1.65,10.8);app.controls.target.set(1.85,1.5,6)}
+    else{const s=spots.find(s=>/deck|living/i.test(s.label))||spots.find(s=>/inside/i.test(s.label));if(s){p.copy(s.eye);app.controls.target.copy(s.look)}}
+    app.controls.update()
+  }
+  walk.click()
+}
+$('goWalk').addEventListener('click',goWalk);$('goPlay').addEventListener('click',()=>{if(sample&&spots.length&&!app.flight)app.flight=tour();play.click()})
+leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
+new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
+
+// ---- the picture sits above the board ----
+const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
+function lift(){
+  if(!app)return;const px=body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
+  app.lift=px;app.aside=x;app.resize()
+}
+function frame(){const f=lens(app.camera.aspect);if(app.camera.fov!==f&&!new URLSearchParams(location.search).has('cam')){app.camera.fov=f;app.camera.updateProjectionMatrix()}}
+// the still that is up while the house is built is this same view, drawn a little wider: laid exactly where the live one will be
+const first=document.querySelector('.first img')
+function lay0(){
+  if(!first||root.classList.contains('live'))return
+  const h=stage.clientHeight,r=stage.clientWidth/h,k=h*Math.tan((r>=1?62.4:73.8)/2*rad)/Math.tan(lens(r)/2*rad);first.style.height=k+'px';first.style.top=(h-k)/2-above()+'px'
+}
+lay0();document.fonts?.ready.then(lay0)
+new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)
+
+// ---- the drawer ----
+const toggle=$('panelToggle'),open=()=>!body.classList.contains('panel-closed'),shut=()=>{if(open()){toggle.click();toggle.focus()}}
+$('panelShut').addEventListener('click',shut)
+new MutationObserver(lift).observe(body,{attributes:true,attributeFilter:['class']})
+addEventListener('keydown',e=>{if(e.key==='Escape'&&open()&&!walk.classList.contains('on'))shut()})
+
+// ---- ready ----
+let hush=0
+function heard(){
+  const t=status.textContent;status.classList.remove('said');clearTimeout(hush)
+  if(t.startsWith('Ready')&&!app)begin()
+  if(t&&!/could not|couldn|cannot|can.t|error/i.test(t)&&root.classList.contains('live'))hush=setTimeout(()=>status.classList.add('said'),t.startsWith('Ready')?6000:8000)
+}
+// ?debug=1: how fast this device draws it, to read out or photograph
+function gauge(shown){
+  const p=document.createElement('p');p.className='gauge';stage.append(p);let n=0,t=performance.now()
+  const f=()=>{n++;const now=performance.now();if(now-t>900){p.textContent=`${Math.round(n*1000/(now-t))} frames a second · ${app.renderer.getPixelRatio().toFixed(2)}× of ${devicePixelRatio}× · ${app.webgpu?'WebGPU':'WebGL 2'}${app.lowTier?' · light version':''} · up in ${(shown/1000).toFixed(1)} s · ${innerWidth} × ${innerHeight}`;n=0;t=now}requestAnimationFrame(f)};f()
+}
+async function begin(){
+  app=window.__twin;if(!app?.built){app=null;return}
+  frame();lay();tell();lift();if(sample){ajar();stand(0)}
+  // the first true frame is drawn before the still over it goes
+  const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));await n();await n();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
+  root.classList.add('live');lift();heard();const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
+  if(!sample&&innerWidth>900&&!open())toggle.click()
+}
+new MutationObserver(heard).observe(status,{childList:true,characterData:true,subtree:true});heard()

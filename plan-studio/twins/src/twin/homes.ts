@@ -271,10 +271,12 @@ export function buildHome(o: HomeOptions) {
     const cladM = kind === 'metal' || kind === 'white' ? claddingMat(kind, o.quality, M.d) : kind === 'blackstain' ? M.blackstain : M.cedar;
     const cladT = kind === 'metal' ? 0.6 : kind === 'white' ? 1.0 : (kind === 'blackstain' ? M.sets.blackstain : M.sets.cedar).tile;
     const th = w.thickness;
-    const outer = mesh('cladding', skin(outline, holes, 0, 0.022, cladT), cladM);
+    const outer = mesh('cladding', skin(w.axis === 'x' ? outline.map(([s, y]) => [s < 1e-6 ? 0.002 : s > len - 1e-6 ? len - 0.002 : s, y] as Pt) : outline, holes, 0, 0.022, cladT), cladM);
     tag(outer, asset, 'IfcCovering', { predefinedType: 'CLADDING', material: kind === 'metal' ? 'dark ribbed metal cladding, vertical' : kind === 'white' ? 'white painted cladding' : kind === 'blackstain' ? 'cedar shiplap, black stain' : 'cedar shiplap, natural stain', source: o.finishes?.cladding ? 'proposed' : w.source ?? 'written' });
-    const core = mesh('framing_core', skin(outline.map(([s, y]) => [s, Math.min(y, gable ? y : ceilV(w.at))] as Pt), holes, 0.022, th - 0.035, t('lining')), M.lining);
-    const lin = mesh('lining', skin(inner, holes, th - 0.013, 0.013, inTile), inMat);
+    // the layers behind the cladding stop just short of the corners: ending flush with the next wall's face they would show through it
+    const shy = ([s, y]: Pt): Pt => [s < 1e-6 ? 0.005 : s > len - 1e-6 ? len - 0.005 : s, y];
+    const core = mesh('framing_core', skin(outline.map(([s, y]) => shy([s, Math.min(y, gable ? y : ceilV(w.at))] as Pt)), holes, 0.022, th - 0.035, t('lining')), M.lining);
+    const lin = mesh('lining', skin(inner.map(shy), holes, th - 0.013, 0.013, inTile), inMat);
     g.add(outer, core, lin);
     tag(g, asset, 'IfcWall', { predefinedType: 'SOLIDWALL', name: w.name, thickness: th, cladding: w.cladding, source: w.source ?? 'written', material: '90 × 45 timber frame, building wrap, cavity battens, cedar shiplap; 10 mm plasterboard' });
     // place: wall-local (s, y, z) → home (u, y, v)
@@ -502,7 +504,7 @@ function outStair(asset: string, id: string, poly: Pt[], M: TwinMats, gy: (u: nu
 
 // --- joinery ------------------------------------------------------------------------------------
 function joinery(op: Opening, a: number, b: number, th: number, M: TwinMats, asset: string) {
-  const g = grp(`${op.kind}_${op.id}_${op.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`);
+  const g = grp(`${op.kind}_${op.id ? op.id + '_' : ''}${op.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`);
   const w = b - a;
   const h = op.head - op.sill;
   const f = 0.045; // frame face
@@ -589,7 +591,7 @@ function joinery(op: Opening, a: number, b: number, th: number, M: TwinMats, ass
 }
 
 function interiorDoor(op: Opening, a: number, b: number, th: number, M: TwinMats, asset: string) {
-  const g = grp(`door_${op.id}_${op.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`);
+  const g = grp(`door_${op.id ? op.id + '_' : ''}${op.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`);
   const w = b - a;
   const lt = M.sets.door.tile;
   const lining = [boxAt(w, 0.02, th + 0.02, a + w / 2, op.head + 0.01, th / 2, lt), boxAt(0.02, op.head, th + 0.02, a + 0.01, op.head / 2, th / 2, lt, 'y'), boxAt(0.02, op.head, th + 0.02, b - 0.01, op.head / 2, th / 2, lt, 'y')];
@@ -600,6 +602,13 @@ function interiorDoor(op: Opening, a: number, b: number, th: number, M: TwinMats
   hinge.position.set(a + 0.025, 0, th / 2);
   hinge.rotation.y = -1.2;
   hinge.add(leaf);
+  // a plain lever on a round rose, both faces (proposed: the drawings show no hardware)
+  const hx = w - 0.05 - 0.06, lever: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    lever.push(new THREE.CylinderGeometry(0.025, 0.025, 0.007, 28).rotateX(Math.PI / 2).translate(hx, 1, side * 0.021), new THREE.CylinderGeometry(0.008, 0.008, 0.045, 14).rotateX(Math.PI / 2).translate(hx, 1, side * 0.042));
+    lever.push(new THREE.CapsuleGeometry(0.008, 0.1, 6, 14).rotateZ(Math.PI / 2).translate(hx - 0.05, 1, side * 0.062));
+  }
+  hinge.add(mesh('door_lever', mergeGeometries(lever.map((q) => (q.index ? q.toNonIndexed() : q)))!, M.joinery));
   g.add(hinge);
   tag(g, asset, 'IfcDoor', { predefinedType: 'DOOR', operation: 'SINGLE_SWING', overallWidth: Math.round(w * 1000), overallHeight: Math.round(op.head * 1000), material: 'painted hollow-core leaf', source: op.source ?? 'assumed' });
   return g;

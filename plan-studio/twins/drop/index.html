@@ -2,80 +2,87 @@
 <html lang="en-NZ">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f9f6f2" />
-    <title>Drop a plan, get a twin · assembl lab</title>
-    <meta name="description" content="Drop a plan PDF, plan model, IFC or GLB and get a furnished, finished three.js r187 twin to render: live WebGPU view, path-traced stills, fly-through video and downloads." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2c3a22" />
+    <title>assembl from scratch | assembl lab</title>
+    <meta name="description" content="Drop in a floor plan and walk through the door: a measured 3D house, on its own ground, lit by the real sun for any hour of the year." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="assembl from scratch | assembl lab" />
+    <meta property="og:description" content="Drop in a floor plan and walk through the door." />
+    <meta property="og:image" content="https://lab.assembl.co.nz/plan-studio/twins/drop/media/share.jpg" />
+    <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://lab.assembl.co.nz/plan-studio/twins/drop/" />
+    <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png" />
     <style>
 @font-face { font-family:"Instrument Sans"; src:url("/lab/v3/instrument.woff") format("woff"); font-weight:400 700; font-display:swap }
 @font-face { font-family:"IBM Plex Mono"; src:url("/lab/v3/plex-mono.woff2") format("woff2"); font-weight:400; font-display:swap }
 </style>
 <script>
-      const query=new URL(location.href)
-      if((!query.search||query.search==='?hero=1')&&!query.hash){
+      // a second ? typed on the end of an address that already has one is read as &
+      const query=new URL(location.href.replace(/(\?[^#]*)\?/,'$1&'))
+      if(query.href!==location.href)history.replaceState(null,'',query)
+      if((!query.search||/^\?(hero|debug)=1$/.test(query.search))&&!query.hash){
         query.searchParams.set('example','1')
-        if (navigator.connection?.saveData || (matchMedia('(pointer: coarse)').matches &&
-          (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4))) query.searchParams.set('tier','low')
+        // an iPhone says it has four cores whatever it has, so the count is only believed elsewhere (app.ts says the same)
+        if (navigator.connection?.saveData || (matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory <= 3 ||
+          (navigator.hardwareConcurrency <= 4 && !/iPhone|iPad|Macintosh/.test(navigator.userAgent))))) query.searchParams.set('tier','low')
         history.replaceState(null,'',query)
       }
       document.documentElement.classList.toggle('sample',query.searchParams.get('example')==='1')
     </script>
-    <script type="module" src="../entry.mjs?v=trace4"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-AVUBZyAj.js"></script>
-    <script type="module" src="../compact-entry.mjs?v=draw3"></script>
+    <script type="module" src="../entry.mjs?v=light1"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-CX3DK4ax.js"></script>
+    <script type="module" src="../compact-entry.mjs?v=light1"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css?v=2">
-    <script type="module" src="./src/review.mjs?v=grain3"></script>
+    <link rel="stylesheet" href="./look.css?v=1">
+    <script type="module" src="./src/review.mjs?v=light1"></script>
+    <script type="module" src="./dock.mjs?v=1"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
-@media (max-width:800px), (pointer:coarse) {
-  .brand a.word {min-height:44px;min-width:44px;box-sizing:border-box}
-  .brand a.word:not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
-}
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 body.panel-closed #panel {display:none}
-#panelToggle {display:inline-flex;align-items:center;gap:7px;min-height:44px;white-space:nowrap}
-#panelToggle[aria-expanded="true"] {background:#eadcdf;border-color:transparent}
-#panelToggle:focus-visible {outline:2px solid #916a70}
 #panel .pill {min-height:44px}
 #panel .card {min-width:0}
 #review input,#review select {min-width:0}
-@media(max-width:900px) {
-  #panelToggle svg {transform:rotate(90deg)}
-  #panel {overscroll-behavior:contain}
-  #truth {padding-bottom:max(5px,env(safe-area-inset-bottom))}
-}
-@media(max-height:480px) and (max-width:900px) {
-  main {grid-template-rows:minmax(0,1fr) min(32dvh,126px)}
-}
 </style>
 </head>
-  <body data-project="plan">
+  <body data-project="plan" class="panel-closed">
     <a class="skip" href="#panel">Skip to the twin controls</a>
-    <header>
-      <div class="brand"><a class="word" href="/"><img src="/lab/ui/assembl.svg" alt="assembl." width="92" height="20"></a><span class="kick mono" id="kicker">plan to twin</span></div>
-      <h1 id="title">Your plan, as a twin</h1>
-      <div class="chips" id="chips"><span class="chip" id="renderer">starting renderer…</span></div>
-      <a class="pill" href="/plan-studio/library/" style="text-decoration:none;display:inline-flex;align-items:center" title="Every library piece in 3D, with sizes, sources, rights and downloads">Design inventory</a>
-      <a class="pill solid" id="dropYourOwnHdr" href="?drop=1">Open a plan</a>
-      <button class="pill ghost" id="panelToggle" aria-controls="panel" aria-expanded="true" aria-label="Hide review panel">
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35">
-          <rect x="1.5" y="2" width="15" height="14" rx="2.5"/><path d="M11 2v14"/>
-        </svg>Review
-      </button>
+    <header class="top">
+      <a class="mark" href="/" aria-label="assembl lab home">assembl. <span>from scratch</span></a>
+      <nav aria-label="This page"><a class="solid" id="dropYourOwnHdr" href="?drop=1">Open a plan</a><button type="button" id="panelToggle" aria-controls="panel" aria-expanded="false" aria-label="Show details">Details</button></nav>
     </header>
     <noscript>Enable JavaScript to open this 3D model. <a href="/catalogue/">Return to the Lab.</a></noscript>
     <main>
       <div class="stage">
+        <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=1" /><img src="media/open-wide.webp?v=1" width="2000" height="1080" alt="" fetchpriority="high" /></picture>
         <canvas id="c" aria-label="3D view of the site and buildings"></canvas>
         <div id="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
         <aside id="inspect" class="inspect card" hidden></aside>
         <div class="compass" title="North"><svg id="north" viewBox="0 0 40 40" width="40" height="40" aria-label="North arrow"><circle cx="20" cy="20" r="18" fill="rgba(249,246,242,.9)" stroke="#33212F" stroke-opacity=".3"/><path d="M20 6 L25 22 L20 19 L15 22 Z" fill="#21121F"/><text x="20" y="34" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="#33212F">N</text></svg></div>
-        <p id="status" class="status mono" role="status" aria-live="polite"></p>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <section class="board" id="board" aria-labelledby="boardTitle">
+          <div class="read">
+            <h1 id="boardTitle">assembl from scratch. <small id="title">Your plan, in 3D</small></h1>
+            <p class="height"><b id="clock">–</b><span id="half"></span></p>
+            <p class="soon" id="sunword"></p>
+          </div>
+          <div class="places" id="places" role="group" aria-label="Where to stand"></div>
+          <div class="day"><input type="range" id="dayline" min="5" max="22" step="0.25" aria-label="Time of day" /><p class="hours" aria-hidden="true"><span style="left:5.88%">6 am</span><span style="left:41.18%">Noon</span><span style="left:76.47%">6 pm</span></p></div>
+          <div class="row">
+            <label class="season"><span>Time of year</span><select id="season"><option value="12-21">Midsummer</option><option value="03-20">Autumn</option><option value="06-21">Midwinter</option><option value="09-22">Spring</option><option value="" hidden>Your own date</option></select></label>
+            <button type="button" id="goWalk">Walk</button><button type="button" class="solid" id="goPlay">Fly through</button>
+          </div>
+        </section>
+        <button type="button" class="leave" id="leave" hidden>Stop</button>
       </div>
-      <nav class="panel" id="panel" aria-label="Twin controls">
+      <nav class="panel" id="panel" aria-label="Details">
+        <div class="panel__top"><h2>Details</h2><button type="button" id="panelShut" aria-label="Close details">×</button></div>
         <details class="card"><summary>Manual scale check</summary><p>For scans or missing linework, trace a single level on this device. This separate check makes an unfurnished shell.</p><a href="./check/manual.html" class="pill">Trace by hand</a></details>
         <section id="review" class="card" aria-label="Review model evidence">
           <h3>Check the model</h3>
@@ -86,7 +93,7 @@ body.panel-closed #panel {display:none}
           <h3>Sun</h3>
           <div class="grid2">
             <label>Date <input type="date" id="sundate" /></label>
-            <label>Time <output id="suntimeout" class="mono"></output><input type="range" id="suntime" min="5" max="23" step="0.5" /></label>
+            <label>Time <output id="suntimeout" class="mono"></output><input type="range" id="suntime" min="5" max="23" step="0.25" /></label>
           </div>
           <div id="skybox" hidden>
             <label class="slider">Sky <select id="skypreset" aria-label="Sky and sun look"></select></label>
@@ -131,22 +138,21 @@ body.panel-closed #panel {display:none}
         </section>
         <div id="extra"></div>
         <section class="card"><h3>Downloads</h3><div class="row wrap" id="exports"></div></section>
-        <section class="card"><h3>Sources and limits</h3><ul id="sources" class="small"></ul></section>
+        <section class="card"><h3>Sources and limits</h3><div class="chips" id="chips"><span class="chip" id="renderer"></span></div><ul id="sources" class="small"></ul><p class="small"><a href="/plan-studio/library/">Every piece of furniture, with its size and where it came from</a></p><span id="kicker" hidden></span></section>
       </nav>
     </main>
     <footer id="truth" hidden>Concept · Drawn live in your browser. Not a photograph.</footer>
-      <script src="/plan-studio/twins/services/drop-link.js?v=1" defer></script>
-  <script type="module" src="./linz-context.mjs"></script>
+      <script src="/plan-studio/twins/services/drop-link.js?v=2" defer></script>
+  <script type="module" src="./linz-context.mjs?v=2"></script>
   <script type="module" src="../../../shared/design/clip.mjs"></script>
   <script type="module">
-    // Changing the drawer does not fire a window resize. Match the
-    // drawing buffer to its actual frame, including on phone rotation.
+    // Match the drawing buffer to its actual frame, including on phone rotation.
     const toggle = document.getElementById('panelToggle')
     const stage = document.querySelector('.stage')
     const open = () => !document.body.classList.contains('panel-closed')
     function describe() {
       toggle.setAttribute('aria-expanded', String(open()))
-      toggle.setAttribute('aria-label', open() ? 'Hide review panel' : 'Show review panel')
+      toggle.setAttribute('aria-label', open() ? 'Hide details' : 'Show details')
     }
     new MutationObserver(describe).observe(document.body,{attributes:true,attributeFilter:['class']})
     describe()
@@ -167,7 +173,7 @@ body.panel-closed #panel {display:none}
       const said = status.textContent
       const words = said.startsWith('No WebGPU') ? 'Opening the model…'
         : said.startsWith('Drop a PDF of the plans') ? 'That file will not open here. Choose a PDF or a picture of a plan, a .json plan model, an IFC or a GLB.'
-        : /^Ready\b.*\b(orbit|fallback)\b/.test(said) ? 'Ready. ' + (document.documentElement.classList.contains('sample') ? 'This is an example house. ' : '') + how
+        : /^Ready\b.*\b(orbit|fallback)\b/.test(said) ? 'Ready. ' + how
         : said
       if (words !== said) status.textContent = words
     }
@@ -176,8 +182,12 @@ body.panel-closed #panel {display:none}
     function chooser() {
       const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
       if (title?.textContent !== 'Drop a plan, photo or 3D model') return
-      title.textContent = 'Open a plan'
-      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model (IFC, GLB or GLTF). It opens as a measured 3D model on real LINZ ground.'
+      title.textContent = 'assembl your plan'
+      card.querySelector('p').textContent = (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. It opens as a measured 3D model, on real LINZ ground.'
+      card.querySelector('a.pill').textContent = 'A house on Waiheke Island'
+      card.querySelector('#dropSample').textContent = 'A timber home'
+      // the finishes are a later choice: they wait with the notes
+      card.querySelector('details').append(card.querySelector('#dropPalette').closest('label'))
     }
     new MutationObserver(chooser).observe(stage,{childList:true})
     chooser()

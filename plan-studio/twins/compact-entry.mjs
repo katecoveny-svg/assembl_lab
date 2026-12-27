@@ -22,9 +22,12 @@ if(sample&&params.get('tier')==='low'&&!['plan','share','fin','ground','drop','h
     installed=true;observing.disconnect();clearTimeout(retry)
     if(!app.lowTier||typeof app.frame!=='function')return
     const shadow=app.sun.shadow
-    // Each dimension used to stay at 4096 even on tier=low.
-    shadow.mapSize.set(1024,1024)
-    if(shadow.map){shadow.map.dispose();shadow.map=null}
+    // Each dimension used to stay at 4096 even on tier=low. The app now asks for 1024 itself; a map that is the right size is left alone,
+    // because throwing one away while it is being drawn stalls the next frame.
+    if(shadow.mapSize.x!==1024){
+      shadow.mapSize.set(1024,1024)
+      if(shadow.map){shadow.map.dispose();shadow.map=null}
+    }
     shadow.needsUpdate=true
     app.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))
     app.resize()
@@ -60,7 +63,7 @@ if(sample&&params.get('tier')==='low'&&!['plan','share','fin','ground','drop','h
     app.frame=function(){
       if(document.hidden||this.paused||window.frameElement?.hasAttribute('data-solar-assembly'))return
       if(!quiet.matches&&!fallback)return frame()
-      if(this.playing||this.walk?.on||this.orbitOn)return frame()
+      if(this.playing||this.walk?.on||(this.orbitOn&&!fallback))return frame()
       const now=performance.now()
       const moved=!target.equals(this.controls.target)||!pos.equals(this.camera.position)||!sun.equals(this.sun.position)
       if(!changed&&!moved&&!remaining&&now-last<(fallback?6000:1800))return

@@ -265,7 +265,7 @@ export function setEaveLights(g: THREE.Object3D, night: number, mood: Mood) {
   if (d) {
     // by day a lit lens and the faintest glow; at golden hour and dusk the pools and the wash up the cladding come up
     const e = mood === 'day' ? Math.max(0.16, night) : Math.max(k, night);
-    d.pool.opacity = 0.75 * e; d.up.opacity = 0.42 * e; d.wash.opacity = 0.42 * e; d.lens.emissiveIntensity = (mood === 'day' ? 0.5 : 1.2) + 6 * e;
+    d.pool.opacity = 0.62 * e; d.up.opacity = 0.1 * e; d.wash.opacity = 0.36 * e; d.lens.emissiveIntensity = (mood === 'day' ? 0.5 : 1.2) + 6 * e;   // clear glass shows next to nothing of a light at its foot
   }
 }
 

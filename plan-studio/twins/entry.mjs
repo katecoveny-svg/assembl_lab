@@ -16,7 +16,7 @@ function compactBush(bush) {
 if (window === window.top) {
   const params = new URLSearchParams(location.search)
   const project = document.body.dataset.project
-  const known = ['example', 'hero', 'tier', 'q', 'webgl', 'still']
+  const known = ['example', 'hero', 'tier', 'q', 'webgl', 'still', 'debug']
   const sample = [...params.keys()].every(key => known.includes(key)) && !location.hash &&
     (project === '16a' || params.get('example') === '1')
   const stage = document.querySelector('.stage')
@@ -28,7 +28,8 @@ if (window === window.top) {
   note.className = 'twin-note'
   // Draw a light, illustrative axonometric while the sample builds. It has
   // no external assets, timing dependency or connection to a visitor's plan.
-  if (sample) {
+  // The plan page opens on a still of its own first view instead (drop/look.css).
+  if (sample && project !== 'plan') {
     const drawing = document.createElement('div')
     drawing.className = 'twin-drawing'
     drawing.setAttribute('aria-hidden', 'true')

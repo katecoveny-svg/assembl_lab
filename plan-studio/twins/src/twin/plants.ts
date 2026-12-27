@@ -192,14 +192,29 @@ export function nikau(seed: number, height = 5) {
 export function treeFern(seed: number, height = 3, silver = true) {
   const R = rng(seed);
   const g = new Geo();
-  const tn = 12;
+  // a trunk of matted roots, wider at the foot, ringed with the stubs of old fronds towards the top
+  const h3 = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + seed * 9.7) * 43758.5453; return v - Math.floor(v); };
+  const tn = Math.max(14, Math.ceil(height / 0.055)), seg = 16;
   const bend = V((R() - 0.5) * 0.4, 0, (R() - 0.5) * 0.4);
   const trunk: V3[] = [];
   for (let i = 0; i < tn; i++) {
     const t = i / (tn - 1);
     trunk.push(V(bend.x * t * t, t * height, bend.z * t * t));
   }
-  g.tube(trunk, trunk.map((_, i) => 0.17 - 0.05 * (i / (tn - 1))), 10, (t, a) => C(0x3b2b20, 0.8 + 0.3 * Math.abs(Math.sin(a * 5 + t * 40))));
+  g.tube(trunk, trunk.map((_, i) => { const t = i / (tn - 1); return (0.115 + 0.075 * Math.exp((-t * height) / 0.45) - 0.02 * t) * (0.9 + 0.2 * h3(i, 5)); }), seg, (t, a) => {
+    const i = Math.round(t * (tn - 1)), k = Math.round((a / (Math.PI * 2)) * seg) % seg, run = h3(k, Math.floor(i / 4)), fine = h3(k * 1.9, i);
+    return C(0x4a3526, 0.34 + 0.5 * run + 0.42 * fine);
+  });
+  for (let j = 0; j < 46; j++) {
+    const t = 0.34 + 0.65 * (j / 46), p = trunk[Math.min(tn - 1, Math.round(t * (tn - 1)))], a = j * 2.39996, o = V(Math.cos(a), 0, Math.sin(a)), foot = p.clone().addScaledVector(o, 0.085);
+    g.tube([foot, foot.clone().addScaledVector(o, 0.05).add(V(0, 0.075 + 0.05 * R(), 0))], [0.013, 0.007], 4, () => C(0x3a2a1e, 0.7 + 0.6 * R()));
+  }
+  // last year's fronds hang brown against it
+  for (let j = 0; j < 6; j++) {
+    const a = j * 1.13 + R(), o = V(Math.cos(a), 0, Math.sin(a)), L = 0.8 + R() * 0.5, top = trunk[tn - 1].clone().add(V(0, -0.05, 0)), rach = [0, 0.3, 0.65, 1].map((u) => top.clone().addScaledVector(o, 0.1 + 0.2 * Math.sin(u * 1.9)).add(V(0, -L * u, 0)));
+    g.tube(rach, [0.012, 0.009, 0.006, 0.003], 4, () => C(0x5c4028));
+    for (let k = 1; k <= 9; k++) for (const s of [-1, 1]) { const u = k / 10, at = rach[0].clone().lerp(rach[3], u).addScaledVector(o, 0.1 * Math.sin(u * 3.1)), w = V(-o.z * s, -0.5, o.x * s).normalize().multiplyScalar(0.2 * Math.sin(Math.PI * Math.min(1, u + 0.12))), pts = [at, at.clone().add(w)]; g.ribbon(pts, sides(pts), [0.018, 0.004], () => C(0x7a5a38, 0.7 + 0.5 * R())); }
+  }
   const crown = trunk[tn - 1].clone().add(V(0, 0.1, 0));
   const fronds = 10 + Math.floor(R() * 5);
   for (let f = 0; f < fronds; f++) {
@@ -264,29 +279,36 @@ export function tussock(seed: number, size = 0.7, golden = false, detail = false
   return g.build();
 }
 
+/** tī kōuka: a pale corky stem that wanders a little, forks once into heads of long narrow leaves, each with its skirt of dead ones */
 export function cabbageTree(seed: number, height = 4) {
-  const R = rng(seed);
-  const g = new Geo();
-  const trunk = [0, 0.3, 0.55].map((t) => V(0, t * height, 0));
-  g.tube(trunk, [0.14, 0.11, 0.09], 8, () => C(0x6b5e4e));
-  const heads: V3[] = [];
-  const nb = 2 + Math.floor(R() * 3);
+  const R = rng(seed), g = new Geo();
+  // bark in small blocks: fissures run up it and cross it, darker, greyer to the light
+  const h3 = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + seed * 17.3) * 43758.5453; return v - Math.floor(v); };
+  const bark = (rings: number, seg: number) => (t: number, a: number) => { const i = Math.round(t * (rings - 1)), k = Math.round((a / (Math.PI * 2)) * seg) % seg, n = h3(k, i), crack = h3(k * 1.7, Math.floor(i / 2)) < 0.24 || h3(Math.floor(k / 2) + 9, i * 1.3) < 0.13 ? 0.52 : 1; return C(0x84776a, (0.72 + 0.42 * n) * crack); };
+  const limb = (ctrl: V3[], r0: number, r1: number, seg: number, foot = 0) => {
+    const c = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal'), n = Math.max(6, Math.ceil(c.getLength() / 0.085)), pts = c.getSpacedPoints(n);
+    g.tube(pts, pts.map((_, i) => { const t = i / n; return (r0 + (r1 - r0) * t) * (1 + foot * Math.exp(-t * 9)) * (0.965 + 0.07 * h3(i, 3)); }), seg, bark(n + 1, seg));
+  };
+  const lean = R() * Math.PI * 2, lx = Math.cos(lean) * 0.12 * height * 0.3, lz = Math.sin(lean) * 0.12 * height * 0.3, fork = V(lx, 0.55 * height, lz);
+  limb([V(0, -0.25, 0), V(lx * 0.1, 0.16 * height, lz * 0.1 + 0.03), V(lx * 0.45 + 0.04, 0.36 * height, lz * 0.45), fork, fork.clone().add(V(lx * 0.12, 0.1, lz * 0.12))], 0.125, 0.088, 15, 0.6);
+  const heads: { p: V3; d: V3 }[] = [], nb = 2 + Math.floor(R() * 2), a0 = R() * Math.PI * 2;
   for (let b = 0; b < nb; b++) {
-    const a = R() * Math.PI * 2;
-    const p0 = trunk[2];
-    const p1 = p0.clone().add(V(Math.cos(a) * 0.5, 0.45 * height * 0.25 + 0.4, Math.sin(a) * 0.5));
-    const p2 = p1.clone().add(V(Math.cos(a) * 0.25, 0.35 * height * 0.2 + 0.3, Math.sin(a) * 0.25));
-    g.tube([p0, p1, p2], [0.08, 0.06, 0.05], 6, () => C(0x6b5e4e));
-    heads.push(p2);
+    const a = a0 + (b / nb) * Math.PI * 2 + (R() - 0.5) * 0.7, L = height * (0.22 + R() * 0.12), ox = Math.cos(a), oz = Math.sin(a), out = L * (0.42 + R() * 0.2);
+    const end = fork.clone().add(V(ox * out, L, oz * out));
+    limb([fork.clone().add(V(0, -0.24, 0)), fork.clone().add(V(ox * 0.03, 0.02, oz * 0.03)), fork.clone().add(V(ox * out * 0.55, L * 0.36, oz * out * 0.55)), end], 0.08, 0.055, 12);
+    heads.push({ p: end, d: V(ox * 0.28, 1, oz * 0.28).normalize() });
   }
-  for (const h of heads) {
-    for (let i = 0; i < 60; i++) {
-      const a = R() * Math.PI * 2;
-      const el = (R() * 1.6 - 0.45) * 0.95;
-      const dir = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
-      const len = 0.6 + R() * 0.3;
-      const pts = [0, 0.35, 0.7, 1].map((t) => h.clone().addScaledVector(dir, t * len).add(V(0, -0.35 * t * t * len, 0)));
-      g.ribbon(pts, sides(pts), [0.04, 0.035, 0.025, 0.004], () => C(0x6f7f42, 0.85 + 0.3 * R()));
+  for (const { p: h, d: ax } of heads) {
+    const e1 = ax.clone().cross(V(1, 0, 0)).normalize(), e2 = ax.clone().cross(e1);
+    for (let i = 0; i < 96; i++) {
+      const y = 1 - (i / 95) * 1.42, ph = i * 2.39996 + R() * 0.2, sr = Math.sqrt(Math.max(0, 1 - Math.min(1, y * y))), dir = ax.clone().multiplyScalar(Math.max(-0.42, y)).addScaledVector(e1, Math.cos(ph) * sr).addScaledVector(e2, Math.sin(ph) * sr).normalize();
+      const len = 0.56 + R() * 0.32, sag = y > 0.55 ? 0.12 + R() * 0.12 : 0.3 + R() * 0.25 + (0.55 - y) * 0.2;
+      const pts = [0, 0.3, 0.62, 0.85, 1].map((t) => h.clone().addScaledVector(dir, t * len).add(V(0, -sag * t * t * len, 0)));
+      const tone = 0.8 + 0.42 * R(); g.ribbon(pts, sides(pts), [0.018, 0.026, 0.022, 0.012, 0.002], (t: number) => C(0x6d8040, tone * (0.72 + 0.36 * t)));
+    }
+    for (let i = 0; i < 26; i++) {
+      const ph = i * 2.39996, dir = V(Math.cos(ph) * 0.42, -0.9, Math.sin(ph) * 0.42).normalize(), len = 0.42 + R() * 0.3, at = h.clone().add(V(0, -0.03 - R() * 0.16, 0)), pts = [0, 0.5, 1].map((t) => at.clone().addScaledVector(dir, t * len).add(V(Math.cos(ph) * -0.08 * t * t, 0, Math.sin(ph) * -0.08 * t * t)));
+      const tone = 0.7 + 0.5 * R(); g.ribbon(pts, sides(pts), [0.016, 0.018, 0.003], () => C(0x9a7f56, tone));
     }
   }
   return g.build();

@@ -58,9 +58,7 @@ function finishes(app,built,slot,example){
     if(!study&&control.value==='Illustrative'){
       preparing=true
       try{
-        const [{aq:CanvasTexture},{finishStudy,reliefMap}]=await Promise.all([
-          import('../assets/twin-AVUBZyAj.js'),import('./finishes.mjs?v=grain3')
-        ])
+        const {CanvasTexture}=window.__twinThree,{finishStudy,reliefMap}=await import('./finishes.mjs?v=grain3')
         if(!currentModel()||control.value!=='Illustrative')return
         study=finishStudy(app.modelRoot,kind=>reliefMap(CanvasTexture,kind,app.lowTier||app.phone))
         if(!study.count){
@@ -222,7 +220,7 @@ start()
 // Keep the viewer's original handlers attached when docking late-loaded actions.
 const stage=document.querySelector('.stage')
 function dock(){
-  for(const el of stage.querySelectorAll(':scope > #inspect,:scope > #photoGo,:scope > #status')){
+  for(const el of stage.querySelectorAll(':scope > #photoGo')){
     document.querySelector('#panel').append(el)
   }
 }
