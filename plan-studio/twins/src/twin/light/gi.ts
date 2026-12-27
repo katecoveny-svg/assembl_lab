@@ -28,6 +28,8 @@ function refill(t: THREE.Texture, data: Uint16Array | Float32Array, width: numbe
 export class TracedLight {
   /** how much of the traced light is in: 0 leaves the plain sky light */
   amount = shared(0);
+  /** what little of the open sky gets everywhere, whatever the tracer says: less of it with the blinds down (slow.ts) */
+  stray = shared(1);
   private iMin = shared(new THREE.Vector3()); private iStep = shared(new THREE.Vector3(1, 1, 1)); private iN = shared(new THREE.Vector3(1, 1, 1));
   private oMin = shared(new THREE.Vector3()); private oStep = shared(new THREE.Vector3(1, 1, 1)); private oN = shared(new THREE.Vector3(1, 1, 1));
   private mMin = shared(new THREE.Vector2()); private mCell = shared(1); private mSize = shared(new THREE.Vector2(1, 1)); private dims = shared(new THREE.Vector3(1, 1, 1));
@@ -131,6 +133,12 @@ export class TracedLight {
     const sure = select(room, float(1), clamp(edge.div(2), 0, 1).mul(this.deep > 1 ? float(1) : select(on, float(1), float(0)))).mul(this.amount as any).toVar('giSure') as N;
     return { lands, mirror, sure, room: select(room, float(1), float(0)).mul(this.amount as any) as N };
   }
+  /** what lands on something out of doors at `p` that faces `n` */
+  outdoors(p: N, n: N): N {
+    const { iN, oN, oMin, oStep, dims } = this as unknown as Record<string, N>, b = p.sub(oMin).div(oStep).sub(0.5) as N, at = vec3(clamp(b.x, 0, oN.x.sub(1)).add(0.5), clamp(b.y, 0, oN.y.sub(1)).add(0.5), iN.z.mul(3).add(clamp(b.z, 0, oN.z.sub(1))).add(0.5)).div(dims).toVar() as N, dz = oN.z.div(dims.z) as N;
+    const s = (k: number) => (texture3D as any)(this.atlas, at.add(vec3(0, 0, dz.mul(k)))).level(0).toVar() as N, R = s(0), G = s(1), B = s(2);
+    return max(vec3(R.x, G.x, B.x).mul(Math.PI).add(vec3(dot(R.yzw, n as any), dot(G.yzw, n as any), dot(B.yzw, n as any)).mul(2 * Math.PI)), 0) as N;
+  }
   /** how thick the trees stand over a place, 0 to 1 */
   shade(): N { return (texture as any)(this.crowns, (positionWorld as N).xz.sub(this.cMin as any).div(this.cSpan as any)).level(0).x.mul(this.cOn as any) as N; }
   /** how much of the open sky gets down to a place under trees, beyond the lattice */
@@ -139,6 +147,8 @@ export class TracedLight {
     const deep = c.x.mul(clamp(c.z.sub(h).div(max(c.z.mul(0.55), 0.5)), 0, 1)) as N, in_ = clamp(min(min(uv.x, uv.x.oneMinus()), min(uv.y, uv.y.oneMinus())).mul(20), 0, 1) as N;
     return mix(float(1), (float(0.26) as N).add(deep.mul(-1.9).exp().mul(0.74)), in_.mul(this.cOn as any)) as unknown as N;
   }
+  /** whether a place is in a room */
+  inRoom(x: number, y: number, z: number) { return !!this.level({ x, y, z }); }
   /** the light at a place indoors, from what the tracer found there: red, green, blue; null outdoors */
   level(p: { x: number; y: number; z: number }): [number, number, number] | null {
     const P = this.plan, d = (this.atlas.image as unknown as { data: Uint16Array }).data; if (!P || d.length < 16) return null;
@@ -171,7 +181,7 @@ class RoomLight extends THREE.EnvironmentNode {
     const open = glow.mul(gap).mul(mix(vec3(0.86, 1.0, 0.72), vec3(1), gap)) as N;
     // a camera set for the day takes most of the grass and the sky out of a white wall in the shade: a building opened from a file keeps its own colours
     const lands = this.from.deep > 1 ? (mix(vec3(dot(g.lands, LUM)), g.lands, mix(float(0.6), float(0.82), g.room)) as N) : g.lands;
-    I.addAssign(mix(open, lands, g.sure).add(glow.mul(0.018)));
+    I.addAssign(mix(open, lands, g.sure).add(glow.mul(0.018).mul(mix(float(1), this.from.stray as unknown as N, g.room))));
     // a place that gets a tenth of the open sky mirrors a tenth of it; a room mirrors itself
     const seen = clamp(dot(g.lands, LUM).div(max(dot(glow, LUM as any), 1e-4)).mul(1.15), 0, 1) as N, part = mix(gap, seen, g.sure) as N;
     // (a mirror on a wall shows the room it is in, softly, and not the sky)

@@ -1,16 +1,14 @@
-/* Slow light on the plan page: the board steps aside for a dark room, its rooms' names and a strip to drag the light along. The words, chips and
-   strip are those of /slow-light/, so the two read as one tool. */
-.say,#rings,#ways,#slowLeave,#slowOpen{display:none}
-.slow{--dark:30 22 18}
-html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/slow-wide.webp?v=2) 50% 40%/cover no-repeat!important}
-@media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/slow-tall.webp?v=2)!important}}
-.slow .stage{background:#1a1210!important;touch-action:none}.lamplit [data-project=plan] .stage{background:#1a1210}
+/* Slow light on the plan page: the board changes hands. The same paper and plum, with the rooms' names, how far the light has come, and a strip to
+   drag it along. What a touch finds opens on a card of its own over the board, or in it on a phone. */
+#slow,#rings,#ways,#slowLeave,#slowOpen{display:none}
+.slow .stage,.lamplit [data-project=plan] .stage{background:#cfc6bb!important}.slow .stage{touch-action:none}
+html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/slow-wide.webp?v=3) 50% 40%/cover no-repeat!important}
+@media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/slow-tall.webp?v=3)!important}}
 html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelToggle,.compass){display:none}html.lamplit:not(.live) body:not(:has(.dropzone)) #slowOpen{display:inline-flex}
 .slow .stage canvas#c{cursor:grab;touch-action:none}.slow .stage canvas#c:active{cursor:grabbing}
 .slow :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge){display:none!important}
 .slow .stage>.status{display:none!important}
 .slow #slowLeave,.slow #slowOpen{display:inline-flex}
-.slow .top{background:none}
 
 #ways{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}.slow #ways,.slow #rings{display:block}
 #rings{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:hidden}
@@ -20,52 +18,54 @@ html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelTogg
 @keyframes ring-out{from{transform:scale(1);opacity:.9}to{transform:scale(2.1);opacity:0}}
 #rings.busy button::before,#rings.busy button::after,#rings button.lit::before,#rings button.lit::after{opacity:0;animation:none}
 
-.slow .say:not([hidden]){display:block}
-.say{position:absolute;z-index:12;left:var(--gut);bottom:max(20px,env(safe-area-inset-bottom),3svh);width:min(600px,calc(100vw - 2*var(--gut)));color:#fff;pointer-events:none}
-.say>*{pointer-events:auto}.say [hidden]{display:none!important}
-.say::before{content:'';position:absolute;z-index:-1;inset:-120px -200px -60px calc(-1*var(--gut));background:rgb(var(--dark)/.62);-webkit-mask:linear-gradient(transparent,#000 210px),linear-gradient(90deg,#000 52%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(transparent,#000 210px),linear-gradient(90deg,#000 52%,transparent);mask-composite:intersect;pointer-events:none}
-.say :is(h2,p,b){text-shadow:0 1px 22px rgb(var(--dark)/.6)}
-.say button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
-.say h2{margin:0;font-weight:400;font-size:clamp(46px,min(5.4vw,10svh),92px);line-height:.96;letter-spacing:-.055em}
-.say .words p{margin:.7em 0 0;max-width:36ch;font-size:clamp(17px,1.35vw,20px);line-height:1.4;text-wrap:balance}
-.say .reading{display:flex;flex-direction:column;justify-content:flex-end;font-variant-numeric:tabular-nums}
-.say .reading p{margin:0;font-size:clamp(16px,1.2vw,19px);line-height:1.35}.say .reading p:first-child{display:flex;align-items:baseline;gap:14px}
-.say .reading b{font-weight:400;font-size:clamp(54px,min(6vw,11svh),104px);line-height:.98;letter-spacing:-.035em}
-.lamps{display:flex;gap:8px;margin:18px calc(-1*var(--gut)) 0;padding:0 var(--gut);overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--gut) calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 var(--gut) calc(100% - 34px),transparent)}.lamps::-webkit-scrollbar{display:none}
-.say .lamps button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px 0 12px;border:1px solid #ffffff6b;border-radius:99px;background:rgb(var(--dark)/.34);font-size:15px;white-space:nowrap;transition:background .3s,border-color .3s}
-.lamps button::before{content:'';width:12px;height:12px;border-radius:50%;border:1.5px solid #fffb;transition:background .3s,box-shadow .3s,border-color .3s}
-.say .lamps button.here{border-color:#fff;background:rgb(var(--dark)/.66)}.say .lamps button[aria-pressed=true]::before{background:#ffdca6;border-color:#ffdca6;box-shadow:0 0 14px 3px #ffc57a99}
-.strip{display:flex;align-items:center;gap:12px;margin-top:12px}
-.say .play{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#f9f6f2;color:#33212f}.play svg{width:12px;height:13px;fill:currentColor}.play .go{display:none;transform:translateX(.6px)}.slow-still .play .go{display:block}.slow-still .play .stop{display:none}
+/* ---- the board ---- */
+.slow #slow:not([hidden]){display:grid}#slow [hidden]{display:none!important}
+#slow{position:absolute;z-index:12;left:var(--gut);right:var(--gut);bottom:max(18px,env(safe-area-inset-bottom));max-width:1236px;margin:auto;grid-template-columns:minmax(236px,300px) minmax(0,1fr);grid-template-areas:'tell rooms' 'tell strip' 'tell hows';grid-template-rows:auto 1fr auto;column-gap:26px;padding:15px 20px 14px 26px;border-radius:24px;background:rgba(255,253,251,.92);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 44px rgba(36,11,33,.16);color:var(--ink)}
+#slow button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+.tell{grid-area:tell;display:flex;flex-direction:column;min-width:0;min-height:172px;padding:5px 0 3px}
+.tell h2{margin:0;font-size:15px;line-height:1.35;font-weight:600;letter-spacing:-.01em}.tell h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.words{margin:auto 0 2px}.words p{margin:0;font-size:19px;line-height:1.32;letter-spacing:-.015em;text-wrap:pretty}
+.reading{margin:auto 0 2px;font-variant-numeric:tabular-nums}.reading p{margin:0;font-size:15px;line-height:1.35;letter-spacing:-.005em}
+.reading p:first-child{display:flex;align-items:baseline;gap:9px;margin-bottom:3px;font-size:17px;color:var(--soft)}.reading b{font-weight:500;font-size:58px;line-height:1;letter-spacing:-.055em;color:var(--ink)}
+.lamps{grid-area:rooms;display:flex;min-height:48px;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:2px 8px;-webkit-mask:linear-gradient(90deg,transparent,#000 8px calc(100% - 22px),transparent);mask:linear-gradient(90deg,transparent,#000 8px calc(100% - 22px),transparent)}.lamps::-webkit-scrollbar{display:none}
+#slow .lamps button{flex:none;min-height:44px;padding:0 14px;border-radius:99px;font-size:15px;white-space:nowrap;transition:background .3s,color .3s}#slow .lamps button:hover{background:rgba(36,11,33,.06)}#slow .lamps button.here{background:var(--ink);color:var(--paper)}
+.strip{grid-area:strip;display:flex;align-items:center;gap:14px;padding:4px 6px 0 0}
+#slow .play{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--paper)}.play svg{width:12px;height:13px;fill:currentColor}.play .go{display:none;transform:translateX(.6px)}.slow-still .play .go{display:block}.slow-still .play .stop{display:none}
 .run{position:relative;flex:1;height:62px;touch-action:none;cursor:ew-resize}
 .run svg{position:absolute;inset:6px 0 18px;width:100%;height:38px;overflow:visible}
-.run .all{fill:#ffffff24}.run .past{fill:#ffdca6;opacity:.62}.run .edge{fill:none;stroke:#fffc;stroke-width:1.25;vector-effect:non-scaling-stroke}
-.thumb{position:absolute;left:0;top:3px;width:2px;height:44px;margin-left:-1px;background:#fff;border-radius:2px;pointer-events:none}.thumb::after{content:'';position:absolute;left:-8px;bottom:-7px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgb(0 0 0/.45)}
-.marks{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1;color:#fffc}.marks li{position:absolute;bottom:0;transform:translateX(-50%);transition:opacity .2s}.marks li.near{opacity:0}
-/* on, one flash, or off: which sort of light the strip is showing */
-.how{display:inline-flex;gap:2px;margin-top:10px;padding:3px;border-radius:99px;background:rgb(var(--dark)/.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.say .how button{min-height:38px;padding:0 15px;border-radius:99px;font-size:15px;color:#fffd;transition:background .3s,color .3s}.say .how button[aria-pressed=true]{background:#fff;color:#33212f}
+.run .all{fill:rgba(36,11,33,.09)}.run .past{fill:#f0c987}.slow:not(.slow-day) .run .past{fill:#f3b36b}.run .edge{fill:none;stroke:rgba(36,11,33,.55);stroke-width:1.25;vector-effect:non-scaling-stroke}
+.thumb{position:absolute;left:0;top:3px;width:2px;height:44px;margin-left:-1px;background:var(--ink);border-radius:2px;pointer-events:none}.thumb::after{content:'';position:absolute;left:-9px;bottom:-8px;width:12px;height:12px;border:4px solid var(--paper);border-radius:50%;background:var(--ink);box-shadow:0 1px 8px rgba(36,11,33,.35)}
+.marks{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1;color:var(--soft)}.marks li{position:absolute;bottom:0;transform:translateX(-50%);transition:opacity .2s}.marks li.near{opacity:0}
+/* what lights the room, and what it does */
+.hows{grid-area:hows;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:8px;padding-top:9px;border-top:1px solid var(--line)}
+.slow-day .by-lamp,body:not(.slow-day) .by-day{display:none}
+.how{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:rgba(36,11,33,.07)}
+#slow .how button{min-height:38px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:500;transition:background .3s,color .3s}#slow .how button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.slow-busy #slow :is(.lamps,.hows,.strip){opacity:.45;pointer-events:none}
 
-/* what a touch finds; a row opens, to try that surface in another shade */
-.say .found{max-width:430px}.found__top{display:flex;justify-content:space-between;align-items:center}
-.say .found h2{font-size:clamp(30px,3vw,44px);line-height:1.05;letter-spacing:-.045em}
-.say .shut{width:44px;height:44px;margin-right:-10px;font-size:26px;line-height:1}
-.found ol{list-style:none;margin:8px 0 0;padding:0}.found li{border-top:1px solid #ffffff2b;font-size:16px;opacity:calc(.62 + .38*var(--in,1))}
-.found li>:is(button,div:first-child){position:relative;display:grid;grid-template-columns:3.1em 1fr;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 0;text-align:left}
-.found li b{font-weight:600;font-variant-numeric:tabular-nums}.found li span{display:flex;align-items:center;gap:9px}.found li span::before{content:'';flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
-.found li>button::after{content:'+';position:absolute;right:8px;top:50%;transform:translateY(-54%);font-size:20px;line-height:1;color:#fffc}.found li>button[aria-expanded=true]::after{content:'–'}
-.say .found>p{margin:10px 0 0;font-size:15px;line-height:1.4;color:#fffd;text-wrap:balance}
-.paint{padding:2px 0 12px}.paint label{display:block;font-size:14.5px;color:#fffd}.say .paint p{margin:0;font-size:15.5px;line-height:1.35}
+/* ---- what a touch finds; a row opens, to try that surface in another shade ---- */
+.found{position:absolute;left:0;bottom:calc(100% + 10px);width:min(390px,100%);padding:14px 22px 17px;border-radius:22px;background:rgba(255,253,251,.95);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 12px 44px rgba(36,11,33,.18)}
+.found__top{display:flex;justify-content:space-between;align-items:center}.found h2{margin:0;font-weight:500;font-size:28px;line-height:1.1;letter-spacing:-.045em}
+#slow .shut{width:44px;height:44px;margin-right:-12px;font-size:25px;line-height:1}
+.found ol{list-style:none;margin:6px 0 0;padding:0}.found li{border-top:1px solid var(--line);font-size:16px;opacity:calc(.55 + .45*var(--in,1));transition:opacity .4s}
+.found li>:is(button,div:first-child){position:relative;display:grid;grid-template-columns:3em 1fr;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 0!important;text-align:left}
+.found li b{font-weight:600;font-variant-numeric:tabular-nums}.found li span{display:flex;align-items:center;gap:9px}.found li span::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(36,11,33,.22)}
+.found li>button::after{content:'+';position:absolute;right:6px;top:50%;transform:translateY(-54%);font-size:20px;line-height:1;color:var(--soft)}.found li>button[aria-expanded=true]::after{content:'–'}
+.found>p{margin:9px 0 0;font-size:14.5px;line-height:1.4;color:var(--soft);text-wrap:balance}
+.paint{padding:2px 0 12px}.paint label{display:block;font-size:14.5px;color:var(--soft)}.paint p{margin:0;font-size:15.5px;line-height:1.35}
 .paint input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:0;background:none;cursor:ew-resize;touch-action:none}
-.paint input::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:linear-gradient(90deg,#120e0d,#8c8580 45%,#f4efe9);box-shadow:inset 0 0 0 1px #ffffff40}.paint input::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,#120e0d,#8c8580 45%,#f4efe9)}
-.paint input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;border:3px solid #fff;background:var(--paint,#999);box-shadow:0 1px 8px rgb(0 0 0/.5)}.paint input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:var(--paint,#999)}
-.slow-asked .how{display:none}.slow-asked .lamps{margin-top:14px}
-.slow-busy .say :is(.lamps,.how,.strip){opacity:.45;pointer-events:none}
+.paint input::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:linear-gradient(90deg,#120e0d,#8c8580 45%,#f4efe9);box-shadow:inset 0 0 0 1px rgba(36,11,33,.2)}.paint input::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,#120e0d,#8c8580 45%,#f4efe9)}
+.paint input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;border:3px solid #fff;background:var(--paint,#999);box-shadow:0 1px 8px rgba(36,11,33,.45)}.paint input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:var(--paint,#999)}
 
+@media (max-width:900px){#slow{grid-template-columns:minmax(200px,230px) minmax(0,1fr);column-gap:20px}.reading b{font-size:48px}.reading p:first-child{font-size:15px}}
 @media (max-width:760px){
- .say{bottom:max(14px,env(safe-area-inset-bottom))}.say::before{right:calc(-1*var(--gut));-webkit-mask:linear-gradient(transparent,#000 190px);mask:linear-gradient(transparent,#000 190px)}
- .say .lamps button{padding:0 13px 0 10px;font-size:14.5px}.lamps{gap:6px;margin-top:14px}.how{margin-top:8px}.strip{margin-top:8px}
+ #slow{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-areas:'tell' 'rooms' 'strip' 'hows';grid-template-rows:none;padding:12px 16px 10px;border-radius:22px}
+ .tell{min-height:82px;padding:0}.tell>h2{display:none}.words,.reading{margin:auto 0}.words p{font-size:17.5px}.reading b{font-size:46px}.reading p{font-size:14.5px}.reading p:first-child{font-size:16px;margin-bottom:1px}
+ .lamps{margin:2px -16px 0;padding:2px 14px}.strip{padding:0}.hows{margin-top:6px;padding-top:8px;gap:6px}#slow .how button{padding:0 12.5px}
+ /* on a phone the card is the board */
+ .found{position:static;width:auto;padding:0;background:none;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;grid-area:tell}.slow-asked :is(.tell,.lamps,.hows){display:none!important}.found h2{font-size:25px}.found li>:is(button,div:first-child){min-height:36px}
  .slow .mark span{display:none}
 }
-@media (max-height:480px){.say .words p{margin-top:.3em}.lamps{margin-top:10px}.strip{margin-top:6px}}
+@media (max-width:374px){#slow .how button{padding:0 10px;font-size:14.5px}}
+@media (max-height:560px) and (min-width:560px){#slow{padding-block:10px 9px}.tell{min-height:120px}.reading b{font-size:40px}.words p{font-size:16px}.hows{margin-top:2px;padding-top:6px}}
 @media (prefers-reduced-motion:reduce){#rings button::after{animation:none}}

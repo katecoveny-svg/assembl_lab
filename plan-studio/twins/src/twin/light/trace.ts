@@ -28,7 +28,7 @@ export interface Lights {
 }
 
 const PASS = 0.45;   // how much of a crown of leaves is gap
-const CLEAR = 0.86;  // what a pane lets through
+export const CLEAR = 0.86;  // what a pane lets through
 
 // --- the tree of boxes that finds what a ray meets --------------------------------------------------------------------
 export class Boxes {
@@ -155,6 +155,8 @@ export class Tracer {
   hitK!: Int32Array; near!: Int32Array; flip!: Uint8Array; hitP!: Float32Array; from!: Int32Array;
   /** eight numbers short of twenty: how much light, and which way, for red, green and blue: [r, rx, ry, rz, g, …] */
   sh!: Float32Array;
+  /** the day it was last worked out for: what falls on the end of every ray straight from the sun, the sky along each, and open sky on what is further off */
+  lit: { L: Lights; direct: Float32Array; skyOf: Float32Array[]; far: number[] } | null = null;
   readonly soup: Soup; readonly floors: FloorRect[]; readonly deep: number;
   /** whether the file's surfaces face outwards (1), are all inside out (-1), or face any way at all (0) */
   private out = 1; slack = 0.15;
@@ -439,6 +441,7 @@ export class Tracer {
     const { inner, map } = this.plan, i = Math.floor((x - map.x0) / map.cell), j = Math.floor((z - map.z0) / map.cell), q = i < 0 || j < 0 || i >= map.w || j >= map.h ? -1 : this.space(j * map.w + i, y); if (q < 0 || !this.room[q]) return null;
     const a = first(this.low[q], inner.min[1], inner.step[1]), b = last(this.high[q], inner.min[1], inner.step[1]), r = this.reach, n = inner.n[1] - 1; return [r[q * 4], r[q * 4 + 1], r[q * 4 + 2], r[q * 4 + 3], Math.max(0, Math.min(n, a)), Math.max(0, Math.min(n, b))];
   }
+  indoors(x: number, y: number, z: number) { const m = this.pointFor(x, y, z); return m >= 0 && m < this.inner; }
   /** the one point that stands for a place: the nearest on the same side of the walls, or -1 beyond both lattices */
   pointFor(x: number, y: number, z: number): number {
     const { inner, outer, map } = this.plan, i = Math.floor((x - map.x0) / map.cell), j = Math.floor((z - map.z0) / map.cell);
@@ -494,6 +497,7 @@ export class Tracer {
     const skyOf = this.dirs.map((D) => { const n = D.length / 3, o = new Float32Array(n * 3); for (let r = 0; r < n; r++) this.sky(L, D[r * 3], D[r * 3 + 1], D[r * 3 + 2], o, r * 3); return o; });
     // open sky as it lands on a surface beyond the lattice, under trees more often than not
     const far = [0, 0, 0]; { const o = skyOf[1], D = this.dirs[1], n = D.length / 3; for (let r = 0; r < n; r++) { const u = Math.max(0, D[r * 3 + 1]); for (let a = 0; a < 3; a++) far[a] += (o[r * 3 + a] * u * 4 * Math.PI) / n; } for (let a = 0; a < 3; a++) far[a] *= 0.45; }
+    this.lit = { L, direct, skyOf, far };
     // the lamps as each point sees them
     const own = new Float32Array(N * 12);
     for (let p = 0; p < N; p++) { if (!this.valid[p]) continue; for (const l of lamps) {
@@ -526,7 +530,7 @@ export class Tracer {
     }
     return this.sh;
   }
-  private sky(L: Lights, x: number, y: number, z: number, out: Float32Array, o: number) {
+  sky(L: Lights, x: number, y: number, z: number, out: Float32Array, o: number) {
     const u = (Math.atan2(z, x) / (2 * Math.PI) + 1) % 1, v = 0.5 - Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI, i = Math.min(L.skyW - 1, Math.floor(u * L.skyW)), j = Math.min(L.skyH - 1, Math.floor(v * L.skyH)), k = (j * L.skyW + i) * 3;
     out[o] = L.sky[k]; out[o + 1] = L.sky[k + 1]; out[o + 2] = L.sky[k + 2];
   }

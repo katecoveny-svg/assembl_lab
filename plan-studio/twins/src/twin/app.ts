@@ -433,14 +433,21 @@ export class App {
   slowly(): Light.SlowLight | null { return this.traced?.plan ? (this.slow ??= new this.L.SlowLight(this)) : null; }
   /** every light is off, whatever the hour */
   private dark = false;
-  /** every light off and the sky at dusk, until the hour is asked for again */
-  async dusk(on: boolean) {
+  /** every light off and the sky at dusk, or at the hour `when`, until the day's own is asked for again */
+  async dusk(on: boolean, when?: number) {
     this.dark = on; for (const l of this.built.layers) if (l.object && (l.id === 'lights' || l.object === this.built.traced?.opened?.lights)) l.object.visible = on ? false : l.visible;
     if (!on) { if (this.when) this.setSun(this.when); return; }
     // the evening of the day being shown, when the sun has not long gone
-    const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), at = (h: number) => this.sunDir(App.nzToUTC(y, m, d, h)); let a = 13, b = 23.9; for (let i = 0; i < 24; i++) { const h = (a + b) / 2; if (at(h).alt > -4.6) a = h; else b = h; }
+    const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), at = (h: number) => this.sunDir(App.nzToUTC(y, m, d, h)); let a = 13, b = 23.9; if (when === undefined) for (let i = 0; i < 24; i++) { const h = (a + b) / 2; if (at(h).alt > -4.6) a = h; else b = h; } else b = when;
     const s = at(b); this.night = 0; this.setTraced(s.v.clone(), s.alt); for (const cb of this.onSun) cb(0, s.alt); await this.settled();
   }
+  /** the sun all through the day being shown, every quarter of an hour that it is up: where it is and how strong */
+  suns() {
+    const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), out: { h: number; v: [number, number, number]; e: number }[] = [];
+    for (let h = 4.5; h < 22; h += 0.25) { const s = this.sunDir(App.nzToUTC(y, m, d, h)); if (s.alt > 4) out.push({ h, v: s.v.toArray() as [number, number, number], e: this.L.hour(s.alt).sun[1] }); } return out;
+  }
+  /** how an eye is set where this much light is: how wide open, and what it does to red, green and blue */
+  eyeFor(v: [number, number, number]) { const o = !!this.built.traced?.opened, l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15; return [Math.max(0.65, Math.min(o ? 6.4 : 4.2, (o ? 0.87 : 0.8) * Math.pow(0.74 / Math.max(l, 0.01), 0.8))), ...[0, 1, 2].map((a) => Math.pow(l / Math.max(v[a], 1e-3), 0.62))]; }
   get north() { return this.north2; }
   private lit: Promise<boolean> | null = null;
   private litAt = '';
@@ -1457,8 +1464,7 @@ export class App {
       const ahead = this.camera.getWorldDirection(this.tmpA).multiplyScalar(1.5).add(p), b = this.built.traced!, roofed = (q: THREE.Vector3) => !!b.opened || b.floors.some((r) => q.x > r.x0 && q.x < r.x1 && q.z > r.z0 && q.z < r.z1 && q.y > r.y - 0.3 && q.y < r.y + 3.4), here = hit || b.opened ? this.traced.level(p) : null;
       const eyes = [here, this.playing || this.walk.on ? (roofed(ahead) ? this.traced.level(ahead) : null) : here].map((v) => {
         if (!v) return [1, 1, 1, 1];
-        const l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15;
-        return [Math.max(0.65, Math.min(b.opened ? 6.4 : 4.2, (b.opened ? 0.87 : 0.8) * Math.pow(0.74 / Math.max(l, 0.01), 0.8))) / this.exposureBase, ...[0, 1, 2].map((a) => Math.pow(l / Math.max(v[a], 1e-3), 0.62))];
+        const e = this.eyeFor(v); e[0] /= this.exposureBase; return e;
       });
       const g = this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;

@@ -124,7 +124,7 @@ function ajar(){
   for(const name of ['door_living_bi_fold_doors','door_bedroom_2_slider']){
     let g=null;app.scene.traverse(o=>{if(o.name===name)g=o});const s=g?.getObjectByName('sliding_panel'),f=g?.getObjectByName('fixed_panel');if(!s||!f)continue
     app.stir=1.5
-    const mid=o=>{const m=o.children[0];m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;return (b.min.x+b.max.x)/2},d=mid(f)-mid(s);s.position.x+=d-Math.sign(d)*.06
+    const mid=o=>{const m=o.children[0];m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;return (b.min.x+b.max.x)/2},d=mid(f)-mid(s),by=d-Math.sign(d)*.06;s.position.x+=by;s.userData.slid=by
   }
 }
 // ---- walking and flying: the board steps aside ----
@@ -145,7 +145,7 @@ leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).cli
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
 // ---- slow light: one lamp, and its light let across at a walk ----
-const slow=()=>import('./slow.mjs?v=2'),slowFirst=new URLSearchParams(location.search).has('slow')
+const slow=()=>import('./slow.mjs?v=3'),slowFirst=new URLSearchParams(location.search).has('slow')
 $('goSlow').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await slow();lift();if(!await m.open())say(status,'This building’s light could not be followed on this device.');lift()})
 addEventListener('assembl:slowshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>lift()).observe($('slow'),{attributes:true,attributeFilter:['hidden']})
