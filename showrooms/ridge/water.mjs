@@ -1,6 +1,6 @@
 // The sea in the bay. A light breeze over sheltered water: three sizes of wave from one tile, each with how rough it still is once it is too
 // far off to see, so distant water shines the way it does and doesn't flicker. It mirrors the real sky and the real shore.
-import {heavensGlsl,SEA,SUNS} from './heavens.mjs?v=bay22'
+import {heavensGlsl,SEA,SUNS} from './heavens.mjs?v=bay23'
 const STEEP=1.1
 // One tile of waves, as slopes: x, z, and their square. Every wave fits a whole number of times, so the tile repeats without a seam.
 export function waves({T,n=256}){
