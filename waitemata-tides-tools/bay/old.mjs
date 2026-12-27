@@ -1,0 +1,9 @@
+// the same square of coast in one named survey (1:10,000 sheets)
+import {openCog} from '/home/claude/assembl_lab/roof-solar/linz/cog.js';import {toNZTM,sheetAt} from '/home/claude/assembl_lab/roof-solar/linz/nztm.js';import {decodeLerc2} from '/home/claude/assembl_lab/roof-solar/linz/lerc.js';import {writeFileSync} from 'fs'
+const [survey,tag,name,lat,lon,half]=[process.argv[2],process.argv[3],process.argv[4],...process.argv.slice(5).map(Number)],{e,n}=toNZTM(lat,lon),N=2*half,data=new Float32Array(N*N).fill(NaN),x0=Math.floor(e-half),y0=Math.floor(n+half),done=new Set
+for(const a of [-half,0,half])for(const b of [-half,0,half]){const s=sheetAt(e+a,n+b),col=Math.floor((e+a-s.left)/4800),row=Math.floor((s.top-n-b)/7200),code=`${s.code}_10000_${String(row+1).padStart(2,0)}${String(col+1).padStart(2,0)}`;if(done.has(code))continue;done.add(code)
+ const left=s.left+col*4800,top=s.top-row*7200,c=await openCog(`https://nz-elevation.s3.ap-southeast-2.amazonaws.com/auckland/${survey}/dem_1m/2193/${code}.tiff`).catch(()=>null);if(!c)continue
+ const L=c.levels[0],c0=x0-left,r0=top-y0,want=[];for(let ty=Math.max(0,Math.floor(r0/L.tileHeight));ty*L.tileHeight<r0+N&&ty<L.down;ty++)for(let tx=Math.max(0,Math.floor(c0/L.tileWidth));tx*L.tileWidth<c0+N&&tx<L.across;tx++)want.push([tx,ty])
+ for(const r of await c.tileRanges(0,want)){if(!r)continue;const ox=r.tx*L.tileWidth,oy=r.ty*L.tileHeight,w=[Math.max(c0,ox)-ox,Math.max(r0,oy)-oy,Math.min(c0+N,ox+L.tileWidth,ox+L.tileWidth)-ox,Math.min(r0+N,oy+L.tileHeight)-oy];if(w[2]<=w[0]||w[3]<=w[1])continue
+  let d;try{d=decodeLerc2(await c.tileBytes(r),{window:w})}catch(x){console.log('tile',x.message);continue}for(let y=0;y<d.outHeight;y++)for(let x=0;x<d.outWidth;x++){const v=d.data[y*d.outWidth+x];if(v!==c.nodata&&v>-1000)data[(oy+w[1]+y-r0)*N+ox+w[0]+x-c0]=v}}}
+writeFileSync(`${name}_${tag}.f32`,Buffer.from(data.buffer))

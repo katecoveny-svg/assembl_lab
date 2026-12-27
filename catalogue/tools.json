@@ -516,7 +516,7 @@
   {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
-   "promise": "See predicted Auckland highs and lows. Compare relative changes at six GeoNet gauges when readings are available.",
+   "promise": "Watch Auckland’s tide cross Cheltenham Beach. Drag the day, tap the sand and see when a spot goes under.",
    "group": "live-data",
    "url": "/waitemata-tides/",
    "also": [
@@ -529,10 +529,14 @@
    "ink": "dark",
    "keywords": [
     "tide",
+    "beach",
+    "Cheltenham",
+    "Devonport",
+    "Rangitoto",
     "harbour",
     "LINZ"
    ],
-   "poster": "/catalogue/media/waitemata-tides.webp",
+   "poster": "/catalogue/media/cheltenham.webp",
    "poster_w": 2880,
    "poster_h": 1800,
    "widths": [
@@ -545,7 +549,7 @@
     780,
     1170
    ],
-   "alt": "Waitematā tides, captured from the tool in a browser"
+   "alt": "Cheltenham Beach at low tide in the evening, wet sand holding the clouds, with Rangitoto across the water"
   },
   {
    "slug": "ruaumoko",

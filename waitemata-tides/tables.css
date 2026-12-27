@@ -1,0 +1,39 @@
+/* The monthly tide tables: paper, plum ink, one rose. Readable on a phone, and each month prints on one A4 page. */
+@font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 700;src:url('/lab/v3/instrument.woff') format('woff');font-display:swap}
+:root{--ink:#240b21;--soft:#654a4e;--rose:#8a6268;--chalk:#f5f1f2;--paper:#fffdfb;--line:rgba(36,11,33,.12);--gut:clamp(14px,3vw,44px)}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 'Instrument Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+:where(a,button):focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:-9999px;top:10px;z-index:100;padding:10px 14px;background:var(--paper)}.skip:focus{left:14px}
+.bar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) var(--gut) 10px;background:rgba(255,253,251,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.bar a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}.bar>a{font-size:20px;font-weight:600;letter-spacing:-.05em}.bar>a span{margin-left:10px;font-size:15px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.bar nav{display:flex;gap:4px}.bar nav a{padding:0 12px;font-size:14.5px}.bar nav a:hover{text-decoration:underline;text-underline-offset:4px}
+main{max-width:940px;margin:0 auto;padding:clamp(28px,5vw,64px) var(--gut) 70px}
+.chap-k{margin:0;font-size:14px;color:var(--rose)}
+h1{margin:4px 0 10px;font-size:clamp(38px,6vw,68px);line-height:1.02;font-weight:500;letter-spacing:-.05em}
+.lede{margin:0;max-width:56ch;color:var(--soft);font-size:16.5px}
+.monthnav{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 22px}
+.monthnav a,.monthnav button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:none;font-size:14.5px;font-weight:500;text-decoration:none}.monthnav a:hover,.monthnav button:hover{background:var(--chalk)}.monthnav .print{margin-left:auto}.monthnav [aria-disabled=true]{opacity:.35;pointer-events:none}
+.month{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.month caption{padding:0 0 10px;text-align:left;font-size:13.5px;color:var(--soft)}
+.month th,.month td{padding:11px 10px 11px 0;border-top:1px solid var(--line);text-align:left;white-space:nowrap;font-size:16px;font-weight:400}.month tr:last-child>*{border-bottom:1px solid var(--line)}
+.month thead th{border:0;padding:0 0 8px;font-size:13px;color:var(--rose)}
+.month tbody th{font-weight:600;letter-spacing:-.01em}.month .wd{display:inline-block;width:2.7em;font-weight:400;color:var(--soft)}
+.month .k{margin-right:5px;font-size:13px;font-weight:400;color:var(--rose)}.month td.high{font-weight:600}.month .v{margin-left:4px;font-size:14.5px;font-weight:400;color:var(--soft)}
+.month .z,.month .note{font-size:12px;font-weight:400;color:var(--rose)}
+.month tr.today>*{background:var(--chalk)}.month tr.today th{padding-left:10px;border-radius:0}.today-tag{margin-left:6px;font-size:12.5px;font-weight:400;color:var(--rose)}
+.src{margin:26px 0 0;max-width:72ch;font-size:13.5px;color:var(--soft)}.src a{color:var(--ink);text-underline-offset:3px}
+.years{display:grid;gap:34px;margin-top:40px}.years h2{margin:0 0 12px;padding-top:16px;border-top:1px solid var(--line);font-size:26px;font-weight:500;letter-spacing:-.035em}
+.years ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}.years ol a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:99px;background:var(--chalk);font-size:15px;text-decoration:none}.years a:hover{background:#eadfe2}.years a.current{background:var(--ink);color:var(--paper)}
+@media (max-width:760px){.years ol{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+@media (max-width:640px){
+ .month thead,.month .k{display:none}.month th,.month td{padding:10px 4px 10px 0;font-size:15.5px;vertical-align:top}.month td.low{color:var(--soft)}
+ .month .wd{display:block;width:auto;font-size:13px}.month .v{display:block;margin:0;font-size:13px}.month .z{display:block}.month tr.today th{padding-left:6px}.today-tag{display:block;margin:0;font-size:12px}.monthnav .print{margin-left:0}
+}
+@media print{
+ @page{size:A4 portrait;margin:11mm}
+ .bar,.monthnav,.skip{display:none!important}body{background:#fff}main{padding:0;max-width:none}
+ h1{margin:2pt 0 4pt;font-size:22pt}.lede{font-size:9pt}.chap-k{font-size:8pt}
+ .month th,.month td{padding:2.2pt 6pt 2.2pt 0;font-size:9pt;line-height:1.25;border-top:.5pt solid #ccc}.month thead th,.month caption,.month .k,.month .v{font-size:8pt}.month tr.today>*{background:none}.src{font-size:7.5pt}a{text-decoration:none}
+}

@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 const PW = process.env.PLAYWRIGHT_MODULE || '/opt/npm-tools/node_modules/playwright/index.mjs';
 const { chromium, webkit, devices } = await import(PW);
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.bin': 'application/octet-stream' };
 const FONTS = process.env.FONTS_DIR;
-export async function open({ engine = 'chromium', phone = false, viewport = { width: 1400, height: 900 }, tz = 'Pacific/Auckland', reduce = false, js = true } = {}) {
+export async function open({ engine = 'chromium', phone = false, viewport = { width: 1400, height: 900 }, tz = 'Pacific/Auckland', reduce = false, js = true, dpr = 1 } = {}) {
   const browser = await (engine === 'webkit' ? webkit : chromium).launch({ args: engine === 'chromium' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [] });
-  const ctx = await browser.newContext({ ...(phone ? devices['iPhone 15'] : { viewport }), timezoneId: tz, locale: 'en-NZ', reducedMotion: reduce ? 'reduce' : 'no-preference', javaScriptEnabled: js });
+  const ctx = await browser.newContext({ ...(phone ? devices['iPhone 15'] : { viewport, deviceScaleFactor: dpr }), timezoneId: tz, locale: 'en-NZ', reducedMotion: reduce ? 'reduce' : 'no-preference', javaScriptEnabled: js });
   await ctx.route('https://x.local/**', (route) => {
     const p = decodeURIComponent(new URL(route.request().url()).pathname);
     let f = p.startsWith('/__fonts/') && FONTS ? join(FONTS, p.slice(9)) : join(ROOT, p);

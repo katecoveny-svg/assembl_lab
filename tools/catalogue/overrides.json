@@ -307,7 +307,7 @@
     },
     "waitemata-tides/index.html": {
       "title": "Waitematā tides",
-      "promise": "The next high and low tide on the Waitematā, from LINZ predictions, with the bay drawn live at that height.",
+      "promise": "Auckland’s tide on a real beach, from LINZ’s predictions and survey. Drag the day and tap the sand.",
       "flagship": true,
       "still": "waitemata-tides/media/still-card.webp"
     },
