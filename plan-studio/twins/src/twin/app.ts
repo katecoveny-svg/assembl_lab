@@ -447,7 +447,7 @@ export class App {
     for (let h = 4.5; h < 22; h += 0.25) { const s = this.sunDir(App.nzToUTC(y, m, d, h)); if (s.alt > 4) out.push({ h, v: s.v.toArray() as [number, number, number], e: this.L.hour(s.alt).sun[1] }); } return out;
   }
   /** how an eye is set where this much light is: how wide open, and what it does to red, green and blue */
-  eyeFor(v: [number, number, number]) { const o = !!this.built.traced?.opened, l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15; return [Math.max(0.65, Math.min(o ? 6.4 : 4.2, (o ? 0.87 : 0.8) * Math.pow(0.74 / Math.max(l, 0.01), 0.8))), ...[0, 1, 2].map((a) => Math.pow(l / Math.max(v[a], 1e-3), 0.62))]; }
+  eyeFor(v: [number, number, number]) { const o = !!this.built.traced?.opened, l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15; return [Math.max(0.65, Math.min(o ? 6.4 : 5.2, (o ? 0.87 : 0.95) * Math.pow(0.74 / Math.max(l, 0.01), 0.8))), ...[0, 1, 2].map((a) => Math.pow(l / Math.max(v[a], 1e-3), 0.62))]; }
   get north() { return this.north2; }
   private lit: Promise<boolean> | null = null;
   private litAt = '';
@@ -1368,7 +1368,7 @@ export class App {
   private sway = { t: 0, at: new THREE.Vector3() };
   private drift(dt: number) {
     const w = this.sway;
-    if (!this.orbitOn || this.inside > 0.01) { w.t = 0; w.at.set(0, 0, 0); return; }
+    if (!this.orbitOn || this.inside > 0.01 || this.slow?.on) { w.t = 0; w.at.set(0, 0, 0); return; }
     w.t += dt; const far = this.camera.position.distanceTo(this.controls.target), a = Math.min(0.62, far * 0.035) * Math.min(1, w.t / 4), to = this.tmpA.set(1, 0, 0).applyQuaternion(this.camera.quaternion).multiplyScalar(a * Math.sin(w.t * 0.24)); to.y += a * 0.22 * Math.sin(w.t * 0.17);
     this.camera.position.add(to).sub(w.at); w.at.copy(to);
   }

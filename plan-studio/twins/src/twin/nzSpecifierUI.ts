@@ -143,9 +143,19 @@ function estimateFloorArea(bounds: THREE.Box3): number {
   return Math.max(45, Math.min(8000, Math.round(footprint * storeys)));
 }
 
-/** Apply current NZ Specifier selections directly onto the live Three.js model & landscape in real time */
-export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelections, customFloraHolder: THREE.Group, only: Set<SpecCategoryId> | null = null) {
-  const on = (c: SpecCategoryId) => !only || only.has(c);
+/** how a surface was drawn, before anything here was picked for it */
+const drawn = new WeakMap<THREE.Material, { colour: THREE.Color; roughness: number; metalness: number }>();
+const means = new WeakMap<THREE.Texture, [number, number, number]>();
+/** the average colour of a surface's own picture, in linear light */
+function meanOf(t: THREE.Texture): [number, number, number] {
+  let m = means.get(t); if (m) return m; const im = t.image as (CanvasImageSource & { width: number }) | null; if (!im || !im.width) return [1, 1, 1]; m = [1, 1, 1];
+  try { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; m = [0, 1, 2].map((a) => { let s = 0; for (let i = a; i < d.length; i += 4) { const v = d[i] / 255; s += (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) / 64; } return Math.max(0.02, s); }) as [number, number, number]; } catch { /* a picture that cannot be read counts as white */ }
+  means.set(t, m); return m;
+}
+
+/** the surfaces, in the colours picked. A surface drawn with its own colours in its picture keeps them until something else is picked for it, and then takes that colour, not that colour over its own */
+export function paintSurfaces(host: SpecifierHostOpts, selections: SpecSelections, only: Set<SpecCategoryId> | null = null) {
+  const on = (c: SpecCategoryId) => !only || only.has(c), first = completeSpecSelections(), same = (c: SpecCategoryId) => selections[c] === first[c];
   const clad = getSpecOption('cladding', selections.cladding);
   const roof = getSpecOption('roof', selections.roof);
   const join = getSpecOption('joinery', selections.joinery);
@@ -153,8 +163,6 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
   const flr = getSpecOption('flooring', selections.flooring);
   const fit = getSpecOption('fittings', selections.fittings);
   const fout = getSpecOption('fitout', selections.fitout);
-  const lgt = getSpecOption('lighting', selections.lighting);
-  const lnd = getSpecOption('landscaping', selections.landscaping);
 
   const seen = new Set<THREE.Material>();
   host.model.traverse((obj) => {
@@ -170,28 +178,33 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
       const mName = `${std.name ?? ''} ${String(std.userData?.scanned ?? '')}`.toLowerCase();
       const tag = `${objName} ${mName}`;
 
-      let target: { hex: number; roughness: number; metalness: number } | null = null;
+      let target: { hex: number; roughness: number; metalness: number } | null = null, cat: SpecCategoryId = 'roof';
       if (/roof|corrugat|standing_seam|gutter|fascia|ifcroof/.test(tag)) {
-        target = on('roof') ? roof.render : null;
+        cat = 'roof'; target = on('roof') ? roof.render : null;
       } else if (/mullion|joinery|window_frame|door_frame|frame_metal|anodised|powdercoat|ifcwindow/.test(tag)) {
-        target = on('joinery') ? join.render : null;
+        cat = 'joinery'; target = on('joinery') ? join.render : null;
       } else if (/tapware|mixer|shower|towel_rail|handle|brass|stainless|chrome/.test(tag)) {
-        target = on('fittings') ? fit.render : null;
-      } else if (/cabinet|vanity|wardrobe|bench|island|sofa|upholster|boucle|linen/.test(tag)) {
-        target = !on('fitout') ? null : /sofa|upholster|boucle|cushion/.test(tag) && fout.render.accentHex
+        cat = 'fittings'; target = on('fittings') ? fit.render : null;
+      } else if (/cabinet|vanity|wardrobe|bench|island|sofa|upholster|boucle/.test(tag)) {
+        cat = 'fitout'; target = !on('fitout') ? null : /sofa|upholster|boucle|cushion/.test(tag) && fout.render.accentHex
           ? { hex: fout.render.accentHex, roughness: 0.78, metalness: 0 }
           : fout.render;
       } else if (/floor|slab_interior|oak|rimu|terrazzo|carpet/.test(tag) && !/ground|terrain|lawn/.test(tag)) {
-        target = on('flooring') ? flr.render : null;
+        cat = 'flooring'; target = on('flooring') ? flr.render : null;
       } else if (/lining|plaster|interior_wall|ceiling|partition/.test(tag)) {
-        target = on('colours') ? col.render : null;
+        cat = 'colours'; target = on('colours') ? col.render : null;
       } else if (/cladding|weatherboard|shiplap|brick|exterior_wall|ifcwall/.test(tag)) {
-        target = on('cladding') ? clad.render : null;
+        cat = 'cladding'; target = on('cladding') ? clad.render : null;
       }
 
       if (target) {
         seen.add(m);
-        std.color.setHex(target.hex);
+        const own = std.map && !std.userData?.scanned ? std.map : null;
+        if (own) {
+          let was = drawn.get(m); if (!was) drawn.set(m, (was = { colour: std.color.clone(), roughness: std.roughness, metalness: std.metalness }));
+          if (same(cat)) { std.color.copy(was.colour); std.roughness = was.roughness; std.metalness = was.metalness; continue; }
+        }
+        std.color.setHex(target.hex); if (own) { const k = meanOf(own); std.color.setRGB(Math.min(1.5, std.color.r / k[0]), Math.min(1.5, std.color.g / k[1]), Math.min(1.5, std.color.b / k[2])); }
         std.roughness = target.roughness;
         std.metalness = target.metalness;
         std.needsUpdate = true;
@@ -199,6 +212,12 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
     }
   });
 
+}
+
+/** Apply current NZ Specifier selections directly onto the live Three.js model & landscape in real time */
+export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelections, customFloraHolder: THREE.Group, only: Set<SpecCategoryId> | null = null, paint = true) {
+  if (paint) paintSurfaces(host, selections, only);
+  const on = (c: SpecCategoryId) => !only || only.has(c), fout = getSpecOption('fitout', selections.fitout), lgt = getSpecOption('lighting', selections.lighting), lnd = getSpecOption('landscaping', selections.landscaping);
   // Trigger live hall/room layout transition if interiorAgent is mounted and supports the mode
   const winInt = (window as unknown as { __interior?: { layoutModes?: () => string[]; setLayout?: (m: string) => Promise<string> } }).__interior;
   if (on('fitout') && fout.render.layoutMode && winInt?.layoutModes?.().includes(fout.render.layoutMode)) {
@@ -559,7 +578,8 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
   };
 
   // Apply initial URL/default selections & render
-  if (!picked) setTimeout(() => applySpecToScene(host, selections, floraHolder), 120); else if (picked.size) applySpecToScene(host, selections, floraHolder, picked);
+  // the surfaces at once, before their light is followed: what colour they are is part of it
+  if (!picked) { paintSurfaces(host, selections); setTimeout(() => applySpecToScene(host, selections, floraHolder, null, false), 120); } else if (picked.size) applySpecToScene(host, selections, floraHolder, picked);
   renderCard();
   renderClientBar();
 
