@@ -59,8 +59,56 @@ async function go(i){
 function lay(){
   const V=app.camera.position,at=p=>V.clone().set(...p)
   spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:k.label==='Approach'?'Outside':k.label,eye:k.eye,look:k.look,out:i<2}))
+  if(opened())spots=spots.map(fit)
+  app.spots=spots
   places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
 }
+// ---- a building opened from a file ----
+const opened=()=>app?.built.traced?.opened||null
+// stand as far back as it takes to see all of it in the clear part of the picture, between the bar at the top and the board; and where a
+// neighbour's house is in the way, further round it, higher up or nearer in
+function fit(s){
+  const o=opened(),b=o?.box;if(!b)return s;const c=app.camera.clone(),W=stage.clientWidth,H=stage.clientHeight,top=innerWidth>700?76:92,low=Math.max(top+150,H-(board.offsetHeight||(innerWidth>700?206:296))-(innerWidth>700?40:26))
+  const person=s.eye.y-b.min.y<2.3,land=(x,z)=>{const y=app.built.traced.groundAt(x,z);return Number.isFinite(y)?y:b.min.y}
+  const flat0=s.eye.clone().sub(s.look).setY(0),far=flat0.length()||1,own=(s.eye.y-s.look.y)/far;flat0.divideScalar(far);c.clearViewOffset();c.setViewOffset(W,H,0,above(),W,H)
+  // from one side of it, at one steepness (none: the height given)
+  const from=(turn,steep)=>{
+    const look=s.look.clone(),eye=s.eye.clone(),flat=flat0.clone(),C=Math.cos(turn),S=Math.sin(turn);flat.set(flat0.x*C+flat0.z*S,0,flat0.z*C-flat0.x*S)
+    const seen=k=>{eye.copy(look).addScaledVector(flat,far*k);const g=land(eye.x,eye.z);eye.y=steep?look.y+steep*far*k:person?g+1.6:Math.max(s.eye.y,g+1.2);c.position.copy(eye);c.lookAt(look);c.updateMatrixWorld();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9
+      for(let i=0;i<8;i++){const v=eye.clone().set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(c);if(v.z>1)return null;x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,-v.y);y1=Math.max(y1,-v.y)}
+      return [(x0+1)/2*W,(x1+1)/2*W,(y0+1)/2*H,(y1+1)/2*H]}
+    let k=1;for(let n=0;n<7;n++){
+      let a=.3,z=9;for(let i=0;i<22;i++){k=(a+z)/2;const r=seen(k);if(r&&r[0]>W*.055&&r[1]<W*.945&&r[3]-r[2]<low-top)z=k;else a=k}
+      k=z;const r=seen(k);if(!r)return null;look.y-=eye.distanceTo(look)*Math.tan(((r[2]+r[3])/2-(top+low)/2)/H*c.fov*rad)*.9
+    }
+    seen(k);return {eye,look}
+  }
+  let best=from(0,own>.35?own:0);if(!best)return s
+  if(o.hidden){
+    const ease=v=>b.min.clone().lerp(b.max,v),to=[.12,.88].flatMap(x=>[.12,.88].flatMap(z=>[.45,.95].map(y=>[ease(x).x,ease(y).y,ease(z).z]))),cut=v=>o.hidden(v.eye.toArray(),to)
+    let least=cut(best);if(least>.12){
+      least*=6;const steps=person?[0]:[own>.35?own:0,.32,.5,.8].filter((v,i)=>!i||v>own+.08)
+      for(const steep of steps)for(const t of [0,25,-25,50,-50,80,-80,110,-110,145,-145,180]){
+        const v=from(t*rad,steep);if(!v)continue
+        for(let near=1;near>(person?.3:.55);near-=.1){const u={look:v.look,eye:v.eye.clone().sub(v.look).multiplyScalar(near).add(v.look)};if(!steep)u.eye.y=person?land(u.eye.x,u.eye.z)+1.6:v.eye.y;const price=cut(u)*6+Math.abs(t)/180*1.5+Math.max(0,steep-own)*1.4+(1-near)*1.8;if(price<least){least=price;best=u}}
+      }
+    }
+  }
+  return {...s,...best,out:false,tall:null}
+}
+// the neighbours arrive after the building does: every view is stood clear of them, and the one you are at, if you have not moved from it
+addEventListener('assembl:neighbours',()=>{
+  if(!app||!opened()||new URLSearchParams(location.search).has('cam'))return
+  const i=[...places.children].findIndex(b=>b.getAttribute('aria-pressed')==='true'),s=spots[i],there=s&&!app.playing&&!app.walk.on&&app.camera.position.distanceTo(s.eye)<.05,was=s?.eye.clone();lay()
+  for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
+  if(there&&spots[i]&&spots[i].eye.distanceTo(was)>.05)go(i)
+})
+// once round it from above the trees, and down again to where it began
+function round(){
+  const b=opened().box,V=app.camera.position,s=spots[0],mid=b.getCenter(V.clone()),d=s.eye.clone().sub(mid),r0=Math.hypot(d.x,d.z),a0=Math.atan2(d.z,d.x),size=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),top=Math.max(17,b.max.y+7,size*.42),eye=V.clone(),look=V.clone(),soft=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+  return {dur:Math.min(46,26+size*.25)*1000,at(e){const up=soft(e/.17)*soft((1-e)/.17),a=a0+e*2*Math.PI,r=r0+(Math.max(r0*.86,size*.75)-r0)*up;return {eye:eye.set(mid.x+Math.cos(a)*r,s.eye.y+(top-s.eye.y)*up,mid.z+Math.sin(a)*r),look:look.set(s.look.x+(mid.x-s.look.x)*up,s.look.y+(b.min.y+(b.max.y-b.min.y)*.45-s.look.y)*up,s.look.z+(mid.z-s.look.z)*up)}}}
+}
+
 // ---- the way through: in over the deck, through the rooms by their doors, and out again to where it began ----
 const way=[[6,3,17.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[6,3,17.6,-4,1.1,3]]
 function tour(){
@@ -92,7 +140,7 @@ function goWalk(){
   }
   walk.click()
 }
-$('goWalk').addEventListener('click',goWalk);$('goPlay').addEventListener('click',()=>{if(sample&&spots.length&&!app.flight)app.flight=tour();play.click()})
+$('goWalk').addEventListener('click',goWalk);$('goPlay').addEventListener('click',()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened())app.flight=round()}play.click()})
 leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
@@ -132,10 +180,13 @@ function gauge(shown){
 }
 async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
-  frame();lay();tell();lift();if(sample){ajar();stand(0)}
+  frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // the first true frame is drawn before the still over it goes
   const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));await n();await n();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
+  // the board is laid out by now, so an opened building can be stood exactly above it
+  if(opened()&&!new URLSearchParams(location.search).has('cam')){lift();lay();stand(0)}
   root.classList.add('live');lift();heard();const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
-  if(!sample&&innerWidth>900&&!open())toggle.click()
+  // a plan that has just been read has things to check, so its details come up with it; a finished building is looked at first
+  if(!sample&&!opened()&&innerWidth>900&&!open())toggle.click();else if(opened()&&open())toggle.click()
 }
 new MutationObserver(heard).observe(status,{childList:true,characterData:true,subtree:true});heard()

@@ -141,6 +141,8 @@ export const RULES: Rule[] = [
   { id: 'site-ground-named', cls: SITE, words: GROUND, finish: 'lawn', why: 'a surface named as ground or topography, taken as grass' },
   // walls by what they are made of
   { id: 'wall-brick', cls: WALLS, words: BRICK, finish: 'brick', why: 'a wall named as brick or masonry' },
+  // a lined ceiling lists its framing as well as its board, and the board is what is seen
+  { id: 'ceiling-board', cls: ['IfcCovering'], words: /gypsum|plasterboard|\bgib\b|drywall|acoustic|compound ceiling/i, finish: 'plaster', why: 'a ceiling or lining named as board' },
   { id: 'wall-timber', cls: [...WALLS, 'IfcCovering'], words: TIMBER, finish: 'timberCladding', why: 'a wall or cladding named as timber' },
   { id: 'wall-concrete', cls: WALLS, words: CONCRETE, finish: 'concrete', why: 'a wall named as concrete' },
   { id: 'wall-plaster', cls: WALLS, words: PLASTER, finish: 'plaster', why: 'a wall named as plaster or paint' },
@@ -211,22 +213,54 @@ export function classify(p: PartInfo, rules: Rule[] = RULES): Classified {
   return { finish: 'neutral', rule: 'default', why: 'nothing matched' };
 }
 
+/** a part as a sheet: how thick it is on average, how much of the rectangle round it is filled (a frame is a ring: little), and that rectangle's area in m² */
+export interface Sheet { thick: number; fill: number; across: number }
+/** reads one part's triangles (nine numbers each, in metres) as a sheet lying square to its largest face */
+export function sheetOf(t: ArrayLike<number>): Sheet {
+  let S = 0, V = 0, big = 0, d = [0, 0, 1];
+  const n = Math.floor(t.length / 9), N = new Float64Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const o = i * 9, ax = t[o] - t[0], ay = t[o + 1] - t[1], az = t[o + 2] - t[2], bx = t[o + 3] - t[0], by = t[o + 4] - t[1], bz = t[o + 5] - t[2], cx = t[o + 6] - t[0], cy = t[o + 7] - t[1], cz = t[o + 8] - t[2];
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z);
+    V += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6; S += l / 2;
+    if (l > 0) { N[i * 4] = x / l; N[i * 4 + 1] = y / l; N[i * 4 + 2] = z / l; N[i * 4 + 3] = l / 2; if (l > big) { big = l; d = [x / l, y / l, z / l]; } }
+  }
+  if (!(S > 0)) return { thick: 0, fill: 0, across: 0 };
+  // two directions along the sheet: level, and up it
+  const h = Math.hypot(d[0], d[2]), u = h > 1e-3 ? [d[2] / h, 0, -d[0] / h] : [1, 0, 0], v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, P = 0;
+  for (let i = 0; i < n * 9; i += 3) { const a = t[i] * u[0] + t[i + 1] * u[1] + t[i + 2] * u[2], b = t[i] * v[0] + t[i + 1] * v[1] + t[i + 2] * v[2]; u0 = Math.min(u0, a); u1 = Math.max(u1, a); v0 = Math.min(v0, b); v1 = Math.max(v1, b); }
+  for (let i = 0; i < n; i++) P += Math.abs(N[i * 4] * d[0] + N[i * 4 + 1] * d[1] + N[i * 4 + 2] * d[2]) * N[i * 4 + 3];
+  const across = (u1 - u0) * (v1 - v0);
+  return { thick: (2 * Math.abs(V)) / S, fill: across > 0 ? P / 2 / across : 0, across };
+}
+
 /**
- * A door whose parts are all solid is its leaf, not a frame: it takes a timber door finish (the frame is drawn round it, see
- * frameFor). Anything else keeps its own finish. Works on the parts of one element, in order.
+ * The parts of one door or window, read together. Its see-through parts are its glass and the rest its frame, whatever the
+ * element is called ("Single glass door" names the whole door, not each piece of it); with no part see-through, a plain thin
+ * sheet in it is the pane. A door whose parts are all solid is its leaf: a timber door finish (a frame is drawn round it where
+ * the model gives none, see needsFrame). Anything else keeps its own finish.
  */
-export function refineElement(cls: string, parts: Classified[]): Classified[] {
-  const c = normClass(cls);
+export function refineElement(cls: string, parts: Classified[], clear: boolean[] = [], sheets: (Sheet | undefined)[] = []): Classified[] {
+  const c = normClass(cls), quote = (p: Classified) => (/\(“/.test(p.why) ? p.why.slice(p.why.indexOf(' (“')) : '');
+  if ((c === 'IfcDoor' || c === 'IfcWindow') && parts.length > 1) {
+    const all = Math.max(...sheets.map((s) => s?.across ?? 0), 0), pane = parts.map((p, i) => { const s = sheets[i]; return !!s && s.thick < 0.04 && s.fill > 0.9 && s.fill < 1.1 && s.across > all * 0.08; });
+    const by = clear.some(Boolean) ? clear : (c === 'IfcWindow' ? !parts.some((p) => p.finish === 'glass') : false) || parts.every((p) => p.finish === 'glass') ? pane : [];
+    if (by.some(Boolean) && !by.every(Boolean)) parts = parts.map((p, i) => by[i]
+      ? (p.finish === 'glass' ? p : { finish: 'glass', rule: 'opening-pane', why: 'the plain thin sheet in a window with no glass named: its pane' + quote(p) })
+      : p.finish === 'glass' ? { finish: 'frameMetal', rule: 'opening-solid', why: 'the solid part of a glazed door or window: its frame' + quote(p) } : p);
+  }
   if (c === 'IfcDoor' && parts.length && parts.every((p) => p.finish === 'frameMetal' || p.finish === 'frameTimber' || p.finish === 'neutral'))
-    return parts.map((p) => ({ finish: 'door', rule: 'door-leaf', why: 'a door with no glass: its leaf, taken as stained timber' + (/\(“/.test(p.why) ? p.why.slice(p.why.indexOf(' (“')) : '') }));
+    return parts.map((p) => ({ finish: 'door', rule: 'door-leaf', why: 'a door with no glass: its leaf, taken as stained timber' + quote(p) }));
   return parts;
 }
 /** whether an element of this class, drawn with these finishes, needs a frame drawn round its glass or leaf: windows and
- *  doors whose model carries glass or a leaf but no frame part of its own */
-export function needsFrame(cls: string, finishes: Finish[]) {
+ *  doors whose model carries glass or a leaf but no frame part of its own, by its finish or by its shape (a casing is a ring) */
+export function needsFrame(cls: string, finishes: Finish[], sheets: (Sheet | undefined)[] = []) {
   const c = normClass(cls);
   if (c !== 'IfcWindow' && c !== 'IfcDoor') return false;
-  const hasFrame = finishes.some((f) => f === 'frameMetal' || f === 'frameTimber');
+  const all = Math.max(...sheets.map((s) => s?.across ?? 0), 0);
+  const hasFrame = finishes.some((f) => f === 'frameMetal' || f === 'frameTimber') || sheets.some((s) => !!s && s.fill < 0.5 && s.across > all * 0.8 && s.across > 0.2);
   return !hasFrame && finishes.some((f) => f === 'glass' || f === 'door');
 }
 
@@ -236,6 +270,8 @@ export function needsFrame(cls: string, finishes: Finish[]) {
  * from a material name alone or the catch-all are re-read; anything the class or a specific name decided stays.
  */
 export function refineByShape(c: Classified, cls: string, shape: { across: number; span: number; slope: number; up: number; high: number; fill?: number }): Classified {
+  // a slab that slopes, high on the building, is its roof whatever it is called
+  if (normClass(cls) === 'IfcSlab' && c.rule === 'slab' && shape.slope > 0.5 && shape.high > 0.45 && shape.across > 3) return { finish: 'roof', rule: 'roof-slab-by-shape', why: 'a slab that slopes, high on the building: taken as roof' };
   if (normClass(cls) && normClass(cls) !== 'IfcBuildingElementProxy') return c;
   if (c.finish === 'glass') return c;
   const loose = /^(mat-|default|proxy)/.test(c.rule);

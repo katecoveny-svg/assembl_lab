@@ -34,6 +34,7 @@ import { cameraPathPanel } from './cameraPathUI';
 import { flightPanel } from './flightUI';
 import { buildingBounds, type Box6 } from './modelBounds';
 import { contextGroup, toSceneRings, OUTLINE_CREDIT } from './contextBuildings';
+import { hidden, type Block } from './sight';
 import { ASSUMED_HEIGHT, gridWindow, heightFromGrids, heightFromTops, outlineRadius, readOutlines, type NzGrid, type Outline } from './contextRules';
 import { placePanel } from './placeUI';
 import { readFlight } from './flightPath';   // the fly-through editor and film (agent/model-dress-1123)
@@ -756,6 +757,7 @@ export const projectPlan: Project = {
     let centre = new THREE.Vector3();
     let radius = 20;
     let ownBox: THREE.Box3 | null = null;   // an opened model's own building box (buildingBounds): strays and site surfaces left out
+    let wholeBox: THREE.Box3 | null = null;   // the same with the roof and anything else over that footprint, for the light and the framing
     let groundAt = (_e: number, _n: number) => 0;
     const fitouts: THREE.Object3D[] = [];
     let plantObj: THREE.Object3D | null = null;
@@ -766,8 +768,11 @@ export const projectPlan: Project = {
     const b2Size = new THREE.Vector3();   // the building's own size (an opened model), for the camera path's surface sampler
     let sunFace: THREE.Vector3 | undefined;
     let traced: Built['traced'];
+    // a building opened from a file has its light followed too, as the homes built from plans have (?plainlight for the old way)
+    const traceOpened = input.kind !== 'plan' && !new URLSearchParams(location.search).has('plainlight');
     let openBox: THREE.Box3 | undefined;   // an opened model: its bounds in the page's frame
     let openFront: THREE.Vector3 | undefined;   // an opened model: the side its opening view looks from (its main front)
+    let openHour: number | undefined;   // the hour a private review of the model asks it to open at
     let siteNorth: [number, number] | undefined;
     let terrain: Terrain | null = null;
     let bushObj: THREE.Object3D | null = null;
@@ -1029,6 +1034,8 @@ export const projectPlan: Project = {
       openedModel = obj;
       const b2 = new THREE.Box3(new THREE.Vector3(bb.box[0] - bcx, 0, bb.box[2] - bcz), new THREE.Vector3(bb.box[3] - bcx, bb.box[4] - bb.box[1], bb.box[5] - bcz));
       ownBox = b2.clone();
+      // the whole of the building over that footprint, its roof as well, which a small model can lose as a stray; not the land it stands on
+      wholeBox = b2.clone(); { const w0 = (b2.max.x - b2.min.x) * 1.6 + 4, d0 = (b2.max.z - b2.min.z) * 1.6 + 4; for (const p of parts) { const x0 = p[0] - bcx, x1 = p[3] - bcx, z0 = p[2] - bcz, z1 = p[5] - bcz, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (x1 - x0 > w0 || z1 - z0 > d0 || mx < b2.min.x - 1 || mx > b2.max.x + 1 || mz < b2.min.z - 1 || mz > b2.max.z + 1 || p[4] - bb.box[1] < 0.3) continue; wholeBox.expandByPoint(new THREE.Vector3(x0, Math.max(b2.min.y, p[1] - bb.box[1]), z0)); wholeBox.expandByPoint(new THREE.Vector3(x1, p[4] - bb.box[1], z1)); } }
       centre = b2.getCenter(new THREE.Vector3());
       radius = Math.max(10, b2.getSize(new THREE.Vector3()).length() * 0.9);
       // model-dress: it opens as a person would see it, from a few paces off at a three-quarter angle with the sky behind
@@ -1040,7 +1047,9 @@ export const projectPlan: Project = {
       openFront = three.eye.clone().sub(centre).setY(0).normalize();
       keys.push(three);
       keys.push({ label: 'Aerial', eye: centre.clone().add(new THREE.Vector3(-radius * 0.7, radius * 0.7, radius * 0.9)), look: centre.clone() });
-      keys.push({ label: 'Eye level', eye: centre.clone().add(new THREE.Vector3(0, 1.6 - centre.y, radius * 0.8)), look: centre.clone() });
+      // eye level: square on to the side the opening view looks at most, where the way to it is open (as it was, for a model lit the plain way)
+      const f0 = three.eye.clone().sub(centre).setY(0), sideOn = !traceOpened ? new THREE.Vector3(0, 0, 1) : Math.abs(f0.x) > Math.abs(f0.z) ? new THREE.Vector3(Math.sign(f0.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign(f0.z) || 1);
+      keys.push({ label: 'Eye level', eye: centre.clone().addScaledVector(sideOn, radius * 0.8).setY(1.6), look: centre.clone() });
       const fromParam = new URLSearchParams(location.search).get(HANDOFF_PARAM);
       const handoffSite = handed && handed.id === fromParam ? handed.site : null;
       let preReview: { materialSpans?: Record<string, import('./modelReviewRules').MaterialSpanSpec>; sunHour?: number } | null = null;
@@ -1048,10 +1057,10 @@ export const projectPlan: Project = {
         try {
           const { readReview, sha256 } = await import('./modelReviewRules');
           preReview = readReview(JSON.parse(await handoffSite.files.walk_review.text()), await sha256(input.bytes));
-          if (preReview.sunHour !== undefined) sunHour = preReview.sunHour;
+          openHour = preReview.sunHour;
         } catch (e) { console.warn('private review material profile skipped:', (e as Error).message); }
       }
-      dressed = await dressModel(app, obj, { kind: input.kind, bytes: input.kind === 'ifc' ? input.bytes : undefined, quality: q, view: three, bounds: b2, materialSpans: preReview?.materialSpans, modelKey: modelKey(input.name, input.bytes.byteLength), handoffId: fromParam ?? undefined });   // model-dress: finishes, planting, light
+      dressed = await dressModel(app, obj, { kind: input.kind, traced: traceOpened, changed: () => app.relight(), bytes: input.kind === 'ifc' ? input.bytes : undefined, quality: q, view: three, bounds: b2, materialSpans: preReview?.materialSpans, modelKey: modelKey(input.name, input.bytes.byteLength), handoffId: fromParam ?? undefined });   // model-dress: finishes, planting, light
       // the chips say what this is: an opened model, not one generated from a plan
       const kindWord = input.kind.toUpperCase();
       const relabel = () => { const gen = [...document.querySelectorAll('#chips .chip')].find((c) => c.textContent === 'Generated from your plan model') as HTMLElement | undefined; if (gen) { gen.textContent = `Opened from your model (${kindWord})`; gen.title = 'The model as the architect drew it; finishes interpreted from its classes and material names'; } return !!gen; };
@@ -1090,12 +1099,15 @@ export const projectPlan: Project = {
     g.computeVertexNormals();
     const uv = g.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / M.sets.lawn.tile, -p.getZ(i) / M.sets.lawn.tile);
-    const ground = new THREE.Mesh(g, input.kind === 'plan' && !terrain ? hillsideMat(M.sets.lawn.tile) : M.lawn);
+    const ground = new THREE.Mesh(g, (input.kind === 'plan' && !terrain) || traceOpened ? hillsideMat(M.sets.lawn.tile) : M.lawn);
     ground.name = 'ground';
     ground.receiveShadow = true;
     ground.userData = { kind: 'terrain', name: 'Ground', source: 'assumed', note: 'From the plan model’s fall plane, or flat; not a survey.' };
     // the model carries its own ground (a site surface far wider than the building): the flat plane would fight it where they meet
-    if (dressed?.ownGround) { ground.visible = false; ground.userData.note += ' Hidden: this model carries its own ground.'; }
+    if (dressed?.ownGround) {
+      if (traceOpened && Number.isFinite(dressed.edgeY)) { ground.position.y = dressed.edgeY; ground.userData.note += ' Just under the edge of the model’s own ground, for the land past it.'; }
+      else { ground.visible = false; ground.userData.note += ' Hidden: this model carries its own ground.'; }
+    }
     // an IFC or GLB: the flat ground, and beside it the LiDAR ground once the site is read; the camera path drawn over both
     const modelGround = new THREE.Group(); modelGround.name = 'ground_layer';
     const lidarHolder = new THREE.Group(); lidarHolder.name = 'site_ground';
@@ -1137,9 +1149,14 @@ export const projectPlan: Project = {
         const demAt = (x: number, z: number) => { if (!R.dem) return NaN; const [e, n] = gr.world(x, z), c = Math.round(e - R.dem.originE), r = Math.round(R.dem.originN - n); return c < 0 || r < 0 || c >= R.dem.n || r >= R.dem.n ? NaN : R.dem.data[r * R.dem.n + c] - datum0; };
         const inSq = (x: number, z: number) => Math.abs(x - sq.cx) < halfSq && Math.abs(z - sq.cz) < halfSq;
         const yWide = (x: number, z: number) => { if (inSq(x, z)) return gr.yAt(x, z); const v = demAt(x, z); return v === v ? v : gr.yAt(x, z); };
-        const cg = contextGroup(items, (it) => {
+        const heightOf = (it: (typeof items)[number]) => {
           const a = heightFromGrids(it.o.rings[0], R.dsm, R.dem); if (a != null) { wide++; return { h: a, how: 'LINZ 1 m LiDAR surface less ground inside the outline' }; }
           const b = heightFromTops(it.ring, T); return b != null ? { h: b, how: 'LINZ 1 m LiDAR tops under the model' } : { h: null, how: `assumed ${ASSUMED_HEIGHT} m` };
+        };
+        const blocks: Block[] = [];   // where the neighbours stand, for a view that sees past them
+        const cg = contextGroup(items, (it) => {
+          const r = heightOf(it); let x = 0, z = 0; for (const q of it.ring) { x += q[0] / it.ring.length; z += q[1] / it.ring.length; }
+          blocks.push({ ring: it.ring.map((q) => [q[0], q[1]]), top: yWide(x, z) + (r.h ?? ASSUMED_HEIGHT) + 0.6 }); return r;
         }, yWide);
         for (const c of [...contextRoot.children]) { contextRoot.remove(c); c.traverse((o) => (o as THREE.Mesh).geometry?.dispose?.()); }
         contextRoot.add(cg.group);
@@ -1164,6 +1181,10 @@ export const projectPlan: Project = {
             }
           }
         }
+        if (dressed) await dressed.replant(gr.yAt, blocks).catch((e) => console.warn('planting could not step round the neighbours', e));
+        if (onModelGround !== gr) return;
+        app.relight();   // the neighbours give their shade and their colour to the light
+        if (traced?.opened) { traced.opened.hidden = (eye, to) => hidden(eye, to, blocks); dispatchEvent(new Event('assembl:neighbours')); }   // the page's board stands its views clear of them
         (window as unknown as { __context?: unknown }).__context = { read: R.list.length, radius: R.radius, complete: R.complete, shown: cg.total, under: items.left ?? 0, measured: cg.measured, why: R.why, centres: items.map((it) => { let x = 0, z = 0; for (const q of it.ring) { x += q[0]; z += q[1]; } return [Math.round(x / it.ring.length), Math.round(z / it.ring.length)]; }) };   // for checks from the console (this tab only)
         app.log(`Existing buildings: ${cg.total} from LINZ outlines within ${R.radius} m${R.complete ? '' : ' (more than LINZ sent)'}${items.left ? `, ${items.left} under the model left out` : ''}; ${cg.measured} with LiDAR heights${R.why ? ` (${R.why})` : ''}, the rest assumed at ${ASSUMED_HEIGHT} m. Finishes proposed by rule, not surveyed. ${OUTLINE_CREDIT}`);
       };
@@ -1179,6 +1200,7 @@ export const projectPlan: Project = {
           refreshPath();
           // the site as it is now: the existing buildings round it from LINZ outlines and LiDAR heights (contextBuildings.ts)
           for (const c of [...contextRoot.children]) contextRoot.remove(c);
+          if (traced?.opened?.hidden) { traced.opened.hidden = undefined; dispatchEvent(new Event('assembl:neighbours')); }
           if (gr) void drawContext(gr, box).catch((e) => app.log(`The existing buildings could not be read from LINZ (${(e as Error).message}); the model stands on its ground without them.`));
           // model-dress: the proposed planting follows the real ground (and the flat contact shade steps aside for it)
           if (dressed) void dressed.replant(gr ? gr.yAt : null).catch((e) => console.warn('planting could not follow the ground', e));
@@ -1193,6 +1215,15 @@ export const projectPlan: Project = {
         root: pathRoot, pickables: () => [lidarHolder.children.length ? lidarHolder : ground],
       });
       refreshPath = cp.refresh;
+      if (traceOpened && dressed) {
+        const D = dressed, whole = wholeBox ?? box, tall = whole.max.y - whole.min.y;
+        traced = {
+          house: model, around: () => [modelGround, contextRoot, ...D.layers.filter((l) => l.id === 'dress-planting').map((l) => l.object!)], groundAt: (x, z) => (onModelGround ? onModelGround.yAt(x, z) : D.level(x, z)), built: (x, z) => D.blocked(x, z),
+          floors: [{ x0: whole.min.x, x1: whole.max.x, z0: whole.min.z, z1: whole.max.z, y: whole.min.y }],
+          // two storeys may need four spaces one above another (below, above, a roof space and the sky); taller ones, six
+          opened: { box: whole, deep: tall > 9 ? 6 : 4, lights: D.lights },
+        };
+      }
       const reviewGround = (x: number, z: number) => (onModelGround ? onModelGround.yAt : (modelSurface ??= ((window as unknown as { __surface?: unknown }).__surface = surfaceSampler(model, new THREE.Box3().setFromCenterAndSize(centre.clone(), b2Size.clone()))) as (x: number, z: number) => number))(x,z);
       const fl = flightPanel(app, {
         name: input.name, handoffId: from && handed?.id === from ? from : null, frame: 'the scene: the model as opened, moved to stand at the origin (scene = file + shift)',
@@ -1248,6 +1279,7 @@ export const projectPlan: Project = {
       projectTitle: projDisplayTitle,
       groundAt: (x, z) => (onModelGround ? onModelGround.yAt(x, z) : groundAt(x, -z)),
       onChange: () => brandSuiteRef?.refresh(),
+      opened: input.kind !== 'plan',
     });
     const brandSuite = mountPracticeBrandAndAgents({
       app,
@@ -1323,7 +1355,7 @@ export const projectPlan: Project = {
       title: projDisplayTitle,
       traced,
       ...(input.kind === 'plan' && !input.plan.asBuilt ? { look: 'editorial' as const, sunFace, sunHour: input.plan.site?.sunHour ?? terrain?.sunHour, fogScale: terrain ? 0.22 : 1, shade: terrain?.trees?.length ? ((terrain as unknown as { clearing?: unknown }).clearing ? 1.06 : 1.22) : 1 } : {}),
-      ...(input.kind !== 'plan' ? { fog: [160, 1400] as [number, number], maxDistance: 600, look: 'editorial' as const, agx: true, sunFace: openFront ?? new THREE.Vector3(0.8, 0, -0.6), fogScale: Math.min(0.35, 12 / Math.max(12, radius)) } : {}),   // model-dress: sky, sun and haze as the example house has them, AgX kept; the sun comes from behind the left of the opening view, so the cast shadow falls forward into it   // room for the LiDAR square round an IFC or GLB
+      ...(input.kind !== 'plan' ? { fog: [160, 1400] as [number, number], maxDistance: 600, look: 'editorial' as const, agx: true, sunFace: openFront ?? new THREE.Vector3(0.8, 0, -0.6), ...(openHour === undefined ? {} : { sunHour: openHour }), fogScale: Math.min(0.35, 12 / Math.max(12, radius)) } : {}),   // model-dress: sky, sun and haze as the example house has them, AgX kept; the sun comes from behind the left of the opening view, so the cast shadow falls forward into it   // room for the LiDAR square round an IFC or GLB
       ...(terrain ? { maxDistance: 600, shadowRadius: 42, siteChip: { text: terrain.chip ?? (terrain.photo && terrain.photoKind !== 'contours' ? 'Site: LINZ LiDAR and aerial photo' : 'Site: surveyed ground, no aerial photo'), title: terrain.source ?? '' } } : {}),
       ...(terrain && input.kind === 'plan' && input.plan.asBuilt ? { fog: [220, 2600] as [number, number], sunHour: terrain.sunHour ?? 10 } : {}),
       north: siteNorth ? new THREE.Vector2(siteNorth[0], siteNorth[1]) : undefined,

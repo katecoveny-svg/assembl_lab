@@ -20,25 +20,26 @@ function tuft(seed: number, blades: number, rows: number) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }
 
-export function undergrowth(o: { at: { x: number; z: number }; groundAt: (x: number, z: number) => number; cover: (x: number, z: number) => number; blocked: (x: number, z: number) => boolean; few: boolean }) {
+export function undergrowth(o: { at: { x: number; z: number }; groundAt: (x: number, z: number) => number; cover: (x: number, z: number) => number; blocked: (x: number, z: number) => boolean; few: boolean; /** how much further out a large building pushes it all */ out?: number }) {
+  const out = o.out ?? 0;
   const g = new THREE.Group(); g.name = 'undergrowth'; const r = rng(77), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
   const leaf = leafOf(new THREE.MeshStandardMaterial({ name: 'grass_leaf', vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
   const want = o.few ? 3000 : 13000, kinds = 3, spots: [number, number, number, number][][] = [[], [], []], ferns: [number, number, number][] = [];
   for (let i = 0; i < want * 3 && spots[0].length + spots[1].length + spots[2].length < want; i++) {
-    const d = 4 + 26 * Math.sqrt(r()) * Math.sqrt(0.3 + 0.7 * r()), a = r() * 6.283, x = o.at.x + Math.cos(a) * d, z = o.at.z + Math.sin(a) * d; if (o.blocked(x, z)) continue;
+    const d = 4 + out * 0.6 + (26 + out * 0.5) * Math.sqrt(r()) * Math.sqrt(0.3 + 0.7 * r()), a = r() * 6.283, x = o.at.x + Math.cos(a) * d, z = o.at.z + Math.sin(a) * d; if (o.blocked(x, z)) continue;
     const k = o.cover(x, z); if (r() < k * 1.7) continue;
     // grass comes in patches, thinner towards the trees
     const p = Math.sin(x * 0.7 + 1.3) * Math.cos(z * 0.63) + Math.sin(x * 0.31 - z * 0.42 + 2) * 0.8; if (r() > 0.7 + p * 0.26) continue;
     spots[Math.floor(r() * kinds)].push([x, z, 0.75 + r() * 0.75, 0.75 + 0.5 * r()]);
   }
-  for (let i = 0; i < 6000 && ferns.length < (o.few ? 60 : 210); i++) { const d = 7 + 30 * Math.sqrt(r()), a = r() * 6.283, x = o.at.x + Math.cos(a) * d, z = o.at.z + Math.sin(a) * d; if (!o.blocked(x, z) && o.cover(x, z) > 0.34 && Math.sin(x * 0.45 + 2) * Math.cos(z * 0.5) > -0.25) ferns.push([x, z, 0.62 + r() * 0.5]); }
+  for (let i = 0; i < 6000 && ferns.length < (o.few ? 60 : 210); i++) { const d = 7 + out + 30 * Math.sqrt(r()), a = r() * 6.283, x = o.at.x + Math.cos(a) * d, z = o.at.z + Math.sin(a) * d; if (!o.blocked(x, z) && o.cover(x, z) > 0.34 && Math.sin(x * 0.45 + 2) * Math.cos(z * 0.5) > -0.25) ferns.push([x, z, 0.62 + r() * 0.5]); }
   spots.forEach((list, k) => {
     if (!list.length) return; const im = new THREE.InstancedMesh(tuft(11 + k * 7, o.few ? 8 : 13, o.few ? 2 : 3), leaf, list.length);
     list.forEach(([x, z, h, tone], i) => { m.compose(v.set(x, o.groundAt(x, z), z), q.setFromEuler(e.set((r() - 0.5) * 0.25, r() * 6.283, (r() - 0.5) * 0.25)), s.set(h * 1.15, h, h * 1.15)); im.setMatrixAt(i, m); im.setColorAt(i, c.setRGB(tone * (0.95 + r() * 0.25), tone, tone * 0.9)); });
     im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; im.receiveShadow = true; im.frustumCulled = false; im.name = 'grass'; im.raycast = () => {}; g.add(im);
   });
   if (ferns.length) {
-    const each = 9, im = new THREE.InstancedMesh(frond(45, 15, 1, false, 9).geo(), leafOf(new THREE.MeshStandardMaterial({ name: 'piupiu_frond', vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })), ferns.length * each); let n = 0;
+    const each = 9, im = new THREE.InstancedMesh(frond(45, 15, 1, false, 9).geo(), leafOf(new THREE.MeshStandardMaterial({ name: 'piupiu_frond', vertexColors: true, roughness: 0.62 })), ferns.length * each); let n = 0;
     ferns.forEach(([x, z, L], f) => { const y = o.groundAt(x, z); for (let k = 0; k < each; k++) { const az = (k / each) * 6.283 + f + r() * 0.35, up = 0.95 - r() * 0.4, len = L * (0.8 + r() * 0.35); m.compose(v.set(x, y + 0.03, z), q.setFromEuler(e.set(-up, -az + Math.PI / 2, (r() - 0.5) * 0.3, 'YXZ')), s.set(len, len, len)); im.setMatrixAt(n, m); const t = 0.8 + r() * 0.45; im.setColorAt(n++, c.setRGB(t, t * 1.06, t * 0.86)); } });
     im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'piupiu'; im.raycast = () => {}; g.add(im);
   }

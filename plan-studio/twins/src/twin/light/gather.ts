@@ -36,34 +36,43 @@ function mean(t: THREE.Texture | null | undefined): RGB {
 export interface Crowns { n: number; min: [number, number]; span: number; data: Uint16Array }
 export interface Gathered { soup: Soup; lamps: Lamp[]; house: { min: RGB; max: RGB }; crowns: Crowns | null; ms: number }
 
+/** `box`: the building itself, where a file holds more than that. `most`: about how many triangles to stop at, the smallest things left out first */
+export interface Bounds { reach?: number; box?: THREE.Box3; most?: number }
 /** `house`: what the rooms are part of. `around`: the ground, steps and planting near it. `reach`: how far out to look, metres. */
-export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt: (x: number, z: number) => number, reach = 60): Gathered {
-  const t0 = performance.now(), pos: number[] = [], rgb: number[] = [], kind: number[] = [], lamps: Lamp[] = [];
+export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt: (x: number, z: number) => number, opt: Bounds = {}): Gathered {
+  const t0 = performance.now(), lamps: Lamp[] = [], reach = opt.reach ?? 60; let pos = new Float32Array(9 << 16), rgb = new Uint8Array(3 << 16), kind = new Uint8Array(1 << 16), n3 = 0;
   const box = new THREE.Box3(), hv = new THREE.Vector3(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
   const put = (p: ArrayLike<number>, a: number, b: number, d: number, col: ArrayLike<number>, k: number) => {
-    for (const i of [a, b, d]) pos.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
-    for (let q = 0; q < 3; q++) rgb.push(Math.max(2, Math.min(235, col[q] * 255))); kind.push(k);
+    if (n3 === kind.length) { const p2 = new Float32Array(pos.length * 2), r2 = new Uint8Array(rgb.length * 2), k2 = new Uint8Array(kind.length * 2); p2.set(pos); r2.set(rgb); k2.set(kind); pos = p2; rgb = r2; kind = k2; }
+    let o = n3 * 9; for (let q = 0; q < 3; q++) { const i = (q === 0 ? a : q === 1 ? b : d) * 3; pos[o++] = p[i]; pos[o++] = p[i + 1]; pos[o++] = p[i + 2]; rgb[n3 * 3 + q] = Math.max(2, Math.min(235, col[q] * 255)); }
+    kind[n3++] = k;
   };
+  /** the size below which things are left out, where there is too much to follow light through all of it */
+  let least = 0;
+  const trisOf = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position')?.count ?? 0) / 3;
   const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
   /** a mesh in the world; `grain`: corners pulled to a grid this fine, or 0 to keep them */
   const solid = (g: THREE.BufferGeometry, w: THREE.Matrix4, col: RGB, k: number, tint: THREE.Color | null) => {
     const P = g.getAttribute('position'), I = g.index, V = g.getAttribute('color'), n = (I ? I.count : P.count) / 3; if (n < 1) return;
     if (!g.boundingSphere) g.computeBoundingSphere();
-    const s = w.getMaxScaleOnAxis(), R = (g.boundingSphere?.radius ?? 1) * s, grain = n > 260 && R < 12 ? Math.min(0.1, Math.max(0.015, R / 14)) : 0, turned = w.determinant() < 0;
+    const s = w.getMaxScaleOnAxis(), R = (g.boundingSphere?.radius ?? 1) * s, turned = w.determinant() < 0; if (R < least) return;
+    // small shaped things simply; a whole storey's worth of them in one piece, coarser still
+    const grain = n > 260 && R < 12 ? Math.min(0.1, Math.max(0.015, R / 14)) : n > 40000 ? Math.max(0.06, R / 1000) : 0;
     const at = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(w); at[i * 3] = v.x; at[i * 3 + 1] = v.y; at[i * 3 + 2] = v.z; }
-    let id: Int32Array | null = null, seen: Set<number> | null = null;
+    let id: Int32Array | null = null, seen: Set<number> | null = null; const one0: number[] = [];
     if (grain) {
       let x0 = 1e9, y0 = 1e9, z0 = 1e9; for (let i = 0; i < at.length; i += 3) { x0 = Math.min(x0, at[i]); y0 = Math.min(y0, at[i + 1]); z0 = Math.min(z0, at[i + 2]); }
-      const known = new Map<number, number>(); id = new Int32Array(P.count); seen = new Set();
+      const known = new Map<number, number>(); id = new Int32Array(P.count);
       for (let i = 0; i < P.count; i++) {
         const a = Math.round((at[i * 3] - x0) / grain), b = Math.round((at[i * 3 + 1] - y0) / grain), d = Math.round((at[i * 3 + 2] - z0) / grain), key = (a * 2048 + b) * 2048 + d;
-        let q = known.get(key); if (q === undefined) known.set(key, (q = i)); id[i] = q;
+        let q = known.get(key); if (q === undefined) { known.set(key, (q = one0.length)); one0.push(i); } id[i] = q;
       }
+      if (one0.length < 131072) seen = new Set();
     }
     const one: RGB = [...col];
     for (let t = 0; t < n; t++) {
       let a = I ? I.getX(t * 3) : t * 3, b = I ? I.getX(t * 3 + 1) : t * 3 + 1, d = I ? I.getX(t * 3 + 2) : t * 3 + 2; const va = a;
-      if (id && seen) { a = id[a]; b = id[b]; d = id[d]; if (a === b || b === d || a === d) continue; const lo = Math.min(a, b, d), hi = Math.max(a, b, d), key = (lo * 131072 + (a + b + d - lo - hi)) * 131072 + hi; if (seen.has(key)) continue; seen.add(key); }
+      if (id) { a = id[a]; b = id[b]; d = id[d]; if (a === b || b === d || a === d) continue; if (seen) { const lo = Math.min(a, b, d), hi = Math.max(a, b, d), key = (lo * 131072 + (a + b + d - lo - hi)) * 131072 + hi; if (seen.has(key)) continue; seen.add(key); } a = one0[a]; b = one0[b]; d = one0[d]; }
       if (V) for (let q = 0; q < 3; q++) one[q] = col[q] * [V.getX(va), V.getY(va), V.getZ(va)][q];
       if (tint) { one[0] *= tint.r; one[1] *= tint.g; one[2] *= tint.b; }
       if (turned) put(at, a, d, b, one, k); else put(at, a, b, d, one, k);
@@ -75,16 +84,17 @@ export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt
   const mesh = (o: THREE.Mesh) => {
     const mats = Array.isArray(o.material) ? o.material : [o.material], M = mats[0] as THREE.MeshPhysicalMaterial, g = o.geometry; if (!M || !g?.getAttribute('position')) return;
     if ((M as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial || M.blending === THREE.AdditiveBlending || (M as unknown as { isShadowMaterial?: boolean }).isShadowMaterial) return;
-    const name = `${o.name} ${M.name ?? ''}`, glassy = /glass|pane|glaz/i.test(name), clear = (M.transparent && ((M.opacity ?? 1) < 0.5 || glassy)) || (M.transmission ?? 0) > 0.3;
+    const name = `${o.name} ${M.name ?? ''}`, glassy = !!o.userData.glass || /glass|pane|glaz/i.test(name), clear = !!o.userData.glass || (M.transparent && ((M.opacity ?? 1) < 0.5 || glassy)) || (M.transmission ?? 0) > 0.3;
     if (clear) { if (glassy || (M.transmission ?? 0) > 0.3) solid(g, o.matrixWorld, [0.5, 0.5, 0.5], GLASS, null); return; }
     const mc = mean(M.map), col: RGB = [M.color.r * mc[0], M.color.g * mc[1], M.color.b * mc[2]]; if (M.metalness > 0.6 && !M.metalnessMap) for (let a = 0; a < 3; a++) col[a] *= 0.6;
     // a lit shade is a lamp in its own right
     const e = M.emissive ? (M.emissive.r + M.emissive.g + M.emissive.b) / 3 : 0;
     const im = o as THREE.InstancedMesh;
     if (/ground_survey|ground_far/.test(o.name)) return sheet(o, M);
+    if (opt.most && o.name === 'ground') { const r = reach + 60, y = o.getWorldPosition(v).y - 0.01; put([hv.x - r, y, hv.z - r, hv.x - r, y, hv.z + r, hv.x + r, y, hv.z + r, hv.x + r, y, hv.z - r], 0, 1, 2, [0.085, 0.1, 0.045], SOLID); put([hv.x - r, y, hv.z - r, hv.x + r, y, hv.z + r, hv.x + r, y, hv.z - r], 0, 1, 2, [0.085, 0.1, 0.045], SOLID); return; }   // level: two triangles do for it
     if (im.isInstancedMesh) {
       const leafy = /foliage|leaves|frond|harakeke/i.test(name); if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox!); bb.getCenter(centre); bb.getSize(size);
-      const tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+      const tris = trisOf(g);
       for (let i = 0; i < im.count; i++) {
         im.getMatrixAt(i, m4); m4.premultiply(im.matrixWorld);
         if (im.instanceColor) im.getColorAt(i, c); else c.setRGB(1, 1, 1);
@@ -94,7 +104,7 @@ export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt
           // most of a crown's height is bare stem lower down: the leaves are its upper part
           const tall = (size.y * s) / 2, up = whole && /kanuka/.test(name) ? tall * 0.42 : tall * 0.8; if (whole && /kanuka/.test(name)) v.y += tall * 0.45;
           solid(whole ? blobGeo : bitGeo, new THREE.Matrix4().compose(v, q0, new THREE.Vector3(R * 0.82, up, R * 0.82)), [0.085, 0.12, 0.05], LEAF, null);
-        } else if (tris * im.count < 60000) { v.setFromMatrixPosition(m4); if (near(v.x, v.z, reach)) solid(g, m4.clone(), col, SOLID, im.instanceColor ? c : null); }
+        } else if (tris * im.count < (opt.most ? opt.most / 8 : 60000)) { v.setFromMatrixPosition(m4); if (near(v.x, v.z, reach)) solid(g, m4.clone(), col, SOLID, im.instanceColor ? c : null); }
       }
       return;
     }
@@ -113,7 +123,11 @@ export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt
       put(at, a, a + m, a + 1, col, SOLID); put(at, a + 1, a + m, a + m + 1, col, SOLID);
     }
   };
-  house.updateWorldMatrix(true, true); box.setFromObject(house); box.getCenter(hv);
+  house.updateWorldMatrix(true, true); if (opt.box) box.copy(opt.box); else box.setFromObject(house); box.getCenter(hv);
+  if (opt.most) {
+    const all: [number, number][] = []; let sum = 0; house.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.geometry?.getAttribute('position')) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const t = trisOf(m.geometry); all.push([m.geometry.boundingSphere!.radius * m.matrixWorld.getMaxScaleOnAxis(), t > 260 ? Math.min(t, 260 + t * 0.4) : t]); });
+    all.sort((a, b) => b[0] - a[0]); for (const [R, t] of all) if ((sum += t) > opt.most) { least = R; break; }
+  }
   const walk = (root: THREE.Object3D) => root.traverse((o) => {
     const l = o as THREE.PointLight; if (l.isPointLight) { l.getWorldPosition(v); lamps.push({ p: [v.x, v.y, v.z], i: 1 }); return; }
     if ((o as THREE.Mesh).isMesh && shown(o)) mesh(o as THREE.Mesh);
@@ -129,5 +143,5 @@ export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, g = groundAt(min[0] + (i + 0.5) * cell, min[1] + (j + 0.5) * cell); data[k * 4] = half(1 - gap[k]); data[k * 4 + 1] = half(g); data[k * 4 + 2] = half(wt[k] > 1e-3 ? Math.max(1, sum[k] / wt[k] - g) : 1); data[k * 4 + 3] = half(1); }
     crowns = { n, min, span, data };
   }
-  return { crowns, soup: { pos: new Float32Array(pos), rgb: new Uint8Array(rgb), kind: new Uint8Array(kind), tris: kind.length }, lamps, house: { min: box.min.toArray() as RGB, max: box.max.toArray() as RGB }, ms: performance.now() - t0 };
+  return { crowns, soup: { pos: pos.slice(0, n3 * 9), rgb: rgb.slice(0, n3 * 3), kind: kind.slice(0, n3), tris: n3 }, lamps, house: { min: box.min.toArray() as RGB, max: box.max.toArray() as RGB }, ms: performance.now() - t0 };
 }

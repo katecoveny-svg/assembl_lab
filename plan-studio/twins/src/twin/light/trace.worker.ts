@@ -5,7 +5,7 @@ const w = self as unknown as { onmessage: (e: MessageEvent) => void; postMessage
 w.onmessage = (e) => {
   const m = e.data;
   try {
-    if (m.soup) { const t0 = performance.now(); t = new Tracer(m.soup, m.floors, m.house, m.opt); const map = t.packMap(); w.postMessage({ plan: t.plan, map, ms: performance.now() - t0, points: t.count, tris: m.soup.tris }, [map.buffer]); }
+    if (m.soup) { const t0 = performance.now(); t = new Tracer(m.soup, m.floors, m.house, m.opt); const map = t.packMap(); w.postMessage({ plan: t.plan, map, hang: t.hang, ms: performance.now() - t0, points: t.count, tris: m.soup.tris }, [map.buffer]); }
     if (m.lights) { next = m; setTimeout(run, 0); }   // the newest hour asked for wins
   } catch (err) { w.postMessage({ error: String(err) }); }
 };

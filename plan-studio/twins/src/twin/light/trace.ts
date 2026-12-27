@@ -11,7 +11,8 @@ export const SOLID = 0, LEAF = 1, GLASS = 2;
 export interface Lattice { min: [number, number, number]; step: [number, number, number]; n: [number, number, number] }
 /** a floor to stand on: a rectangle in plan and its level */
 export interface FloorRect { x0: number; x1: number; z0: number; z1: number; y: number }
-export interface Plan { inner: Lattice; outer: Lattice; map: { x0: number; z0: number; cell: number; w: number; h: number }; tex: { w: number; h: number; d: number } }
+export interface Plan { inner: Lattice; outer: Lattice; map: { x0: number; z0: number; cell: number; w: number; h: number; /** how many spaces, one above another, a square of the map may hold */ deep: number }; tex: { w: number; h: number; d: number } }
+export interface Reach { inner?: number; outer?: number; margin?: number; raysIn?: number; raysOut?: number; most?: number; /** more than one for a building opened from a file, whose floors are found by looking (`spaces`) */ deep?: number }
 export interface Lamp { p: [number, number, number]; i: number }
 export interface Lights {
   /** towards the sun, and what it lands on a surface square to it */
@@ -19,6 +20,8 @@ export interface Lights {
   /** the sky all round, longitude across and latitude down, y up: `sky[(row * w + column) * 3]` */
   sky: Float32Array; skyW: number; skyH: number;
   lamps: Lamp[]; lampColour: [number, number, number];
+  /** how bright the lights hung in the rooms of an opened building are, one for each place found for them (`hang`) */
+  hung?: number;
   bounces?: number;
 }
 
@@ -132,24 +135,32 @@ export class Boxes {
 }
 
 // --- the points, and which of them a surface may read ------------------------------------------------------------------
-const OPEN = 1e4;
+const OPEN = 1e4, NONE = 9e3;
 /** the most a coordinate may be and the least, among points along one line, so that nothing reads through a wall */
 const first = (v: number, min: number, step: number) => Math.ceil((v - min) / step - 0.5 - 1e-3), last = (v: number, min: number, step: number) => Math.floor((v - min) / step - 0.5 + 1e-3);
+
+export interface Box6 { min: [number, number, number]; max: [number, number, number] }
 
 export class Tracer {
   boxes: Boxes; plan!: Plan;
   /** for each square of the map: the room's reach along x and z, counted in points of the inner lattice; whether it is a room */
   reach!: Uint8Array; room!: Uint8Array; low!: Float32Array; high!: Float32Array;
+  /** in an opened building, the space a square was given its own from: itself, for one that a line dropped from above found */
+  src!: Int32Array;
   at!: Float32Array; valid!: Uint8Array; rays: number[] = [0, 0]; dirs: Float32Array[] = [];
   private inner = 0; count = 0;
   private hitK!: Int32Array; private near!: Int32Array; private flip!: Uint8Array; private hitP!: Float32Array; private from!: Int32Array;
   /** eight numbers short of twenty: how much light, and which way, for red, green and blue: [r, rx, ry, rz, g, …] */
   sh!: Float32Array;
-  readonly soup: Soup; readonly floors: FloorRect[];
-  constructor(soup: Soup, floors: FloorRect[], house: { min: [number, number, number]; max: [number, number, number] }, opt: { inner?: number; outer?: number; margin?: number; raysIn?: number; raysOut?: number; most?: number } = {}) {
-    this.soup = soup; this.floors = floors;
+  readonly soup: Soup; readonly floors: FloorRect[]; readonly deep: number;
+  /** whether the file's surfaces face outwards (1), are all inside out (-1), or face any way at all (0) */
+  private out = 1; private slack = 0.15;
+  /** where a light would hang in each room found: x, ceiling, z and the floor below */
+  hang: number[] = [];
+  constructor(soup: Soup, floors: FloorRect[], house: Box6, opt: Reach = {}) {
+    this.soup = soup; this.floors = floors; this.deep = opt.deep ?? 1;
     this.boxes = new Boxes(soup);
-    this.layout(house, opt.inner ?? 0.8, opt.outer ?? 1.6, opt.margin ?? 5, opt.most ?? 5200);
+    if (this.deep > 1) this.spaces(house, opt.inner ?? 0.8, opt.outer ?? 1.6, opt.margin ?? 5, opt.most ?? 5200); else this.layout(house, opt.inner ?? 0.8, opt.outer ?? 1.6, opt.margin ?? 5, opt.most ?? 5200);
     this.rays = [opt.raysIn ?? 384, opt.raysOut ?? 192];
     this.dirs = this.rays.map((n) => { const d = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; d[i * 3] = Math.cos(a) * r; d[i * 3 + 1] = y; d[i * 3 + 2] = Math.sin(a) * r; } return d; });
     this.cast();
@@ -159,7 +170,7 @@ export class Tracer {
   private layout(house: { min: [number, number, number]; max: [number, number, number] }, si: number, so: number, margin: number, most: number) {
     const B = this.boxes, F = this.floors, x0 = Math.min(...F.map((f) => f.x0)), x1 = Math.max(...F.map((f) => f.x1)), z0 = Math.min(...F.map((f) => f.z0)), z1 = Math.max(...F.map((f) => f.z1)), y0 = Math.min(...F.map((f) => f.y));
     const oMin = [house.min[0] - margin, house.min[1] - 0.4, house.min[2] - margin], oMax = [house.max[0] + margin, house.max[1] + 2.2, house.max[2] + margin];
-    const cell = Math.max(0.15, Math.max(oMax[0] - oMin[0], oMax[2] - oMin[2]) / 250), w = Math.ceil((oMax[0] - oMin[0]) / cell), h = Math.ceil((oMax[2] - oMin[2]) / cell), map = { x0: oMin[0], z0: oMin[2], cell, w, h };
+    const cell = Math.max(0.15, Math.max(oMax[0] - oMin[0], oMax[2] - oMin[2]) / 250), w = Math.ceil((oMax[0] - oMin[0]) / cell), h = Math.ceil((oMax[2] - oMin[2]) / cell), map = { x0: oMin[0], z0: oMin[2], cell, w, h, deep: 1 };
     this.room = new Uint8Array(w * h); this.low = new Float32Array(w * h).fill(-OPEN); this.high = new Float32Array(w * h).fill(OPEN);
     // a room is where there is something overhead and, looking round, walls or glass nearly every way
     let top = y0 + 2.4;
@@ -227,26 +238,171 @@ export class Tracer {
     }
   }
 
+  /** 1 if walls or glass stand nearly every way from here, 0 if they do not, -1 if here is inside something solid */
+  private shut(x: number, y: number, z: number, H: Box6): number {
+    const B = this.boxes; let n = 0, shut = 0, back = 0;
+    for (let a = 0; a < 16; a++) {
+      if (a === 8 && (shut === 8 || shut < 4)) break;
+      n++; const q = (((a * 2) % 16) + (a > 7 ? 1 : 0) + 0.31) * (Math.PI / 8), dx = Math.cos(q), dz = Math.sin(q), g = B.hit(x, y, z, dx, 0.002, dz, 120, false, true, 0); if (g < 0 || B.kind[g] === LEAF) continue;
+      const hx = x + dx * B.t, hz = z + dz * B.t; if (hx < H.min[0] - 0.3 || hx > H.max[0] + 0.3 || hz < H.min[2] - 0.3 || hz > H.max[2] + 0.3) continue;
+      shut++; if (B.kind[g] === SOLID && (B.nrm[g * 3] * dx + B.nrm[g * 3 + 2] * dz) * this.out > 0.2) back++;
+    }
+    return back > n * 0.6 ? -1 : shut >= n * 0.75 ? 1 : 0;
+  }
+  /** which of a square's spaces a height falls in, or the nearest to it; -1 where the square holds none */
+  space(k: number, y: number): number {
+    const D = this.deep; let best = 900, got = -1;
+    for (let q = k * D; q < k * D + D; q++) { const d = Math.max(this.low[q] - y, y - this.high[q], 0); if (d < best) { best = d; got = q; } }
+    return got;
+  }
+  /**
+   * A building opened from a file does not say where its floors are. So every square of the map is looked down from above, like a plumb line
+   * let through each storey, and every space tall enough to stand in is kept: its floor, its ceiling, and whether it is a room.
+   */
+  private spaces(H: Box6, si: number, so: number, margin: number, most: number) {
+    const B = this.boxes, D = this.deep, pad = 1.5, [hx0, hy0, hz0] = H.min, [hx1, hy1, hz1] = H.max, oMin = [hx0 - margin, hy0 - 0.4, hz0 - margin], oMax = [hx1 + margin, hy1 + 2.2, hz1 + margin];
+    const cell = Math.max(0.15, (Math.max(hx1 - hx0, hz1 - hz0) + 2 * pad) / 360), w = Math.ceil((hx1 - hx0 + 2 * pad) / cell), h = Math.ceil((hz1 - hz0 + 2 * pad) / cell), n = w * h, map = { x0: hx0 - pad, z0: hz0 - pad, cell, w, h, deep: D };
+    const lo = (this.low = new Float32Array(n * D).fill(NONE)), hi = (this.high = new Float32Array(n * D).fill(NONE)), room = (this.room = new Uint8Array(n * D)), src = (this.src = new Int32Array(n * D).fill(-1)), X = (k: number) => map.x0 + ((k % w) + 0.5) * cell, Z = (k: number) => map.z0 + (Math.floor(k / w) + 0.5) * cell;
+    this.slack = Math.max(0.15, cell * 0.75);
+    // some files have their surfaces inside out, or every which way: the first thing met from above should face up
+    { let up = 0, all = 0; for (let a = 0; a < 576; a++) { const g = B.hit(hx0 + ((a % 24) + 0.5) * (hx1 - hx0) / 24, hy1 + 1, hz0 + (Math.floor(a / 24) + 0.5) * (hz1 - hz0) / 24, 1e-5, -1, 1e-5, hy1 - hy0, false, true, 0); if (g >= 0 && B.kind[g] !== LEAF) { all++; if (B.nrm[g * 3 + 1] > 0) up++; } } this.out = all && up > all * 0.8 ? 1 : all && up < all * 0.2 ? -1 : 0; }
+    const ys: number[] = [], spans: [number, number, number][] = [], over: number[] = [];
+    for (let k = 0; k < n; k++) {
+      const x = X(k), z = Z(k); ys.length = 0; spans.length = 0; let y = hy1 + 1;
+      for (let m = 0; m < 80; m++) { const g = B.hit(x, y, z, 1e-5, -1, 1e-5, 1e3, false, true, 0); if (g < 0) break; y -= B.t; if (B.kind[g] !== LEAF) ys.push(y, B.nrm[g * 3 + 1] * this.out); y -= 2e-3; }
+      spans.push([ys.length ? ys[0] : -OPEN, OPEN, 0]);
+      for (let m = 0; m + 3 < ys.length; m += 2) {
+        const top = ys[m], foot = ys[m + 2], tall = top - foot; if (tall < 0.12 || (ys[m + 1] > 0 && ys[m + 3] < 0)) continue;   // the inside of a wall
+        if (tall < 1.4) { if (tall > 0.2) over.push(k, foot, top); continue; }   // too low to stand in: over a wardrobe, or a ceiling
+        const r = this.shut(x, foot + Math.min(1.9, tall * 0.72), z, H); if (r >= 0) spans.push([foot, top, r]);
+      }
+      // no room for them all: the least of those that are not rooms goes first, never the sky
+      while (spans.length > D) { let q = 1, v = 1e9; for (let a = 1; a < spans.length; a++) { const u = (spans[a][2] ? 10 : 0) + Math.min(6, spans[a][1] - spans[a][0]); if (u < v) { v = u; q = a; } } spans.splice(q, 1); }
+      spans.sort((a, b) => a[0] - b[0]).forEach(([a, b, r], g) => { const q = k * D + g; lo[q] = a; hi[q] = b; room[q] = r; if (r) src[q] = q; });
+    }
+    const beside = [-1, 1, -w, w], lap = (a: number, b: number) => Math.min(hi[a], hi[b]) - Math.max(lo[a], lo[b]);
+    /** the room beside space `q` in square `m`, if they are one and the same air */
+    const next = (q: number, m: number) => { for (let g = m * D; g < m * D + D; g++) if (room[g] && lap(q, g) > 1) return g; return -1; };
+    const inside = (f: (k: number) => void) => { for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) f(j * w + i); };
+    /** the same, with no wall between the two: a partition can be thinner than a square and leave none of its own */
+    const gate = new Uint8Array(n * D * 2), open = (q: number, m: number): number => {
+      const k = Math.floor(q / D), g = next(q, m); if (g < 0) return -1; const a = m > k ? q : g, b = m > k ? g : q, on = a * 2 + (Math.abs(m - k) === 1 ? 0 : 1);
+      if (!gate[on]) { const ka = Math.floor(a / D), foot = Math.max(lo[a], lo[b]), y = foot + Math.min(1.35, (Math.min(hi[a], hi[b]) - foot) * 0.55), dx = on & 1 ? 1e-6 : 1, dz = on & 1 ? 1 : 1e-6; gate[on] = B.hit(X(ka), y, Z(ka), dx, 1e-6, dz, cell, false, true, 0) >= 0 ? 2 : 1; }
+      return gate[on] === 1 ? g : -1;
+    };
+    // a square that disagrees with all round it is a post or a door frame, or the hollow in a wall: that is part of the wall, and not out of doors
+    for (let pass = 0; pass < 2; pass++) { const flip: number[] = []; inside((k) => { for (let q = k * D; q < k * D + D; q++) { if (lo[q] === NONE) continue; let s = 0; for (const b of beside) if (next(q, k + b) >= 0) s++; if ((room[q] && s === 0) || (!room[q] && s === 4 && hi[q] < OPEN)) flip.push(q); } }); for (const q of flip) { if (room[q]) lo[q] = hi[q] = NONE; room[q] ^= 1; src[q] = room[q] ? q : -1; } }
+    // the hollow of a thick wall, or a duct, is shut in as well, but nowhere in it is there room for a person: that is part of the wall
+    { const wide = Math.max(2, Math.floor(0.76 / cell)), run = new Uint16Array(n * D), keep = new Uint8Array(n * D);
+      inside((k) => { for (let q = k * D; q < k * D + D; q++) if (room[q]) { const l = open(q, k - 1), u = open(q, k - w), c = l < 0 || u < 0 ? -1 : open(l, k - 1 - w); run[q] = 1 + (c < 0 ? 0 : Math.min(run[l], run[u], run[c])); } });
+      for (let q = 0; q < n * D; q++) if (run[q] >= wide) for (let j = 0, r = q, kr = Math.floor(q / D); j < wide && r >= 0; j++, r = open(r, kr - w), kr -= w) for (let i = 0, g = r, kg = kr; i < wide && g >= 0; i++, g = open(g, kg - 1), kg--) keep[g] = 1;
+      for (let q = 0; q < n * D; q++) if (room[q] && !keep[q]) { lo[q] = hi[q] = NONE; room[q] = 0; src[q] = -1; } }
+    // a table is not the floor and a lampshade is not the ceiling: what stands clear of the level round it, and is no bigger than furniture, takes
+    // that level, but never any of the space over or under it (a ceiling that slopes with its roof, or steps down over a hall, is neither)
+    { const lo0 = lo.slice(), hi0 = hi.slice(), step = Math.max(0.2, cell * 1.35), seen = new Int32Array(n * D), under = (q: number) => { for (let g = q - 1; g >= q - (q % D); g--) if (lo0[g] !== NONE) return hi0[g] + 0.02; return -OPEN; }, over = (q: number) => { for (let g = q + 1; g < q - (q % D) + D; g++) if (lo0[g] !== NONE) return lo0[g] - 0.02; return OPEN; };
+      let mark = 0; for (let pass = 0; pass < 2; pass++) for (const up of [false, true]) {
+        const at = (up ? hi : lo).slice(), most = (up ? 2 : 8) / (cell * cell), far = up ? 0.9 : 1.15, set: [number, number][] = []; mark++;
+        for (let s = 0; s < n * D; s++) {
+          if (!room[s] || seen[s] === mark) continue; const all = [s]; seen[s] = mark; let level = NaN;
+          for (let a = 0; a < all.length; a++) { const q = all[a], k = Math.floor(q / D); for (const d of beside) { const g = k + d < 0 || k + d >= n ? -1 : open(q, k + d); if (g < 0) continue; const by = at[g] - at[q]; if (Math.abs(by) < step) { if (seen[g] !== mark) { seen[g] = mark; all.push(g); } } else if (up ? by > 0 && by < far : by < 0 && by > -far) level = Number.isNaN(level) ? at[g] : up ? Math.max(level, at[g]) : Math.min(level, at[g]); } }
+          if (all.length < most && !Number.isNaN(level)) for (const q of all) set.push([q, level]);
+        }
+        for (const [q, v] of set) if (up) hi[q] = Math.min(v, over(q)); else lo[q] = Math.max(v, under(q));
+      } }
+    /** gives square `k` the space `q` of another, if it has none of its own at that height and a place to keep it */
+    const give = (k: number, q: number) => { let free = -1; for (let g = k * D; g < k * D + D; g++) { if (lo[g] === NONE) { if (free < 0) free = g; } else if (lap(g, q) > 0.3) return false; } if (free < 0) return false; lo[free] = lo[q]; hi[free] = hi[q]; room[free] = room[q]; src[free] = room[q] ? src[q] : -1; return true; };
+    // a wardrobe or a run of cupboards stands in its room: the air over it is that room's, and so is the square it stands on
+    for (let pass = 0, left = over; pass < 14 && left.length; pass++) {
+      const rest: number[] = [], got: [number, number][] = [];
+      for (let a = 0; a < left.length; a += 3) {
+        const k = left[a], i = k % w, j = Math.floor(k / w); let q = -1; if (i < 1 || j < 1 || i > w - 2 || j > h - 2) continue;
+        for (const d of beside) if (q < 0 && B.hit(X(k), (left[a + 1] + left[a + 2]) / 2, Z(k), Math.abs(d) === 1 ? d : 1e-6, 1e-6, Math.abs(d) === 1 ? 1e-6 : Math.sign(d), cell, false, true, 0) < 0) for (let g = (k + d) * D; g < (k + d) * D + D && q < 0; g++) if (room[g] && Math.min(hi[g], left[a + 2]) - Math.max(lo[g], left[a + 1]) > (left[a + 2] - left[a + 1]) * 0.6) q = g;
+        if (q >= 0) got.push([k, q]); else rest.push(k, left[a + 1], left[a + 2]);
+      }
+      if (!got.length) break; for (const [k, q] of got) give(k, q); left = rest;
+    }
+    // a square whose middle is inside a wall belongs to the room on its nearest side
+    { const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]], add: [number, number][] = []; inside((k) => {
+      const mine: number[] = []; for (const d of beside) for (let g = (k + d) * D; g < (k + d) * D + D; g++) {
+        if (!room[g]) continue; let has = false; for (let q = k * D; q < k * D + D; q++) if (lo[q] !== NONE && lap(q, g) > 0.6) has = true; if (has || mine.some((b) => lap(b, g) > 0.6)) continue;
+        const x = X(k), z = Z(k), eye = lo[g] + Math.min(1.3, (hi[g] - lo[g]) / 2), away = dirs.map(([a, b]) => (B.hit(x, eye, z, a || 1e-6, 1e-6, b || 1e-6, 1, false, true, 0) >= 0 ? B.t : 1)), order = [0, 1, 2, 3].sort((a, b) => away[a] - away[b]);
+        for (const o of order) { const i = Math.floor((x + dirs[o][0] * (away[o] + cell * 0.6) - map.x0) / cell), j = Math.floor((z + dirs[o][1] * (away[o] + cell * 0.6) - map.z0) / cell); if (i < 0 || j < 0 || i >= w || j >= h) continue; const q = this.space(j * w + i, eye); if (q < 0 || eye < lo[q] || eye > hi[q]) continue; add.push([k, q]); mine.push(q); break; }
+      }
+    }); for (const [k, q] of add) give(k, q); }
+    // and the middle of a thicker one to whatever its neighbours have, so no square near a room is left without
+    for (let pass = 0; pass < 5; pass++) { const add: [number, number][] = []; inside((k) => { const mine: number[] = []; for (const d of beside) for (let g = (k + d) * D; g < (k + d) * D + D; g++) { if (!room[g] || mine.some((b) => lap(b, g) > 0.3)) continue; let has = false; for (let q = k * D; q < k * D + D; q++) if (lo[q] !== NONE && lap(q, g) > 0.3) has = true; if (!has) { mine.push(g); add.push([k, g]); } } }); if (!add.length) break; for (const [k, q] of add) give(k, q); }
+    // the lattice indoors, finer; the one outdoors, wider; each opened out if there would be too many
+    let air = 0, y0 = 1e9, top = -1e9; for (let q = 0; q < n * D; q++) if (room[q]) { air += (hi[q] - lo[q]) * cell * cell; y0 = Math.min(y0, lo[q]); top = Math.max(top, hi[q]); } if (!air) { y0 = hy0; top = hy0 + 2.4; }
+    let ki = 1, ko = 1; const high = () => Math.min(1.2, 0.72 * ki), nOut = () => ((oMax[0] - oMin[0]) * (oMax[2] - oMin[2]) * (oMax[1] - oMin[1])) / (0.86 * (so * ko) ** 3);
+    while (air / ((si * ki) ** 2 * high()) > most * 0.65) ki *= 1.05; while (nOut() > most * 0.42) ko *= 1.05;
+    const fit = (a: number, b: number, s: number) => { const c = Math.max(1, Math.min(250, Math.round((b - a) / s))); return [(b - a) / c, c]; };
+    const [ix, nx] = fit(hx0, hx1, si * ki), [iy, ny] = fit(y0, top, high()), [iz, nz] = fit(hz0, hz1, si * ki), [ox, mx] = fit(oMin[0], oMax[0], so * ko), [oy, my] = fit(oMin[1], oMax[1], so * ko * 0.86), [oz, mz] = fit(oMin[2], oMax[2], so * ko);
+    const inner: Lattice = { min: [hx0, y0, hz0], step: [ix, iy, iz], n: [nx, ny, nz] }, outer: Lattice = { min: oMin as [number, number, number], step: [ox, oy, oz], n: [mx, my, mz] };
+    this.plan = { inner, outer, map, tex: { w: Math.max(nx, mx), h: Math.max(ny, my), d: 3 * (nz + mz) } }; this.inner = nx * ny * nz; this.count = this.inner + mx * my * mz;
+    // how far each space can see before a wall, along x and along z, as the first and last point it may read
+    this.reach = new Uint8Array(n * D * 4);
+    for (const own of [true, false]) for (let q = 0; q < n * D; q++) {
+      if (!room[q] || (src[q] === q) !== own) continue; if (!own) { this.reach.copyWithin(q * 4, src[q] * 4, src[q] * 4 + 4); continue; }
+      const k = Math.floor(q / D), x = X(k), z = Z(k), up = [1.9, 2.34].map((v) => lo[q] + v).filter((v) => v < hi[q] - 0.15); if (!up.length) up.push((lo[q] + hi[q]) / 2);
+      const go = (dx: number, dz: number) => { let far = 0; for (const y of up) { const g = B.hit(x, y, z, dx, 1e-5, dz, 60, false, true, 0); far = Math.max(far, g >= 0 ? B.t : 60); } return far; };
+      const a = Math.max(0, first(x - go(-1, 1e-5), hx0, ix)), b = Math.min(nx - 1, last(x + go(1, 1e-5), hx0, ix)), c = Math.max(0, first(z - go(1e-5, -1), hz0, iz)), d = Math.min(nz - 1, last(z + go(1e-5, 1), hz0, iz)), mi = Math.max(0, Math.min(nx - 1, Math.round((x - hx0) / ix - 0.5))), mj = Math.max(0, Math.min(nz - 1, Math.round((z - hz0) / iz - 0.5)));
+      this.reach.set(a <= b ? [a, b] : [mi, mi], q * 4); this.reach.set(c <= d ? [c, d] : [mj, mj], q * 4 + 2);
+    }
+    // where each point really stands: one that falls outside its own side of a wall is moved to the nearest place that is on it
+    this.at = new Float32Array(this.count * 3); this.valid = new Uint8Array(this.count).fill(1);
+    const sq = (x: number, z: number) => { const i = Math.floor((x - map.x0) / cell), j = Math.floor((z - map.z0) / cell); return i < 0 || j < 0 || i >= w || j >= h ? -1 : j * w + i; };
+    const fits = (k: number, y: number, want: number) => { for (let q = k * D; q < k * D + D; q++) if (room[q] === want && y > lo[q] - 0.02 && y < hi[q] + 0.02) return q; return -1; };
+    const nearest = (x: number, y: number, z: number, want: number, far: number): number => {
+      const ci = Math.floor((x - map.x0) / cell), cj = Math.floor((z - map.z0) / cell), R = Math.ceil(far / cell); let best = 1e9, got = -1;
+      for (let r = 1; r <= R && r * r <= best + 2; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i += j === cj - r || j === cj + r ? 1 : 2 * r) { if (i < 0 || j < 0 || i >= w || j >= h) continue; const d = (i - ci) ** 2 + (j - cj) ** 2; if (d < best && fits(j * w + i, y, want) >= 0) { best = d; got = j * w + i; } }
+      return got;
+    };
+    for (let c = 0, p = 0; c < 2; c++) {
+      const L = c ? outer : inner;
+      for (let z = 0; z < L.n[2]; z++) for (let y = 0; y < L.n[1]; y++) for (let x = 0; x < L.n[0]; x++, p++) {
+        let px = L.min[0] + (x + 0.5) * L.step[0], pz = L.min[2] + (z + 0.5) * L.step[2], py = L.min[1] + (y + 0.5) * L.step[1], k = sq(px, pz);
+        if (k >= 0 || !c) {
+          let q = k < 0 ? -1 : fits(k, py, 1 - c);
+          if (q < 0) { k = nearest(px, py, pz, 1 - c, c ? 2.6 * Math.max(ox, oz) : Math.max(ix, iz) * 1.2); if (k < 0) { this.valid[p] = 0; continue; } q = fits(k, py, 1 - c); px = X(k); pz = Z(k); }
+          py = Math.max(lo[q] + 0.12, Math.min(hi[q] - 0.12, py));
+        }
+        this.at[p * 3] = px; this.at[p * 3 + 1] = py; this.at[p * 3 + 2] = pz;
+      }
+    }
+    // a light for each room, and more than one for a big one: none within sight and `gap` metres of another
+    const gap = Math.max(3.2, Math.sqrt(air / 2.6 / 90));
+    for (let j = 4; j < h; j += Math.max(1, Math.round(0.9 / cell))) for (let i = 4; i < w; i += Math.max(1, Math.round(0.9 / cell))) for (let q = (j * w + i) * D; q < (j * w + i) * D + D; q++) {
+      if (!room[q] || src[q] !== q || hi[q] - lo[q] < 2.1) continue; const eye = lo[q] + 1.9, side = (x: number, z: number, dx: number, dz: number) => (B.hit(x, eye, z, dx || 1e-6, 1e-6, dz || 1e-6, 60, false, true, 0) >= 0 ? B.t : 60);
+      // evenly between the walls: one in the middle of a small room, a row in a long one
+      let x = X(j * w + i), z = Z(j * w + i); const even = (at: number, a: number, b: number) => { const l = a + b, m = Math.max(1, Math.round(l / gap)); return at - a + ((Math.min(m - 1, Math.floor((a / l) * m)) + 0.5) * l) / m; };
+      const a = side(x, z, -1, 0), b = side(x, z, 1, 0); if (a + b < 0.9) continue; x = even(x, a, b); const c = side(x, z, 0, -1), d = side(x, z, 0, 1); if (c + d < 0.9) continue; z = even(z, c, d);
+      if (Math.min(side(x, z, -1, 0), side(x, z, 1, 0), side(x, z, 0, -1), side(x, z, 0, 1)) < 0.35) continue; let clear = true;
+      for (let e = 0; e < this.hang.length && clear; e += 4) { const dx = this.hang[e] - x, dz = this.hang[e + 2] - z, l = Math.hypot(dx, dz); if (Math.abs(this.hang[e + 3] - lo[q]) > 1.2 || l > gap * 0.62) continue; if (l < 0.8 || B.hit(x, eye, z, dx / l, 1e-6, dz / l, l, true, true, 0) < 0) clear = false; }
+      if (clear) this.hang.push(x, B.hit(x, eye, z, 1e-5, 1, 1e-5, 60, false, true, 0) >= 0 ? eye + B.t : hi[q], z, lo[q]);
+    }
+  }
+
   /** every ray from every point, once: what it meets does not change with the hour */
   private cast() {
-    const B = this.boxes, N = this.count, [ri, ro] = this.rays, total = this.inner * ri + (N - this.inner) * ro;
+    const B = this.boxes, N = this.count, [ri, ro] = this.rays, far = this.slack; let total = 0; for (let p = 0; p < N; p++) if (this.valid[p]) total += p < this.inner ? ri : ro;
     this.hitK = new Int32Array(total).fill(-1); this.near = new Int32Array(total).fill(-1); this.flip = new Uint8Array(total); this.hitP = new Float32Array(total * 3); this.from = new Int32Array(N + 1);
     let o = 0;
     for (let p = 0; p < N; p++) {
       this.from[p] = o; const n = p < this.inner ? ri : ro, D = this.dirs[p < this.inner ? 0 : 1];
-      if (!this.valid[p]) { o += n; continue; }
-      const x = this.at[p * 3], y = this.at[p * 3 + 1], z = this.at[p * 3 + 2]; let back = 0;
+      if (!this.valid[p]) continue;
+      const x = this.at[p * 3], y = this.at[p * 3 + 1], z = this.at[p * 3 + 2]; let back = 0, open = 0;
       for (let r = 0; r < n; r++) {
         const dx = D[r * 3], dy = D[r * 3 + 1], dz = D[r * 3 + 2], k = B.hit(x, y, z, dx, dy, dz, 400, false, false, r), q = o + r;
-        if (k < 0) continue;
+        if (k < 0) { open++; continue; }
         const t = B.t, s = B.nrm[k * 3] * dx + B.nrm[k * 3 + 1] * dy + B.nrm[k * 3 + 2] * dz;
-        if (s > 0 && B.kind[k] === SOLID) back++;
+        if (s * this.out > 0 && B.kind[k] === SOLID) back++;
         this.hitK[q] = k; this.flip[q] = s > 0 ? 1 : 0;
         const g = s > 0 ? -1 : 1, hx = x + dx * t, hy = y + dy * t, hz = z + dz * t;
         this.hitP[q * 3] = hx + B.nrm[k * 3] * g * 0.02; this.hitP[q * 3 + 1] = hy + B.nrm[k * 3 + 1] * g * 0.02; this.hitP[q * 3 + 2] = hz + B.nrm[k * 3 + 2] * g * 0.02;
-        this.near[q] = this.pointFor(hx + B.nrm[k * 3] * g * 0.15, hy + B.nrm[k * 3 + 1] * g * 0.15, hz + B.nrm[k * 3 + 2] * g * 0.15);
+        this.near[q] = this.pointFor(hx + B.nrm[k * 3] * g * far, hy + B.nrm[k * 3 + 1] * g * far, hz + B.nrm[k * 3 + 2] * g * far);
       }
-      if (back > n * 0.3) this.valid[p] = 0;   // inside something
+      // inside something; or, out of doors in an opened model, shut in a gap between two walls where no sky at all gets in
+      if (back > n * 0.3 || (this.deep > 1 && p >= this.inner && open < n * 0.015)) this.valid[p] = 0;
       o += n;
     }
     this.from[N] = o;
@@ -260,17 +416,35 @@ export class Tracer {
       const [nx, ny, nz] = L.n;
       for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
         const p = base + z * ny * nx + y * nx + x; this.lend[p] = p; if (this.valid[p]) continue;
-        let best = 1e9;
+        let best = 1e9; const same = this.deep > 1 && L === inner ? this.roomAt(L.min[0] + (x + 0.5) * L.step[0], L.min[1] + (y + 0.5) * L.step[1], L.min[2] + (z + 0.5) * L.step[2]) : null;
         for (let c = Math.max(0, z - 3); c <= Math.min(nz - 1, z + 3); c++) for (let b = Math.max(0, y - 2); b <= Math.min(ny - 1, y + 2); b++) for (let a = Math.max(0, x - 3); a <= Math.min(nx - 1, x + 3); a++) {
-          const q = base + c * ny * nx + b * nx + a; if (!this.valid[q]) continue; const d = ((a - x) * L.step[0]) ** 2 + ((b - y) * L.step[1]) ** 2 * 1.5 + ((c - z) * L.step[2]) ** 2; if (d < best) { best = d; this.lend[p] = q; }
+          const q = base + c * ny * nx + b * nx + a; if (!this.valid[q]) continue; let d = ((a - x) * L.step[0]) ** 2 + ((b - y) * L.step[1]) ** 2 * 1.5 + ((c - z) * L.step[2]) ** 2;
+          if (same && (a < same[0] || a > same[1] || c < same[2] || c > same[3] || b < same[4] || b > same[5])) d += 1e3;
+          if (d < best) { best = d; this.lend[p] = q; }
         }
       }
       base += nx * ny * nz;
     }
   }
+  /** the points that a room may read, as the first and last along x, along z and up; null where there is no room */
+  private roomAt(x: number, y: number, z: number): [number, number, number, number, number, number] | null {
+    const { inner, map } = this.plan, i = Math.floor((x - map.x0) / map.cell), j = Math.floor((z - map.z0) / map.cell), q = i < 0 || j < 0 || i >= map.w || j >= map.h ? -1 : this.space(j * map.w + i, y); if (q < 0 || !this.room[q]) return null;
+    const a = first(this.low[q], inner.min[1], inner.step[1]), b = last(this.high[q], inner.min[1], inner.step[1]), r = this.reach, n = inner.n[1] - 1; return [r[q * 4], r[q * 4 + 1], r[q * 4 + 2], r[q * 4 + 3], Math.max(0, Math.min(n, a)), Math.max(0, Math.min(n, b))];
+  }
   /** the one point that stands for a place: the nearest on the same side of the walls, or -1 beyond both lattices */
   pointFor(x: number, y: number, z: number): number {
     const { inner, outer, map } = this.plan, i = Math.floor((x - map.x0) / map.cell), j = Math.floor((z - map.z0) / map.cell);
+    if (this.deep > 1) {
+      const off = i < 0 || j < 0 || i >= map.w || j >= map.h, q = off ? -1 : this.space(j * map.w + i, y), near = (v: number, a: number, s: number) => Math.round((v - a) / s - 0.5);
+      if (q >= 0 && this.room[q]) {
+        const [nx, ny] = inner.n, r = this.roomAt(x, y, z)!, a = Math.max(r[0], Math.min(r[1], near(x, inner.min[0], inner.step[0]))), c = Math.max(r[2], Math.min(r[3], near(z, inner.min[2], inner.step[2]))), b = Math.min(r[5], Math.max(r[4], near(y, inner.min[1], inner.step[1])));
+        return c * ny * nx + b * nx + a;
+      }
+      const [nx, ny, nz] = outer.n, a = near(x, outer.min[0], outer.step[0]), c = near(z, outer.min[2], outer.step[2]); let b = near(y, outer.min[1], outer.step[1]);
+      if (a < 0 || c < 0 || a >= nx || c >= nz || b < -1 || b > ny) return -1;
+      if (q >= 0) { if (this.low[q] > -OPEN) b = Math.max(b, first(this.low[q], outer.min[1], outer.step[1])); if (this.high[q] < OPEN) b = Math.min(b, last(this.high[q], outer.min[1], outer.step[1])); }
+      return this.inner + c * ny * nx + Math.max(0, Math.min(ny - 1, b)) * nx + a;
+    }
     if (i < 0 || j < 0 || i >= map.w || j >= map.h) return -1;
     const k = j * map.w + i;
     if (this.room[k] && y > this.low[k] - 0.05 && y < this.high[k] + 0.05) {
@@ -289,7 +463,7 @@ export class Tracer {
   light(L: Lights, each?: (bounce: number) => void) {
     const B = this.boxes, N = this.count, total = this.from[N], rgb = this.soup.rgb, near = this.near, hitK = this.hitK, hitP = this.hitP, flip = this.flip, [sx, sy, sz] = L.sun, sunOn = L.sunE[0] + L.sunE[1] + L.sunE[2] > 1e-6 && sy > 0;
     // what lands on each place straight from the sun and the lamps
-    const direct = new Float32Array(total * 3), LR = L.lampColour, lamps = L.lamps.filter((l) => l.i > 0);
+    const direct = new Float32Array(total * 3), LR = L.lampColour, lamps = L.lamps.filter((l) => l.i > 0); if ((L.hung ?? 0) > 0) for (let i = 0; i < this.hang.length; i += 4) lamps.push({ p: [this.hang[i], this.hang[i + 1] - 0.14, this.hang[i + 2]], i: L.hung! });
     for (let q = 0; q < total; q++) {
       const k = hitK[q]; if (k < 0) continue;
       const g = flip[q] ? -1 : 1, nx = B.nrm[k * 3] * g, ny = B.nrm[k * 3 + 1] * g, nz = B.nrm[k * 3 + 2] * g, px = hitP[q * 3], py = hitP[q * 3 + 1], pz = hitP[q * 3 + 2];
@@ -361,7 +535,18 @@ export class Tracer {
   }
   /** the map as the 3D view reads it, two squares side by side: how far a room reaches; then the levels under and over, and whether it is a room */
   packMap(): Float32Array {
-    const { w, h } = this.plan.map, out = new Float32Array(w * 2 * h * 4);
+    const { w, h } = this.plan.map, D = this.deep;
+    if (D > 1) {
+      // squares one below another: first the spaces, two to a square of the picture (floor, ceiling, floor, ceiling; 5000 on a ceiling says it is no
+      // room), then how far each may read
+      const out = new Float32Array(w * h * D * 1.5 * 4);
+      for (let k = 0; k < w * h; k++) for (let g = 0; g < D; g++) {
+        const q = k * D + g, a = ((g >> 1) * w * h + k) * 4 + (g & 1) * 2, b = ((D / 2 + g) * w * h + k) * 4; out[a] = Math.max(-1e3, this.low[q]); out[a + 1] = Math.min(1e3, this.high[q]) + (this.room[q] ? 0 : 5000);
+        for (let c = 0; c < 4; c++) out[b + c] = this.reach[q * 4 + c];
+      }
+      return out;
+    }
+    const out = new Float32Array(w * 2 * h * 4);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, a = (j * w * 2 + i) * 4, b = a + w * 4; for (let c = 0; c < 4; c++) out[a + c] = this.reach[k * 4 + c]; out[b] = Math.max(-1e3, this.low[k]); out[b + 1] = Math.min(1e3, this.high[k]); out[b + 2] = this.room[k]; out[b + 3] = 1; }
     return out;
   }

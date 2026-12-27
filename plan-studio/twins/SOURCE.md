@@ -96,6 +96,22 @@ An opened IFC or GLB is finished by rule (`src/twin/dressRules.ts`, `dressModel.
   roof, furniture and planting parts are left out, so a door opening is open; floors, treads and ramps carry you (up-facing
   faces, 20 cm grid); eye height 1.65 m. The inspector (click a part) shows its finish and swaps it for that element.
 
+## An opened model in its own light
+
+A building opened from Revit or IFC is lit the way a generated home is (`src/twin/light/`): rays are followed from points in every room and
+outside, five bounces, in a worker, on the visitor's own device, and again whenever the sun, the finishes, the lamps or the ground change.
+
+- Rooms are told from hollows, wardrobes, tables and thin partitions in `trace.ts` (`spaces()`), storey by storey. Nothing is assumed about how a
+  file names its rooms. A room has to be at least 0.76 m wide. Lights are hung one to a room, proposed, and can be switched off with the layer.
+- `gi.ts`: the light's own settings are shared by the whole picture, and `wake()` has every surface pick up light that has just been swapped:
+  three.js r187 leaves a material alone while nothing about it changes, so plants and trunks went on using a texture that had been thrown away.
+- What a part is comes from its class, then its shape and what can be seen through it (`dressRules.ts` `refineElement`, `needsFrame`): panes and
+  frames that share one element are finished apart, and a frame is only drawn on a window that has none.
+- `src/twin/sight.ts` and `drop/dock.mjs` `fit()`: the opening views are framed for the screen, and go round or over a neighbour that stands in the way.
+- Very large files keep the plain sky light at first; the followed light fades in when it is ready.
+- Oak: https://polyhaven.com/a/oak_veneer_01 and https://polyhaven.com/a/laminate_floor_02, CC0 (`tex/oak_*`, `tex/oakfloor_*`).
+- Proposed finishes and lights are a reading of the model's own names and classes, not a specification. Not checked on every authoring tool.
+
 ## Rebuild
 
 The source builds with Vite inside a project that has `three@0.187`, `three-gpu-pathtracer@0.0.28`, `web-ifc@0.0.79`,

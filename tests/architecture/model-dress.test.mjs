@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  refineElement, needsFrame, refineByShape,
+  refineElement, needsFrame, refineByShape, sheetOf,
   classify, normClass, namedMaterial, meaningfulColour, glassTint, BRONZE_GREY, RULES, FINISHES, ifcMaterialNames, styleFor,
   makeGrid, markRect, fillTri, fillFootprint, distanceToFootprint, markDoor, planPlanting, allowed, cellAt,
 } from '../../plan-studio/twins/src/twin/dressRules.ts';
@@ -262,6 +262,49 @@ test('a door with no glass is its leaf (stained timber); windows and doors with 
   assert.equal(needsFrame('IfcWindow', ['glass', 'frameMetal']), false);
   assert.equal(needsFrame('IfcDoor', ['door']), true);
   assert.equal(needsFrame('IfcWall', ['glass']), false);
+});
+
+// a box as a file's triangles: nine numbers each, in metres
+const slab = (x0, y0, z0, x1, y1, z1) => {
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  return [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]].flatMap((f) => f.flatMap((i) => v[i]));
+};
+const ring = (w, h, face, deep) => [...slab(0, 0, 0, face, h, deep), ...slab(w - face, 0, 0, w, h, deep), ...slab(face, 0, 0, w - face, face, deep), ...slab(face, h - face, 0, w - face, h, deep)];
+
+test('a part read as a sheet: a pane is thin and full, a casing is a ring, a leaf is thicker', () => {
+  const pane = sheetOf(slab(0, 0, 0, 1.2, 1, 0.012)), casing = sheetOf(ring(1.4, 2.1, 0.07, 0.03)), leaf = sheetOf(slab(0, 0, 0, 0.86, 2.03, 0.05));
+  assert.ok(pane.thick < 0.013 && pane.thick > 0.01 && pane.fill > 0.97 && pane.fill < 1.03, JSON.stringify(pane));
+  assert.ok(casing.fill < 0.3 && Math.abs(casing.across - 2.94) < 0.01, JSON.stringify(casing));
+  assert.ok(leaf.thick > 0.04, JSON.stringify(leaf));
+  // turned on plan, and lying flat as a skylight does, it reads the same
+  const turned = slab(0, 0, 0, 1.2, 1, 0.012); for (let i = 0; i < turned.length; i += 3) { const [x, z] = [turned[i], turned[i + 2]]; turned[i] = x * 0.8 - z * 0.6; turned[i + 2] = x * 0.6 + z * 0.8; }
+  assert.ok(Math.abs(sheetOf(turned).fill - 1) < 0.03);
+  assert.ok(Math.abs(sheetOf(slab(0, 0, 0, 1.2, 0.012, 1)).fill - 1) < 0.03);
+  assert.deepEqual(sheetOf([]), { thick: 0, fill: 0, across: 0 });
+});
+
+test('a door or window is read whole: its see-through parts are the glass and the rest its frame, whatever it is called', () => {
+  // “Single glass door” names every part of the door as glass; only the see-through one is
+  const named = (o) => classify({ cls: 'IfcDoor', name: 'Single-Glass 1:0813 x 2420mm', material: '', ...o }), door = [named({}), named({ opacity: 0.2 }), named({})];
+  assert.deepEqual(door.map((c) => c.finish), ['glass', 'glass', 'glass']);
+  const read = refineElement('IfcDoor', door, [false, true, false], []);
+  assert.deepEqual(read.map((c) => c.finish), ['frameMetal', 'glass', 'frameMetal']); assert.equal(read[0].rule, 'opening-solid');
+  assert.equal(needsFrame('IfcDoor', read.map((c) => c.finish)), false, 'and it needs no second frame');
+  // a skylight with nothing named: the plain thin sheet in it is its pane
+  const sky = [0, 1].map(() => classify({ cls: 'IfcWindow', material: '' })), parts = [sheetOf(ring(1.2, 1.2, 0.06, 0.1)), sheetOf(slab(0.05, 0.05, 0, 1.15, 1.15, 0.01))];
+  const seen = refineElement('IfcWindow', sky, [false, false], parts);
+  assert.deepEqual(seen.map((c) => c.finish), ['frameMetal', 'glass']); assert.equal(seen[1].rule, 'opening-pane');
+  // a solid door with a casing round it stays a door, and has its frame already
+  const flush = refineElement('IfcDoor', [0, 1].map(() => classify({ cls: 'IfcDoor', material: '' })), [false, false], [sheetOf(ring(1, 2.1, 0.07, 0.03)), sheetOf(slab(0, 0, 0, 0.86, 2.03, 0.05))]);
+  assert.deepEqual(flush.map((c) => c.finish), ['door', 'door']);
+  assert.equal(needsFrame('IfcDoor', ['door', 'door'], [sheetOf(ring(1, 2.1, 0.07, 0.03)), sheetOf(slab(0, 0, 0, 0.86, 2.03, 0.05))]), false);
+  assert.equal(needsFrame('IfcDoor', ['door'], [sheetOf(slab(0, 0, 0, 0.86, 2.03, 0.05))]), true, 'a leaf alone still has one drawn');
+});
+
+test('a slab that slopes, high on the building, is its roof; one low down or level stays a slab', () => {
+  const s = classify({ cls: 'IfcSlab', material: '' }), at = (o) => refineByShape(s, 'IfcSlab', { across: 9, span: 12, slope: 0.9, up: 0.5, high: 0.8, ...o });
+  assert.equal(at({}).finish, 'roof'); assert.equal(at({}).rule, 'roof-slab-by-shape');
+  assert.equal(at({ high: 0.1 }).finish, 'slab'); assert.equal(at({ slope: 0 }).finish, 'slab'); assert.equal(at({ across: 1.2 }).finish, 'slab');
 });
 
 test('ponga and tī kōuka stay out of the opening view’s wedge', () => {

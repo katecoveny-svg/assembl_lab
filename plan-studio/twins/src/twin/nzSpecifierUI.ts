@@ -131,6 +131,8 @@ export interface SpecifierHostOpts {
   projectTitle: string;
   groundAt: (x: number, z: number) => number;
   onChange?: (selections: SpecSelections) => void;
+  /** a building opened from a file keeps the finishes its own materials gave it: only what a person picks here is painted on */
+  opened?: boolean;
 }
 
 function estimateFloorArea(bounds: THREE.Box3): number {
@@ -142,7 +144,8 @@ function estimateFloorArea(bounds: THREE.Box3): number {
 }
 
 /** Apply current NZ Specifier selections directly onto the live Three.js model & landscape in real time */
-export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelections, customFloraHolder: THREE.Group) {
+export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelections, customFloraHolder: THREE.Group, only: Set<SpecCategoryId> | null = null) {
+  const on = (c: SpecCategoryId) => !only || only.has(c);
   const clad = getSpecOption('cladding', selections.cladding);
   const roof = getSpecOption('roof', selections.roof);
   const join = getSpecOption('joinery', selections.joinery);
@@ -163,27 +166,27 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
     for (const m of mats) {
       const std = m as THREE.MeshStandardMaterial;
       if (!std || !std.color || seen.has(m)) continue;
-      if (std.transparent && std.opacity < 0.85) continue; // never paint over glass
+      if (std.transparent && (std.opacity < 0.85 || /glass/.test(std.name))) continue; // never paint over glass
       const mName = `${std.name ?? ''} ${String(std.userData?.scanned ?? '')}`.toLowerCase();
       const tag = `${objName} ${mName}`;
 
       let target: { hex: number; roughness: number; metalness: number } | null = null;
       if (/roof|corrugat|standing_seam|gutter|fascia|ifcroof/.test(tag)) {
-        target = roof.render;
+        target = on('roof') ? roof.render : null;
       } else if (/mullion|joinery|window_frame|door_frame|frame_metal|anodised|powdercoat|ifcwindow/.test(tag)) {
-        target = join.render;
+        target = on('joinery') ? join.render : null;
       } else if (/tapware|mixer|shower|towel_rail|handle|brass|stainless|chrome/.test(tag)) {
-        target = fit.render;
+        target = on('fittings') ? fit.render : null;
       } else if (/cabinet|vanity|wardrobe|bench|island|sofa|upholster|boucle|linen/.test(tag)) {
-        target = /sofa|upholster|boucle|cushion/.test(tag) && fout.render.accentHex
+        target = !on('fitout') ? null : /sofa|upholster|boucle|cushion/.test(tag) && fout.render.accentHex
           ? { hex: fout.render.accentHex, roughness: 0.78, metalness: 0 }
           : fout.render;
       } else if (/floor|slab_interior|oak|rimu|terrazzo|carpet/.test(tag) && !/ground|terrain|lawn/.test(tag)) {
-        target = flr.render;
+        target = on('flooring') ? flr.render : null;
       } else if (/lining|plaster|interior_wall|ceiling|partition/.test(tag)) {
-        target = col.render;
+        target = on('colours') ? col.render : null;
       } else if (/cladding|weatherboard|shiplap|brick|exterior_wall|ifcwall/.test(tag)) {
-        target = clad.render;
+        target = on('cladding') ? clad.render : null;
       }
 
       if (target) {
@@ -198,14 +201,14 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
 
   // Trigger live hall/room layout transition if interiorAgent is mounted and supports the mode
   const winInt = (window as unknown as { __interior?: { layoutModes?: () => string[]; setLayout?: (m: string) => Promise<string> } }).__interior;
-  if (fout.render.layoutMode && winInt?.layoutModes?.().includes(fout.render.layoutMode)) {
+  if (on('fitout') && fout.render.layoutMode && winInt?.layoutModes?.().includes(fout.render.layoutMode)) {
     void winInt.setLayout?.(fout.render.layoutMode).catch(() => {});
   }
 
   // Adjust warm interior/eave lights based on Lighting package
   const boost = lgt.render.lightBoost ?? 1.0;
   const kelvinHex = (lgt.render.lightKelvin ?? 3000) <= 2750 ? 0xffcb88 : 0xffe8c2;
-  host.app.scene.traverse((o) => {
+  if (on('lighting')) host.app.scene.traverse((o) => {
     const pl = o as THREE.PointLight;
     if (pl.isPointLight) {
       if (pl.userData.baseIntensity === undefined) pl.userData.baseIntensity = pl.intensity || 1;
@@ -221,7 +224,7 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
   }
   const density = lnd.render.floraDensity ?? 1.0;
   const palette = lnd.render.floraPalette ?? 'coastal';
-  if (density > 0.45) {
+  if (density > 0.45 && on('landscaping')) {
     const cx = (host.bounds.min.x + host.bounds.max.x) / 2;
     const cz = (host.bounds.min.z + host.bounds.max.z) / 2;
     const rx = Math.max(8, (host.bounds.max.x - host.bounds.min.x) / 2 + 4.2);
@@ -267,6 +270,9 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
 
   const qs = new URLSearchParams(location.search);
   let selections: SpecSelections = decodeSpecSelections(qs.get('spec')) ?? completeSpecSelections();
+  // what has been picked here, or came with the link: an opened building is painted with these and nothing else
+  const picked = host.opened ? new Set<SpecCategoryId>(qs.get('spec') ? (Object.keys(selections) as SpecCategoryId[]).filter((c) => selections[c] !== completeSpecSelections()[c]) : []) : null;
+  const paint = () => { applySpecToScene(host, selections, floraHolder, picked); host.app.relight?.(); };
   let activeCat: SpecCategoryId = 'cladding';
   let floorAreaM2 = Number(qs.get('area')) || estimateFloorArea(host.bounds);
   let floatWeeks = Number(qs.get('float')) || 6;
@@ -463,8 +469,8 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
     bar.querySelectorAll<HTMLSelectElement>('[data-client-cat]').forEach((sel) => {
       sel.addEventListener('change', () => {
         const cid = sel.dataset.clientCat as SpecCategoryId;
-        selections = { ...selections, [cid]: sel.value };
-        applySpecToScene(host, selections, floraHolder);
+        selections = { ...selections, [cid]: sel.value }; picked?.add(cid);
+        paint();
         syncUrl();
         renderCard();
         renderClientBar();
@@ -535,8 +541,8 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
     card.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const pickId = btn.dataset.opt!;
-        selections = { ...selections, [activeCat]: pickId };
-        applySpecToScene(host, selections, floraHolder);
+        selections = { ...selections, [activeCat]: pickId }; picked?.add(activeCat);
+        paint();
         syncUrl();
         renderCard();
         renderClientBar();
@@ -553,7 +559,7 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
   };
 
   // Apply initial URL/default selections & render
-  setTimeout(() => applySpecToScene(host, selections, floraHolder), 120);
+  if (!picked) setTimeout(() => applySpecToScene(host, selections, floraHolder), 120); else if (picked.size) applySpecToScene(host, selections, floraHolder, picked);
   renderCard();
   renderClientBar();
 
@@ -562,8 +568,8 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
     getSelections: () => ({ ...selections }),
     getImpact: () => calculateSpecImpact(selections, { floorAreaM2, baselineFloatWeeks: floatWeeks }),
     setSelections: (next: Partial<SpecSelections>) => {
-      selections = completeSpecSelections({ ...selections, ...next });
-      applySpecToScene(host, selections, floraHolder);
+      selections = completeSpecSelections({ ...selections, ...next }); for (const c of Object.keys(next) as SpecCategoryId[]) picked?.add(c);
+      paint();
       syncUrl();
       renderCard();
       renderClientBar();

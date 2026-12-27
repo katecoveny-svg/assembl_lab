@@ -203,9 +203,13 @@ test('the opening view looks at the largest glazed façade, else the entry', () 
   assert.match(pp, /frontDirection\(samples/); assert.match(pp, /sunFace: openFront/);
 });
 
-test('a model that carries its own ground hides the page’s flat plane', () => {
+test('a model that carries its own ground hides the page’s flat plane, or has it carry on from the edge', () => {
   assert.match(read(TW + 'dressModel.ts'), /ownGround/);
-  assert.match(read(TW + 'projectPlan.ts'), /dressed\?\.ownGround\) \{ ground\.visible = false/);
+  const plan = read(TW + 'projectPlan.ts');
+  assert.match(plan, /if \(dressed\?\.ownGround\) \{/);
+  assert.match(plan, /else \{ ground\.visible = false; ground\.userData\.note \+= ' Hidden: this model carries its own ground\.'/);
+  // where the light is followed, the land goes on past the edge of the model's own, at that edge's level, and says so
+  assert.match(plan, /ground\.position\.y = dressed\.edgeY/);
 });
 
 // --- what stays out of the repository -------------------------------------------------------------------------------------
