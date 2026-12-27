@@ -2,7 +2,7 @@
 // apart, so nothing bands: a summer's day, the low sun, and dusk. The page is always between two of them, and night is the last one put out.
 // Each picture is squeezed towards the way the page looks, so it is finest there: across is asinh of the bearing, up is height in degrees.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,float,uniform,uniformArray,texture,mix,smoothstep,exp,exp2,max,min,pow,log,sqrt,atan,asin,clamp,dot,normalize} from 'three/tsl'
+import {Fn,uniformTexture,vec2,vec3,float,uniform,uniformArray,texture,mix,smoothstep,exp,exp2,max,min,pow,log,sqrt,atan,asin,clamp,dot,normalize} from 'three/tsl'
 const K=2,SK=Math.sinh(K),BW=128,BH=32,half=T.DataUtils.toHalfFloat,RAD=Math.PI/180
 
 export async function sky(base,name,issue=''){
@@ -27,7 +27,8 @@ function gather(lum){
 }
 
 export function heaven(first){
- const pa=texture(first.picture),ba=texture(first.body),pb=texture(first.picture),bb=texture(first.body),k=uniform(0),gain=uniform(new T.Color(1,1,1)),coef=uniformArray(Array.from({length:9},()=>new T.Vector3()),'vec3')
+ // two slots that can hold the same sky are only kept apart if three is told not to merge them
+ const pa=uniformTexture(first.picture),ba=uniformTexture(first.body),pb=uniformTexture(first.picture),bb=uniformTexture(first.body),k=uniform(0),gain=uniform(new T.Color(1,1,1)),coef=uniformArray(Array.from({length:9},()=>new T.Vector3()),'vec3')
  const sun=uniform(new T.Vector3(0,1,0)),sunlight=uniform(new T.Color(1,1,1)),glow=uniform(new T.Color(0,0,0)),clear=uniform(1/30000),bounce=uniform(new T.Color(.3,.27,.2))
  const turn=d=>atan(d.x,d.z.negate()),lift=d=>asin(clamp(d.y,-1,1)).mul(180/Math.PI),abs1=x=>x.abs(),sign1=x=>x.lessThan(0).select(float(-1),float(1))
  const spot=(phi,el)=>{const x=phi.mul(SK/Math.PI),s=log(abs1(x).add(sqrt(x.mul(x).add(1)))).div(K).mul(sign1(x)),e=max(el,.12),t=e.lessThan(45).select(e.div(45).mul(.8),e.sub(45).div(45).mul(.2).add(.8));return vec2(s.mul(.5).add(.5),float(1).sub(t))}
