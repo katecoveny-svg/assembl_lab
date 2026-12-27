@@ -48,6 +48,11 @@ Then build the page's scripts. `slow-light/src/slow.js` is bundled with three.js
 - The sofa lamp is shut at the top. The house's model has a small hole there that no real lamp would want.
 - What is painted on the canvas by the table is paint: it throws no shadow on it.
 
+## In someone's own building
+
+`/plan-studio/twins/drop/?drop=1&slow=1` does the same in any plan or 3D model that is opened there, worked out on the spot in the visitor's browser.
+See `plan-studio/twins/SOURCE.md`. `media/own-*.webp` are pictures of it.
+
 ## Checked by
 
 `tests/live/slow-light.test.mjs`. One test builds a closed box whose answer is known (every side sends on half of what lands on it, so the light

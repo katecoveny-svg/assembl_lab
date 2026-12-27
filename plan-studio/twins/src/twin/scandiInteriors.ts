@@ -202,6 +202,8 @@ export function craftMats(): CraftMats {
     opal: new THREE.MeshStandardMaterial({ name: 'opal_lens_lit', color: 0xfff3dc, emissive: 0xffd9a0, emissiveIntensity: 1.8, roughness: 0.4 }),
     twig: new THREE.MeshStandardMaterial({ name: 'dried_branch', color: 0x4a3a2c, roughness: 0.85 }),
   };
+  // wool passes light on inside itself, so its loops never go as dark on their far side as a hard thing would
+  craft.boucle.normalScale.setScalar(0.5);
   return craft;
 }
 

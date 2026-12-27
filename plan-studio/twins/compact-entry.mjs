@@ -63,7 +63,7 @@ if(sample&&params.get('tier')==='low'&&!['plan','share','fin','ground','drop','h
     app.frame=function(){
       if(document.hidden||this.paused||window.frameElement?.hasAttribute('data-solar-assembly'))return
       if(!quiet.matches&&!fallback)return frame()
-      if(this.playing||this.walk?.on||(this.orbitOn&&!fallback))return frame()
+      if(this.playing||this.walk?.on||this.slow?.on||(this.orbitOn&&!fallback))return frame()
       const now=performance.now()
       const moved=!target.equals(this.controls.target)||!pos.equals(this.camera.position)||!sun.equals(this.sun.position)
       if(!changed&&!moved&&!remaining&&now-last<(fallback?6000:1800))return
