@@ -63,18 +63,15 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title} | assembl lab</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#240B21">
+<meta name="theme-color" content="#fffdfb">
 <link rel="canonical" href="https://lab.assembl.co.nz/waitemata-tides/tables/{canon}">
 <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="../style.css">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../tables.css?v=1">
 </head>
 <body class="tables">
 <a class="skip" href="#main">Skip to the tables</a>
-<header class="bar"><a class="pill" href="/" aria-label="assembl lab home">assembl <span>lab</span></a><nav class="pill" aria-label="Tides"><a href="../">Tides now</a><a href="./">All months</a></nav></header>
+<header class="bar"><a href="/" aria-label="assembl lab home">assembl. <span>tides</span></a><nav aria-label="Tides"><a href="../">Tides now</a><a href="./">All months</a></nav></header>
 <main id="main">
 """
 FOOT = f"""<p class="src">Predictions for Auckland (LINZ station 070), the standard port for the Waitematā. Heights are metres above Auckland chart datum. Times are New Zealand time as LINZ publishes them. Wind and air pressure can change the actual water level. Not for navigation. Contains Crown copyright data from Toitū Te Whenua Land Information New Zealand (LINZ), licensed for reuse under <a href="{LICENCE}">CC BY 4.0</a>. <a href="{LINZ}">LINZ tide predictions</a>.</p>
@@ -84,7 +81,7 @@ FOOT = f"""<p class="src">Predictions for Auckland (LINZ station 070), the stand
 (function () {{
   var p = {{}}; new Intl.DateTimeFormat('en-NZ', {{ timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }}).formatToParts(new Date()).forEach(function (x) {{ p[x.type] = x.value; }});
   var ym = p.year + '-' + p.month, row = document.getElementById('d' + ym + '-' + p.day), link = document.querySelector('a[data-ym="' + ym + '"]');
-  if (row) {{ row.classList.add('today'); row.querySelector('th').insertAdjacentHTML('beforeend', ' <span class="mono today-tag">today</span>'); }}
+  if (row) {{ row.classList.add('today'); row.querySelector('th').insertAdjacentHTML('beforeend', ' <span class="today-tag">today</span>'); }}
   if (link) {{ link.classList.add('current'); link.setAttribute('aria-current', 'date'); }}
 }})();
 </script>
@@ -120,7 +117,7 @@ def month_page(year, month):
         change = " Daylight saving starts or ends this month, so each time shows its zone."
     desc = f"Auckland (Waitematā) high and low tides for {title}, from LINZ predictions. New Zealand time, metres above chart datum."
     body = (HEAD.format(title=f"{title} · Auckland tide tables", desc=html.escape(desc), canon=f"{prefix}.html")
-            + f'<p class="chap-k mono">Auckland · LINZ station 070</p>\n<h1>{title}</h1>\n'
+            + f'<p class="chap-k">Auckland · LINZ station 070</p>\n<h1>{title}</h1>\n'
             + f'<p class="lede">High and low tides on the Waitematā, in New Zealand time ({zone_text}) and metres above chart datum.{change} Predictions, not for navigation.</p>\n'
             + f'<nav class="monthnav" aria-label="Other months">{"".join(nav)}<button type="button" class="print" onclick="print()">Print this month</button></nav>\n'
             + f'<table class="month"><caption>{title} · times {zone_text} · heights in metres</caption>\n'
@@ -139,7 +136,7 @@ for year in YEARS:
     links = "".join(f'<li><a href="{year}-{m:02d}.html" data-ym="{year}-{m:02d}">{calendar.month_abbr[m]}</a></li>' for m in range(1, 13))
     years.append(f'<section aria-labelledby="y{year}"><h2 id="y{year}">{year}</h2><ol>{links}</ol></section>')
 index = (HEAD.format(title="Auckland tide tables", desc="Monthly high and low tide tables for Auckland (Waitematā), 2025 to 2029, from LINZ predictions. New Zealand time, metres above chart datum.", canon="")
-         + '<p class="chap-k mono">Auckland · LINZ station 070</p>\n<h1>Auckland tide tables</h1>\n'
+         + '<p class="chap-k">Auckland · LINZ station 070</p>\n<h1>Auckland tide tables</h1>\n'
          + '<p class="lede">Every published high and low for the Waitematā, a month to a page, 2025 to 2029. New Zealand time, metres above chart datum. Each month prints on one A4 page.</p>\n'
          + f'<div class="years">{"".join(years)}</div>\n' + FOOT)
 (archive / "index.html").write_text(index)

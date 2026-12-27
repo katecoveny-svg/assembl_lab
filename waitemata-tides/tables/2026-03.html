@@ -5,20 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>March 2026 · Auckland tide tables | assembl lab</title>
 <meta name="description" content="Auckland (Waitematā) high and low tides for March 2026, from LINZ predictions. New Zealand time, metres above chart datum.">
-<meta name="theme-color" content="#10262e">
+<meta name="theme-color" content="#fffdfb">
 <link rel="canonical" href="https://lab.assembl.co.nz/waitemata-tides/tables/2026-03.html">
 <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="../style.css">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../tables.css?v=1">
 </head>
 <body class="tables">
 <a class="skip" href="#main">Skip to the tables</a>
-<header class="bar"><a class="pill" href="/" aria-label="assembl lab home">assembl <span>lab</span></a><nav class="pill" aria-label="Tides"><a href="../">Tides now</a><a href="./">All months</a></nav></header>
+<header class="bar"><a href="/" aria-label="assembl lab home">assembl. <span>tides</span></a><nav aria-label="Tides"><a href="../">Tides now</a><a href="./">All months</a></nav></header>
 <main id="main">
-<p class="chap-k mono">Auckland · LINZ station 070</p>
+<p class="chap-k">Auckland · LINZ station 070</p>
 <h1>March 2026</h1>
 <p class="lede">High and low tides on the Waitematā, in New Zealand time (NZDT) and metres above chart datum. Predictions, not for navigation.</p>
 <nav class="monthnav" aria-label="Other months"><a href="2026-02.html" rel="prev">‹ February</a><a href="2026-04.html" rel="next">April ›</a><button type="button" class="print" onclick="print()">Print this month</button></nav>
@@ -64,7 +61,7 @@
 (function () {
   var p = {}; new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
   var ym = p.year + '-' + p.month, row = document.getElementById('d' + ym + '-' + p.day), link = document.querySelector('a[data-ym="' + ym + '"]');
-  if (row) { row.classList.add('today'); row.querySelector('th').insertAdjacentHTML('beforeend', ' <span class="mono today-tag">today</span>'); }
+  if (row) { row.classList.add('today'); row.querySelector('th').insertAdjacentHTML('beforeend', ' <span class="today-tag">today</span>'); }
   if (link) { link.classList.add('current'); link.setAttribute('aria-current', 'date'); }
 })();
 </script>
