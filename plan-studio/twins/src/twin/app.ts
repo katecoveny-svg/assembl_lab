@@ -456,6 +456,8 @@ export class App {
   private adapt = 1;
   /** the eye also takes some of the colour out of a room's own light */
   private tint = uniform(new THREE.Color(1, 1, 1));
+  /** blacks are lifted a trace; in a dim room, with the eye wide open, by no more than that */
+  private veil = uniform(1);
   /** pictures of the light that have been replaced: let go once a few frames have been drawn without them */
   private spent: { t: { dispose(): void }; n: number }[] = [];
   /** shadows are drawn again only when something may have moved */
@@ -708,7 +710,7 @@ export class App {
 
   /** light to picture: the film curve, a little more colour and depth, and a trace of darkening at the corners */
   private graded(light: ReturnType<typeof vec3>) {
-    const c = renderOutput(vec4(light.mul(this.tint as never).add(vec3(0.0035, 0.0036, 0.0038)), 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb, l = dot(c, vec3(0.25, 0.6, 0.15)), v = screenUV.sub(0.5).length();
+    const c = renderOutput(vec4(light.mul(this.tint as never).add(vec3(0.0035, 0.0036, 0.0038).mul(this.veil as never)), 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb, l = dot(c, vec3(0.25, 0.6, 0.15)), v = screenUV.sub(0.5).length();
     const rich = clamp(mix(vec3(l), c, 1.14), 0, 1), s2 = rich.mul(rich).mul(float(3).sub(rich.mul(2)));
     return vec4(mix(rich, s2, 0.4).mul(float(1).sub(v.mul(v).mul(0.2))), 1);
   }
@@ -1435,7 +1437,7 @@ export class App {
   private tmpA = new THREE.Vector3();
   updateInterior(dt: number) {
     // one lamp being watched: the eye is set for its room, wherever in it you look
-    if (this.slow?.on) { const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; }
+    if (this.slow?.on) { const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; this.veil.value = Math.min(1, 3 / r.toneMappingExposure); c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; } this.veil.value = 1;
     if (!this.interiors) {
       this.interiors = [];
       this.scene.traverse((o) => {

@@ -400,19 +400,19 @@ export class Tracer {
     for (let p = 0; p < N; p++) {
       this.from[p] = o; const n = p < this.inner ? ri : ro, D = this.dirs[p < this.inner ? 0 : 1];
       if (!this.valid[p]) continue;
-      const x = this.at[p * 3], y = this.at[p * 3 + 1], z = this.at[p * 3 + 2]; let back = 0, open = 0;
+      const x = this.at[p * 3], y = this.at[p * 3 + 1], z = this.at[p * 3 + 2]; let back = 0, open = 0, close = 0;
       for (let r = 0; r < n; r++) {
         const dx = D[r * 3], dy = D[r * 3 + 1], dz = D[r * 3 + 2], k = B.hit(x, y, z, dx, dy, dz, 400, false, false, r), q = o + r;
         if (k < 0) { open++; continue; }
         const t = B.t, s = B.nrm[k * 3] * dx + B.nrm[k * 3 + 1] * dy + B.nrm[k * 3 + 2] * dz;
-        if (s * this.out > 0 && B.kind[k] === SOLID) back++;
+        if (s * this.out > 0 && B.kind[k] === SOLID) back++; if (t < 0.7) close++;
         this.hitK[q] = k; this.flip[q] = s > 0 ? 1 : 0;
         const g = s > 0 ? -1 : 1, hx = x + dx * t, hy = y + dy * t, hz = z + dz * t;
         this.hitP[q * 3] = hx + B.nrm[k * 3] * g * 0.02; this.hitP[q * 3 + 1] = hy + B.nrm[k * 3 + 1] * g * 0.02; this.hitP[q * 3 + 2] = hz + B.nrm[k * 3 + 2] * g * 0.02;
         this.near[q] = this.pointFor(hx + B.nrm[k * 3] * g * far, hy + B.nrm[k * 3 + 1] * g * far, hz + B.nrm[k * 3 + 2] * g * far);
       }
-      // inside something; or, out of doors in an opened model, shut in a gap between two walls where no sky at all gets in
-      if (back > n * 0.3 || (this.deep > 1 && p >= this.inner && open < n * 0.015)) this.valid[p] = 0;
+      // inside something, a bedside table or a drawer with walls of its own included; or, out of doors in an opened model, shut in a gap between two walls where no sky at all gets in
+      if (back > n * 0.3 || (p < this.inner && close > n * 0.985) || (this.deep > 1 && p >= this.inner && open < n * 0.015)) this.valid[p] = 0;
       o += n;
     }
     this.from[N] = o;
@@ -426,7 +426,7 @@ export class Tracer {
       const [nx, ny, nz] = L.n;
       for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
         const p = base + z * ny * nx + y * nx + x; this.lend[p] = p; if (this.valid[p]) continue;
-        let best = 1e9; const same = this.deep > 1 && L === inner ? this.roomAt(L.min[0] + (x + 0.5) * L.step[0], L.min[1] + (y + 0.5) * L.step[1], L.min[2] + (z + 0.5) * L.step[2]) : null;
+        let best = 1e9; const same = L === inner ? this.roomAt(L.min[0] + (x + 0.5) * L.step[0], L.min[1] + (y + 0.5) * L.step[1], L.min[2] + (z + 0.5) * L.step[2]) : null;
         for (let c = Math.max(0, z - 3); c <= Math.min(nz - 1, z + 3); c++) for (let b = Math.max(0, y - 2); b <= Math.min(ny - 1, y + 2); b++) for (let a = Math.max(0, x - 3); a <= Math.min(nx - 1, x + 3); a++) {
           const q = base + c * ny * nx + b * nx + a; if (!this.valid[q]) continue; let d = ((a - x) * L.step[0]) ** 2 + ((b - y) * L.step[1]) ** 2 * 1.5 + ((c - z) * L.step[2]) ** 2;
           if (same && (a < same[0] || a > same[1] || c < same[2] || c > same[3] || b < same[4] || b > same[5])) d += 1e3;
@@ -438,7 +438,9 @@ export class Tracer {
   }
   /** the points that a room may read, as the first and last along x, along z and up; null where there is no room */
   private roomAt(x: number, y: number, z: number): [number, number, number, number, number, number] | null {
-    const { inner, map } = this.plan, i = Math.floor((x - map.x0) / map.cell), j = Math.floor((z - map.z0) / map.cell), q = i < 0 || j < 0 || i >= map.w || j >= map.h ? -1 : this.space(j * map.w + i, y); if (q < 0 || !this.room[q]) return null;
+    const { inner, map } = this.plan, i = Math.floor((x - map.x0) / map.cell), j = Math.floor((z - map.z0) / map.cell);
+    if (this.deep === 1) { const k = j * map.w + i, r = this.reach; return i < 0 || j < 0 || i >= map.w || j >= map.h || !this.room[k] ? null : [r[k * 4], r[k * 4 + 1], r[k * 4 + 2], r[k * 4 + 3], 0, inner.n[1] - 1]; }
+    const q = i < 0 || j < 0 || i >= map.w || j >= map.h ? -1 : this.space(j * map.w + i, y); if (q < 0 || !this.room[q]) return null;
     const a = first(this.low[q], inner.min[1], inner.step[1]), b = last(this.high[q], inner.min[1], inner.step[1]), r = this.reach, n = inner.n[1] - 1; return [r[q * 4], r[q * 4 + 1], r[q * 4 + 2], r[q * 4 + 3], Math.max(0, Math.min(n, a)), Math.max(0, Math.min(n, b))];
   }
   indoors(x: number, y: number, z: number) { const m = this.pointFor(x, y, z); return m >= 0 && m < this.inner; }

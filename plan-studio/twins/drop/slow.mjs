@@ -35,7 +35,7 @@ function state(){
  for(const b of $('slowHow').children)b.setAttribute('aria-pressed',String(b.dataset.how===how&&far>=0))
  for(const b of $('slowBy').children)b.setAttribute('aria-pressed',String((b.dataset.by==='day')===day))
  body.classList.toggle('slow-still',!playing);$('slowPlay').setAttribute('aria-label',playing?'Pause the light':over()?'Play it again':'Let the light go on')
- const mode=found?'found':far>=0&&(!over()||rested<2.2)?'reading':'words';for(const[n,id]of[['found','slowFound'],['reading','slowReading'],['words','slowWords']])$(id).hidden=n!==mode
+ const told=far>=0&&(!!found||!over()||rested<2.2);$('slowFound').hidden=!found;$('slowReading').hidden=!told;$('slowWords').hidden=told
  $('slowPlace').textContent=day?s?.hour&&s.day?`${clock(s.hour)} ${when()}`:'':'One lamp, after dark';body.classList.toggle('slow-asked',!!found);$('slowStrip').style.visibility=$('slowHow').style.visibility=lamp<0||far<0?'hidden':'';$('slowStrip').hidden=$('slowHow').hidden=$('slowBy').hidden=lamp<0;body.classList.toggle('slow-day',day);rings()
 }
 // what the viewer is told: how far the light has gone, and how far behind it the dark is
@@ -100,7 +100,7 @@ function show(f){
  let left=100;const raw=rows.map(r=>r.share*100),n=raw.map(Math.floor);left-=n.reduce((a,b)=>a+b,0);raw.map((v,i)=>[v-n[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++)
  for(const[i,r]of rows.entries()){const li=document.createElement('li'),row=document.createElement(r.part?'button':'div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=n[i]+'%';t.textContent=r.text;t.style.setProperty('--c',`rgb(${r.c})`);li.dataset.at=r.at;row.append(b,t);if(r.part){row.type='button';row.setAttribute('aria-expanded','false');row.onclick=()=>paint(li,r.part)}li.append(row);list.append(li)}
  const bn=d=>Math.max(1,Math.round(d/SPEED));$('slowGot').textContent=!f.all?day?'No daylight gets here.':'None of this lamp’s light gets here.':f.own>=.5?`It got here after ${bn(f.first)} billionths of a second, most of it in one go.`:`First light after ${bn(f.first)} billionths of a second. Half of it by ${bn(f.half)}.`
- f.lines=f.paths.map(p=>{const pts=[],at=[-(f.lead??0)];for(let i=0;i<p.points.length;i+=3)pts.push([p.points[i],p.points[i+1],p.points[i+2]]);for(let i=1;i<pts.length;i++)at.push(at[i-1]+Math.hypot(...pts[i].map((v,q)=>v-pts[i-1][q])));return{pts,at,part:p.part,colour:p.part===-2?[186,212,255]:p.part<0?[255,226,180]:lift(f.parts[p.part].rgb)}})
+ f.lines=f.paths.map(p=>{const pts=[],at=[p.part<0?-(f.lead??0):0];for(let i=0;i<p.points.length;i+=3)pts.push([p.points[i],p.points[i+1],p.points[i+2]]);for(let i=1;i<pts.length;i++)at.push(at[i-1]+Math.hypot(...pts[i].map((v,q)=>v-pts[i-1][q])));return{pts,at,part:p.part,colour:p.part===-2?[186,212,255]:p.part<0?[255,226,180]:lift(f.parts[p.part].rgb)}})
  const k=Math.abs(f.normal[1])>.9?[1,0,0]:[0,1,0],u=cross(f.normal,k),v=cross(f.normal,u);f.ring=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2;f.ring.push(f.spot.map((q,e)=>q+(u[e]*Math.cos(a)+v[e]*Math.sin(a))*.085))}
  if(how==='off')how='on';run(how)
 }
@@ -131,8 +131,8 @@ function draw(){
    if(a[2]<NEAR){a=mix(a,b,(NEAR-a[2])/(b[2]-a[2]));pen=false}else if(b[2]<NEAR)b=mix(a,b,(NEAR-a[2])/(b[2]-a[2]))
    if(!pen)ink.moveTo(X(a),Y(a));ink.lineTo(X(b),Y(b));pen=b[2]>NEAR;if(f<1&&head[2]>NEAR&&!dim)heads.push([X(head),Y(head)])
   }
-  // over a bright room a way is drawn dark on a pale edge; after dark it is a line of light
-  const a=(done?.5:.85)*(dim?.25:1);if(day){ink.strokeStyle=`rgba(255,253,251,${a})`;ink.lineWidth=done?3.4:4.4;ink.stroke();ink.strokeStyle=`rgba(${l.colour.map(v=>Math.round(v*.42))},${Math.min(1,a*1.25)})`}else ink.strokeStyle=`rgba(${l.colour},${a*.92})`;ink.lineWidth=done?1.1:1.7;ink.stroke()
+  // a line of light; over a bright room it has a soft shadow of its own, to be seen by
+  const a=(done?.5:.9)*(dim?.25:1);if(day){ink.strokeStyle=`rgba(60,34,30,${a*.3})`;ink.lineWidth=done?2.6:3.6;ink.stroke()}ink.strokeStyle=day?`rgba(255,${done?250:244},${done?240:214},${Math.min(1,a*1.3)})`:`rgba(${l.colour},${a*.92})`;ink.lineWidth=day?done?1:1.6:done?1.1:1.7;ink.stroke()
  }
  for(const[x,y]of heads)ink.drawImage(bead,x-12,y-12,24,24)
  ink.beginPath();for(const[i,p]of found.ring.entries()){const c=clip(p);if(c[2]<NEAR)return;ink[i?'lineTo':'moveTo'](X(c),Y(c))}ink.fillStyle=`rgba(255,226,180,${.1+.45*clamp(here(d)/top)})`;ink.fill();ink.strokeStyle='#240b21';ink.lineWidth=4.2;ink.stroke();ink.strokeStyle='#fff';ink.lineWidth=2;ink.stroke()
@@ -149,7 +149,7 @@ function tick(t){
 }
 $('slowPlay').onclick=()=>{if(playing)playing=false;else{if(over()||far<0)far=0;playing=true}rested=0;state();send()}
 $('slowHow').onclick=e=>{const b=e.target.closest('button');if(b)run(b.dataset.how)}
-$('slowBy').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.by==='day')===day)return;day=!day;go(lamp,false)}
+$('slowBy').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.by==='day')===day)return;day=!day;chips();const mine=shown();go(mine.some(r=>r.lamp===lamp||(s.lamps[lamp]?.room&&s.lamps[r.lamp].room===s.lamps[lamp].room))?lamp:mine[0].lamp,false)}
 $('slowRooms').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.lamp,mine=s.lamps[i].room&&s.lamps[i].room===s.lamps[lamp]?.room;if(i===lamp||mine){leave();run(how==='on'&&far>=0?'off':'on')}else go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:calm.matches?'auto':'smooth'})}
 function drag(e){const r=$('slowRun').getBoundingClientRect();far=clamp((e.clientX-r.left)/r.width)*LONG;playing=false;rested=0;state();send();reading();draw()}
 $('slowRun').addEventListener('pointerdown',e=>{if(far<0||e.button)return;e.preventDefault();$('slowRun').setPointerCapture(e.pointerId);held=true;drag(e)})
@@ -161,12 +161,13 @@ addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(found){leave()
 document.addEventListener('visibilitychange',()=>{last=0})
 new ResizeObserver(()=>{if(on&&s&&app){const c=app.camera;if(Math.abs(c.fov-s.wide)>1&&!fingers.size){c.fov=s.wide;c.updateProjectionMatrix()}seen='';for(const l of s.lamps)l.view=undefined}}).observe(stage)
 
-/** rooms by name, the one with most to see first; a name in the file is used as it is written */
+/** rooms by name, the one with most to see first; a name in the file is used as it is written. By day, only the ones with a window to let it in by */
+const shown=()=>{const lit=day?rooms.filter(r=>r.windows>.012):rooms;return lit.length?lit:rooms}
 function chips(){
- $('slowRooms').replaceChildren(...rooms.map(r=>{const b=document.createElement('button');b.type='button';b.dataset.lamp=r.lamp;b.textContent=r.name;b.setAttribute('aria-pressed','false');return b}));state()
+ $('slowRooms').replaceChildren(...shown().map(r=>{const b=document.createElement('button');b.type='button';b.dataset.lamp=r.lamp;b.textContent=r.name;b.setAttribute('aria-pressed','false');return b}));state()
 }
 // the example's own rooms, stood in by eye: for a wide screen, and for a tall one
-const HERE={'Living and dining':[9,[4.73,1.52,7],[2.04,1.25,5.67],[3.4,1.52,7.3],[1.81,1.25,4.76]],Kitchen:[8,[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1.1,.9]],'Bedroom 2':[4,[7.98,1.55,4.72],[10.4,.95,6.45],[8.1,1.6,4.8],[10,.9,6.3]],Bathroom:[6,[5.3,1.6,.38],[6.95,1.02,1.9],[5.3,1.6,.38],[6.95,1.02,1.9]]}
+const HERE={'Living and dining':[9,[4.73,1.52,7],[2.04,1.25,5.67],[3.4,1.52,7.3],[1.81,1.25,4.76]],Kitchen:[8,[4.5,1.55,3.44],[.9,1,.7],[4.2,1.6,4.9],[2.3,1.1,.9]],'Bedroom 2':[4,[7.98,1.55,4.72],[10.3,.95,6.58],[8.1,1.6,4.8],[10,.9,6.3]],Bathroom:[6,[5.3,1.6,.38],[6.95,1.02,1.9],[5.3,1.6,.38],[6.95,1.02,1.9]]}
 /** the glass doors that stand open for a walk are shut while the light is watched, as the tracer had them */
 function doors(shut){app.scene.traverse(o=>{const by=o.userData.slid;if(by)o.position.x+=shut?-by:by})}
 /** `first`: the page came straight here, so nothing has been drawn yet */
@@ -178,7 +179,7 @@ export async function open(first=false){
  // a home drawn from a plan is known by its rooms: the living room first, and one chip to a room
  const rank=r=>/living|lounge|family/i.test(r.name)?0:/kitchen|dining/i.test(r.name)?1:/bed|master/i.test(r.name)?2:3;if(!app.built.traced.opened)rooms.sort((a,b)=>rank(a)-rank(b));else{const many={};rooms=rooms.slice(0,12).sort((a,b)=>Math.min(1,rank(a))-Math.min(1,rank(b))).map(r=>({...r,name:(many[r.name]=(many[r.name]??0)+1)>1?r.name+' '+many[r.name]:r.name}))}
  if(root.classList.contains('sample')&&s.lamps.length===10)for(const r of rooms){const h=HERE[r.name];if(h){r.lamp=h[0];s.lamps[r.lamp].set={wide:{eye:h[1],look:h[2]},tall:{eye:h[3],look:h[4]}}}}
- rooms=rooms.map(r=>({...r,name:r.name.replace(/ and dining$/i,'')}));chips();last=0;requestAnimationFrame(tick);await go(rooms[0].lamp);return true
+ rooms=rooms.map(r=>({...r,name:r.name.replace(/ and dining$/i,'')}));chips();last=0;requestAnimationFrame(tick);await go(shown()[0].lamp);return true
 }
 export function shut(){
  if(!on)return;on=false;busy++;eyes++;leave();playing=false;far=-1;root.classList.remove('blink');body.classList.remove('slow','slow-busy','slow-asked','slow-still');panel.hidden=true;$('rings').replaceChildren();app.paused=false;app.pickHook=null;s.leave();doors(false);app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)

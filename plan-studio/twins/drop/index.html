@@ -34,7 +34,7 @@
       document.documentElement.classList.toggle('lamplit',query.searchParams.has('slow'))
     </script>
     <script type="module" src="../entry.mjs?v=light1"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-BTc7Vk17.js"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-Bn_Gfmej.js"></script>
     <script type="module" src="../compact-entry.mjs?v=slow1"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
@@ -62,7 +62,7 @@ body.panel-closed #panel {display:none}
     <main>
       <div class="stage">
         <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=1" /><img src="media/open-wide.webp?v=1" width="2000" height="1080" alt="" fetchpriority="high" /></picture>
-        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=3';e.localName==='source'?e.srcset=p:e.src=p}</script>
+        <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=4';e.localName==='source'?e.srcset=p:e.src=p}</script>
         <canvas id="c" aria-label="3D view of the site and buildings"></canvas>
         <div id="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
@@ -101,7 +101,7 @@ body.panel-closed #panel {display:none}
             <button type="button" class="play" id="slowPlay" aria-label="Pause the light"><svg viewBox="0 0 11 12" aria-hidden="true"><path class="go" d="M1 0v12l10-6z"/><path class="stop" d="M0 0h4v12H0zM7 0h4v12H7z"/></svg></button>
             <div class="run" id="slowRun" role="slider" tabindex="0" aria-label="How far the light has gone. Drag, or use the arrow keys." aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="all"/><path class="past"/><path class="edge"/></svg><i class="thumb" id="slowThumb"></i><ol class="marks" aria-hidden="true"><li style="left:25%">5 m</li><li style="left:50%">10 m</li><li style="left:75%">15 m</li></ol></div>
           </div>
-          <div class="hows"><div class="how" id="slowBy" role="group" aria-label="What lights the room" hidden><button type="button" data-by="day" aria-pressed="true">Daylight</button><button type="button" data-by="lamp" aria-pressed="false">Lamp</button></div><div class="how" id="slowHow" role="group" aria-label="What it does" hidden><button type="button" data-how="on" aria-pressed="true"><span class="by-lamp">On</span><span class="by-day">Blinds up</span></button><button type="button" class="by-lamp" data-how="flash" aria-pressed="false">One flash</button><button type="button" data-how="off" aria-pressed="false"><span class="by-lamp">Off</span><span class="by-day">Down</span></button></div></div>
+          <div class="hows"><div class="how" id="slowBy" role="group" aria-label="What lights the room" hidden><button type="button" data-by="day" aria-pressed="true">Daylight</button><button type="button" data-by="lamp" aria-pressed="false">Lamp</button></div><div class="how" id="slowHow" role="group" aria-label="What it does" hidden><button type="button" data-how="on" aria-pressed="true"><span class="by-lamp">On</span><span class="by-day">Blinds up</span></button><button type="button" class="by-lamp" data-how="flash" aria-pressed="false">Flash</button><button type="button" data-how="off" aria-pressed="false"><span class="by-lamp">Off</span><span class="by-day">Down</span></button></div></div>
         </section>
       </div>
       <nav class="panel" id="panel" aria-label="Details">

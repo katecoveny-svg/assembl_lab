@@ -7,8 +7,8 @@ import type { App } from '../app';
 import { shared, wake } from './gi';
 import type { Fitting } from './gather';
 import { sunGate } from './gate';
-import { KEPT, KNEE, STEP, type Found, type PartName, type SlowLamp, type Slowed } from './slowtrace';
-import { LEAK, type Day } from './slowday';
+import { KEPT, KNEE, LUM, STEP, type Found, type PartName, type SlowLamp, type Slowed } from './slowtrace';
+import { LEAK, type Day, type Look } from './slowday';
 import { half } from './trace';
 
 type N = ReturnType<typeof float> & Record<string, any>;
@@ -94,10 +94,10 @@ export class SlowLight {
   }
 
   /** the rooms worth standing in, the best first: each with the lamp there that shows most of it. A big building is sampled, not searched */
-  async rooms(most = 24): Promise<{ name: string; lamp: number }[]> {
-    const n = this.lamps.length, step = Math.max(1, n / most), aspect = this.app.camera.aspect, fov = this.wide, best = new Map<string, { name: string; lamp: number; worth: number }>();
-    for (let k = 0; k < n; k += step) { const i = Math.floor(k), l = this.lamps[i], m = await this.send('stand', { lamp: this.plain(l), aspect, fov }); if (!m.view) continue; l.view = m.view; const key = l.room || `#${i}`, was = best.get(key); if (!was || m.view.worth > was.worth) best.set(key, { name: l.room, lamp: i, worth: m.view.worth }); }
-    const all = [...best.values()].sort((a, b) => b.worth - a.worth); let blank = 0; return all.map((r) => ({ name: r.name || `Room ${++blank}`, lamp: r.lamp }));
+  async rooms(most = 24): Promise<{ name: string; lamp: number; windows: number }[]> {
+    const n = this.lamps.length, step = Math.max(1, n / most), aspect = this.app.camera.aspect, fov = this.wide, best = new Map<string, { name: string; lamp: number; worth: number; windows: number }>();
+    for (let k = 0; k < n; k += step) { const i = Math.floor(k), l = this.lamps[i], m = await this.send('stand', { lamp: this.plain(l), aspect, fov }); if (!m.view) continue; l.view = m.view; const key = l.room || `#${i}`, was = best.get(key); if (!was || m.view.worth > was.worth) best.set(key, { name: l.room, lamp: i, worth: m.view.worth, windows: Math.max(m.windows, was?.windows ?? 0) }); }
+    const all = [...best.values()].sort((a, b) => b.worth - a.worth); let blank = 0; return all.map((r) => ({ name: r.name || `Room ${++blank}`, lamp: r.lamp, windows: r.windows }));
   }
   /** which lamps can be seen from here, for marking them */
   async seen(): Promise<number[]> { const c = this.app.camera.position, near = this.lamps.map((l, i) => i).filter((i) => Math.hypot(...this.lamps[i].p.map((v, q) => v - c.getComponent(q))) < 12), m = await this.send('seen', { eye: c.toArray(), lamps: near.map((i) => this.plain(this.lamps[i])) }); return (m.seen as number[] | undefined)?.map((i) => near[i]) ?? []; }
@@ -109,7 +109,7 @@ export class SlowLight {
     this.fit(); this.light.visible = true; this.group.visible = true; this.nodes.went.value = -1; this.nodes.gone.value = -9; await a.dusk(true);
   }
   leave() {
-    if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = false; this.now = -1; this.found = null; this.light0 = null; this.light.visible = false; this.day = false; this.close(false); a.traced!.stray.value = 1; sunGate.on.value = 0; if (this.blind) this.blind.visible = false; this.group.visible = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = [];
+    if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = false; this.now = -1; this.found = null; this.light0 = null; this.light.visible = false; this.day = false; this.close(false); a.traced!.stray.value = a.traced!.glare.value = 1; sunGate.on.value = 0; this.bare(); this.group.visible = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = [];
     for (const [m, was] of this.undo) if (was instanceof THREE.Vector2) (m as THREE.MeshStandardMaterial).normalScale.copy(was); else { (m as unknown as { lightsNode: unknown }).lightsNode = was; m.needsUpdate = true; } this.undo = [];
     a.camera.fov = k.fov as number; a.camera.updateProjectionMatrix(); c.enabled = k.enabled as boolean; c.maxPolarAngle = k.max as number; c.minPolarAngle = k.min as number; c.minDistance = k.near as number; c.maxDistance = k.far as number; c.enableDamping = k.damp as boolean; void a.dusk(false); a.wake(2);
   }
@@ -132,7 +132,7 @@ export class SlowLight {
   /** stands where a lamp is best watched from, and has its light worked out; false if something newer was asked for meanwhile */
   async choose(i: number, stay = false): Promise<boolean> {
     const a = this.app, l = this.lamps[i], me = (this.now = i); if (!l) return false; const lamp = this.plain(l), aspect = a.camera.aspect, fov = this.wide; this.nodes.went.value = -1; this.nodes.gone.value = -9; this.far = -1; this.back = -9;
-    if (this.day) { this.day = false; this.close(false); a.traced!.stray.value = 1; sunGate.on.value = 0; if (this.blind) this.blind.visible = false; this.light0 = null; await a.dusk(true); if (this.now !== me || !this.on) return false; }
+    if (this.day) { this.day = false; this.close(false); a.traced!.stray.value = a.traced!.glare.value = 1; sunGate.on.value = 0; this.bare(); this.light0 = null; await a.dusk(true); if (this.now !== me || !this.on) return false; }
     if (!stay) { if (l.set) l.view = aspect >= 1 ? l.set.wide : l.set.tall; if (!l.view) { const m = await this.send('stand', { lamp, aspect, fov }); if (m.view) l.view = m.view; } if (this.now !== me) return false; if (l.view) this.standAt(l.view.eye, l.view.look); a.camera.fov = fov; a.camera.updateProjectionMatrix(); }
     const c = a.camera.position, t = a.controls.target, m = await this.send('light', { lamp, eye: c.toArray(), look: t.toArray(), aspect, fov }); if (this.now !== me || !this.on) return false; if (m.error) { console.warn('the light could not be slowed', m.error); return false; }
     this.lay(m.light); this.curve = m.light.curve; const n = this.nodes; n.at.value.set(...l.p); n.colour.value.setRGB(l.colour[0] * l.i, l.colour[1] * l.i, l.colour[2] * l.i); n.shape.value.set(l.shape[0], l.shape[1], l.shape[2]); n.edge.value.set(l.shape[3], l.shape[4], l.shape[5]); n.wide.value = l.wide;
@@ -144,9 +144,17 @@ export class SlowLight {
     const m = await this.send('hour', { ...at, suns: a.suns() }); if (!mine()) return false; const h = m.best?.h ?? 11; this.sunlit = m.best?.lit ?? 0; this.deep = m.best?.deep ?? 0;
     if (!this.day || this.hour !== h) { this.day = true; this.hour = h; this.light0 = null; await a.dusk(true, h); if (!mine()) return false; } sunGate.on.value = 1; this.close(true);
     if (!stay) { const v = (l.set && (aspect >= 1 ? l.set.wide : l.set.tall)) ?? (await this.send('standDay', { ...at, aspect, fov })).view ?? l.view; if (!mine()) return false; if (v) this.standAt(v.eye, v.look); a.camera.fov = fov; a.camera.updateProjectionMatrix(); }
-    const d = await this.send('day', { ...at, fine: sunGate.fine }); if (!mine()) return false; if (d.error) { console.warn('the day could not be slowed', d.error); return false; }
-    this.clear(); const v = t.level(a.camera.position); if (v) { const l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15, k = (q: number) => Math.pow(l / Math.max(q, 1e-3), 0.78); this.full = Math.max(0.65, Math.min(8, 1.02 * Math.pow(0.74 / Math.max(l, 0.01), 0.84))); this.tint.setRGB(k(v[0]), k(v[1]), k(v[2])); } else { this.full = 1; this.tint.setRGB(1, 1, 1); } sunGate.take(d.light.gate); this.layDay(d.light); this.curve = d.light.curve; this.hang(); this.set(-1); wake(a.scene); a.wake(1.5); return true;
+    const d = await this.send('day', { ...at, fine: sunGate.fine, eye: a.camera.position.toArray(), look: a.controls.target.toArray(), ...(l.set && !stay ? (aspect >= 1 ? { aspect: 1.6, fov: 52 } : { aspect: 0.6, fov: 69.6 }) : { aspect, fov }) }); if (!mine()) return false; if (d.error) { console.warn('the day could not be slowed', d.error); return false; }
+    this.clear(); this.meter(d.look); sunGate.take(d.light.gate); this.layDay(d.light); this.curve = d.light.curve; this.hang(); this.set(-1); wake(a.scene); a.wake(1.5); return true;
   }
+  /** sets the eye the way a photographer would, by what is in the picture: the room at a good brightness, its brightest part not burnt out, its light a little on the warm side of
+      white; and a grey film on the windows if what is outside them would be lost in the glare */
+  private meter(k: Look | null) {
+    const c = this.film.value; if (!k) { this.full = 1; this.tint.setRGB(1, 1, 1); c.setRGB(1, 1, 1); return; }
+    const room = (0.33 * Math.pow(k.mid / 0.056, 0.15)) / k.mid, high = 1.6 / Math.max(k.top, 1e-4); this.full = Math.max(0.65, Math.min(36, room < high ? room : Math.cbrt(high * high * room))); this.app.traced!.glare.value = Math.min(1, 1.6 / this.full); const w = k.light.map((v) => Math.pow(Math.max(v, 0.05), -0.85)); this.tint.setRGB(w[0] * 1.03, w[1], w[2] * 0.95);
+    const g = w.map((v) => Math.pow(v, -0.55)), l = g[0] * LUM[0] + g[1] * LUM[1] + g[2] * LUM[2], s = Math.min(1 / Math.max(...g), Math.min(1, Math.pow(1.1 / Math.max(k.out * this.full, 1e-4), 0.85)) / l); c.setRGB(g[0] * s, g[1] * s, g[2] * s);
+  }
+  private film = shared(new THREE.Color(1, 1, 1)); private gel: THREE.Mesh | null = null;
   /** by day the sun's shadows are drawn close round the building, finely, so that none of it leaks past a door or a thin wall; and as they were again afterwards */
   private close(on: boolean) {
     const s = this.app.sun.shadow, c = s.camera as THREE.OrthographicCamera, P = this.app.traced!.plan!.inner; if (on === !!this.wasShadow) return;
@@ -154,6 +162,7 @@ export class SlowLight {
     else { [c.left, c.right, c.top, c.bottom, c.near, c.far, s.bias, s.normalBias] = this.wasShadow!; this.wasShadow = null; } c.updateProjectionMatrix(); this.app.wake(1);
   }
   private wasShadow: number[] | null = null;
+  private bare() { if (this.blind) this.blind.visible = this.gel!.visible = false; }
   /** a blind over every pane that has a room on one side of it and outdoors on the other: pale cloth, lit from outside, a little of it coming through */
   private hang() {
     if (this.blind) return; const t = this.app.traced!, P: number[] = [], M: number[] = [], U: number[] = [], m4 = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(), side = new THREE.Vector3();
@@ -172,10 +181,12 @@ export class SlowLight {
     if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); m.name = 'slow_blind'; m.roughness = 1; const out = normalLocal as unknown as N, u = uv() as unknown as N, thread = (a: number, b: number, s: number) => (mx_noise_float((vec3 as any)(u.x.mul(a), u.y.mul(b), s)) as N).mul(float(1).div(fwidth(u.x.mul(a).add(u.y.mul(b)) as any).pow(2).add(1))) as N, weave = thread(420, 18, 0).add(thread(18, 420, 7)).mul(0.3).add((mx_noise_float((vec3 as any)(u.x.mul(3), u.y.mul(70), 3)) as N).mul(0.05)).add(1).toVar() as N;
     // it hangs in shallow folds: where one laps the next the cloth is double, and less comes through
-    const f = u.y.div(0.29).fract().toVar() as N, lap = smoothstep(0.0, 0.02, f).sub(smoothstep(0.13, 0.15, f)) as unknown as N, fold = mix(float(1.03), float(0.93), f).mul(lap.mul(-0.27).add(1)) as unknown as N, cloth = vec3(1, 0.93, 0.82).mul(LEAK * 0.95).mul(weave as any).mul(fold as any) as unknown as N;
+    const f = u.y.div(0.29).fract().toVar() as N, lap = smoothstep(0.0, 0.02, f).sub(smoothstep(0.13, 0.15, f)) as unknown as N, fold = mix(float(1.03), float(0.93), f).mul(lap.mul(-0.27).add(1)) as unknown as N, cloth = vec3(1, 0.93, 0.82).mul(0.12).mul(weave as any).mul(fold as any) as unknown as N;
     m.colorNode = cloth as never; m.normalNode = transformNormalToView(out as any) as never; // (its glow is its own, not a haze over the whole picture)
     m.mrtNode = mrt({ emissive: vec4(0, 0, 0, 0) }) as never; m.emissiveNode = t.outdoors((positionWorld as unknown as N).add(out.mul(0.9)) as N, out).mul(cloth).div(Math.PI) as never;
     const b = (this.blind = new THREE.Mesh(g, m)); b.name = 'slow_blinds'; b.receiveShadow = true; b.castShadow = false; b.frustumCulled = false; b.raycast = () => {}; b.visible = false; this.app.scene.add(b);
+    const f1 = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); f1.name = 'slow_film'; f1.fog = false; f1.colorNode = this.film as never;
+    const e1 = (this.gel = new THREE.Mesh(g, f1)); e1.name = 'slow_film'; e1.renderOrder = -5; e1.castShadow = e1.receiveShadow = false; e1.frustumCulled = false; e1.raycast = () => {}; e1.visible = false; this.app.scene.add(e1);
   }
   /** the eye is set for the room as it will be, with the lamp on */
   private see(e: { mid: number; top: number; before: number }) { this.full = Math.min(0.2 / Math.max(e.mid, 1e-4), 1.05 / Math.max(e.top, 1e-4)); this.tint.setRGB(0.91, 1, 1.2); }
@@ -191,7 +202,7 @@ export class SlowLight {
   }
   /** how far the light has gone, in metres; and how far the dark behind it, if the lamp has been put out */
   set(went: number, gone = -9) {
-    if (this.far === went && this.back === gone && !this.day) return; this.far = went; this.back = gone; const n = this.day ? sunGate : this.nodes; n.went.value = went; n.gone.value = gone; if (this.day) { if (this.blind) this.blind.visible = went <= 0 || gone > 0; this.app.traced!.stray.value = LEAK + (1 - LEAK) * this.filled; } this.mix(went, gone); this.app.wake(0.15);
+    if (this.far === went && this.back === gone && !this.day) return; this.far = went; this.back = gone; const n = this.day ? sunGate : this.nodes; n.went.value = went; n.gone.value = gone; if (this.day) { if (this.blind) { this.blind.visible = went <= 0 || gone > 0; this.gel!.visible = !this.blind.visible; } this.app.traced!.stray.value = 0.2 * (LEAK + (1 - LEAK) * this.filled); } this.mix(went, gone); this.app.wake(0.15);
   }
   /** takes up what the tracer found for this lamp, and keeps what was there without it; the lamp before it is taken out first */
   private lay(l: Slowed) {

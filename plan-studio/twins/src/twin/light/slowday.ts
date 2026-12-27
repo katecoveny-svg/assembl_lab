@@ -7,9 +7,8 @@
 import { CLEAR, GLASS, LAND, LEAF, SLAB, SOLID, land, type Tracer } from './trace.ts';
 import { BINS, LUM, REACH, STEP, across, basis, faces, laid, seq, type Found, type Part, type PartName, type Slowed, type Stand } from './slowtrace.ts';
 
-/** how much light a blind lets through: pale linen, so the room behind it is dim and not dark */
-export const LEAK = 0.11;
-const none = -1e4;
+/** how much light a blind lets through: thin pale linen, so the room behind it is dim and not dark */
+export const LEAK = 0.2;
 /** whether there is a room straight behind a pane, on the side a ray comes out of it */
 const behind = (t: Tracer, k: number, x: number, y: number, z: number, dx: number, dy: number, dz: number) => { const m = t.boxes.nrm, g = m[k * 3] * dx + m[k * 3 + 1] * dy + m[k * 3 + 2] * dz < 0 ? -0.3 : 0.3; return t.indoors(x + m[k * 3] * g, y + m[k * 3 + 1] * g, z + m[k * 3 + 2] * g); };
 /** how far off the pane is that a way out of the house goes through, with outdoors beyond it; -1 if there is no pane on the way */
@@ -21,6 +20,8 @@ export function pane(t: Tracer, x: number, y: number, z: number, dx: number, dy:
   }
   return last;
 }
+/** how much of what is round a place, at the height of someone sitting down, is a window */
+export function windows(t: Tracer, p: [number, number, number], floor: number): number { const D = t.dirs[0]; let n = 0; for (let r = 0; r < D.length; r += 3) if (pane(t, p[0], floor + 1.25, p[2], D[r], D[r + 1], D[r + 2], 14) >= 0) n++; return (n * 3) / D.length; }
 /** the point a third of a metre short of where a ray ends: a window's own reveal, or a corner, is still the room it is seen from */
 const short = (t: Tracer, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) => { const s = Math.max(far * 0.5, far - 0.35), m = t.pointFor(x + dx * s, y + dy * s, z + dz * s); return m >= 0 && m < t.inner ? (t.valid[m] ? m : t.lend[m]) : -1; };
 const grey = (c: ArrayLike<number>, i = 0) => c[i] * LUM[0] + c[i + 1] * LUM[1] + c[i + 2] * LUM[2];
@@ -61,22 +62,37 @@ export function standDay(t: Tracer, p: V3, floor: number, aspect: number, fov: n
   return best;
 }
 
-/** for the sun's own light: seen from the sun, how far along its way each part of the house's glass is, so a pixel can tell how far that light has come since */
+/** how a room looks from where you stand, with the day all the way in: how bright what is indoors is, in the middle and at its brightest; what colour the light on it is; and how bright, and how much of the picture, is out of doors (what stands there, not the sky, which can take it) */
+export interface Look { mid: number; top: number; light: V3; out: number; share: number }
+export function lookDay(t: Tracer, eye: V3, look: V3, aspect: number, fov: number): Look | null {
+  if (!t.lit) return null; const B = t.boxes, { L, far } = t.lit, S = L.sun, rgb = t.soup.rgb, dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2], room: number[] = [], out: number[] = [], open: number[] = [], light = [0, 0, 0], e3 = [0, 0, 0]; let n = 0;
+  across(Math.atan2(dz, dx), Math.atan2(dy, Math.hypot(dx, dz)), aspect, fov, 30, 20, (d) => {
+    n++; const k = B.hit(eye[0], eye[1], eye[2], d[0], d[1], d[2], 400, false, false, n % 61), s = B.t; e3[0] = e3[1] = e3[2] = 0; if (k < 0) { t.sky(L, d[0], d[1], d[2], e3, 0); open.push(grey(e3)); return; }
+    const m = faces(t, k, d[0], d[1], d[2]), x = eye[0] + d[0] * s + m[0] * 0.01, y = eye[1] + d[1] * s + m[1] * 0.01, z = eye[2] + d[2] * s + m[2] * 0.01; let p = t.pointFor(x + m[0] * t.slack, y + m[1] * t.slack, z + m[2] * t.slack); if (p < 0 || p >= t.inner) { const q = short(t, eye[0], eye[1], eye[2], d[0], d[1], d[2], s); if (q >= 0) p = q; } if (p >= 0 && !t.valid[p]) p = t.lend[p];
+    const mine = p >= 0 && p < t.inner, c = B.order[k] * 3, slab = mine && B.kind[k] === LAND; if (p < 0) for (let e = 0; e < 3; e++) e3[e] += far[e]; else land(t.sh, p * 12, m[0], m[1], m[2], e3);
+    if (mine) { const g = grey(e3) || 1e-6; for (let e = 0; e < 3; e++) light[e] += e3[e] / g; } const cos = m[0] * S[0] + m[1] * S[1] + m[2] * S[2]; if (S[1] > 0 && cos > 0 && B.hit(x, y, z, S[0], S[1], S[2], 400, true, false, n % 61) < 0) for (let e = 0; e < 3; e++) e3[e] += L.sunE[e] * cos;
+    let g = 0; for (let e = 0; e < 3; e++) g += (e3[e] * LUM[e] * (slab ? SLAB[e] : rgb[c + e])) / (255 * Math.PI); (mine ? room : out).push(g);
+  });
+  if (room.length < 20) return null; const at = (v: number[], f: number) => (v.length ? v.sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * f))] : 0);
+  return { mid: Math.exp(room.reduce((s, x) => s + Math.log(x + 1e-5), 0) / room.length), top: at(room, 0.9), light: light.map((v) => v / room.length) as V3, out: out.length > open.length * 0.2 ? at(out, 0.75) : at(open, 0.5) * 0.3, share: (out.length + open.length) / n };
+}
+
+/** for the sun's own light: seen from the sun, which pane each line of it comes in by, as the flat that pane lies in (which way it faces, and how far along that), so a pixel can tell exactly how far its light has come since the glass */
 export interface Gate { n: number; data: Float32Array; u: V3; v: V3; s: V3; min: [number, number]; size: number }
 function gate(t: Tracer, n: number): Gate {
   const B = t.boxes, S = t.lit!.L.sun as V3, G = t.plan.inner, up = Math.abs(S[1]) < 0.95 ? [0, 1, 0] : [1, 0, 0], u0 = [up[1] * S[2] - up[2] * S[1], up[2] * S[0] - up[0] * S[2], up[0] * S[1] - up[1] * S[0]], l = Math.hypot(...u0), u = u0.map((q) => q / l) as V3, v: V3 = [S[1] * u[2] - S[2] * u[1], S[2] * u[0] - S[0] * u[2], S[0] * u[1] - S[1] * u[0]];
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, c1 = -1e9, c0 = 1e9; const dot = (q: V3, x: number, y: number, z: number) => q[0] * x + q[1] * y + q[2] * z;
   for (let i = 0; i < 8; i++) { const x = G.min[0] + (i & 1 ? G.n[0] * G.step[0] : 0), y = G.min[1] + (i & 2 ? G.n[1] * G.step[1] : 0), z = G.min[2] + (i & 4 ? G.n[2] * G.step[2] : 0), a = dot(u, x, y, z), b = dot(v, x, y, z), c = dot(S, x, y, z); a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
-  const size = Math.max(a1 - a0, b1 - b0) + 0.4, min: [number, number] = [(a0 + a1 - size) / 2, (b0 + b1 - size) / 2], raw = new Float32Array(n * n).fill(none), start = c1 + 1.5, run = start - c0 + 1;
+  const size = Math.max(a1 - a0, b1 - b0) + 0.4, min: [number, number] = [(a0 + a1 - size) / 2, (b0 + b1 - size) / 2], raw = new Float32Array(n * n * 4), start = c1 + 1.5, run = start - c0 + 1;
   if (S[1] > 0) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const a = min[0] + ((i + 0.5) / n) * size, b = min[1] + ((j + 0.5) / n) * size, x = u[0] * a + v[0] * b + S[0] * start, y = u[1] * a + v[1] * b + S[1] * start, z = u[2] * a + v[2] * b + S[2] * start; let s = 0;
     for (let q = 0; q < 24; q++) {
       const k = B.hit(x - S[0] * s, y - S[1] * s, z - S[2] * s, -S[0], -S[1], -S[2], run - s, false, true, q); if (k < 0 || B.kind[k] === SOLID || B.kind[k] === LAND) break; s += B.t;
-      if (B.kind[k] === GLASS && behind(t, k, x - S[0] * s, y - S[1] * s, z - S[2] * s, -S[0], -S[1], -S[2])) { raw[j * n + i] = s - start; break; } s += 0.004;
+      if (B.kind[k] === GLASS && behind(t, k, x - S[0] * s, y - S[1] * s, z - S[2] * s, -S[0], -S[1], -S[2])) { const m = B.nrm, o = (j * n + i) * 4; raw[o] = m[k * 3]; raw[o + 1] = m[k * 3 + 1]; raw[o + 2] = m[k * 3 + 2]; raw[o + 3] = m[k * 3] * (x - S[0] * s) + m[k * 3 + 1] * (y - S[1] * s) + m[k * 3 + 2] * (z - S[2] * s); break; } s += 0.004;
     }
   }
   // out over the edges a little, so the rim of a patch of sun knows which pane it came by
-  const data = raw.slice(); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (raw[j * n + i] === none) { let near = 99; for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) { const J = j + q, I = i + r; if (J < 0 || I < 0 || J >= n || I >= n || raw[J * n + I] === none) continue; const d = q * q + r * r; if (d < near) { near = d; data[j * n + i] = raw[J * n + I]; } } }
+  const data = raw.slice(), some = (o: number) => raw[o] !== 0 || raw[o + 1] !== 0 || raw[o + 2] !== 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (!some((j * n + i) * 4)) { let near = 99; for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) { const J = j + q, I = i + r, o = (J * n + I) * 4; if (J < 0 || I < 0 || J >= n || I >= n || !some(o)) continue; const d = q * q + r * r; if (d < near) { near = d; for (let e = 0; e < 4; e++) data[(j * n + i) * 4 + e] = raw[o + e]; } } }
   return { n, data, u, v, s: [...S] as V3, min, size };
 }
 
@@ -175,12 +191,12 @@ export function askDay(t: Tracer, ray: number[], names: PartName[], north: [numb
   ways.sort((a, b) => a.way - b.way); const by = (f: number) => { let s = 0; for (const p of ways) { s += p.light; if (s >= all * f) return p.way; } return ways[ways.length - 1].way; }, begins = (i: number, share: number) => { let s = 0; for (const p of ways) if (p.part === i) { s += p.light; if (s >= share * 0.06) return p.way; } return 99; };
   const curve: number[] = []; { let i = 0, s = 0; for (let m = 0; m <= 30; m += 0.25) { while (i < ways.length && ways[i].way <= m) s += ways[i++].light; curve.push(s / all); } }
   const parts: Part[] = list.map((l, i) => { const touch = new Array(20).fill(0) as number[]; let share = 0; for (const p of ways) { let c = 0; for (const b of p.by) if (b === i) c++; touch[c] += p.light / all; if (p.part === i) share += p.light; } return { name: l.name, rgb: l.c.map((c) => c / l.n) as V3, share: share / all, first: begins(i, share), touch }; });
-  const draw: Way[] = [], sorted = ways.filter((p) => p.part !== -1).sort((a, b) => a.part - b.part || a.way - b.way), sum = sorted.reduce((s, p) => s + p.light, 0), many = 24; let run = 0, next = (sum / many) * 0.5; for (const p of sorted) { run += p.light; if (run >= next) { draw.push(p); next += (sum / many) * Math.ceil((run - next) / (sum / many) + 1e-9); } }
-  if (own > 0.004 * all) draw.unshift(...ways.filter((p) => p.part === -1).filter((_, i) => i % 12 === 0).slice(0, 4));
-  // from a little way outside the glass, to the glass, and so to the spot
-  const line = (p: Way) => { const q: number[] = [], k = p.at.length, e = [0, 1, 2].map((a) => p.at[k - 3 + a] - p.at[k - 6 + a]), l = Math.hypot(...e) || 1; for (let a = 0; a < 3; a++) q.push(p.at[k - 3 + a] + (e[a] / l) * LEAD); for (let i = k - 3; i >= 0; i -= 3) q.push(p.at[i], p.at[i + 1], p.at[i + 2]); return q; };
+  const draw: Way[] = [], sorted = ways.filter((p) => p.part !== -1).sort((a, b) => a.part - b.part || a.way - b.way), sum = sorted.reduce((s, p) => s + p.light, 0), many = 14; let run = 0, next = (sum / many) * 0.5; for (const p of sorted) { run += p.light; if (run >= next) { draw.push(p); next += (sum / many) * Math.ceil((run - next) / (sum / many) + 1e-9); } }
+  if (own > 0.004 * all) draw.unshift(...ways.filter((p) => p.part === -1).filter((_, i) => i % 16 === 0).slice(0, 3));
+  // to the glass, and so to the spot; what comes straight from the sun or the sky, from a little way outside it
+  const line = (p: Way) => { const q: number[] = [], k = p.at.length, e = [0, 1, 2].map((a) => p.at[k - 3 + a] - p.at[k - 6 + a]), l = Math.hypot(...e) || 1; for (let a = 0; a < 3; a++) q.push(p.at[k - 3 + a] + (e[a] / l) * (p.part < 0 ? LEAD : 0.01)); for (let i = k - 3; i >= 0; i -= 3) q.push(p.at[i], p.at[i + 1], p.at[i + 2]); return q; };
   const order = parts.map((p, i) => [p, i] as [Part, number]).sort((a, b) => b[0].share - a[0].share), place = new Map(order.map(([, i], g) => [i, g]));
   return { spot, normal: n, on: list[on].name, all, own: own / all, sky: sky / all, skyFirst: begins(-2, sky), lead: LEAD, parts: order.map(([p]) => p).filter((p) => p.share > 0 || p.touch[0] < 0.995), first: by(0.004), half: by(0.5), curve, paths: draw.map((p) => ({ points: line(p), part: p.part < 0 ? p.part : place.get(p.part)! })) };
 }
-/** how far outside the glass a way is drawn from, metres */
-const LEAD = 2.4;
+/** how far outside the glass a way straight from the sun or the sky is drawn from, metres */
+const LEAD = 1.6;
