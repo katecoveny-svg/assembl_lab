@@ -2,6 +2,7 @@
 // of the same views lie behind the page and melt one into the next as it moves (views.js). A browser that can't draw the scene keeps them,
 // reduced motion sets them one under another, and every word and link is there either way. The enquiry is a local draft (world/brief.js).
 import {views} from './views.js?v=2'
+import {closer} from './closer.js?v=1'
 import {createSound} from './sound.js?v=1'
 import {contact} from './world/brief.js?v=work9'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -18,7 +19,7 @@ let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[],why='loading'
 // The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
 let whole=false
 const able=(s,u)=>!s.ready||s.ready(u)
-const pictures=views(hold,stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')})),()=>wake())
+const pictures=views(hold,stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')})),()=>wake()),hand=closer(journey,hold,()=>wake())
 
 // Where each place holds, in pixels down the page. Between them the camera travels.
 // Heights come from the picture behind the page, not the window: on a phone the window grows and shrinks as its bars come and go.
@@ -63,7 +64,9 @@ function frame(t){
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   // It starts exactly where the still is, then begins to breathe.
   const wakes=paused?0:ease(entry/3)
-  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*wakes,(py+.10*Math.sin(clock*.37))*wakes,paint)!==false;hold.classList.toggle('live',drawn);if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  // Steady while you are looking closely at something.
+  const look=hand.step(dt,paused),hush=wakes/look.zoom
+  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){fell(e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  gauge(dt)
@@ -92,7 +95,7 @@ async function open(){
  if(low&&dropped()){why='the last visit was dropped while the scene came in';return}
  risky=true;keep()
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=39'),import('./boat.js?v=4')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=40'),import('./boat.js?v=4')])
   const s=await m.opening(canvas,low,{at:()=>at??0,boat:()=>boat(low)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake();setTimeout(safe,4000)

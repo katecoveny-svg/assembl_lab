@@ -29,7 +29,9 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   for(const[x,y,z,size,c]of LAMPS){const d=vec3(x,y,z).sub(p),l=length(d);glint.addAssign(vec3(...c).mul(pow(max(dot(local,d.div(l)),0),k)).mul((k+8)/25.1*Math.PI*size*size).div(l.mul(l)))}
   return mix(lit.mul(.46).add(vec3(.030,.021,.014).mul(glow)),far.mul(.86),max(front,end)).add(glint.mul(glow))
  })()
- const surface=(kind,lit)=>{
+ const surface=(kind,lit,corded)=>{
+  // The cord sewn into a seam sits half inside the cushion, where hardly any light was found for it. It is the same cloth, so it is lit nearly as brightly.
+  if(corded)lit=lit.mul(1.7).add(vec3(.05,.036,.024).mul(glow))
   if(kind==='boucle'||kind==='wool'||kind==='linen'||kind==='loop'){
    // The fuzz on cloth catches a little light at the edge of every shape.
    const c=(kind==='boucle'?base.mul(fabric):base).mul(scan.face(kind,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95));return c.mul(lit).add(hearth(c))
@@ -68,7 +70,7 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
  }
  const made=new Map(),look=(kind,charted)=>{
   const k=kind+charted;if(made.has(k))return made.get(k)
-  const m=new T.MeshBasicNodeMaterial({side:charted||kind!=='wool'?T.FrontSide:T.DoubleSide});m.fog=false;m.positionNode=up.rooms.at(positionGeometry);m.maskNode=up.rooms.shown;m.colorNode=surface(kind,charted?mapped:held);made.set(k,m);used.push(m);return m
+  const m=new T.MeshBasicNodeMaterial({side:charted||kind!=='wool'?T.FrontSide:T.DoubleSide});m.fog=false;m.positionNode=up.rooms.at(positionGeometry);m.maskNode=up.rooms.shown;m.colorNode=surface(kind,charted?mapped:held,kind==='boucle'&&!charted);made.set(k,m);used.push(m);return m
  }
  // inside: what only shows once you are in the room, which has a file of its own.
  const add=async(bytes,inside=0)=>{for(const f of meta.parts){

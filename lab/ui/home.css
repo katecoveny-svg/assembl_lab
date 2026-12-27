@@ -26,6 +26,8 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 .hold .poster,.hold .layer{transform-origin:50% 42%;will-change:opacity,scale}
 .hold canvas{opacity:0;transition:opacity 1.1s}
 .hold.live canvas{opacity:1}
+/* Where the scene is live, two fingers look closer at it and a sideways drag looks round (closer.js). Up and down still scrolls. */
+body.roam .journey{touch-action:pan-y}
 
 .arrival{position:relative;z-index:2;height:100svh;pointer-events:none}
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,13svh) var(--lib-gut) 0;font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1)}

@@ -15,7 +15,7 @@ export function close(map,p,n){
 // about in the rooms, and until then a thing is only its own colour, which is all of it that can be seen from the water. MEAN is how light each
 // picture is on average, as scans.py found it.
 const MEAN={oak:[.3651,.2132,.0996],pile:[.3001],curl:[.3605],linen:[.3408],hide:[.3307],cast:[.3406]}
-const FACE={linen:['linen',.27,1.5],wool:['linen',.40,1.2],boucle:['curl',.34,1.1],loop:['pile',.60,1],hide:['hide',.25,1],cast:['cast',2,.95]}
+const FACE={linen:['linen',.27,1.5],wool:['linen',.40,1.2],boucle:['curl',.26,.58],loop:['pile',.60,1],hide:['hide',.25,1],cast:['cast',2,.95]}
 export async function photographed(base,low,issue=''){
  const get=n=>new ImageLoader().loadAsync(base+n+'.webp'+issue),names=Object.keys(MEAN),all=await Promise.all(names.map(n=>get(n==='oak'&&low?'oak-s':n)))
  return Object.fromEntries(names.map((n,i)=>[n,all[i]]))
