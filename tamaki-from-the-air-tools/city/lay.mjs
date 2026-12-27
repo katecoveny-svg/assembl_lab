@@ -1,0 +1,5 @@
+// the same corners the browser will make, for the tracer
+import {createRequire,register} from 'module';import fs from 'fs';import zlib from 'zlib'
+register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){return s==='three'?{url:'file:///home/claude/gpu/node_modules/three/build/three.module.js',shortCircuit:true}:n(s,c)}`))
+const {open,build}=await import('/home/claude/assembl_lab/tamaki-from-the-air/city/town.js');const f=open(new Uint8Array(zlib.gunzipSync(fs.readFileSync('/tmp/city/town2.bin')))),probe=[];const t=performance.now(),o=build(f,{probe});console.log('corners',o.position.length/3,'triangles',o.index.length/3,Math.round(performance.now()-t)+' ms',o.buildings.length)
+fs.writeFileSync('/tmp/city/pos.f32',Buffer.from(o.position.buffer,o.position.byteOffset,o.position.byteLength));fs.writeFileSync('/tmp/city/nrm.f32',Buffer.from(new Float32Array(probe).buffer));fs.writeFileSync('/tmp/city/idx.u32',Buffer.from(o.index.buffer,o.index.byteOffset,o.index.byteLength))

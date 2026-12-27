@@ -1,309 +1,113 @@
 <!doctype html>
 <html lang="en-NZ">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.flightReady)document.documentElement.classList.remove('js')},4000)</script>
-  <title>Tāmaki Makaurau from the air | assembl lab</title>
-  <meta name="description" content="The working tools behind assembl, open in your browser: architecture, landscape, live New Zealand data and showpieces. Behind them, real Tāmaki Makaurau from LINZ open LiDAR and aerial photos, flown down to one tree in Auckland Domain.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Tāmaki Makaurau from the air | assembl lab">
-  <meta property="og:description" content="Open any of the lab's tools in your browser, over real Tāmaki Makaurau drawn from LINZ LiDAR and aerial photos.">
-  <meta property="og:image" content="https://lab.assembl.co.nz/landing/still-wide.webp">
-  <meta property="og:url" content="https://lab.assembl.co.nz/tamaki-from-the-air/">
-  <meta name="theme-color" content="#10262e">
-  <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
-  <link rel="canonical" href="https://lab.assembl.co.nz/tamaki-from-the-air/">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-  <link rel="stylesheet" href="/landing/landing.css">
-  <style>.fl-end{background:var(--paper);color:var(--plum);padding:clamp(56px,9vw,112px) var(--gut)}.fl-end__in{max-width:var(--inner);margin:0 auto}.fl-end .chap-k{color:var(--rose)}.fl-end h2{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.03;letter-spacing:-.045em;font-weight:500}.fl-end .chap-actions{margin-top:24px}</style>
-  <style>
-    /* Keep the standalone flight's labels readable without changing the embedded hero. */
-    .fl.is-still { height:100svh }
-    /* flight.js sets is-live after drawing. The poster and camera have different crops. */
-    .fl.is-live :is(.fl__canvas,.fl__still) {transition:none}
-    /* :target can persist after the close handler removes the URL fragment. */
-    .fl__about.enhanced:target:not([open]) {display:none}
-    .fl__about .chap-k {padding-right:68px}
-    .fl__about-x {min-height:44px;display:inline-flex;align-items:center;top:8px}
-    .fl:not(.is-live) :is(.fl__cue,.fl__move,.fl__rendered), .fl.is-live .fl__preview { display:none }
-    @media (prefers-reduced-motion:reduce) { .fl__move { display:none } }
-    @media (max-width:759px) {
-      .fl__meta {position:absolute;z-index:4;top:calc(max(14px,env(safe-area-inset-top)) + 54px);inset-inline:14px}
-      .fl__meta :is(.fl__live,.fl__src,.fl__about-chip) {position:static}
-      .fl__meta :is(.fl__live,.fl__src) {font-size:10px;line-height:1.4}
-      .fl__meta .fl__about-chip {margin-top:7px;min-height:44px;display:inline-flex;align-items:center;background:#10262e;color:#fffdfb}
-    }
-    @media (max-width:380px) { .top nav a:first-child {display:none} }
-    @media (max-height:480px) and (max-width:759px) {
-      .fl__title .chap-actions, .fl__title .chap-k {display:none}
-      .fl__title .chap-p {margin-bottom:0}
-    }
-  </style>
-  <script type="importmap">{ "imports": { "three": "/assets/vendor/three/three.module.min.js", "three/addons/": "/assets/vendor/three/addons/" } }</script>
-  <script type="module">
-    const stage = document.querySelector('#flight')
-    const launch = stage.querySelector('.fl-launch')
-    const toggle = stage.querySelector('.fl-frame')
-    const capture = stage.dataset.entry === 'capture'
-    const manual = stage.dataset.entry === 'manual'
-    const scan = stage.querySelector('.fl-scan')
-    // Keep the responsive still out of the speculative preload queue.
-    // The embed, saved captures and opt-in viewers retain the original art.
-    function showStill() {
-      const source = stage.querySelector('template')
-      if (source) source.replaceWith(source.content)
-    }
-    if (manual || capture) showStill()
-    function setClear(on) {
-      stage.classList.toggle('fl-clear',on)
-      toggle.setAttribute('aria-pressed',String(on))
-      toggle.textContent = on ? 'Show notes' : 'Clear view'
-    }
-    toggle.onclick = () => setClear(!stage.classList.contains('fl-clear'))
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && stage.classList.contains('fl-clear') && !stage.querySelector('dialog[open]')) setClear(false)
-    })
-    const observe = new MutationObserver(() => {
-      const live = stage.classList.contains('is-live')
-      if (!live && !stage.classList.contains('is-still')) return
-      const returnFocus = document.activeElement === scan || document.activeElement === launch
-      if (!live) { showStill(); setClear(false) }
-      stage.classList.toggle('fl-pending',false)
-      toggle.hidden = !live || capture
-      if (returnFocus) (live ? toggle : stage.querySelector('.fl__about-chip')).focus({preventScroll:true})
-      launch.hidden = live || !manual
-      if (!live) { launch.textContent = '3D unavailable'; launch.disabled = true }
-    })
-    observe.observe(stage,{attributes:true,attributeFilter:['class']})
-    async function start() {
-      launch.onclick = null
-      if (manual) {
-        stage.classList.add('fl-pending')
-        scan.focus({preventScroll:true})
-      }
-      launch.setAttribute('aria-disabled','true')
-      try { await import('/landing/flight.js?v=inlet4'); openLidarNotes() }
-      catch { stage.classList.add('is-still') }
-    }
-    if (manual) {
-      document.documentElement.classList.remove('js')
-      launch.hidden = false
-      launch.onclick = start
-    } else start()
-  </script>
-  <style>
-    body:has(.fl-pending) .top .glass {background:var(--plum)}
-    .fl-scan {display:none}
-    .fl-pending .fl-scan {
-      position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;
-      gap:clamp(10px,3svh,26px);padding-top:clamp(28px,6svh,64px);
-      background:radial-gradient(ellipse at 52% 35%,var(--paper) 18%,#f7f4f0 70%,#ecefed);
-      color:var(--plum);font:500 clamp(23px,3vw,36px)/1.12 var(--sans);letter-spacing:-.045em
-    }
-    .fl-scan svg {width:min(74vw,47svh,360px);height:auto;display:block}
-    .fl-pending :is(.fl__meta,.fl__title,.fl__tail,.fl__still) {visibility:hidden}
-    @media(prefers-reduced-motion:no-preference) {
-      .fl-pending .fl-sweep {animation:fl-sweep 2.8s ease-in-out infinite alternate}
-      @keyframes fl-sweep {from{transform:translateX(-129px)}to{transform:translateX(129px)}}
-    }
-    @media(forced-colors:active) { .fl-scan svg {color:CanvasText} }
-    .fl-launch,.fl-frame {min-height:44px;cursor:pointer;padding:8px 15px;border:1px solid #ffffff45;border-radius:24px;font:500 13px/1.2 var(--sans);background:#12323bea;color:#fff}
-    .fl-launch {margin-top:10px}
-    .fl-frame {position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 55px);left:var(--gut);z-index:5}
-    .fl-clear .fl__title,.fl-clear .fl__tail,.fl-clear .fl__cue {display:none}
-    @media(max-width:759px){.fl-frame {position:static;margin-left:5px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tāmaki Makaurau from the air | assembl lab</title>
+<meta name="description" content="Central Auckland as a laser measured it, under the real sun. Drag the day and every shadow moves. Tap a building for its height, then add floors and see whose sun it takes.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tāmaki Makaurau from the air | assembl lab">
+<meta property="og:description" content="Central Auckland, measured by laser. Drag the day, tap a building, add floors and watch its shadow.">
+<meta property="og:image" content="https://lab.assembl.co.nz/tamaki-from-the-air/media/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/tamaki-from-the-air/">
+<meta name="theme-color" content="#7ba3cf">
+<link rel="canonical" href="https://lab.assembl.co.nz/tamaki-from-the-air/">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="modulepreload" href="/waitemata-tides/tide.js"><link rel="modulepreload" href="city/city.min.js?v=city1">
+<link rel="stylesheet" href="page.css?v=city1">
+<script type="module" src="page.js?v=city1"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
-  <style>
-@media (max-width:800px), (pointer:coarse) {
-  header.top nav.glass a {min-height:44px;min-width:44px;box-sizing:border-box}
-  header.top nav.glass a:not(.top__hide):not([hidden]) {display:inline-flex;align-items:center;justify-content:center}
-}
-@media(max-width:480px){
-  header.top nav.glass .top__hide{display:none}
-  header.top nav.glass a:not(.top__hide){padding-inline:7px}
-}
-@media(max-width:350px){
-  header.top nav.glass a:first-child:not(.top__hide):not([hidden]){display:none}
-}
-:where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
-</style>
+<noscript><style>.flight{height:100vh;height:100svh}.board{max-width:560px;margin:0}.board :is(.height,.scrub,.row,.lift,.skip),#zone,p.go{display:none}</style></noscript>
 </head>
 <body>
-  <a class="skip" href="#lidar-about">Skip to what LiDAR is</a>
+<a class="skip" href="#lidar-about">Skip to what LiDAR is</a>
+<main>
+<section class="flight" id="flight" aria-labelledby="title">
+ <div class="stage" id="stage">
+  <div class="view" id="view">
+   <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=1"><img src="media/open-wide.webp?v=1" width="1840" height="1320" alt="" fetchpriority="high"></picture>
+   <canvas role="img" aria-label="Central Auckland from the air, with its buildings, trees and boats where the 2024 laser survey found them, lit by the sun for the time shown."></canvas>
+   <template id="fallback"><picture><source media="(max-aspect-ratio:1/1)" srcset="media/still-tall.webp?v=1"><img src="media/still-wide.webp?v=1" width="1840" height="1320" alt="Central Auckland from above Westhaven of an evening, with the Sky Tower over the marina."></picture></template>
+   <noscript><picture><source media="(max-aspect-ratio:1/1)" srcset="media/still-tall.webp?v=1"><img src="media/still-wide.webp?v=1" width="1840" height="1320" alt="Central Auckland from above Westhaven of an evening, with the Sky Tower over the marina."></picture></noscript>
+   <i class="stem" id="stem"></i>
+   <div class="pin" id="pin" hidden>
+    <p role="status"><b></b><span hidden></span></p><button type="button" class="shut" aria-label="Take the marker away">×</button>
+    <label class="floors" id="floors" hidden><span>Add floors</span><input type="range" min="0" max="40" step="1" value="0"><output>0</output></label>
+   </div>
+  </div>
   <header class="top">
-    <a class="brand glass" href="/" aria-label="assembl lab, the library">assembl<span class="dot">.</span> <span class="brand__lab">lab</span></a>
-    <nav class="glass" aria-label="Main navigation">
-      <a href="/">The lab</a>
-      <a class="top__hide" href="/#everything">Everything</a>
-      <a class="top__out" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a>
-    </nav>
+   <a class="mark" href="/" aria-label="assembl lab home">assembl. <span>from the air</span></a>
+   <nav aria-label="This page"><a href="#lidar-about">LiDAR</a><a href="#real">What’s real</a><a class="top__out" href="https://www.assembl.co.nz/">assembl.co.nz</a></nav>
   </header>
+  <button type="button" class="wake" id="wake" hidden>Show the city live</button>
+  <div class="board" id="board">
+   <p class="hint" id="hint"><span class="making">Assembling 10,800 buildings</span><span class="made">Tap a building<i> to measure it</i></span></p>
+   <button type="button" class="lift" id="fly"><span>Wynyard Quarter</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h11M9 3.4 13.6 8 9 12.6"/></svg></button>
+   <button type="button" class="skip" id="middle">Measure what is in the middle of the picture</button>
+   <div class="read">
+    <h1 id="title"><span lang="mi">Tāmaki Makaurau</span> from the air <small><span id="where">Westhaven</span><span id="zone"> · NZ time</span></small></h1>
+    <p class="height"><b id="clockBig">–</b><span id="way"></span></p>
+    <p class="soon" id="soon" aria-live="polite"><noscript>The live view needs JavaScript. What it is made from is further down.</noscript></p>
+   </div>
+   <div class="scrub" id="scrub">
+    <svg class="curve" id="curve" viewBox="0 0 1000 200" preserveAspectRatio="none" role="slider" tabindex="0" aria-label="Time of day. Drag, or use the arrow keys." aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0"></svg>
+    <ol class="turns" id="turns" aria-label="Sunrise, the top of the day and sunset"></ol>
+    <i class="thumb" id="thumb"></i>
+    <b class="clock" id="clock"></b>
+    <p class="hours" id="hours" aria-hidden="true"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></p>
+   </div>
+   <div class="row">
+    <button type="button" class="step" id="prev" aria-label="A month earlier">‹</button>
+    <label class="date"><span id="dayName" aria-hidden="true">Today</span><input type="date" id="day" aria-label="Choose a date"></label>
+    <button type="button" class="step" id="next" aria-label="A month later">›</button>
+    <button type="button" id="now">Now</button>
+    <button type="button" class="play" id="play" aria-pressed="false"><svg viewBox="0 0 11 12" aria-hidden="true"><path class="go" d="M1 0v12l10-6z"/><path class="stop" d="M0 0h4v12H0zM7 0h4v12H7z"/></svg><span>Play<i> the day</i></span></button>
+   </div>
+  </div>
+ </div>
+</section>
 
-  <main id="main">
-    <section class="fl" id="flight" aria-labelledby="fl-h">
-      <script>
-        {
-          const stage = document.getElementById('flight')
-          const q = new URLSearchParams(location.search)
-          const capture = ['embed','still','poster'].some(key => q.has(key))
-          const optIn = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches
-          stage.dataset.entry = capture ? 'capture' : optIn ? 'manual' : 'auto'
-          if (stage.dataset.entry === 'auto') stage.classList.add('fl-pending')
-        }
-      </script>
-      <div class="fl__pin">
-        <template>
-          <picture>
-            <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
-            <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
-          </picture>
-        </template>
-        <noscript>
-          <picture>
-            <source media="(max-width: 759px)" srcset="/landing/still-tall.webp" width="390" height="844">
-            <img class="fl__still" src="/landing/still-wide.webp" width="1440" height="900" fetchpriority="high" decoding="async" alt="Auckland in daylight from above the Waitematā Harbour: the wharves, the city centre, Auckland Domain and Parnell, every roof and tree standing off the ground, built from LINZ LiDAR and aerial photos">
-          </picture>
-        </noscript>
-        <div class="fl-scan" role="status" aria-live="polite" tabindex="-1">
-          <svg viewBox="0 0 320 166" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
-            <path d="M12 40V14H38M282 14H308V40M308 126V152H282M38 152H12V126" opacity=".38"/>
-            <g stroke-linecap="round" stroke-dasharray=".2 5" stroke-width="2.4">
-              <path d="M28 106Q58 89 75 96T113 89C132 76 142 44 162 44S194 72 216 78Q240 85 260 98T292 102" opacity=".3"/>
-              <path d="M28 113Q63 94 82 100C104 106 121 90 133 77Q155 51 169 54T212 85Q223 88 245 101T292 110" opacity=".48"/>
-              <path d="M28 120Q60 103 85 106C133 112 142 69 174 67S210 102 240 108Q260 117 292 116" opacity=".66"/>
-              <path d="M28 126C76 108 93 121 122 108S156 77 183 82S214 126 292 122" opacity=".83"/>
-              <path d="M28 132Q77 116 99 121C128 125 154 91 184 98S216 133 292 128"/>
-            </g>
-            <g class="fl-sweep" stroke="#a74632">
-              <path d="M160 24V140" stroke-width="1.4"/>
-              <path d="M151 24H169M151 140H169" stroke-width="2"/>
-              <circle cx="160" cy="82" r="5" fill="#c6583f" stroke="none"/>
-            </g>
-          </svg>
-          <span>assembling</span>
-        </div>
-        <canvas class="fl__canvas" aria-hidden="true"></canvas>
+<section class="paper" id="floors-up" aria-labelledby="upTitle">
+ <div class="in">
+  <h2 id="upTitle">assembl ten more floors.</h2>
+  <p class="lede">Someone wants to build up. Whose sun goes? Pick a building, add the floors and drag the day. Every shadow follows the sun for that date, midwinter included.</p>
+  <p class="go"><button type="button" id="try">Try it at the Viaduct</button></p>
+ </div>
+</section>
 
-        <div class="fl__title panel glass glass-dense">
-          <p class="mono chap-k">assembl lab · <span lang="mi">Tāmaki Makaurau</span></p>
-          <h1 id="fl-h"><span lang="mi">Tāmaki Makaurau</span> from the air.</h1>
-          <p class="chap-p">Explore the harbour and a tree in Auckland Domain using LINZ’s 2024 LiDAR survey.<span class="fl__move"> Scroll to fly.</span></p>
-          <button class="fl-launch" type="button" hidden>Open 3D survey</button>
-          <div class="chap-actions"><a class="btn btn-light" href="/">Back to the lab</a><a class="quiet" href="https://www.assembl.co.nz/">assembl.co.nz <span aria-hidden="true">↗</span></a></div>
-        </div>
+<section class="paper" id="lidar-about" aria-labelledby="lidarTitle">
+ <div class="in split">
+  <div>
+   <h2 id="lidarTitle">assembl a city from light.</h2>
+   <p class="lede">In 2024 a plane crossed Auckland firing a laser at the ground. Every echo that came back is a point with a height, and 220 million of them made this view. That is LiDAR, short for light detection and ranging.</p>
+  </div>
+  <figure class="echo"><img src="media/tree.webp?v=1" width="1200" height="900" loading="lazy" alt="A tree drawn as thousands of dots: rose for the leaves, grey for the sloping grass under it."><figcaption>One tree in the Domain, 16 m tall, drawn from its own echoes. The first comes off the leaves and the last off the grass.</figcaption></figure>
+ </div>
+</section>
 
-        <div class="fl__tail glass glass-dense" role="group" aria-label="One tree in Auckland Domain">
-          <p class="mono chap-k">Auckland Domain · 36.8616° S 174.7770° E</p>
-          <p class="fl__tailh">One tree, 16.2 m from the lawn to its crown.</p>
-          <div class="fl__caps">
-            <p class="fl__cap">A laser pulse: the first echo comes off the leaves, the last off the ground. The gap is the tree.</p>
-            <p class="fl__cap"><b>Canopy and heat.</b> Maps like this show which streets have shade and which heat up in summer.</p>
-            <p class="fl__cap"><b>Flood and coast.</b> Ground heights under bush and buildings show where water runs and pools.</p>
-            <p class="fl__cap"><b>Siting a house.</b> Slope, the trees and roofs next door, and where shade falls for solar.</p>
-          </div>
-          <div class="fl__tailgo"><a class="quiet" href="#lidar-about" data-open-about>What is LiDAR?</a><button class="fl__x" type="button" aria-label="Hide the notes on this tree">Hide</button></div>
-        </div>
-
-        <p class="fl__cue mono" aria-hidden="true">Scroll to fly <span>↓</span></p>
-        <p class="fl__readout mono" aria-hidden="true"></p>
-        <div class="fl__meta">
-          <p class="fl__live mono"><span class="fl__rendered">Drawn live in your browser. Not a photograph.</span><span class="fl__preview">Still of the LiDAR model</span></p>
-          <p class="fl__src mono">LINZ open LiDAR 1 m DSM/DEM · Auckland Part 1, Apr–Jun 2024 · Photos: Auckland 0.075 m, 2024–25 · Toitū Te Whenua LINZ, CC BY 4.0 · © OpenStreetMap contributors</p>
-          <a class="fl__about-chip glass" href="#lidar-about" data-open-about>What is LiDAR?</a>
-          <button class="fl-frame" type="button" aria-pressed="false" hidden>Clear view</button>
-        </div>
-      </div>
-
-      <dialog class="fl__about glass glass-dense" id="lidar-about" aria-labelledby="lidar-about-h">
-        <a class="fl__about-x" href="#flight">Close</a>
-        <div class="fl__about-in">
-          <p class="mono chap-k">How this map was made</p>
-          <h2 id="lidar-about-h">What is LiDAR?</h2>
-          <p>LiDAR measures distance with light. A scanner fires short laser pulses at the ground and times each echo. Light travels at a known speed, so the time gives the distance.</p>
-          <p>One pulse can echo more than once. The first echo comes off the top of the canopy, later ones off branches, and the last off the ground underneath. The difference is the tree's height, and the ground is mapped even under bush.</p>
-          <figure class="fl__about-fig">
-            <img src="/landing/pulse.webp" width="720" height="450" loading="lazy" decoding="async" alt="The one tree in Auckland Domain drawn as glowing points from LINZ LiDAR, with a laser pulse marked where it meets the crown and where it reaches the ground, 16.2 m apart">
-            <figcaption class="mono">This tree: crown 88.8 m, ground 72.6 m above sea level (NZVD2016), so 16.2 m tall</figcaption>
-          </figure>
-          <p>NASA's GEDI does this from the International Space Station: three lasers, 242 pulses a second each, with footprints about 25 m across. It maps the height and structure of temperate and tropical forests, and from that how much carbon they hold.</p>
-          <p>The same kind of laser was flown over <span lang="mi">Tāmaki Makaurau</span> from a plane in April to June 2024, and Toitū Te Whenua LINZ publishes the result as open data. From the air the returns land close enough together to give a height for every square metre, so this map shows single trees.</p>
-          <h3>Why it's useful here</h3>
-          <ul>
-            <li><b>Tree canopy and heat.</b> Which streets have shade, which heat up in summer, and where planting would help.</li>
-            <li><b>Flood and coast.</b> Ground heights under bush and buildings show where water runs and pools, and how low the shore sits.</li>
-            <li><b>Siting a house.</b> Slope, the trees and roofs around a section, and where shade falls across a roof for solar.</li>
-          </ul>
-          <h3>How this map sorts the points</h3>
-          <p>LINZ gives two heights for every square metre: the bare ground (DEM) and the top surface the laser found (DSM). Where the surface stands more than 2 m above the ground, this page calls it a tree if the aerial photo is green there and its top is uneven, and a building if it is flat or not green. Building outlines aren't in this bake, so the sorting is our rule, not a survey classification. The heights are measured; the trunk drawn inside the one tree is not.</p>
-          <p class="fl__about-key"><span><i class="k k--tree"></i>Trees over 2 m, warmer the taller</span> <span><i class="k k--roof"></i>Roofs</span> <span><i class="k k--gnd"></i>Bare ground</span></p>
-          <h3>Sources</h3>
-          <ul class="fl__about-src">
-            <li><a href="https://svs.gsfc.nasa.gov/13114">NASA Scientific Visualization Studio: GEDI overview</a></li>
-            <li><a href="https://svs.gsfc.nasa.gov/13090">NASA Scientific Visualization Studio: GEDI media resources</a></li>
-            <li><a href="https://science.nasa.gov/earth/earth-observatory/a-new-measuring-stick-for-forests-146203/">NASA Earth Observatory: A new measuring stick for forests</a></li>
-            <li><a href="https://gedi.umd.edu/mission/technology/">GEDI mission, University of Maryland: technology</a></li>
-            <li><a href="https://www.linz.govt.nz/products-services/data/types-linz-data/elevation-data">Toitū Te Whenua LINZ: elevation data</a></li>
-            <li><a href="https://github.com/linz/elevation">LINZ open LiDAR elevation data</a></li>
-          </ul>
-          <p class="fl__about-cc">Heights: Auckland Part 1 LiDAR 1 m DEM and DSM (2024), licensed by Regional Software Holdings Limited. Photos: Auckland 0.075 m Urban Aerial Photos (2024–2025), licensed by Auckland Council. Sourced from Toitū Te Whenua LINZ, CC BY 4.0.</p>
-        </div>
-      </dialog>
-    </section>
-
-    <section class="fl-end" aria-label="Back to the lab">
-      <div class="fl-end__in">
-        <p class="mono chap-k">One of the tools in the assembl lab</p>
-        <h2>Every tool, on one page.</h2>
-        <p class="band-p">Architecture, landscape and pools, live Auckland and worlds of Aotearoa, each open in your browser.</p>
-        <div class="chap-actions"><a class="btn btn-plum" href="/">Back to the lab</a><a class="quiet quiet-plum" href="/#everything">See everything</a></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="close">
-    <div class="close__in">
-      <p class="mono chap-k">Start a project</p>
-      <h2>A tool like these, made for your business.</h2>
-      <p class="close__p">Tell us what you want your clients to see before it is built.</p>
-      <div class="chap-actions close__go"><a class="btn btn-light" href="https://assembl.co.nz/#start">Start a project</a></div>
-      <details class="fold">
-        <summary class="mono">Data sources</summary>
-        <p class="foot__note">The flight is built from Toitū Te Whenua LINZ open data: <a href="https://github.com/linz/elevation">New Zealand LiDAR 1 m DSM and DEM</a> (Auckland Part 1 LiDAR, captured 30 April to 27 June 2024, licensed by Regional Software Holdings Limited) and <a href="https://nz-imagery.s3.ap-southeast-2.amazonaws.com/auckland/auckland_2024_0.075m/rgb/2193/collection.json">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> (licensed by Auckland Council). Sourced from Toitū Te Whenua LINZ and licensed by Regional Software Holdings Limited and Auckland Council for re-use under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence</a>. Heights are reduced to 4 m and 2 m away from the tree, and coloured from the photos. Heights reference NZVD2016. </p><p>Building outlines from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via OpenFreeMap and OpenMapTiles (ODbL). Roof elevations use the LINZ survey where available, with mapped or estimated heights elsewhere. Terrain beyond the survey uses LINZ 8 m DEM via AWS Terrain Tiles, © Regional Software Holdings Ltd (CC BY 4.0). Façades, foliage, landmarks, reflections and the ferry crossing are simulated.</p>
-      </details>
-      <details class="fold">
-        <summary class="mono">More from the lab</summary>
-        <nav class="fold__links" aria-label="More from the lab">
-          <a href="/">The lab: every tool</a>
-          <a href="/auckland/live/?view=3d">Auckland Live in 3D</a>
-          <a href="/nz-planting-studio/">Planting studio</a>
-          <a href="/architecture/#/planting">Full planting studio</a>
-          <a href="/waitemata-tides/tables/">Monthly tide tables</a>
-          <a href="https://assembl-waitemata-tides.pages.dev/">Waitematā tides, first edition</a>
-          <a href="/evidence/">Public evidence behind the models</a>
-          <a href="/catalogue/#archive">Archive: older and unfinished pages</a>
-        </nav>
-      </details>
-    </div>
-    <p class="foot mono"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">What we do</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
-  </footer>
-  <script>
-    // A direct #lidar-about link must enter the same closable dialog as a tap.
-    function openLidarNotes() {
-      const dialog = document.getElementById('lidar-about')
-      if (location.hash === '#lidar-about' && window.flightReady && !dialog.open && dialog.showModal) {
-        dialog.classList.add('enhanced')
-        dialog.showModal()
-        dialog.querySelector('.fl__about-x').focus()
-      }
-    }
-    addEventListener('DOMContentLoaded', openLidarNotes)
-    addEventListener('hashchange', openLidarNotes)
-  </script>
+<section class="paper" id="real" aria-labelledby="realTitle">
+ <div class="in">
+  <h2 id="realTitle">Real city. Real sun.</h2>
+  <p class="lede">The heights, roofs, trees and boats are where the laser found them. The sun stands where it would for the date and time shown. The windows, street lamps, clouds and flowers are ours.</p>
+  <p class="care"><b>Before you rely on it.</b> The survey is from 2024 and the city keeps building. Heights are good to about 20 cm, and the sun hours assume a clear sky. Use it to see an idea, and a planner or a surveyor to settle one.</p>
+  <details class="more">
+   <summary>Sources and limits</summary>
+   <dl class="facts">
+    <div><dt>Heights</dt><dd>Auckland Part 1 LiDAR, flown by Woolpert between 30 April and 27 June 2024 for Regional Software Holdings Limited, and shared by Toitū Te Whenua LINZ and OpenTopography. Metres are above NZVD2016, close to the middle of the tide. <a href="https://doi.org/10.5069/G9HH6H8T">The survey</a></dd></div>
+    <div><dt>Buildings</dt><dd>About 10,800, with outlines and names from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, by way of OpenFreeMap. Where the laser went through glass we squared the tower up. The Sky Tower and the Harbour Bridge are simplified lab models.</dd></div>
+    <div><dt>Ground</dt><dd>Aerial photos from 2015 to 2025 with their shadows taken out, so the sun here can put its own back. Further off, LINZ’s national height model and its 10 m satellite picture, made by the European Space Agency and licensed by Planet.</dd></div>
+    <div><dt>Sun and floors</dt><dd>Worked out from the date, the time and where Auckland is. Shadow lengths are for flat ground. Each extra floor is 3.6 m. It is an idea on a real street, not anyone’s proposal.</dd></div>
+    <div><dt>View</dt><dd>1,844 boats sit where the survey saw them, in hulls of our own. Street lamps follow the real roads, but not lamp by lamp. The skies are photographs from <a href="https://polyhaven.com/">Poly Haven</a>, CC0. Drawn live in your browser with three.js.</dd></div>
+    <div><dt>Licence</dt><dd>Heights and photos are sourced from LINZ and reused under CC BY 4.0. The photos are licensed by Auckland Council and AAM NZ. See <a href="https://creativecommons.org/licenses/by/4.0/">the licence</a> and <a href="https://www.linz.govt.nz/products-services/data/licensing-and-using-data/attributing-elevation-or-aerial-imagery-data">LINZ’s attribution notes</a>. An independent assembl study, not affiliated with any of them.</dd></div>
+   </dl>
+  </details>
+ </div>
+</section>
+</main>
+<footer class="end"><div class="in"><a href="/">More from the lab</a><p>A picture to think with. Not a survey, and not for navigation.</p></div></footer>
 </body>
 </html>
