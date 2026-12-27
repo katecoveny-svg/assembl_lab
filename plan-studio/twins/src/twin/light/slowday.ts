@@ -53,8 +53,10 @@ export function standDay(t: Tracer, p: V3, floor: number, aspect: number, fov: n
     for (let a = 0; a < 16; a++) {
       const yaw = (a * Math.PI) / 8, pitch = -0.12; let sum = 0, n = 0, out = 0, close = 0, lit = 0; const seen = new Set<number>();
       across(yaw, pitch, aspect, fov, 10, 7, (d) => {
-        n++; const k = B.hit(x, y, z, d[0], d[1], d[2], 40, false, true, 0), s = k < 0 ? 40 : B.t; if (k < 0 || B.kind[k] === GLASS) out++; if (s < 1.05) close++; sum += Math.min(s, 7); if (k >= 0 && t.soup.part) seen.add(t.soup.part[B.order[k]]);
-        if (k >= 0 && B.kind[k] !== GLASS && S[1] > 0) { const m = faces(t, k, d[0], d[1], d[2]), X = x + d[0] * s + m[0] * 0.02, Y = y + d[1] * s + m[1] * 0.02, Z = z + d[2] * s + m[2] * 0.02; if (m[0] * S[0] + m[1] * S[1] + m[2] * S[2] > 0.04 && B.hit(X, Y, Z, S[0], S[1], S[2], 300, true, false, n % 61) < 0) lit++; }
+        n++; const k = B.hit(x, y, z, d[0], d[1], d[2], 40, false, true, 0), s = k < 0 ? 40 : B.t, m = k < 0 ? null : faces(t, k, d[0], d[1], d[2]);
+        // (what is seen by an open door is out of doors as well)
+        const room = m && B.kind[k] !== GLASS && (t.indoors(x + d[0] * s + m[0] * t.slack, y + d[1] * s + m[1] * t.slack, z + d[2] * s + m[2] * t.slack) || short(t, x, y, z, d[0], d[1], d[2], s) >= 0); if (!room) out++; if (s < 1.05) close++; sum += Math.min(s, 7); if (room && t.soup.part) seen.add(t.soup.part[B.order[k]]);
+        if (room && S[1] > 0) { const X = x + d[0] * s + m[0] * 0.02, Y = y + d[1] * s + m[1] * 0.02, Z = z + d[2] * s + m[2] * 0.02; if (m[0] * S[0] + m[1] * S[1] + m[2] * S[2] > 0.04 && B.hit(X, Y, Z, S[0], S[1], S[2], 300, true, false, n % 61) < 0) lit++; }
       });
       const worth = (sum / n) * 0.6 + (lit / n) * 11 + Math.min(9, seen.size) * 0.45 + Math.min(out / n, 0.2) * 9 - Math.max(0, out / n - 0.34) * 9 - (close / n) * 9;
       if (!best || worth > best.worth) best = { eye: [x, y, z], look: [x + Math.cos(yaw) * 3, y + Math.tan(pitch) * 3, z + Math.sin(yaw) * 3], worth };
