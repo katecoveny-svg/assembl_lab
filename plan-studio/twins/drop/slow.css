@@ -2,8 +2,8 @@
    strip are those of /slow-light/, so the two read as one tool. */
 .say,#rings,#ways,#slowLeave,#slowOpen{display:none}
 .slow{--dark:30 22 18}
-html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/slow-wide.webp?v=2) 50% 40%/cover no-repeat!important}
-@media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/slow-tall.webp?v=2)!important}}
+html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/day-wide.webp?v=1) 50% 40%/cover no-repeat!important}
+@media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/day-tall.webp?v=1)!important}}
 .slow .stage{background:#1a1210!important;touch-action:none}.lamplit [data-project=plan] .stage{background:#1a1210}
 html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelToggle,.compass){display:none}html.lamplit:not(.live) body:not(:has(.dropzone)) #slowOpen{display:inline-flex}
 .slow .stage canvas#c{cursor:grab;touch-action:none}.slow .stage canvas#c:active{cursor:grabbing}
