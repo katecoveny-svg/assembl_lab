@@ -32,6 +32,28 @@ The tool's front door. Drop a plan model (assembl.plan-model.v1, as Plan to 4D s
 from it, every room furnished from its name, and finished in the chosen palette; or drop an IFC or GLB and it is shown as
 it is. Raster PDFs are calibrated and traced in Plan to 4D first. Nothing dropped leaves the browser.
 
+## The plan page and its light (27 December 2026)
+
+`/plan-studio/twins/drop/` fills the window with the house. One board under it (`drop/dock.mjs`, `drop/look.css`) holds where to stand, the
+hour and the time of year; everything else is in the Details drawer. The still that is up while the house is built is drawn by the live scene
+with the same camera (`drop/media/`), so nothing jumps when the live view takes over.
+
+- **Light.** `src/twin/light/` follows the light through a generated home when it opens and again whenever the hour changes. A lattice of points,
+  0.8 m apart in the rooms and 1.6 m apart round the house, is lit by rays in a web worker (`trace.ts`, five bounces off the model's own surfaces
+  and colours, sun, sky and lamps). Every pixel reads the points round it (`gi.ts`). In a plain test room it comes close to following paths one
+  by one: 0.210 against 0.211 by the window, 0.076 against 0.088 in the middle, 0.066 against 0.065 in the far corner
+  (`tests/live/twin-light.test.mjs` keeps the check).
+  The sun's shadow is drawn only when something may have moved. `?plainlight` turns the tracing off.
+- **Sky.** Three photographs of real skies from Poly Haven, CC0: `kloofendal_48d_partly_cloudy` (day), `kloppenheim_06` (low sun),
+  `belfast_sunset` (dusk). They are both the backdrop and the light. Each is stored as light (`tex/sky/*.bin`) and cloud (`tex/sky/*.webp`)
+  apart, so it does not band, and turned so its sun stands where the real one is for the date and hour.
+- **Glass, leaves, ground.** `surfaces.ts` and `undergrowth.ts`: clear glass that mirrors a picture taken all round, leaves that let the sun
+  through, treated poles, leaf litter from the CC0 scans above, rough grass and piupiu (crown fern). Planting is proposed and says so.
+- **The example.** Two glass doors stand open and two inside doors lie back; no size is changed. Its places and its way through are chosen by eye.
+- **Walking.** Decks, balustrades, outside steps and landings count as well as rooms (`walkNav.ts`, `tests/plan-run/example-walk.test.mjs`).
+- **Phones.** A phone starts less sharp and is made sharper or softer to keep pace. An old one draws the same light in one pass. An iPhone reports four
+  cores whatever it has, so that count is not used to call it old.
+
 ## Fit-out and finishes
 
 - `src/twin/fitout.ts`: rooms furnished from their names (bedroom, lounge, dining, kitchen, bath, laundry, WC, study,

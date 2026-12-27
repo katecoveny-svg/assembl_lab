@@ -1,8 +1,8 @@
 // live-bridge.ts
-import * as THREE2 from "./served-three-adapter.mjs";
+import * as THREE2 from "./served-three-adapter.mjs?v=2";
 
 // linzSiteContext.ts
-import * as THREE from "./served-three-adapter.mjs";
+import * as THREE from "./served-three-adapter.mjs?v=2";
 var finitePair = (v) => Array.isArray(v) && v.length >= 2 && typeof v[0] === "number" && typeof v[1] === "number" && Number.isFinite(v[0]) && Number.isFinite(v[1]) && v[0] > 8e5 && v[0] < 29e5 && v[1] > 35e5 && v[1] < 7e6;
 var line = (a) => Array.isArray(a) && a.length >= 2 && a.length <= 16e3 && a.every(finitePair);
 function polygonRings(p) {

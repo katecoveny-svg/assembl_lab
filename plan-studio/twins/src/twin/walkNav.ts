@@ -20,7 +20,9 @@ export const EYE = 1.65, RADIUS = 0.25, STEP_UP = 0.45, KNEE = 0.35, HEAD = 1.75
 /** an opening a person walks through: a door or opening from the floor up to at least 1.9 m */
 export const passable = (o: { kind?: string; sill?: number; head?: number }) => (o.kind === 'door' || o.kind === 'opening') && (o.sill ?? 0) <= 0.06 && (o.head ?? 2.1) >= 1.9;
 
-type AnyPlan = { buildings: Record<string, unknown>[] };
+type Deck = { u0: number; u1: number; v0: number; v1: number; drop?: number; poly?: Pt[]; rail?: unknown; gaps?: Pt[][] };
+type Feature = { kind: string; pts: Pt[]; levels?: number[]; width?: number };
+type AnyPlan = { buildings: Record<string, unknown>[]; site?: { features?: Feature[] } };
 type AxisWall = { axis: 'x' | 'z'; at: number; from: number; to: number; thickness?: number; openings?: { kind?: string; a: number; b: number; sill?: number; head?: number }[] };
 
 /** solid runs of a wall between the openings a person can walk through */
@@ -76,7 +78,37 @@ export function navFromPlan(plan: AnyPlan): Nav {
         const P = (s: number): Pt => W(w.axis === 'x' ? [s, w.at] : [w.at, s]);
         for (const [s0, s1] of solidRuns(w.to - w.from, (w.openings ?? []).map((o) => ({ ...o, a: o.a - w.from, b: o.b - w.from })))) nav.barriers.push({ a: P(w.from + s0), b: P(w.from + s1), half: Math.max(0.03, (w.thickness ?? 0.14) / 2), y0: base, y1: base + 3, what: 'wall' });
       }
+      // decks are floors too, with their balustrade along every edge that is open, left out where the plan leaves a gap for steps
+      const decks = (L as unknown as { decks?: Deck[] }).decks ?? [], shape = (d: Deck): Pt[] => d.poly ?? [[d.u0, d.v0], [d.u1, d.v0], [d.u1, d.v1], [d.u0, d.v1]], X = Math.max(...xs), Z = Math.max(...zs);
+      for (const d of decks) {
+        const poly = shape(d), y = base - (d.drop ?? 0);
+        nav.floors.push({ poly: poly.map(W), y, what: 'deck' });
+        if (!d.rail) continue;
+        poly.forEach((a, i) => {
+          const b = poly[(i + 1) % poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 0.2)), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+          let from = -1;
+          for (let k = 0; k <= n; k++) {
+            const t = ((k + 0.5) / n) * len, at: Pt = [a[0] + ux * t, a[1] + uz * t];
+            let open = k < n;
+            if (open) {
+              // the side of the edge that is off this deck: is there another deck, or the house, on it?
+              const side = inside([at[0] - uz * 0.1, at[1] + ux * 0.1], poly) ? -1 : 1, off: Pt = [at[0] - uz * 0.1 * side, at[1] + ux * 0.1 * side];
+              if (off[0] > 0 && off[0] < X && off[1] > 0 && off[1] < Z) open = false;
+              if (decks.some((o) => o !== d && inside(off, shape(o)))) open = false;
+              if ((d.gaps ?? []).some((g) => segDist(at, g[0], g[1]).d < 0.12)) open = false;
+            }
+            if (open && from < 0) from = k;
+            if (!open && from >= 0) { nav.barriers.push({ a: W([a[0] + ux * (from / n) * len, a[1] + uz * (from / n) * len]), b: W([a[0] + ux * (k / n) * len, a[1] + uz * (k / n) * len]), half: 0.03, y0: y, y1: y + 1, what: 'balustrade' }); from = -1; }
+          }
+        });
+      }
     }
+  }
+  // steps, landings and a car bay on the site plan, where their levels are known
+  for (const f of plan.site?.features ?? []) {
+    if (!f.pts || !f.levels?.length) continue;
+    if (f.kind === 'steps' && f.pts.length >= 2 && f.levels.length >= 2) nav.ramps.push({ a: f.pts[0], b: f.pts[f.pts.length - 1], half: (f.width ?? 1) / 2 + 0.06, y0: f.levels[0], y1: f.levels[f.levels.length - 1], what: 'steps' });
+    else if ((f.kind === 'landing' || f.kind === 'parking') && f.pts.length >= 3) nav.floors.push({ poly: f.pts, y: f.levels[0], what: f.kind });
   }
   return nav;
 }

@@ -223,5 +223,9 @@ test('no binary asset came with the look: the sky is the lab’s own CC0 photogr
   assert.match(read(TW + 'app.ts'), /tex\/sky\.webp/);
   // nothing new in the textures folder
   const have = readdirSync(new URL('../../plan-studio/twins/tex/', import.meta.url));
-  assert.ok(have.every((f) => /\.(webp)$/.test(f)));
+  assert.ok(have.filter((f) => f !== 'sky').every((f) => /\.(webp)$/.test(f)));
+  // the plan page's skies: three photographs, each named with its CC0 source where the page's sources are kept
+  assert.deepEqual(readdirSync(new URL('../../plan-studio/twins/tex/sky/', import.meta.url)).sort(), ['day.bin', 'day.webp', 'dusk.bin', 'dusk.webp', 'gold.bin', 'gold.webp']);
+  const notes = read('plan-studio/twins/SOURCE.md');
+  for (const name of ['kloofendal_48d_partly_cloudy', 'kloppenheim_06', 'belfast_sunset']) assert.match(notes, new RegExp(`Poly Haven, CC0[\\s\\S]{0,400}${name}`));
 });

@@ -448,7 +448,7 @@ function kit(kind: Kind, variant: number, G: Grade, tuftLod: number, flowers = t
  * whose edges are cut into forward-pointing pinnules. Green above and silver beneath, as two faces.
  * `K` is pinnules a side (1 gives a plain tapered pinna for distance); `S` the rachis segments.
  */
-function frond(seed: number, pairs: number, K: number, dead: boolean, S = 22): Buf {
+export function frond(seed: number, pairs: number, K: number, dead: boolean, S = 22): Buf {
   const rnd = rng32(seed), b = new Buf(), bend = dead ? 0.5 + rnd() * 0.3 : 1.15 + rnd() * 0.35, sway = (rnd() - 0.5) * 0.1;
   const P: THREE.Vector3[] = [], Tn: THREE.Vector3[] = [], Un: THREE.Vector3[] = [];
   const p = V(0, 0, 0);
@@ -554,7 +554,7 @@ function harakeke(seed: number, K: number): Buf {
 function tikouka(seed: number, h: number, wood: Buf, leaves: Buf) {
   const rnd = rng32(seed), bark = barkOf('tikouka', 1, seed), heads = h > 3.2 ? 2 + Math.floor(rnd() * 2) : 1;
   const fk = h * (heads > 1 ? 0.62 : 1), lean = V((rnd() - 0.5) * 0.25, 0, (rnd() - 0.5) * 0.25), top = V(lean.x * fk, fk, lean.z * fk);
-  limb(wood, [V(0, -0.4, 0), top.clone().multiplyScalar(0.45).add(V((rnd() - 0.5) * 0.08, 0, (rnd() - 0.5) * 0.08)), top], (u) => (0.075 + 0.012 * h) * (1 - 0.3 * u), { radial: 9, perM: 3, bark, flare: { amt: 0.7, len: 0.3, lobes: 3, ph: rnd() * TAU, from: 0.4 } });
+  limb(wood, [V(0, -0.4, 0), top.clone().multiplyScalar(0.45).add(V((rnd() - 0.5) * 0.08, 0, (rnd() - 0.5) * 0.08)), top], (u) => (0.075 + 0.012 * h) * (1 - 0.3 * u), { radial: 14, perM: 9, bark, flare: { amt: 0.7, len: 0.3, lobes: 3, ph: rnd() * TAU, from: 0.4 } });
   const head = (at: THREE.Vector3, ax: THREE.Vector3) => {
     const e1 = new THREE.Vector3().crossVectors(ax, XA).normalize(), e2 = new THREE.Vector3().crossVectors(ax, e1);
     for (let i = 0; i < 64; i++) {
@@ -567,7 +567,7 @@ function tikouka(seed: number, h: number, wood: Buf, leaves: Buf) {
   if (heads === 1) head(top, V(lean.x, 1, lean.z).normalize());
   else for (let k = 0; k < heads; k++) {
     const a = (k / heads) * TAU + rnd(), d = V(Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55).normalize(), L = h * 0.38 * (0.8 + rnd() * 0.4), end = top.clone().addScaledVector(d, L);
-    limb(wood, [top.clone().add(V(0, -0.1, 0)), top.clone().addScaledVector(d, L * 0.5).add(V(0, -L * 0.05, 0)), end], (u) => (0.06 + 0.008 * h) * (1 - 0.25 * u), { radial: 7, perM: 3, bark });
+    limb(wood, [top.clone().add(V(0, -0.34, 0)), top.clone().add(V(d.x * L * 0.03, -0.02, d.z * L * 0.03)), top.clone().addScaledVector(d, L * 0.26).add(V(-d.x * L * 0.07, L * 0.05, -d.z * L * 0.07)), top.clone().addScaledVector(d, L * 0.62).add(V(d.x * L * 0.03, 0, d.z * L * 0.03)), end], (u) => (0.06 + 0.008 * h) * (1 - 0.25 * u), { radial: 12, perM: 8, bark });
     head(end, d.clone().lerp(UP, 0.5).normalize());
   }
 }

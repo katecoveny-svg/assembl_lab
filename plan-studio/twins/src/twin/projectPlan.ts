@@ -431,7 +431,8 @@ export function siteLayer(F: SiteFeature[], groundAt: (e: number, n: number) => 
   land.name = 'site_from_plan';
   const en = (p: [number, number]): [number, number] => [p[0], -p[1]];
   const plants: PlantPlacement[] = [];
-  const concrete = new THREE.MeshStandardMaterial({ color: 0xbcb6ad, roughness: 0.92 });
+  const concrete = new THREE.MeshStandardMaterial({ name: 'site_concrete', color: 0x8d8981, roughness: 0.92 });
+  void scanSet('concrete', 2.4, 1).then(([c, n, r]) => { concrete.map = c; concrete.normalMap = n; concrete.roughnessMap = r; concrete.color.set(0xc9c5bd); concrete.needsUpdate = true; }).catch(() => {});
   const timber = new THREE.MeshStandardMaterial({ color: 0x6b5139, roughness: 0.82 }); timber.name = 'stair_hardwood';
   const stairMats: StairMats = { timber, glass: new THREE.MeshPhysicalMaterial({ color: 0xe6f0ee, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, depthWrite: false }), metal: new THREE.MeshStandardMaterial({ color: 0x1b1c1d, roughness: 0.5, metalness: 0.6 }) };
   stairMats.glass.name = 'balustrade_glass';
@@ -764,6 +765,7 @@ export const projectPlan: Project = {
     let openedModel: THREE.Object3D | null = null;   // model-dress
     const b2Size = new THREE.Vector3();   // the building's own size (an opened model), for the camera path's surface sampler
     let sunFace: THREE.Vector3 | undefined;
+    let traced: Built['traced'];
     let openBox: THREE.Box3 | undefined;   // an opened model: its bounds in the page's frame
     let openFront: THREE.Vector3 | undefined;   // an opened model: the side its opening view looks from (its main front)
     let siteNorth: [number, number] | undefined;
@@ -884,6 +886,19 @@ export const projectPlan: Project = {
           df.position.set(b.origin[0], 0, b.origin[1]);
           model.add(df);
         }
+        // where the rooms are, for the light traced through them (light/trace.ts)
+        traced = {
+          house: model, around: () => [realGround ?? ground, landObj, bushObj, plantObj].filter((o): o is THREE.Object3D => !!o), groundAt: (x, z) => groundAt(x, -z),
+          built: (() => {
+            const steps = (P.site?.features ?? []).filter((f) => f.pts?.length && f.kind !== 'boundary' && f.kind !== 'tree').map((f) => { const w = (f.width ?? 1) / 2 + 0.25, xs = f.pts.map((q) => q[0]), zs = f.pts.map((q) => q[1]); return [Math.min(...xs) - w, Math.max(...xs) + w, Math.min(...zs) - w, Math.max(...zs) + w]; });
+            return (x: number, z: number) => pads.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || steps.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]);
+          })(),
+          floors: P.buildings.map((b) => {
+            const y = b.floorLevel ?? 0, [ox, oz] = b.origin;
+            if (isFreeform(b)) { const f = fpBox(b.footprint); return { x0: ox + f.u0, x1: ox + f.u1, z0: oz + f.v0, z1: oz + f.v1, y }; }
+            const ws = b.levels[0].walls; return { x0: ox, x1: ox + Math.max(...ws.filter((w) => w.axis === 'z').map((w) => w.at)), z0: oz, z1: oz + Math.max(...ws.filter((w) => w.axis === 'x').map((w) => w.at)), y };
+          }),
+        };
         model.updateMatrixWorld(true);
         lightObj = eaveLights(model, runs);
         // proposed deck uplights: along the open deck edges, and up the cladding between the openings where a wall stands over a deck
@@ -959,10 +974,23 @@ export const projectPlan: Project = {
       if (!T && !P.planting && heroFront) {
         const hf = heroFront, sz = box.getSize(new THREE.Vector3()), bx = box.clone().expandByScalar(1.3);
         const halfAlong = (Math.abs(hf.along.x) * sz.x + Math.abs(hf.along.z) * sz.z) / 2, halfDepth = (Math.abs(hf.nrm.x) * sz.x + Math.abs(hf.nrm.z) * sz.z) / 2;
-        const np = nativePlanting({ centre, front: hf.nrm, along: hf.along, halfAlong, halfDepth, groundAt: (x, z) => groundAt(x, -z), keepOut: (x, z) => x > bx.min.x && x < bx.max.x && z > bx.min.z && z < bx.max.z });
-        plantObj = np.group;
-        let tt = 0;
-        app.onFrame.push((dt) => { tt += dt; for (const n of np.sway) { n.node.rotation.z = Math.sin(tt * 0.9 + n.phase) * n.amp; n.node.rotation.x = Math.cos(tt * 0.7 + n.phase * 1.3) * n.amp * 0.6; } });
+        if (traced) {
+          // bush to stand in, drawn as the surveyed bush is: kānuka behind and to the sides, pōhutukawa at the corners, and open grass in front
+          const at = (a: number, d: number): [number, number] => [centre.x + hf.along.x * a + hf.nrm.x * d, centre.z + hf.along.z * a + hf.nrm.z * d], n01 = (i: number) => { const v = Math.sin(i * 91.7 + 4.1) * 43758.5453; return v - Math.floor(v); };
+          const trees: [number, number, number, number, string][] = [], put = (a: number, d: number, h: number, r: number) => trees.push([...at(a, d), h, r, '4c5a34']);
+          for (let i = 0; i < 96; i++) { const t = (i + n01(i)) / 96, w = halfAlong + 7 + 34 * n01(i + 200), ang = Math.PI * (0.04 + 0.92 * t), a = Math.cos(ang) * w * 1.15, d = -Math.sin(ang) * (halfDepth + 7 + 30 * n01(i + 400)) + 5 * n01(i + 90); if (Math.abs(a) < halfAlong + 4.5 && d > -halfDepth - 6) continue; put(a, d, 7.5 + 5 * n01(i + 600), 2 + 0.8 * n01(i + 800)); }
+          const corners: [number, number, number, number][] = [[-halfAlong - 8.5, -halfDepth - 3, 7.5, 4.6], [halfAlong + 9.5, -halfDepth - 5.5, 8, 4.8], [-halfAlong - 3, -halfDepth - 11, 8.5, 4.4]]; for (const [a, d, h, r] of corners) put(a, d, h, r);
+          const near = (list: [number, number, number][]) => list.map(([a, d, s]) => [...at(a, d), s] as [number, number, number]), f = halfDepth;
+          const clearing = { source: 'proposed', zones: [], specimens: corners.slice(0, 2).map(([a, d]) => ({ at: at(a, d), as: 'pohutukawa', name: 'Pōhutukawa (proposed)' })), planting: { ponga: near([[-halfAlong - 4.6, f + 0.6, 2.6], [halfAlong + 5.2, -f + 1.4, 3.2], [halfAlong + 7.4, f - 1, 2.2]]), harakeke: near([[-halfAlong - 2.4, f + 2.6, 1], [-halfAlong - 3.6, f + 3.8, 0.9], [halfAlong + 2.6, f + 3, 1], [halfAlong + 3.9, f + 1.8, 0.85]]), tikouka: near([[-halfAlong - 6.4, f + 4.6, 3.6], [halfAlong + 6.6, f + 4.2, 3]]) } };
+          plantObj = await nativeBush(trees, (x, z) => groundAt(x, -z), [centre.x, centre.z], { clearing: clearing as unknown as NonNullable<Parameters<typeof nativeBush>[3]>['clearing'], keepOut: pads.length ? pads : [{ x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z }] });
+          plantObj.name = 'native_planting';
+          plantObj.userData = { kind: 'planting', name: 'Native planting', source: 'proposed', note: 'Proposed planting to frame the building: kānuka, pōhutukawa, tī kōuka, ponga, harakeke. Not from the plan.' };
+        } else {
+          const np = nativePlanting({ centre, front: hf.nrm, along: hf.along, halfAlong, halfDepth, groundAt: (x, z) => groundAt(x, -z), keepOut: (x, z) => x > bx.min.x && x < bx.max.x && z > bx.min.z && z < bx.max.z });
+          plantObj = np.group;
+          let tt = 0;
+          app.onFrame.push((dt) => { tt += dt; for (const n of np.sway) { n.node.rotation.z = Math.sin(tt * 0.9 + n.phase) * n.amp; n.node.rotation.x = Math.cos(tt * 0.7 + n.phase * 1.3) * n.amp * 0.6; } });
+        }
       }
       if (!(T?.views ?? P.views)?.length) for (const b of P.buildings) {
         const ffl = b.floorLevel ?? 0;
@@ -1292,6 +1320,8 @@ export const projectPlan: Project = {
       topPanels: input.kind === 'plan' ? [planRunPanel(app, { plan: asDropped ?? input.plan, shown: input.plan, onGround, pause: groundPause })] : [],
       layers,
       focus: centre,
+      title: projDisplayTitle,
+      traced,
       ...(input.kind === 'plan' && !input.plan.asBuilt ? { look: 'editorial' as const, sunFace, sunHour: input.plan.site?.sunHour ?? terrain?.sunHour, fogScale: terrain ? 0.22 : 1, shade: terrain?.trees?.length ? ((terrain as unknown as { clearing?: unknown }).clearing ? 1.06 : 1.22) : 1 } : {}),
       ...(input.kind !== 'plan' ? { fog: [160, 1400] as [number, number], maxDistance: 600, look: 'editorial' as const, agx: true, sunFace: openFront ?? new THREE.Vector3(0.8, 0, -0.6), fogScale: Math.min(0.35, 12 / Math.max(12, radius)) } : {}),   // model-dress: sky, sun and haze as the example house has them, AgX kept; the sun comes from behind the left of the opening view, so the cast shadow falls forward into it   // room for the LiDAR square round an IFC or GLB
       ...(terrain ? { maxDistance: 600, shadowRadius: 42, siteChip: { text: terrain.chip ?? (terrain.photo && terrain.photoKind !== 'contours' ? 'Site: LINZ LiDAR and aerial photo' : 'Site: surveyed ground, no aerial photo'), title: terrain.source ?? '' } } : {}),

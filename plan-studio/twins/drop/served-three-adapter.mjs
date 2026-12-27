@@ -1,7 +1,5 @@
-// Match the exact Vite entry in index.html. The four texture/sprite exports
-// moved in the AVUBZyAj build. Test their runtime identities in the viewer.
-export {
-  G as Group, B as BufferGeometry, F as Float32BufferAttribute,
-  c as LineSegments, L as LineBasicMaterial, at as Sprite,
-  au as SpriteMaterial, aq as CanvasTexture, ar as SRGBColorSpace
-} from './assets/twin-AVUBZyAj.js';
+// The viewer's own copy of three.js, by name (src/twin/main.ts puts it on the window before anything else on the page runs).
+const T = window.__twinThree;
+export const Group = T.Group, BufferGeometry = T.BufferGeometry, Float32BufferAttribute = T.Float32BufferAttribute,
+  LineSegments = T.LineSegments, LineBasicMaterial = T.LineBasicMaterial, Sprite = T.Sprite,
+  SpriteMaterial = T.SpriteMaterial, CanvasTexture = T.CanvasTexture, SRGBColorSpace = T.SRGBColorSpace;

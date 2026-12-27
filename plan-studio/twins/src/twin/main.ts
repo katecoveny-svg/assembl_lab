@@ -1,3 +1,4 @@
+import * as THREE from 'three/webgpu';
 import { App, type Project } from './app';
 import { applyPageLook } from './practiceLook';
 
@@ -7,6 +8,9 @@ const loaders: Record<string, () => Promise<Project>> = {
   cafe: async () => (await import('./projectCafe')).projectCafe,
   plan: async () => (await import('./projectPlan')).projectPlan,
 };
+
+// the page's own small scripts draw with the same copy of three.js (drop/served-three-adapter.mjs): they take it from here, by name
+(window as unknown as { __twinThree?: unknown }).__twinThree = { Group: THREE.Group, BufferGeometry: THREE.BufferGeometry, Float32BufferAttribute: THREE.Float32BufferAttribute, LineSegments: THREE.LineSegments, LineBasicMaterial: THREE.LineBasicMaterial, Sprite: THREE.Sprite, SpriteMaterial: THREE.SpriteMaterial, CanvasTexture: THREE.CanvasTexture, SRGBColorSpace: THREE.SRGBColorSpace };
 
 async function boot() {
   try { applyPageLook(); } catch { /* the default look */ }   // opened from a practice's workspace: its look on the page's chrome
