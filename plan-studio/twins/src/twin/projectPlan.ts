@@ -44,6 +44,7 @@ import type { App, Built, Key, Layer, Project } from './app';
 import { buildFreeform, isFreeform } from './freeform'; // free-form buildings (agent/freeform-walk-1122): tapered and curved plans, mezzanines, gable roofs over any footprint
 import { bbox as fpBox, inside as inPoly } from './freeformGeom';
 import { navFromPlan, type Nav } from './walkNav';
+import { layoutOf } from './light/layout';
 import { navFromTriangles, startOutside } from './modelNav';
 import { frontDirection, type FrontSample } from './frontView';
 import { classify, normClass } from './dressRules';
@@ -894,7 +895,7 @@ export const projectPlan: Project = {
         }
         // where the rooms are, for the light traced through them (light/trace.ts)
         traced = {
-          house: model, around: () => [realGround ?? ground, landObj, bushObj, plantObj].filter((o): o is THREE.Object3D => !!o), groundAt: (x, z) => groundAt(x, -z),
+          layout: layoutOf(P.buildings.filter((b) => !isFreeform(b)) as never), house: model, around: () => [realGround ?? ground, landObj, bushObj, plantObj].filter((o): o is THREE.Object3D => !!o), groundAt: (x, z) => groundAt(x, -z),
           built: (() => {
             const steps = (P.site?.features ?? []).filter((f) => f.pts?.length && f.kind !== 'boundary' && f.kind !== 'tree').map((f) => { const w = (f.width ?? 1) / 2 + 0.25, xs = f.pts.map((q) => q[0]), zs = f.pts.map((q) => q[1]); return [Math.min(...xs) - w, Math.max(...xs) + w, Math.min(...zs) - w, Math.max(...zs) + w]; });
             return (x: number, z: number) => pads.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || steps.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]);

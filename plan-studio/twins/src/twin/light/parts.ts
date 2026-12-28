@@ -7,8 +7,9 @@ const one = (s: string): PartName => ({ up: s, down: s, side: s }), WALL: PartNa
 /** groups of things that come as one, by what each is made of */
 const SETS: [RegExp, [RegExp, string][]][] = [
   [/\bsofa\b/i, [[/boucle|leather|hide/, 'the sofa'], [/travertine|stone|marble|terrazzo/, 'the coffee table'], [/rug|binding/, 'the rug'], [/throw/, 'the throw'], [/linen|cushion/, 'the cushions'], [/book/, 'the books'], [/branch/, 'the branches'], [/shade|bronze|opal|brass/, 'the lamp'], [/glaze|stoneware|ceramic/, 'the vase'], [/oak|timber|walnut/, 'the sofa’s base'], [/./, 'the sofa']]],
-  [/\bbed\b/i, [[/throw/, 'the throw'], [/rug|binding/, 'the rug'], [/linen_shade|opal|bronze|glaze|stoneware/, 'the bedside lamps'], [/linen|cotton/, 'the bed'], [/boucle/, 'the cushion'], [/./, 'the bed']]],
-  [/^island/i, [[/travertine|stone|marble|top/, 'the island bench'], [/oak|timber/, 'the island'], [/lemon/, 'the lemons'], [/steel|boucle|linen/, 'the bar stools'], [/./, 'the island']]],
+  [/\bbed\b/i, [[/throw/, 'the throw'], [/rug|binding/, 'the rug'], [/linen_shade|opal|bronze|glaze|stoneware/, 'the bedside lamps'], [/linen|cotton/, 'the bedding'], [/boucle/, 'the cushion'], [/./, 'the bed']]],
+  [/^kitchen|joinery/i, [[/splash/, 'the splashback'], [/bench/, 'the benchtop'], [/steel|chrome|oven|ceramic|display|cooktop/, 'the oven'], [/brass|pull/, 'the handles'], [/./, 'the kitchen units']]],
+  [/^island/i, [[/travertine|stone|marble|top/, 'the benchtop'], [/oak|timber/, 'the island'], [/lemon/, 'the lemons'], [/steel|boucle|linen/, 'the bar stools'], [/./, 'the island']]],
   [/dining|table,? .*chair/i, [[/linen|boucle|wool/, 'the dining chairs'], [/alabaster|bronze|opal/, 'the lantern'], [/./, 'the dining table']]],
 ];
 const NAMED: [RegExp, string][] = [

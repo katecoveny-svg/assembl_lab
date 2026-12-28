@@ -52,6 +52,49 @@
  ],
  "tools": [
   {
+   "slug": "ask-the-house",
+   "title": "Ask the house",
+   "promise": "Type a question and the house answers by doing it. The sun crosses the floor, the kitchen turns navy, the table goes in if it fits.",
+   "group": "architecture",
+   "url": "/ask-the-house/",
+   "also": [
+    {
+     "label": "On your own plan",
+     "url": "/plan-studio/twins/drop/?drop=1&ask=1"
+    }
+   ],
+   "place": "bl",
+   "ink": "dark",
+   "keywords": [
+    "house",
+    "question",
+    "ask",
+    "sun",
+    "light",
+    "colour",
+    "paint",
+    "size",
+    "fit",
+    "furniture",
+    "table",
+    "bed",
+    "piano",
+    "kitchen",
+    "navy",
+    "night",
+    "lamps",
+    "deck",
+    "room",
+    "plan",
+    "architect"
+   ],
+   "poster": "/lab/ui/work/ask-the-house.webp",
+   "compact": "/lab/ui/small/ask-the-house-864.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "A living room in morning sun, the floor stained gold where the sun has been, marked one to four hours"
+  },
+  {
    "slug": "nothing-made-up",
    "title": "Nothing made up",
    "promise": "Pull a line across a house and everything we added goes. What’s left was drawn, measured or surveyed.",

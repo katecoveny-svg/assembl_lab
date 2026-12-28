@@ -1,0 +1,15 @@
+/* Ask the house: the same page as Slow light (/slow-light/day.css), with its own first picture and the questions to press. */
+.room{background-color:#e4ded6;background-image:url(/plan-studio/twins/drop/media/ask-wide.webp?v=1);background-size:auto 129.9%;background-position:50% 83.4%}
+/* as large, and as far up, as the tool will draw it (lay0 in drop/dock.mjs), so that nothing moves when the tool arrives */
+@media(max-aspect-ratio:1/1){.room{background-image:url(/plan-studio/twins/drop/media/ask-tall.webp?v=1);background-size:auto 137.6%;background-position:50% 97.9%}}
+@media(min-aspect-ratio:12/5){.room{background-size:cover;background-position:50% 50%}}
+#yours h2{max-width:10ch}
+.asks{list-style:none;margin:clamp(26px,3.4vw,46px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(30px,3.4vw,50px) clamp(10px,1.4vw,20px)}
+.asks a{display:block;text-decoration:none;border-radius:20px}
+.pic{display:block;border-radius:20px;overflow:hidden;background:#e4ded6;aspect-ratio:4/3}.pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.6,.2,1)}
+.asks h3{margin:15px 0 0;font-weight:500;font-size:clamp(20px,1.65vw,24px);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+.asks p{margin:6px 0 0;max-width:34ch;font-size:16px;line-height:1.42;color:var(--soft);text-wrap:pretty}
+@media(hover:hover){.asks a:hover img{transform:scale(1.025)}.asks a:hover h3{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px}}
+@media(max-width:1020px) and (min-width:761px){.asks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* on a phone they are a row to swipe along */
+@media(max-width:760px){.asks{display:flex;gap:10px;margin-inline:calc(-1*var(--gut));padding:4px var(--gut);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut);scrollbar-width:none}.asks::-webkit-scrollbar{display:none}.asks li{flex:0 0 min(78vw,340px);scroll-snap-align:start}.pic{border-radius:16px}}

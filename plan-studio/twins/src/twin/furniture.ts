@@ -242,7 +242,7 @@ export function interiorMats(q: Quality, f: Finishes): InteriorMats {
     walnut: pbr(sets.walnut, 'walnut'),
     floor: pbr(sets.floor, 'floor_finish', { clearcoat: f.floor === 'oak' ? 0.2 : 0.5, clearcoatRoughness: 0.35 }),
     bench: pbr(sets.bench, 'benchtop', { clearcoat: 0.4, clearcoatRoughness: 0.15 }),
-    cabinet: pbr(sets.cabinet, 'cabinet_lacquer'),
+    cabinet: pbr(sets.cabinet, 'cabinet_lacquer', { normalScale: new THREE.Vector2(0.4, 0.4) }),   // sprayed and rubbed down: a breath of texture, not a brushed one
     tile: f.splash === 'match' ? pbr(sets.bench, 'splashback_slab', { clearcoat: 0.4, clearcoatRoughness: 0.15 }) : pbr(sets.tile, 'splashback_tile'),
     wallTile: pbr(sets.wallTile, 'bathroom_tile'),
     steel: pbr(sets.steel, 'brushed_steel', { metalness: 0.62 }),

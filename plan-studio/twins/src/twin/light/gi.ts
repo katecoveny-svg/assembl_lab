@@ -3,7 +3,7 @@
 // through their own windows, the underside of a deck is dim, and a timber floor warms the wall beside it.
 import * as THREE from 'three/webgpu';
 import { bentNormalView, cameraPosition, cameraWorldMatrix, ceil, clamp, clearcoatNormalView, dot, float, floor, int, ivec2, length, max, min, mix, normalView, normalWorld, normalWorldGeometry, positionViewDirection, positionWorld, pow, renderGroup, select, smoothstep, texture, texture3D, textureLoad, uniform, vec2, vec3 } from 'three/tsl';
-import type { FloorRect, Lamp, Lights, Plan, Reach, Soup } from './trace';
+import { half, type FloorRect, type Lamp, type Lights, type Plan, type Reach, type Soup } from './trace';
 void bentNormalView; void smoothstep; void texture;
 
 import { line } from './record';
@@ -74,6 +74,16 @@ export class TracedLight {
   /** the numbers the surfaces read, for changing in place; `again` sends them once they have been */
   get numbers() { return (this.atlas.image as unknown as { data: Uint16Array }).data; }
   again() { this.atlas.needsUpdate = true; }
+  /** new light is let in over this many seconds, and not all at once (asked.ts) */
+  soft = 0; private fade: { a: Float32Array; b: Float32Array; t: number } | null = null; private own: Uint16Array | null = null;
+  /** the numbers as plain ones, and plain ones put back: to be mixed, and to be drawn */
+  static plain(d: Uint16Array): Float32Array { const un = THREE.DataUtils.fromHalfFloat, o = new Float32Array(d.length); for (let i = 0; i < d.length; i++) o[i] = un(d[i]); return o; }
+  put(v: Float32Array) { if (this.second || !this.plan) return; let d = this.own; if (d?.length !== v.length) d = this.own = new Uint16Array(v.length); for (let i = 0; i < v.length; i++) d[i] = half(v[i]); (this.atlas.image as unknown as { data: Uint16Array }).data = d; this.atlas.needsUpdate = true; }
+  /** a little more of what is on its way in; true while there is some */
+  step(dt: number): boolean { const f = this.fade; if (!f) return false; f.t = Math.min(1, f.t + dt / Math.max(this.soft, 0.01)); const k = f.t * f.t * (3 - 2 * f.t), o = new Float32Array(f.a.length); for (let i = 0; i < o.length; i++) o[i] = f.a[i] + (f.b[i] - f.a[i]) * k; this.put(o); if (f.t >= 1) this.fade = null; return true; }
+  halt() { this.fade = null; }
+  /** lets this light in from whatever there is now */
+  toward(b: Float32Array) { this.fade = { a: TracedLight.plain(this.numbers), b, t: 0 }; }
   /** something for the slowed light, and what comes back for it */
   tell(m: Record<string, unknown>) { if (this.worker) this.worker.postMessage(m); else this.hear?.({ slow: 'all', error: 'no worker' }); }
   hear: ((m: any) => void) | null = null;
@@ -89,7 +99,7 @@ export class TracedLight {
   }
   /** a building read again keeps its old light until the new is ready to go in with it */
   private next: [Plan, Float32Array] | null = null;
-  private take(data: Uint16Array) { if (this.next) { this.shape(...this.next); this.next = null; } this.first = data; this.lay(); this.onLight?.(); }
+  private take(data: Uint16Array) { if (this.soft > 0 && !this.next && !this.second && this.numbers.length === data.length) { this.first = data; this.toward(TracedLight.plain(data)); this.onLight?.(); return; } if (this.next) { this.shape(...this.next); this.next = null; } this.first = data; this.lay(); this.onLight?.(); }
   /** the same building with other things in it, for the far side of a line across it (record.ts): the same squares again, laid behind the first, so a surface on that side only looks further in */
   private first: Uint16Array | null = null; private second: Uint16Array | null = null; private back = shared(0);
   beside(data: Uint16Array | null) { this.second = data; if (this.first) this.lay(); }

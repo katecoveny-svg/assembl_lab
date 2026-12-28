@@ -59,6 +59,8 @@ export interface Built {
   traced?: {
     house: THREE.Object3D; around: () => THREE.Object3D[]; floors: FloorRect[]; groundAt: (x: number, z: number) => number; /** where nothing may grow: under the building, its decks and its steps */ built: (x: number, z: number) => boolean;
     /** a building opened from a file: the box it stands in, how many spaces may stand one above another in it, and the group its proposed lights go in */
+    /** what the plan says of its rooms, decks and doors, for asking after them (light/asked.ts) */
+    layout?: Light.Layout;
     opened?: { box: THREE.Box3; deep: number; lights: THREE.Group; /** the share of the sight lines from a place that the neighbours cut (sight.ts), once they are drawn */ hidden?: (eye: [number, number, number], to: [number, number, number][]) => number };
   };
   /** with the editorial look, keep AgX tone mapping (an opened IFC or GLB: model-dress) instead of the filmic ACES curve */
@@ -284,7 +286,7 @@ export class App {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     this.sun.castShadow = true;
-    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone); await this.readRooms(); }
+    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone, (this.renderer as unknown as { hasCompatibility(k: string): boolean }).hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE)); await this.readRooms(); }
     this.initSunUI();
     this.resize();
     if (!new URLSearchParams(location.search).has('nopost')) this.setupPipeline();
@@ -451,16 +453,24 @@ export class App {
   /** everything a touch can find */
   roots() { return [this.modelRoot, this.plain].filter((o) => o.visible); }
   relit() { this.known = new WeakMap(); const met = new Set<THREE.Material>(); this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) met.add(x); }); for (const m of met) m.needsUpdate = true; this.L.wake(this.scene); this.wake(2); }
+  /** a house that answers (light/asked.ts), made when it is first asked something */
+  private asked: Light.Asked | null = null;
+  asking(): Light.Asked | null { return this.traced?.plan && !this.built.traced?.opened && this.built.traced?.layout?.rooms.length ? (this.asked ??= new this.L.Asked(this)) : null; }
   slowly(): Light.SlowLight | null { return this.traced?.plan ? (this.slow ??= new this.L.SlowLight(this)) : null; }
-  /** every light is off, whatever the hour */
-  private dark = false;
+  /** every light is off, whatever the hour; or on, this much at the least */
+  private dark = false; private lampsOn = 0;
   /** every light off and the sky at dusk, or at the hour `when`, until the day's own is asked for again */
   async dusk(on: boolean, when?: number) {
-    this.dark = on; for (const l of this.built.layers) if (l.object && (l.id === 'lights' || l.object === this.built.traced?.opened?.lights)) l.object.visible = on ? false : l.visible;
+    this.dark = on; this.lampsOn = 0; for (const l of this.built.layers) if (l.object && (l.id === 'lights' || l.object === this.built.traced?.opened?.lights)) l.object.visible = on ? false : l.visible;
     if (!on) { if (this.when) this.setSun(this.when); return; }
     // the evening of the day being shown, when the sun has not long gone
     const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), at = (h: number) => this.sunDir(App.nzToUTC(y, m, d, h)); let a = 13, b = 23.9; if (when === undefined) for (let i = 0; i < 24; i++) { const h = (a + b) / 2; if (at(h).alt > -4.6) a = h; else b = h; } else b = when;
     const s = at(b); this.night = 0; this.setTraced(s.v.clone(), s.alt); for (const cb of this.onSun) cb(0, s.alt); await this.settled();
+  }
+  /** an hour of the day being shown with whatever lamps are on by then, and `least` of them if it is a room that wants them by day */
+  async lampsAt(hour: number, least = 0) {
+    this.dark = false; this.lampsOn = least; for (const l of this.built.layers) if (l.object && (l.id === 'lights' || l.object === this.built.traced?.opened?.lights)) l.object.visible = l.visible;
+    const s = this.sunFor(hour); this.night = Math.max(0, Math.min(1, (2 - s.alt) / 8)); this.setTraced(s.v.clone(), s.alt); for (const cb of this.onSun) cb(this.night, s.alt); await this.settled();
   }
   /** the sun all through the day being shown, every quarter of an hour that it is up: where it is and how strong */
   suns() {
@@ -468,7 +478,7 @@ export class App {
     for (let h = 4.5; h < 22; h += 0.25) { const s = this.sunDir(App.nzToUTC(y, m, d, h)); if (s.alt > 4) out.push({ h, v: s.v.toArray() as [number, number, number], e: this.L.hour(s.alt).sun[1] }); } return out;
   }
   /** how an eye is set where this much light is: how wide open, and what it does to red, green and blue */
-  eyeFor(v: [number, number, number]) { const o = !!this.built.traced?.opened, l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15; return [Math.max(0.65, Math.min(o ? 6.4 : 5.2, (o ? 0.87 : 0.95) * Math.pow(0.74 / Math.max(l, 0.01), 0.8))), ...[0, 1, 2].map((a) => Math.pow(l / Math.max(v[a], 1e-3), 0.62))]; }
+  eyeFor(v: [number, number, number], most?: number) { const o = !!this.built.traced?.opened, l = v[0] * 0.25 + v[1] * 0.6 + v[2] * 0.15; return [Math.max(0.65, Math.min(most ?? (o ? 6.4 : 5.2), (o ? 0.87 : 0.95) * Math.pow(0.74 / Math.max(l, 0.01), 0.8))), ...[0, 1, 2].map((a) => Math.pow(l / Math.max(v[a], 1e-3), 0.62))]; }
   get north() { return this.north2; }
   private lit: Promise<boolean> | null = null;
   private litAt = '';
@@ -529,7 +539,7 @@ export class App {
     this.sun.position.copy(f).addScaledVector(dir, R); this.sun.target.position.copy(f); this.sun.color.setRGB(h.sun[0] / top, h.sun[1] / top, h.sun[2] / top); this.sun.intensity = top;
     this.hemi.intensity = this.hemiBase = 0; if (this.fill) this.fill.visible = false; this.hemi.visible = false;
     for (const l of this.windowLights) l.visible = false;
-    const W = 128, H = 64, globe = sky.globe(W, H, [0.1, 0.11, 0.055], h.sun, dir.y);
+    const next = this.lightsOf(dir, alt)!, { sky: globe, skyW: W, skyH: H } = next;
     // the same light as three.js keeps it: half precision, its rows from the ground up and its middle at x
     const eq = new Uint16Array(W * H * 4), hf = THREE.DataUtils.toHalfFloat;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (j * W + i) * 3, o = ((H - 1 - j) * W + ((i + W / 2) % W)) * 4; for (let c = 0; c < 3; c++) eq[o + c] = hf(globe[a + c]); eq[o + 3] = 15360; }
@@ -540,8 +550,23 @@ export class App {
     tex.dispose();
     this.photoOn = true; this.sky.visible = false; this.scene.background = null; this.envBase = 1; this.scene.environmentIntensity = 1;
     const haze = 0.007 * Math.min(0.4, this.built.fogScale ?? 1); if (this.scene.fog instanceof THREE.FogExp2) { this.scene.fog.color.set(sky.haze()); this.scene.fog.density = haze; } else this.scene.fog = new THREE.FogExp2(sky.haze(), haze);
-    this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : h.lamps; this.L.glow(hung);
-    this.lit = t.light(this.lights = { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 }); void this.kept?.hour(); this.skyCame();
+    this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : Math.max(h.lamps, this.lampsOn); this.L.glow(hung);
+    this.lit = t.light(this.lights = next); void this.kept?.hour(); this.skyCame();
+  }
+  /** the sun, the sky and the lamps when the sun is in this direction, this high, as the tracer is told of them; null while a sky is still on its way */
+  private lightsOf(dir: THREE.Vector3, alt: number): Light.Lights | null {
+    const h = this.L.hour(alt), look = this.heaven!.look(dir, alt), W = 128, H = 64, on = Math.max(h.lamps, this.lampsOn), hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : on; if (!look) return null;
+    return { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: this.heaven!.globe(W, H, [0.1, 0.11, 0.055], h.sun, dir.y, look), skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * on })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 };
+  }
+  /** the sun at an hour of the day being shown: where it is, and how high */
+  sunFor(hour: number) { const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number); return this.sunDir(App.nzToUTC(y, m, d, hour)); }
+  /** what the tracer would be told of an hour that is not the one being shown */
+  lightsAt(hour: number) { const s = this.sunFor(hour); return this.lightsOf(s.v, s.alt); }
+  /** the sun moved along to an hour, for a day going by: itself, its shadows and the sky it is in. What bounces off things is somebody else's to see to (light/asked.ts), and what the glass mirrors is left until it stops */
+  sunAt(hour: number): boolean {
+    const { v, alt } = this.sunFor(hour), h = this.L.hour(alt), f = this.built.focus, top = Math.max(...h.sun, 1e-5); if (!this.heaven!.at(v, alt)) { void this.heaven!.ready(alt); return false; }
+    this.sun.position.copy(f).addScaledVector(v, this.built.radius * 3); this.sun.target.position.copy(f); this.sun.color.setRGB(h.sun[0] / top, h.sun[1] / top, h.sun[2] / top); this.sun.intensity = top; this.lastSun = { v, alt };
+    if (this.scene.fog) this.scene.fog.color.set(this.heaven!.haze()); this.exposureBase = h.eye; this.day = 1 - h.low; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); this.stir = Math.max(this.stir, 0.02); this.awake = Math.max(this.awake, 0.4); return true;
   }
   private skyCame!: () => void;
   /** there is a sky, and the plain lights that stood in for it are out */
@@ -778,7 +803,10 @@ export class App {
   /** Has everything in the building made ready to draw, several surfaces at once and off the page's own thread. Left to the first frame, somebody's first
    *  visit stands still for seconds while a graphics card goes through them one by one; and it does again at the first step into another room.
    *  What has been made ready before is passed over, unless `again`: when a lamp is added, every surface has it to learn about */
-  async prime(again = false) {
+  async prime(again = false) { this.priming++; try { await this.makeReady(again); } finally { this.priming--; this.wake(0.3); } }
+  /** while surfaces are being made ready the renderer is set to draw them into something else, and a frame drawn then would go there too: none is, until it is done */
+  private priming = 0;
+  private async makeReady(again: boolean) {
     const r = this.renderer as unknown as Drawer, fresh: THREE.Object3D[] = [], was: THREE.Object3D[] = [], from = performance.now(), big = !!this.built.traced?.opened; if (again) this.known = new WeakMap();
     this.scene.updateMatrixWorld(); this.scene.traverseVisible((o) => {
       const m = o as THREE.Mesh; if (!(m.isMesh || (o as THREE.Line).isLine)) return; if (this.known.get(o) !== m.material) { fresh.push(o); this.known.set(o, m.material); } // (an opened building can have thousands: only what is in view)
@@ -1470,7 +1498,7 @@ export class App {
     const dt = Math.min(0.1, (now - this.lastT) / 1000);
     if (!this.paused && this.seen.wait === 0) this.pace(now - this.lastT);
     this.lastT = now;
-    if (this.paused || this.held) return;
+    if (this.paused || this.held || this.priming) return;
     if (this.playing) this.stepPlay();
     else if (this.walk.on) this.stepWalk(dt);
     else { if (this.traced) this.drift(dt); else this.controls.autoRotate = this.orbitOn && this.inside < 0.01; this.controls.update(); }
@@ -1522,6 +1550,8 @@ export class App {
   updateInterior(dt: number) {
     // one lamp being watched: the eye is set for its room, wherever in it you look
     if (this.slow?.on) { const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; this.veil.value = Math.min(1, 3 / r.toneMappingExposure); c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; } this.veil.value = 1;
+    // something is being tried in place of something else: the eye holds still, or it would hide the difference
+    if (this.asked?.steady) return;
     if (!this.interiors) {
       this.interiors = [];
       this.scene.traverse((o) => {
@@ -1547,10 +1577,11 @@ export class App {
     if (this.traced) {
       // the eye opens for a room by about as much as the room is darker than outside, and no more than an eye would
       // it looks a step ahead as well, so a doorway is a change of light and not a flash
-      const ahead = this.camera.getWorldDirection(this.tmpA).multiplyScalar(1.5).add(p), b = this.built.traced!, roofed = (q: THREE.Vector3) => !!b.opened || b.floors.some((r) => q.x > r.x0 && q.x < r.x1 && q.z > r.z0 && q.z < r.z1 && q.y > r.y - 0.3 && q.y < r.y + 3.4), here = hit || b.opened ? this.traced.level(p) : null;
+      const ahead = this.camera.getWorldDirection(this.tmpA).multiplyScalar(1.5).add(p), b = this.built.traced!, roofed = (q: THREE.Vector3) => !!b.opened || b.floors.some((r) => q.x > r.x0 && q.x < r.x1 && q.z > r.z0 && q.z < r.z1 && q.y > r.y - 0.3 && q.y < r.y + 3.4), asked = this.asked?.on ? this.asked : null, here = asked?.level(p) ?? (hit || b.opened ? this.traced.level(p) : null);
+      if (asked && !here && roofed(p)) return;   // (part way through a wall)
       const eyes = [here, this.playing || this.walk.on ? (roofed(ahead) ? this.traced.level(ahead) : null) : here].map((v) => {
-        if (!v) return [1, 1, 1, 1];
-        const e = this.eyeFor(v); e[0] /= this.exposureBase; return e;
+        if (!v) return [asked ? 2.3 : 1, 1, 1, 1];   // (a deck under trees is asked after to be seen, and is shown as if one had stood on it a while)
+        const e = this.eyeFor(v, asked ? 11 : undefined); e[0] *= (asked ? 1.22 : 1) / this.exposureBase; return e;
       });
       const g = this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;

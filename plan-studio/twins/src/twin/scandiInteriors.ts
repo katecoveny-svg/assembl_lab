@@ -625,17 +625,18 @@ export function buildArcLamp(mats: InteriorMaterials, reach = 1.15, height = 1.9
  * throw over one arm) on a bound wool rug, a fluted travertine table styled with books and a vase of branches,
  * and an arc lamp. The sofa faces +z; its back is 0.52 m behind the origin.
  */
-export function buildSculptedBoucleSofa(mats: InteriorMaterials, seats = 3, rugDepth = 3.2, rugBack = 1.02): THREE.Group {
+/** `alone`: the sofa by itself, this long from arm to arm, with no rug, table or lamp */
+export function buildSculptedBoucleSofa(mats: InteriorMaterials, seats = 3, rugDepth = 3.2, rugBack = 1.02, alone = 0): THREE.Group {
   const C = craftMats(), g = new THREE.Group();
-  const sw = seats * 1.07;
+  const one = alone ? (alone - 0.4) / seats : 1.07, sw = seats * one;
   addContactShadow(g, sw + 0.7, 1.5, 0, 0);
-  addContactShadow(g, 1.25, 1.25, 0, 1.38);
+  if (!alone) addContactShadow(g, 1.25, 1.25, 0, 1.38);
 
   // the rug runs a hand past each arm; the lamp stands off it, on the floor
   const rug = buildRug(sw + 0.6, rugDepth);
   rug.position.set(0, 0, rugDepth / 2 - rugBack);
-  g.add(rug);
-  const ry = 0.017; // everything on the rug stands on its pile
+  if (!alone) g.add(rug);
+  const ry = alone ? 0 : 0.017; // everything on the rug stands on its pile
 
   // recessed oak plinth
   g.add(mk(boxUV(new THREE.BoxGeometry(sw + 0.3, 0.1, 0.9), T_OAK, 'x').translate(0, ry + 0.05, 0), C.oak));
@@ -654,11 +655,11 @@ export function buildSculptedBoucleSofa(mats: InteriorMaterials, seats = 3, rugD
 
   // seat cushions: crowned, welted, the front edge rolled; and softer back cushions leaning on the back
   for (let k = 0; k < seats; k++) {
-    const x = (k - (seats - 1) / 2) * 1.07;
-    const seat = mk(boxCushionGeo(1.062, 0.82, 0.17, { crown: 0.034, r: 0.05, edge: 0.024, bulge: 0.01, piping: 0.005, front: 0.014, lump: 0.004, seed: 20 + k * 3 }), C.boucle);
+    const x = (k - (seats - 1) / 2) * one;
+    const seat = mk(boxCushionGeo(one - 0.008, 0.82, 0.17, { crown: 0.034, r: 0.05, edge: 0.024, bulge: 0.01, piping: 0.005, front: 0.014, lump: 0.004, seed: 20 + k * 3 }), C.boucle);
     seat.position.set(x, 0.375, 0.1);
     g.add(seat);
-    const bcGeo = boxCushionGeo(1.03, 0.4, 0.19, { crown: 0.05, under: 0.022, r: 0.075, edge: 0.034, bulge: 0.012, piping: 0.005, lump: 0.006, seed: 30 + k * 5 }).rotateX(Math.PI / 2);
+    const bcGeo = boxCushionGeo(one - 0.04, 0.4, 0.19, { crown: 0.05, under: 0.022, r: 0.075, edge: 0.034, bulge: 0.012, piping: 0.005, lump: 0.006, seed: 30 + k * 5 }).rotateX(Math.PI / 2);
     const bc = mk(boxUV(bcGeo, T_BOUCLE, 'x'), C.boucle);
     bc.position.set(x, 0.655 - (k % 2) * 0.006, -0.235);
     bc.rotation.set(-0.17, 0, (k - 1) * 0.008);
@@ -688,6 +689,7 @@ export function buildSculptedBoucleSofa(mats: InteriorMaterials, seats = 3, rugD
   const throwB = mk(drapeGeo(upper, 0.6, { folds: 4, amp: 0.014, seed: 2.6 }), C.throwWool);
   throwB.position.z = 0.168;
   g.add(throwA, throwB);
+  if (alone) return g;
 
   // fluted travertine drum table: a metre across, 330 mm clear of the sofa
   const table = new THREE.Group();
@@ -786,6 +788,24 @@ export function buildScandiDiningSuite(mats: InteriorMaterials, perSide = 3, cei
     alabaster.position.set(0, lanternY, 0);
     g.add(alabaster);
   }
+  return g;
+}
+
+/**
+ * A dining table of any length, put together in front of you: its legs come up, its rails go across, the top is let down on to them and the chairs are
+ * pushed in. Along x, its middle at the origin. Each child says how it arrives (`userData.comes`, `wait`; light/asked.ts).
+ */
+export function buildLongTable(l: number, w = 0.95): THREE.Group {
+  const C = craftMats(), g = new THREE.Group(), come = (o: THREE.Object3D, comes: string, wait: number, from?: [number, number, number]) => { o.userData = { ...o.userData, comes, wait, from }; g.add(o); }, of = (list: THREE.Object3D[]) => { const q = new THREE.Group(); for (const o of list) q.add(o); return q; };
+  const shade = new THREE.Group(); addContactShadow(shade, l + 0.6, w + 1.05, 0, 0); come(shade, 'rise', 0.1);
+  const lx = l / 2 - Math.min(0.32, l * 0.09), lz = w / 2 - 0.12, legs: THREE.Object3D[] = [], rails: THREE.Object3D[] = [];
+  for (const s of [-1, 1]) { for (const t of [-1, 1]) legs.push(rod(V(s * (lx + 0.03), 0, t * (lz + 0.02)), V(s * lx, 0.712, t * lz), 0.021, 0.034, C.oak, 16)); rails.push(mk(boxUV(new THREE.BoxGeometry(2 * lx, 0.075, 0.026).translate(0, 0.674, s * lz), T_OAK, 'x'), C.oak)); rails.push(mk(boxUV(new THREE.BoxGeometry(0.026, 0.075, 2 * lz).translate(s * lx, 0.674, 0), T_OAK, 'z'), C.oak)); }
+  come(of(legs), 'rise', 0); come(of(rails), 'drop', 0.32); come(of([mk(boxUV(createRoundedBoxGeo(l, 0.042, w, 0.013, 3).translate(0, 0.731, 0), T_OAK, 'x'), C.oak)]), 'drop', 0.55);
+  // sixty centimetres of table to each person, less the legs
+  const n = Math.max(1, Math.floor((l - 0.35) / 0.62)), chair = buildDiningChair(C.oak, C.linen), step = Math.min(0.72, (l - 0.5) / n); let k = 0;
+  for (const side of [-1, 1]) for (let i = 0; i < n; i++) { const c = chair.clone(); c.position.set((i - (n - 1) / 2) * step, 0, side * (w / 2 + 0.16)); c.rotation.y = side > 0 ? 0 : Math.PI; come(c, 'slide', 0.95 + 0.055 * k++, [0, 0, side * 0.55]); }
+  const jugs = jug(C.glazeSand, 0.95); jugs.position.set(-l * 0.08, 0.752, 0.02); jugs.rotation.y = 0.7; come(jugs, 'drop', 1.35 + 0.05 * k);
+  const bowl = mk(thrownGeo([[0.05, 0], [0.054, 0.01], [0.11, 0.042], [0.155, 0.075]], { wall: 0.006, seg: 40, samples: 18 }), C.glazeRust); bowl.position.set(l * 0.09, 0.752, -0.04); come(of([bowl]), 'drop', 1.45 + 0.05 * k);
   return g;
 }
 

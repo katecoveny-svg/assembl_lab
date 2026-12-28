@@ -156,7 +156,7 @@ export class Tracer {
   /** eight numbers short of twenty: how much light, and which way, for red, green and blue: [r, rx, ry, rz, g, …] */
   sh!: Float32Array;
   /** the day it was last worked out for: what falls on the end of every ray straight from the sun, the sky along each, and open sky on what is further off */
-  lit: { L: Lights; direct: Float32Array; skyOf: Float32Array[]; far: number[] } | null = null;
+  lit: { L: Lights; direct: Float32Array; skyOf: Float32Array[]; far: number[]; /** what each point has straight from the lamps */ own: Float32Array; /** the part of `direct` that is the lamps', for the rays out of the rooms */ glow: Float32Array } | null = null;
   readonly soup: Soup; readonly floors: FloorRect[]; readonly deep: number;
   /** whether the file's surfaces face outwards (1), are all inside out (-1), or face any way at all (0) */
   private out = 1; slack = 0.15;
@@ -476,7 +476,7 @@ export class Tracer {
   light(L: Lights, each?: (bounce: number) => void) {
     const B = this.boxes, N = this.count, total = this.from[N], rgb = this.soup.rgb, near = this.near, hitK = this.hitK, hitP = this.hitP, flip = this.flip, [sx, sy, sz] = L.sun, sunOn = L.sunE[0] + L.sunE[1] + L.sunE[2] > 1e-6 && sy > 0;
     // what lands on each place straight from the sun and the lamps
-    const direct = new Float32Array(total * 3), LR = L.lampColour, lamps = L.lamps.filter((l) => l.i > 0); if ((L.hung ?? 0) > 0) for (let i = 0; i < this.hang.length; i += 4) lamps.push({ p: [this.hang[i], this.hang[i + 1] - 0.14, this.hang[i + 2]], i: L.hung! });
+    const direct = new Float32Array(total * 3), mine = this.from[this.inner] * 3, glow = new Float32Array(mine), LR = L.lampColour, lamps = L.lamps.filter((l) => l.i > 0); if ((L.hung ?? 0) > 0) for (let i = 0; i < this.hang.length; i += 4) lamps.push({ p: [this.hang[i], this.hang[i + 1] - 0.14, this.hang[i + 2]], i: L.hung! });
     for (let q = 0; q < total; q++) {
       const k = hitK[q]; if (k < 0) continue;
       const g = flip[q] ? -1 : 1, nx = B.nrm[k * 3] * g, ny = B.nrm[k * 3 + 1] * g, nz = B.nrm[k * 3 + 2] * g, px = hitP[q * 3], py = hitP[q * 3 + 1], pz = hitP[q * 3 + 2];
@@ -486,20 +486,16 @@ export class Tracer {
         const c0 = nx * sx + ny * sy + nz * sz, c = B.kind[k] === LEAF ? Math.abs(c0) * 0.75 : c0;
         if (c > 0 && B.hit(px, py, pz, sx, sy, sz, 400, true, false, q % 61) < 0) { r = L.sunE[0] * c; gr = L.sunE[1] * c; b = L.sunE[2] * c; }
       }
-      for (const l of lamps) {
+      const r9 = r, g9 = gr, b9 = b; for (const l of lamps) {
         const dx = l.p[0] - px, dy = l.p[1] - py, dz = l.p[2] - pz, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 40) continue;
         const d = Math.sqrt(d2), c = (nx * dx + ny * dy + nz * dz) / d; if (c <= 0) continue;
         const e = (l.i * c) / Math.max(0.09, d2); if (e < 0.006) continue;
         if (B.hit(px, py, pz, dx / d, dy / d, dz / d, d - 0.3, true, false, 0) >= 0) continue;
         r += e * LR[0]; gr += e * LR[1]; b += e * LR[2];
       }
-      direct[q * 3] = r; direct[q * 3 + 1] = gr; direct[q * 3 + 2] = b;
+      direct[q * 3] = r; direct[q * 3 + 1] = gr; direct[q * 3 + 2] = b; if (q * 3 < mine) { glow[q * 3] = r - r9; glow[q * 3 + 1] = gr - g9; glow[q * 3 + 2] = b - b9; }
     }
-    // the sky along each ray, already through a pane or not (glass is not in the way of light, so its loss is taken off indoors)
-    const skyOf = this.dirs.map((D) => { const n = D.length / 3, o = new Float32Array(n * 3); for (let r = 0; r < n; r++) this.sky(L, D[r * 3], D[r * 3 + 1], D[r * 3 + 2], o, r * 3); return o; });
-    // open sky as it lands on a surface beyond the lattice, under trees more often than not
-    const far = [0, 0, 0]; { const o = skyOf[1], D = this.dirs[1], n = D.length / 3; for (let r = 0; r < n; r++) { const u = Math.max(0, D[r * 3 + 1]); for (let a = 0; a < 3; a++) far[a] += (o[r * 3 + a] * u * 4 * Math.PI) / n; } for (let a = 0; a < 3; a++) far[a] *= 0.45; }
-    this.lit = { L, direct, skyOf, far };
+    const skyOf = this.skyway(L), far = this.beyond(skyOf[1]);
     // the lamps as each point sees them
     const own = new Float32Array(N * 12);
     for (let p = 0; p < N; p++) { if (!this.valid[p]) continue; for (const l of lamps) {
@@ -507,9 +503,15 @@ export class Tracer {
       const d = Math.sqrt(d2) || 1e-3; if (d > 0.35 && B.hit(x, y, z, dx / d, dy / d, dz / d, d - 0.3, true, false, 0) >= 0) continue;
       const f = l.i / Math.max(0.2, d2) / (4 * Math.PI); for (let a = 0; a < 3; a++) { const e = f * LR[a], o = p * 12 + a * 4; own[o] += e; own[o + 1] += (e * dx) / d; own[o + 2] += (e * dy) / d; own[o + 3] += (e * dz) / d; }
     } }
-    let was = new Float32Array(N * 12), now = new Float32Array(N * 12); const times = L.bounces ?? 4, e3 = [0, 0, 0];
+    this.lit = { L, direct, skyOf, far, own, glow }; this.warm = this.lamplit = null; this.sh = this.follow(L.bounces ?? 4, N, new Float32Array(N * 12), each);
+    return this.sh;
+  }
+  /** the light off one thing after another, `times` over, starting from what `was` holds, for the first `upto` points: the rest keep what they have */
+  private follow(times: number, upto: number, was: Float32Array, each?: (bounce: number) => void): Float32Array {
+    const B = this.boxes, N = this.count, rgb = this.soup.rgb, near = this.near, hitK = this.hitK, flip = this.flip, { direct, skyOf, far, own } = this.lit!, begun = was.some((v) => v !== 0); let now: Float32Array = new Float32Array(was); const e3 = [0, 0, 0];
     for (let bounce = 0; bounce <= times; bounce++) {
-      for (let p = 0; p < N; p++) {
+      const on = bounce > 0 || begun;
+      for (let p = 0; p < upto; p++) {
         if (!this.valid[p]) continue;
         const c = p < this.inner ? 0 : 1, D = this.dirs[c], S = skyOf[c], n = D.length / 3, o = this.from[p], pane = c ? 1 : CLEAR; let r0 = 0, r1 = 0, r2 = 0, r3 = 0, g0 = 0, g1 = 0, g2 = 0, g3 = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0;
         for (let r = 0; r < n; r++) {
@@ -517,7 +519,7 @@ export class Tracer {
           if (k < 0) { R = S[r * 3] * pane; G = S[r * 3 + 1] * pane; Bl = S[r * 3 + 2] * pane; }
           else {
             const m = near[q], i = B.order[k] * 3; e3[0] = direct[q * 3]; e3[1] = direct[q * 3 + 1]; e3[2] = direct[q * 3 + 2];
-            if (m < 0) { if (bounce) { e3[0] += far[0]; e3[1] += far[1]; e3[2] += far[2]; } } else if (bounce) { const g = flip[q] ? -1 : 1; land(was, m * 12, B.nrm[k * 3] * g, B.nrm[k * 3 + 1] * g, B.nrm[k * 3 + 2] * g, e3); }
+            if (m < 0) { if (on) { e3[0] += far[0]; e3[1] += far[1]; e3[2] += far[2]; } } else if (on) { const g = flip[q] ? -1 : 1; land(was, m * 12, B.nrm[k * 3] * g, B.nrm[k * 3 + 1] * g, B.nrm[k * 3 + 2] * g, e3); }
             const f = 1 / (255 * Math.PI); if (B.kind[k] === LAND && m >= 0 && m < this.inner) { R = e3[0] * SLAB[0] * f; G = e3[1] * SLAB[1] * f; Bl = e3[2] * SLAB[2] * f; } else { R = e3[0] * rgb[i] * f; G = e3[1] * rgb[i + 1] * f; Bl = e3[2] * rgb[i + 2] * f; }
           }
           r0 += R; r1 += R * dx; r2 += R * dy; r3 += R * dz; g0 += G; g1 += G * dx; g2 += G * dy; g3 += G * dz; b0 += Bl; b1 += Bl * dx; b2 += Bl * dy; b3 += Bl * dz;
@@ -527,22 +529,84 @@ export class Tracer {
         now[u + 4] = g0 * f + own[u + 4]; now[u + 5] = g1 * f + own[u + 5]; now[u + 6] = g2 * f + own[u + 6]; now[u + 7] = g3 * f + own[u + 7];
         now[u + 8] = b0 * f + own[u + 8]; now[u + 9] = b1 * f + own[u + 9]; now[u + 10] = b2 * f + own[u + 10]; now[u + 11] = b3 * f + own[u + 11];
       }
-      for (let p = 0; p < N; p++) if (!this.valid[p] && this.lend[p] !== p) now.copyWithin(p * 12, this.lend[p] * 12, this.lend[p] * 12 + 12);
-      const q = was; was = now; now = q; this.sh = was; each?.(bounce);
+      for (let p = 0; p < upto; p++) if (!this.valid[p] && this.lend[p] !== p) now.copyWithin(p * 12, this.lend[p] * 12, this.lend[p] * 12 + 12);
+      const q = was; was = now; now = q; each?.(bounce);
     }
-    return this.sh;
+    return was;
   }
+
+  // --- the same hour with something painted, and other hours, soon enough to be dragged along ------------------------------------------------
+  /** the light again after colours have changed (`soup.rgb`): what the sun lands on has not, so only the bounces are followed */
+  again(): Float32Array { if (!this.lit) return this.sh; this.warm = this.lamplit = null; return (this.sh = this.follow(5, this.count, new Float32Array(this.count * 12))); }
+  /** the rays that end on something indoors or just outside, which are asked after one by one; and for the rest, a few of those that end near each point, its leaves apart from its ground, which answer for all of them */
+  private close: Int32Array | null = null; private few!: Int32Array[];
+  /** what the last hour asked for came to without its lamps, for the next to start from; and what the lamps give by themselves, as bright as they were */
+  private warm: Float32Array | null = null; private lamplit: Float32Array | null = null;
+  /**
+   * The light at another hour, in a fraction of the time `light` takes. Where the sun lands in the rooms and by the walls is found exactly; out in the
+   * trees, where most of the work is, a few places answer for all those near them. `this.sh` and `this.lit` are left as they were.
+   */
+  quick(L: Lights): Float32Array {
+    const from = this.lit!, B = this.boxes, { nrm } = B, { hitK, hitP, flip, near, inner, count: N } = this, [sx, sy, sz] = L.sun, G = this.plan.inner, F = 8, on = L.sunE[0] + L.sunE[1] + L.sunE[2] > 1e-6 && sy > 0, total = this.from[N], zero = () => new Float32Array(N * 12);
+    // which few answer for a ray that ends out there: those by the same point, or all those further off than any point
+    const with_ = (q: number) => { const m = near[q], leaf = B.kind[hitK[q]] === LEAF ? 1 : 0; return m < 0 ? N * 2 + leaf : m * 2 + leaf; };
+    if (!this.close) {
+      const x0 = G.min[0] - 1.6, z0 = G.min[2] - 1.6, x1 = G.min[0] + G.n[0] * G.step[0] + 1.6, z1 = G.min[2] + G.n[2] * G.step[2] + 1.6, all: number[] = [], seen = new Int32Array(N * 2 + 2), few: number[][] = Array.from({ length: N * 2 + 2 }, () => []);
+      for (let q = 0; q < total; q++) { const k = hitK[q]; if (k < 0) continue; const m = near[q], x = hitP[q * 3], z = hitP[q * 3 + 2]; if ((m >= 0 && m < inner) || (B.kind[k] !== LEAF && x > x0 && x < x1 && z > z0 && z < z1)) { all.push(q); continue; } const g = with_(q), most = g < N * 2 ? F : 240, c = seen[g]++, i = c < most ? c : (q * 7919) % (c + 1); if (i < most) few[g][i] = q; }
+      this.close = Int32Array.from(all); this.few = few.map((f) => Int32Array.from(f));
+    }
+    const sees = (q: number) => { const k = hitK[q], c0 = (nrm[k * 3] * sx + nrm[k * 3 + 1] * sy + nrm[k * 3 + 2] * sz) * (flip[q] ? -1 : 1), c = B.kind[k] === LEAF ? Math.abs(c0) * 0.75 : c0; return c <= 0 ? -1 : B.hit(hitP[q * 3], hitP[q * 3 + 1], hitP[q * 3 + 2], sx, sy, sz, 400, true, false, q % 61) < 0 ? c : 0; }, E = L.sunE, direct = new Float32Array(total * 3);
+    if (on) {
+      // how much of what each few stand for has the sun on it, of what faces it
+      const sun = this.few.map((f) => { let a = 0, b = 0; for (const q of f) { const c = sees(q); if (c >= 0) { b++; if (c > 0) a++; } } return b ? a / b : -1; }), done = (this.done ??= new Uint8Array(total)); done.fill(0);
+      for (const q of this.close) { done[q] = 1; const c = sees(q); if (c > 0) for (let a = 0; a < 3; a++) direct[q * 3 + a] = E[a] * c; }
+      for (let q = 0; q < total; q++) { const k = hitK[q]; if (k < 0 || done[q]) continue; const g = with_(q), v = sun[g] >= 0 ? sun[g] : sun[N * 2 + (g & 1)]; if (v <= 0) continue; const c0 = (nrm[k * 3] * sx + nrm[k * 3 + 1] * sy + nrm[k * 3 + 2] * sz) * (flip[q] ? -1 : 1), c = (B.kind[k] === LEAF ? Math.abs(c0) * 0.75 : c0) * v; if (c > 0) { direct[q * 3] = E[0] * c; direct[q * 3 + 1] = E[1] * c; direct[q * 3 + 2] = E[2] * c; } }
+    }
+    const dark = this.dirs.map((d) => new Float32Array(d.length)), lamps = from.L.lamps[0]?.i > 0 ? (L.lamps[0]?.i ?? 0) / from.L.lamps[0].i : (from.L.hung ?? 0) > 0 ? (L.hung ?? 0) / from.L.hung! : 0;
+    if (!this.lamplit) { const d = new Float32Array(total * 3); d.set(from.glow); this.lit = { ...from, direct: d, skyOf: dark, far: [0, 0, 0] }; this.lamplit = this.follow(6, N, zero()); }
+    // the first of them starts from the whole of what is known, less the lamps
+    if (!this.warm) { const s = (this.warm = new Float32Array(this.sh)); for (let i = 0; i < s.length; i++) s[i] -= this.lamplit[i]; }
+    const skyOf = this.skyway(L); this.lit = { L, direct, skyOf, far: this.beyond(skyOf[1]), own: zero(), glow: from.glow }; this.warm = this.follow(4, N, new Float32Array(this.warm)); this.lit = from;
+    const out = new Float32Array(this.warm); if (lamps > 0) for (let i = 0; i < out.length; i++) out[i] += this.lamplit[i] * lamps; return out;
+  }
+  private done: Uint8Array | null = null;
+  /** every triangle of a thing by its name, or of the floors, walls or ceilings seen from the rooms; and the colour each had to begin with */
+  private things = new Map<string, { of: Int32Array; was: Uint8Array }>();
+  thing(what: string, names: { up: string; down: string; side: string; wall?: boolean }[]): { of: Int32Array; was: Uint8Array } {
+    let got = this.things.get(what); if (got) return got; const { pos, part, rgb, tris } = this.soup, of: number[] = [], level = Math.min(...this.floors.map((f) => f.y));
+    for (let i = 0; i < tris; i++) {
+      const n = names[part ? part[i] : 0]; if (!n) continue; const o = i * 9, ax = pos[o + 3] - pos[o], ay = pos[o + 4] - pos[o + 1], az = pos[o + 5] - pos[o + 2], bx = pos[o + 6] - pos[o], by = pos[o + 7] - pos[o + 1], bz = pos[o + 8] - pos[o + 2]; let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+      if (what === 'floor' ? n.up !== 'the floor' || y < 0.7 : what === 'ceiling' ? n.down !== 'the ceiling' || y > -0.3 : what === 'walls' ? n.side !== 'the wall' || Math.abs(y) > 0.5 : n.side !== what) continue;
+      if (/^(floor|ceiling|walls)$/.test(what)) { const cx = (pos[o] + pos[o + 3] + pos[o + 6]) / 3, cy = (pos[o + 1] + pos[o + 4] + pos[o + 7]) / 3, cz = (pos[o + 2] + pos[o + 5] + pos[o + 8]) / 3; if (what === 'floor' && Math.abs(cy - level) > 0.12) continue; if (what !== 'floor' && !this.indoors(cx + x * 0.12, cy + y * 0.12, cz + z * 0.12)) continue; }
+      of.push(i);
+    }
+    got = { of: Int32Array.from(of), was: new Uint8Array(of.length * 3) }; of.forEach((i, k) => { for (let a = 0; a < 3; a++) got!.was[k * 3 + a] = rgb[i * 3 + a]; }); this.things.set(what, got); return got;
+  }
+  /** a thing in another colour (linear, 0 to 255), or in its own again. The light has still to be followed: `again` */
+  paint(what: string, names: { up: string; down: string; side: string; wall?: boolean }[], rgb: ArrayLike<number> | null): number { const { of, was } = this.thing(what, names); of.forEach((i, k) => { for (let a = 0; a < 3; a++) this.soup.rgb[i * 3 + a] = rgb ? Math.max(2, Math.min(235, rgb[a])) : was[k * 3 + a]; }); return of.length; }
+  /** what a thing's own colour is, one part with another by how big each is */
+  colourOf(what: string, names: { up: string; down: string; side: string; wall?: boolean }[]): [number, number, number] | null {
+    const { of, was } = this.thing(what, names), p = this.soup.pos, c = [0, 0, 0]; let all = 0; of.forEach((i, k) => { const o = i * 9, ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2], bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2], s = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx); all += s; for (let a = 0; a < 3; a++) c[a] += was[k * 3 + a] * s; }); return all > 0 ? [c[0] / all, c[1] / all, c[2] / all] : null;
+  }
+  /** how high the ceiling is over a floor, at its lowest and its highest: looked up at from above the furniture */
+  heights(r: [number, number, number, number], y: number): [number, number] | null { const all: number[] = [], B = this.boxes; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const g = B.hit(r[0] + 0.12 + ((r[2] - r[0] - 0.24) * i) / 8, y + 2.05, r[1] + 0.12 + ((r[3] - r[1] - 0.24) * j) / 8, 1e-5, 1, 1e-5, 8, false, false, 0); if (g >= 0 && B.kind[g] === SOLID) all.push(2.05 + B.t); } if (all.length < 20) return null; all.sort((a, b) => a - b); return [all[2], all[all.length - 3]]; }
+  /** how much light there is in part of the house, at the heights people sit and stand: red, green and blue, one place with another */
+  light3(r: [number, number, number, number], y: number, sh = this.sh): [number, number, number] | null { const c = [0, 0, 0]; let n = 0; for (let p = 0; p < this.inner; p++) { const x = this.at[p * 3], h = this.at[p * 3 + 1] - y, z = this.at[p * 3 + 2]; if (!this.valid[p] || x < r[0] || x > r[2] || z < r[1] || z > r[3] || h < 0.3 || h > 2.1) continue; n++; for (let a = 0; a < 3; a++) c[a] += sh[p * 12 + a * 4]; } return n ? [c[0] / n, c[1] / n, c[2] / n] : null; }
+  /** the sky along each ray, already through a pane or not (glass is not in the way of light, so its loss is taken off indoors) */
+  private skyway(L: Lights) { return this.dirs.map((D) => { const n = D.length / 3, o = new Float32Array(n * 3); for (let r = 0; r < n; r++) this.sky(L, D[r * 3], D[r * 3 + 1], D[r * 3 + 2], o, r * 3); return o; }); }
+  /** open sky as it lands on a surface beyond the lattice, under trees more often than not */
+  private beyond(o: Float32Array) { const far = [0, 0, 0], D = this.dirs[1], n = D.length / 3; for (let r = 0; r < n; r++) { const u = Math.max(0, D[r * 3 + 1]); for (let a = 0; a < 3; a++) far[a] += (o[r * 3 + a] * u * 4 * Math.PI) / n; } for (let a = 0; a < 3; a++) far[a] *= 0.45; return far; }
   sky(L: Lights, x: number, y: number, z: number, out: Float32Array, o: number) {
     const u = (Math.atan2(z, x) / (2 * Math.PI) + 1) % 1, v = 0.5 - Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI, i = Math.min(L.skyW - 1, Math.floor(u * L.skyW)), j = Math.min(L.skyH - 1, Math.floor(v * L.skyH)), k = (j * L.skyW + i) * 3;
     out[o] = L.sky[k]; out[o + 1] = L.sky[k + 1]; out[o + 2] = L.sky[k + 2];
   }
 
   /** the light as the 3D view reads it: one block of half-precision numbers, red then green then blue along its depth, rooms first */
-  pack(): Uint16Array {
+  pack(sh = this.sh): Uint16Array {
     const { inner, outer, tex } = this.plan, out = new Uint16Array(tex.w * tex.h * tex.d * 4); let base = 0, slab = 0;
     for (const L of [inner, outer]) {
       const [nx, ny, nz] = L.n;
-      for (let a = 0; a < 3; a++) for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const p = (base + z * ny * nx + y * nx + x) * 12 + a * 4, o = ((slab + a * nz + z) * tex.h * tex.w + y * tex.w + x) * 4; for (let c = 0; c < 4; c++) out[o + c] = half(this.sh[p + c]); }
+      for (let a = 0; a < 3; a++) for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const p = (base + z * ny * nx + y * nx + x) * 12 + a * 4, o = ((slab + a * nz + z) * tex.h * tex.w + y * tex.w + x) * 4; for (let c = 0; c < 4; c++) out[o + c] = half(sh[p + c]); }
       base += nx * ny * nz; slab += 3 * nz;
     }
     return out;

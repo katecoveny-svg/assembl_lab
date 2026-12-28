@@ -148,6 +148,11 @@ new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['cl
 const slow=()=>import('./slow.mjs?v=4'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- nothing made up: a line between what is on record and what we put in ----
 const record=()=>import('./record.mjs?v=1'),recordFirst=new URLSearchParams(location.search).has('record')
+// ---- ask the house: a question in, and the answer done in front of you ----
+const ask=()=>import('./ask.mjs?v=1'),askFirst=new URLSearchParams(location.search).has('ask')
+$('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
+addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
+new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
 $('goRecord').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await record();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:recordshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>lift()).observe($('recPanel'),{attributes:true,attributeFilter:['hidden']})
@@ -156,18 +161,18 @@ addEventListener('assembl:slowshut',()=>{frame();lift();for(const b of places.ch
 new MutationObserver(()=>lift()).observe($('slow'),{attributes:true,attributeFilter:['hidden']})
 
 // ---- the picture sits above the board ----
-const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),slowLens=r=>r>=1?52:Math.min(74,52+(1-r)*44),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
-const slowed=()=>body.classList.contains('slow'),measured=()=>body.classList.contains('measured'),raised=()=>Math.round(stage.clientHeight*(wide()?.07:.13))
+const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),slowLens=r=>r>=1?52:Math.min(74,52+(1-r)*44),askLens=r=>r>=1?lens(r):Math.min(72,lens(1)+(1-r)*48),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
+const slowed=()=>body.classList.contains('slow'),measured=()=>body.classList.contains('measured'),asking=()=>body.classList.contains('asking'),raised=()=>Math.round(stage.clientHeight*(wide()?.07:.13))
 function lift(){
-  if(!app)return;const px=slowed()?Math.round(stage.clientHeight*(wide()?.1:.15)):measured()?raised():body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
+  if(!app)return;const px=slowed()?Math.round(stage.clientHeight*(wide()?.1:.15)):measured()?raised():asking()?Math.round(stage.clientHeight*(wide()?.1:.18)):body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
   app.lift=px;app.aside=x;app.resize()
 }
-function frame(){if(slowed())return;const f=lens(app.camera.aspect);if(app.camera.fov!==f&&!new URLSearchParams(location.search).has('cam')){app.camera.fov=f;app.camera.updateProjectionMatrix()}}
+function frame(){if(slowed())return;const f=asking()?askLens(app.camera.aspect):lens(app.camera.aspect);if(app.camera.fov!==f&&!new URLSearchParams(location.search).has('cam')){app.camera.fov=f;app.camera.updateProjectionMatrix()}}
 // the still that is up while the house is built is this same view, drawn a little wider: laid exactly where the live one will be
 const first=document.querySelector('.first img')
 function lay0(){
   if(!first||root.classList.contains('live'))return
-  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=recordFirst?h*(r>=1?.07:.13):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
+  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=recordFirst?h*(r>=1?.07:.13):askFirst?h*(r>=1?.1:.18):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
 new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)
@@ -193,10 +198,11 @@ function gauge(shown){
 async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
   // an opened Revit file doesn't say where each of its parts came from
-  $('goRecord').hidden=!!opened()
+  $('goRecord').hidden=$('goAsk').hidden=!!opened()
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
   let missed=false;if(recordFirst){lift();const m=await record();if(await m.open(true)){heard();return}app.paused=false}
+  if(askFirst){lift();const m=await ask();if(await m.open(true)){heard();return}app.paused=false}
   if(slowFirst){const m=await slow();if(await m.open(true)){heard();return}app.paused=false;missed=true}
   // the first true frame is drawn before the still over it goes
   await app.drawn?.();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
