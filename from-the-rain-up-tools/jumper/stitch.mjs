@@ -1,0 +1,4 @@
+import fs from 'fs';import zlib from 'zlib'
+let k=fs.readFileSync('/home/claude/wt/rain/from-the-rain-up/src/knit.js','utf8'),sh=fs.readFileSync('/tmp/shade.txt','utf8');const K=eval('('+k.match(/export const K = (.*)/)[1]+')'),TAU=Math.PI*2;const loop=eval(k.match(/export const loop = (.*)/)[1]);const l=Math.hypot(.743,.294,.601),SUNK={toArray:()=>[.743/l,.294/l,.601/l]}
+let out0;const THREE={Data3DTexture:class{constructor(o){out0=o}}};const shade=eval('('+sh+')');const t=performance.now();shade();const n=40*30*34,d=new Uint8Array(n*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++)d[c*n+i]=out0[i*4+c]
+fs.writeFileSync('/home/claude/wt/rain/from-the-rain-up/light/stitch.pack',zlib.gzipSync(d,{level:9}));console.log((performance.now()-t).toFixed(0)+' ms',fs.statSync('/home/claude/wt/rain/from-the-rain-up/light/stitch.pack').size)
