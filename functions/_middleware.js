@@ -10,6 +10,8 @@ export async function onRequest({ request, next, env }) {
     // the page changes often while it's being shown around: make phones check for a newer copy every time
     const out = new Response(res.body, res); out.headers.set('cache-control', 'public, max-age=0, must-revalidate'); return out;
   }
+  // a tool that has been taken off: its old links open the plan it was a view of
+  if (/^\/nothing-made-up(\/|$)/.test(url.pathname)) return Response.redirect(new URL('/plan-studio/twins/drop/', url), 302);
   if (host === 'auto.assembl.co.nz' && url.pathname === '/') return Response.redirect(new URL('/cars/', url), 302);
   if (host === 'study.assembl.co.nz') {
     if (url.pathname === '/') return Response.redirect(new URL('/study/', url), 302);

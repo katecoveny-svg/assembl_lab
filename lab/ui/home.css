@@ -108,21 +108,37 @@ body.roam .journey{touch-action:pan-y}
  .new>div{gap:clamp(44px,8svh,84px)}
  .new h2+a{margin-top:calc(-1*clamp(44px,8svh,84px))}
 }
-/* The rest, as a list you can read. A picture follows the pointer. */
+/* The rest: each name with its picture set into the line. The picture opens out beside the pointer (agency-home/showcase/peek.js). */
 .more ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--lib-line)}
 .more li{border-top:1px solid var(--lib-line)}
 .more li a{position:relative;display:grid;grid-template-columns:1.2fr 1fr auto;gap:6px 30px;align-items:center;padding:clamp(16px,2.6svh,28px) 0;text-decoration:none;transition:padding .5s cubic-bezier(.2,.8,.2,1)}
 .new strong,.more strong{font-weight:400;font-size:clamp(25px,2.7vw,46px);line-height:1.08;letter-spacing:-.043em}
 .new a>span:not(.film),.more li a>span{color:#756771;font-size:clamp(15px,1.2vw,19px);line-height:1.4}
 .more svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.3}
-.more li img{position:fixed;left:0;top:0;width:min(27vw,430px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px;pointer-events:none;opacity:0;visibility:hidden;translate:var(--x,0) var(--y,0);scale:.94;transition:opacity .3s,scale .5s cubic-bezier(.2,.8,.2,1),visibility .3s;z-index:5}
-@media(hover:hover) and (min-width:900px){.more li a:hover{padding-left:22px}.more ul:hover a:not(:hover){opacity:.45}.more li a:hover img{opacity:1;visibility:visible;scale:1}}
+.more li img{object-fit:cover;border-radius:10px}
+.peek{position:fixed;left:0;top:0;z-index:7;width:min(38vw,660px);aspect-ratio:16/10;border-radius:14px;overflow:hidden;pointer-events:none;opacity:0;scale:.93;background:#eadcdf;box-shadow:0 30px 70px -22px rgb(51 33 47/.42);transition:opacity .22s,scale .5s cubic-bezier(.2,.85,.25,1)}
+.peek.on{opacity:1;scale:1}
+.peek img{position:absolute;inset:-4%;width:108%;height:108%;max-width:none;object-fit:cover;opacity:0;transition:opacity .3s}
+.peek img.on{opacity:1}
+.peek p{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);margin:0;padding:.62em 1.05em;border-radius:22px;background:#f9f6f2;color:#33212f;font-size:clamp(14px,1.05vw,17px);line-height:1.3;letter-spacing:-.012em}
+@media(hover:hover) and (pointer:fine) and (min-width:900px){
+ .more ul{--t:clamp(34px,min(4.4vw,8svh),88px)}
+ .more li a{grid-template-columns:auto 1fr auto;column-gap:clamp(20px,1.9vw,38px);padding:clamp(12px,1.9svh,22px) 0}
+ .more strong{font-size:var(--t);line-height:1.08;letter-spacing:-.052em}
+ .more li img{width:calc(var(--t)*2.7);height:calc(var(--t)*.88);border-radius:calc(var(--t)*.15);transition:opacity .25s,scale .45s cubic-bezier(.2,.85,.25,1)}
+ .more svg{order:1;width:28px}
+ .more li a>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .more li a.peeked{padding-left:22px}
+ .more li a.peeked img{opacity:0;scale:.86}
+ .more ul:has(.peeked) a:not(.peeked){opacity:.4}
+}
 /* No pointer to follow, so each picture sits above its name and the whole of it is the link. */
-@media(hover:none),(max-width:899px){
+@media(hover:none),(pointer:coarse),(max-width:899px){
+ .peek{display:none}
  .more ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:52px 28px;border:0}
  .more li{border:0}
  .more li a{grid-template-columns:1fr;gap:7px;padding:0}
- .more li img{order:-1;position:static;width:100%;margin-bottom:11px;opacity:1;visibility:visible;translate:none;scale:none;transition:none;background:#eadcdf;outline:1px solid #33212f1a;outline-offset:-1px}
+ .more li img{order:-1;width:100%;height:auto;aspect-ratio:16/10;margin-bottom:11px;background:#eadcdf;outline:1px solid #33212f1a;outline-offset:-1px}
  .new strong,.more strong{font-size:clamp(28px,7.4vw,34px);text-wrap:balance}
  .new a>span:not(.film),.more li a>span{font-size:17px;line-height:1.42;max-width:34ch;color:#5d4b58;text-wrap:pretty}
  .more svg{display:none}

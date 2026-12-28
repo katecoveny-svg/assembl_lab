@@ -3,6 +3,8 @@
 // can't draw the scene keeps them, reduced motion sets them one under another, and every place is a plain link either way.
 import {views} from '/agency-home/showcase/views.js?v=2'
 import {closer} from '/agency-home/showcase/closer.js?v=1'
+import {listen} from '/agency-home/showcase/click.js?v=1'
+import {peek} from '/agency-home/showcase/peek.js?v=1'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
 const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),fresh=document.querySelector('.new')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
@@ -139,7 +141,7 @@ for(const group of document.querySelectorAll('.try'))group.addEventListener('cli
 // The newest tools, each at work in a film of itself. It is fetched as it comes near and plays while you can see it. The still under it is
 // its own first picture, so nothing shows if a film is slow, or not wanted, or never comes.
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const films=[...document.querySelectorAll('.film')].map(box=>{
+const films=[...document.querySelectorAll('.film[data-film]')].map(box=>{
  const f={near:false,seen:false,video:null,roll(){
   if(paused||!f.seen)return f.video?.pause()
   if(f.near&&!f.video&&!navigator.connection?.saveData)f.load()
@@ -158,16 +160,5 @@ const films=[...document.querySelectorAll('.film')].map(box=>{
  return f
 })
 
-// In the list, the picture of a tool follows the pointer.
-for(const row of document.querySelectorAll('.more li a')){
- const picture=row.querySelector('img')
- if(!picture)continue
- row.addEventListener('pointermove',e=>{
-  const w=picture.offsetWidth,h=picture.offsetHeight
-  picture.style.setProperty('--x',Math.min(innerWidth-w-20,Math.max(20,e.clientX+28))+'px')
-  // Above the line being read, or below it when there is no room, so the words stay clear.
-  const line=row.getBoundingClientRect(),above=line.top-h-12
-  picture.style.setProperty('--y',(above>90?above:line.bottom+12)+'px')
- },{passive:true})
-}
+peek(document.querySelector('.more ul'));listen({ticks:'.more li a,.new a,.try button'})
 paused=!paused;setMotion(!paused)

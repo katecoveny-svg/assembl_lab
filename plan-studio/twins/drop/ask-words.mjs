@@ -193,6 +193,6 @@ export function fitSay(r){
  return`No. ${r.best?`The longest that goes in ${R} is ${metres(r.best)}.`:`${cap(it)} won’t go in ${R}, even with everything else out.`}`
 }
 export const nightSay=({name,h,md})=>`${cap(called(name))} at ${clock(h)} ${when(md)}, with the lamps on.`
-export const madeSay='The walls, the windows, the deck and the land are on record. The furniture, the colours and the garden are ours.'
+export const madeSay='The walls, the windows, the deck and the land are from the plans. The furniture, the colours and the garden are ours.'
 /** what it says when it cannot answer */
 export const NO={what:'That one’s beyond it. It knows this house’s light, its colours and its sizes.',cost:'No prices in here. The drawings don’t have any, and it won’t guess.',heat:'It follows light, not heat, so it can’t say yet.',view:'It can’t judge a view yet. It can take you to the window.',rules:'That’s one for the council or your architect. It only knows the house.'}
