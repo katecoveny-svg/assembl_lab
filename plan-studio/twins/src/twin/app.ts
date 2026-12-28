@@ -479,8 +479,6 @@ export class App {
   private tint = uniform(new THREE.Color(1, 1, 1));
   /** blacks are lifted a trace; in a dim room, with the eye wide open, by no more than that */
   private veil = uniform(1);
-  /** pictures of the light that have been replaced: let go once a few frames have been drawn without them */
-  private spent: { t: { dispose(): void }; n: number }[] = [];
   /** shadows are drawn again only when something may have moved */
   private stir = 2;
   /** takes the building and its ground into the tracer, which works on by itself: resolves once the finishes and the ground cover are in */
@@ -537,10 +535,11 @@ export class App {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (j * W + i) * 3, o = ((H - 1 - j) * W + ((i + W / 2) % W)) * 4; for (let c = 0; c < 3; c++) eq[o + c] = hf(globe[a + c]); eq[o + 3] = 15360; }
     const tex = new THREE.DataTexture(eq, W, H, THREE.RGBAFormat, THREE.HalfFloatType); tex.mapping = THREE.EquirectangularReflectionMapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
     // (until a picture has been taken all round, the glass mirrors the sky)
-    try { const was = this.skyEnv; this.skyEnv = this.pmrem!.fromEquirectangular(tex); this.scene.environment = this.skyEnv.texture; if (!this.cubeEnv) this.L.around.value = this.skyEnv.texture; if (was) this.spent.push({ t: was, n: 4 }); } catch (e) { console.warn('sky light failed', e); }
+    // (into the same picture every time, and the same haze below: a new one of either has every surface in the scene put together again, at every step along the day)
+    try { this.skyEnv = this.pmrem!.fromEquirectangular(tex, this.skyEnv ?? null); this.scene.environment = this.skyEnv.texture; if (!this.cubeEnv) this.L.around.value = this.skyEnv.texture; } catch (e) { console.warn('sky light failed', e); }
     tex.dispose();
     this.photoOn = true; this.sky.visible = false; this.scene.background = null; this.envBase = 1; this.scene.environmentIntensity = 1;
-    this.scene.fog = new THREE.FogExp2(sky.haze(), 0.007 * Math.min(0.4, this.built.fogScale ?? 1));
+    const haze = 0.007 * Math.min(0.4, this.built.fogScale ?? 1); if (this.scene.fog instanceof THREE.FogExp2) { this.scene.fog.color.set(sky.haze()); this.scene.fog.density = haze; } else this.scene.fog = new THREE.FogExp2(sky.haze(), haze);
     this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : h.lamps; this.L.glow(hung);
     this.lit = t.light(this.lights = { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 }); void this.kept?.hour(); this.skyCame();
   }
@@ -567,7 +566,7 @@ export class App {
       for (const o of [this.modelRoot, this.highlight]) if (o.visible) { o.visible = false; hide.push(o); }
       const tone = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping;
       cube.update(this.renderer as never, this.scene); this.renderer.toneMapping = tone;
-      const old = this.cubeEnv; this.cubeEnv = this.pmrem.fromCubemap((cube.renderTarget as THREE.CubeRenderTarget).texture as THREE.CubeTexture); this.L.around.value = this.cubeEnv.texture; if (old) this.spent.push({ t: old, n: 4 });
+      this.cubeEnv = this.pmrem.fromCubemap((cube.renderTarget as THREE.CubeRenderTarget).texture as THREE.CubeTexture, this.cubeEnv ?? null); this.L.around.value = this.cubeEnv.texture;
     } catch (e) { console.warn('no picture for the glass to mirror', e); } finally { for (const o of hide) o.visible = true; this.scene.fog = was; }
   }
 
@@ -1489,7 +1488,6 @@ export class App {
         this.renderer.render(this.scene, this.camera);
       }
     } else this.renderer.render(this.scene, this.camera);
-    if (this.spent.length) this.spent = this.spent.filter((s) => --s.n > 0 || (s.t.dispose(), false));
     this.drawLabels();
     // north arrow
     const d = new THREE.Vector3();
