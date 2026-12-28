@@ -2,7 +2,7 @@
 // the rest arrives behind it, and we wait at the edge of what has arrived rather than show it half made.
 import * as THREE from 'three/webgpu'
 import { Fn, uniform, screenUV, vec2, vec3, mix, texture, uv, vec4 } from 'three/tsl'
-import { U, noise, VEIL } from './shared.js'
+import { U, noise, VEIL, pack } from './shared.js'
 import { hill } from './hill.js'
 import { drop } from './drop.js'
 import { flock } from './flock.js'
@@ -57,7 +57,7 @@ async function start () {
     const F = trip.F = fleece({ across: small ? 900 : 1900 }); F.V.sun.value.set(.836, .214, .505).normalize(); scenes.wool.add(F.mesh)
     scenes.wool.backgroundNode = Fn(() => { const p = screenUV, n = noise(p.mul(vec2(5, 3)).add(3)).mul(.6).add(noise(p.mul(vec2(11, 7))).mul(.4)), grass = mix(vec3(.17, .118, .056), vec3(.31, .235, .125), n).mul(mix(1.35, .75, p.y)); return mix(grass, VEIL(), kit.near) })()
     const sheet = F.sheet(r, small ? 1536 : 3072), T = trip.T = top(M.tips, M.clumps, sheet, { small }), P = trip.P = diary({ small }), one = trip.one = await fibre({ round: small ? 48 : 72 }), two = trip.two = await fibre({ round: small ? 48 : 72 }); scenes.wool.add(T.group, P.mesh, one.mesh); await idle(); await ready('wool', .41); st.limit = .65
-    const N = trip.N = knit(small ? { close: { n: 190, seg: 64, cols: 3, rows: 6 }, wide: { n: 72, seg: 30, cols: 12, rows: 16 } } : {}); scenes.cloth.add(N.group, two.mesh); scenes.cloth.backgroundNode = Fn(() => mix(vec3(.10, .08, .055), VEIL(), N.V.veil))(); await idle()
+    const N = trip.N = knit(await pack('stitch', Uint8Array), small ? { close: { n: 190, seg: 64, cols: 3, rows: 6 }, wide: { n: 72, seg: 30, cols: 12, rows: 16 } } : {}); scenes.cloth.add(N.group, two.mesh); scenes.cloth.backgroundNode = Fn(() => mix(vec3(.10, .08, .055), VEIL(), N.V.veil))(); await idle()
     const R = await room(r, H, D, N, { small }); R.match = .68; scenes.room.add(R.group); trip.R = R; await idle(); await ready('cloth', .74); await ready('room', .97); st.limit = 1; post.n = 0; root.classList.add('whole')
   }
   if (q.has('hold')) { await rest(); Object.assign(window.__rain, { M: trip.M, F: trip.F, T: trip.T, P: trip.P, N: trip.N, R: trip.R, one: trip.one, two: trip.two }); root.classList.add('live'); return }

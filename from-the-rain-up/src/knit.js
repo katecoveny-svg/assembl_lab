@@ -9,25 +9,11 @@ const TAU = Math.PI * 2, h1 = Fn(([n]) => fract(sin(n.mul(12.9898).add(4.137)).m
 export const loop = t => { const T = (t - .5) * TAU; return [K.W * (T / TAU + K.lean * Math.sin(2 * T)), K.tall / 2 * Math.cos(T), -K.deep * Math.cos(2 * T)] }
 const loopT = Fn(([t]) => { const T = t.sub(.5).mul(TAU); return vec3(T.div(TAU).add(sin(T.mul(2)).mul(K.lean)).mul(K.W), cos(T).mul(K.tall / 2), cos(T.mul(2)).mul(-K.deep)) })
 export const SUNK = new THREE.Vector3(.743, .294, .601).normalize()
-function shade () { // how much sun and how much open sky reaches each place among the loops; one stitch, repeated for ever
-  const X = 40, Y = 30, Z = 34, z0 = -.70, z1 = .70, D = new Float32Array(X * Y * Z), px = K.W / X, py = K.H / Y, pz = (z1 - z0) / Z, R = K.yarn + .02
-  for (let c = -3; c <= 3; c++) for (let w = -2; w <= 2; w++) for (let q = 0; q < 160; q++) {
-    const [x0, y0, z] = loop(q / 160), x = x0 + (w + .5) * K.W, y = y0 + (c + .5) * K.H; if (x < -.3 || x > K.W + .3 || y < -.3 || y > K.H + .3) continue
-    const a = Math.floor((x - R) / px), b = Math.ceil((x + R) / px), e = Math.floor((y - R) / py), f = Math.ceil((y + R) / py), g = Math.max(0, Math.floor((z - R - z0) / pz)), h = Math.min(Z - 1, Math.ceil((z + R - z0) / pz))
-    for (let k = g; k <= h; k++) for (let j = Math.max(0, e); j <= Math.min(Y - 1, f); j++) for (let i = Math.max(0, a); i <= Math.min(X - 1, b); i++) { const dx = (i + .5) * px - x, dy = (j + .5) * py - y, dz = z0 + (k + .5) * pz - z, r = Math.sqrt(dx * dx + dy * dy + dz * dz) / K.yarn; if (r < 1.12) { const v = r < .8 ? 1 : 1 - (r - .8) / .32, n = k * X * Y + j * X + i; if (v > D[n]) D[n] = v } }
-  }
-  const at = (x, y, z) => { const k = (z - z0) / pz - .5; if (k < 0 || k > Z - 1) return 0; let u = x / px - .5, v = y / py - .5; u -= Math.floor(u / X) * X; v -= Math.floor(v / Y) * Y; const i = Math.floor(u) % X, j = Math.floor(v) % Y, m = Math.min(Z - 2, Math.floor(k)), a = u - Math.floor(u), b = v - Math.floor(v), c = k - m, i1 = (i + 1) % X, j1 = (j + 1) % Y, S = (n) => { const o = n * X * Y; return (D[o + j * X + i] * (1 - a) + D[o + j * X + i1] * a) * (1 - b) + (D[o + j1 * X + i] * (1 - a) + D[o + j1 * X + i1] * a) * b }; return S(m) * (1 - c) + S(m + 1) * c }
-  const go = (x, y, z, d) => { let s = 0; const e = .055; for (let t = e * .6; t < 1.9; t += e) { const Z_ = z + d[2] * t; if (Z_ > z1 || Z_ < z0) break; s += at(x + d[0] * t, y + d[1] * t, Z_) * e } return s }
-  const dirs = []; for (let i = 0; i < 26; i++) { const u = (i + .5) / 26, a = i * 2.39996, r = Math.sqrt(1 - u * u); dirs.push([r * Math.cos(a), r * Math.sin(a), u]) }
-  const out = new Uint8Array(X * Y * Z * 4), sig = 5.2
-  for (let k = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) {
-    const x = (i + .5) * px, y = (j + .5) * py, z = z0 + (k + .5) * pz, n = (k * X * Y + j * X + i) * 4, a = Math.exp(-sig * go(x, y, z, SUNK.toArray())); let b = 0, c = 0
-    for (const d of dirs) { const e = Math.exp(-sig * .8 * go(x, y, z, d)); b += e * d[2]; c += d[2] }
-    out[n] = 255 * a; out[n + 1] = 255 * b / c; out[n + 2] = 255 * Math.min(1, D[n / 4]); out[n + 3] = 255 }
-  const t = new THREE.Data3DTexture(out, X, Y, Z); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wrapR = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.unpackAlignment = 1; return { t, z0, z1 }
-}
-export function knit ({ close = { n: 190, seg: 96, cols: 5, rows: 6 }, wide = { n: 96, seg: 40, cols: 18, rows: 16 } } = {}) {
-  const S = shade(), V = { twist: uniform(1), soft: uniform(1), thin: uniform(1), sun: uniform(SUNK.clone()), sky: uniform(new THREE.Color(.32, .335, .355)), back: uniform(new THREE.Color(.20, .175, .14)), cx: uniform(0), cy: uniform(0), veil: uniform(0), clear: uniform(0) }
+// how much sun and how much open sky reaches each place among the loops; one stitch, repeated for ever. worked out beforehand (light/stitch.pack)
+const shade = d => { const X = 40, Y = 30, Z = 34, z0 = -.70, z1 = .70, n = X * Y * Z, out = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { out[i * 4] = d[i]; out[i * 4 + 1] = d[n + i]; out[i * 4 + 2] = d[2 * n + i]; out[i * 4 + 3] = 255 }
+  const t = new THREE.Data3DTexture(out, X, Y, Z); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wrapR = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.unpackAlignment = 1; return { t, z0, z1 } }
+export function knit (dark, { close = { n: 190, seg: 96, cols: 5, rows: 6 }, wide = { n: 96, seg: 40, cols: 18, rows: 16 } } = {}) {
+  const S = shade(dark), V = { twist: uniform(1), soft: uniform(1), thin: uniform(1), sun: uniform(SUNK.clone()), sky: uniform(new THREE.Color(.32, .335, .355)), back: uniform(new THREE.Color(.20, .175, .14)), cx: uniform(0), cy: uniform(0), veil: uniform(0), clear: uniform(0) }
   const make = ({ n, seg, cols, rows }, half) => {
     const g = new THREE.InstancedBufferGeometry(), P = [], I = []; for (let i = 0; i <= seg; i++) P.push(-1, i / seg, 0, 1, i / seg, 0); for (let i = 0; i < seg; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3) }
     const id = new Float32Array(n * cols * rows * 4); let q = 0; const lo = -Math.floor(cols / 2), lr = -Math.floor(rows / 2)

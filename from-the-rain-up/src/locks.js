@@ -20,16 +20,17 @@ export function locks ({ P, C, I, nh, air, wool, px, small }) {
   // ---- where they stand: spread evenly over the wool that can be seen on the way down
   const gap = small ? .0098 : .0066, eye = [0, .743, .669], A = [], sum = []; let all = 0
   for (let i = 0; i < nh; i++) {
-    const a = I[i * 3] * 3, b = I[i * 3 + 1] * 3, c = I[i * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1
-    all += (nx * eye[0] + ny * eye[1] + nz * eye[2]) / l > -.32 ? l : 0; sum.push(all)
+    const a = I[i * 3] * 3, b = I[i * 3 + 1] * 3, c = I[i * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz)
+    all += l > 0 && nx * eye[0] + ny * eye[1] + nz * eye[2] > -.32 * l ? l : 0; sum.push(all)
   }
-  const grid = new Map(), key = (x, y, z) => x * 73856093 ^ y * 19349663 ^ z * 83492791, tries = Math.round(all / 2 / (gap * gap) * 3.2), col = [0, 0, 0, 0]
+  const lo3 = [9, 9, 9], hi3 = [-9, -9, -9]; for (let i = 0; i < nh * 3; i++) for (let k = 0; k < 3; k++) { const v = P[I[i] * 3 + k]; if (v < lo3[k]) lo3[k] = v; if (v > hi3[k]) hi3[k] = v }
+  const [gx, gy, gz] = lo3.map((v, k) => Math.ceil((hi3[k] - v) / gap) + 3), grid = new Uint16Array(gx * gy * gz), tries = Math.round(all / 2 / (gap * gap) * 3.2), col = [0, 0, 0, 0]
   for (let q = 0; q < tries; q++) {
     const want = rnd() * all; let lo = 0, hi = nh - 1; while (lo < hi) { const m = lo + hi >> 1; if (sum[m] < want) lo = m + 1; else hi = m }
-    const a = I[lo * 3], b = I[lo * 3 + 1], c = I[lo * 3 + 2]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v } const w = 1 - u - v, at = k => P[a * 3 + k] * w + P[b * 3 + k] * u + P[c * 3 + k] * v, x = at(0), y = at(1), z = at(2), X = Math.floor(x / gap), Y = Math.floor(y / gap), Z = Math.floor(z / gap)
-    let near = false; for (let i = -1; i < 2 && !near; i++) for (let j = -1; j < 2 && !near; j++) for (let k = -1; k < 2; k++) { const o = grid.get(key(X + i, Y + j, Z + k)); if (o && Math.hypot(o[0] - x, o[1] - y, o[2] - z) < gap) { near = true; break } }
+    const a = I[lo * 3], b = I[lo * 3 + 1], c = I[lo * 3 + 2]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v } const w = 1 - u - v, at = k => P[a * 3 + k] * w + P[b * 3 + k] * u + P[c * 3 + k] * v, x = at(0), y = at(1), z = at(2), X = Math.floor((x - lo3[0]) / gap) + 1, Y = Math.floor((y - lo3[1]) / gap) + 1, Z = Math.floor((z - lo3[2]) / gap) + 1, cell = (Z * gy + Y) * gx + X
+    let near = false; for (let k = -1; k < 2 && !near; k++) for (let j = -1; j < 2 && !near; j++) for (let i = -1; i < 2; i++) { const o = grid[cell + (k * gy + j) * gx + i]; if (o) { const a = (o - 1) * 12, dx = A[a] - x, dy = A[a + 1] - y, dz = A[a + 2] - z; if (dx * dx + dy * dy + dz * dz < gap * gap) { near = true; break } } }
     if (near) continue; for (let k = 0; k < 4; k++) col[k] = (C[a * 4 + k] * w + C[b * 4 + k] * u + C[c * 4 + k] * v) / 255; if (col[3] < .6) continue
-    grid.set(key(X, Y, Z), [x, y, z]); const e = k => [P[b * 3 + k] - P[a * 3 + k], P[c * 3 + k] - P[a * 3 + k]], [ux, vx] = e(0), [uy, vy] = e(1), [uz, vz] = e(2); let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l
+    grid[cell] = A.length / 12 + 1; const e = k => [P[b * 3 + k] - P[a * 3 + k], P[c * 3 + k] - P[a * 3 + k]], [ux, vx] = e(0), [uy, vy] = e(1), [uz, vz] = e(2); let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l
     A.push(x, y, z, rnd(), nx, ny, nz, rnd(), col[0], col[1], col[2], rnd())
   }
   const g = lock(small ? 7 : 18, 2, rnd)
