@@ -109,8 +109,8 @@ export interface Project {
 
 type Saver = (name: string, blob: Blob) => Promise<void>;
 /** as much of three.js's renderer, and of a pass over the scene, as `prime` has to do with */
-interface Drawer { compileAsync(o: THREE.Object3D, c: THREE.Camera, s?: THREE.Scene): Promise<void>; getRenderTarget(): unknown; setRenderTarget(t: unknown, face?: number): void; getMRT(): unknown; setMRT(m: unknown): void; contextNode: unknown; samples: number; getDrawingBufferSize(v: THREE.Vector2): THREE.Vector2 }
-interface Pass { renderTarget: { samples: number }; options: { samples?: number }; _mrt: unknown; contextNode: unknown; setSize(w: number, h: number): void; _getContextNode(r: unknown): unknown }
+interface Drawer { compileAsync(o: THREE.Object3D, c: THREE.Camera, s?: THREE.Scene): Promise<void>; getRenderTarget(): unknown; setRenderTarget(t: unknown, face?: number): void; getMRT(): unknown; setMRT(m: unknown): void; contextNode: unknown; lighting: unknown; samples: number; getDrawingBufferSize(v: THREE.Vector2): THREE.Vector2 }
+interface Pass { renderTarget: { samples: number }; options: { samples?: number }; _mrt: unknown; contextNode: unknown; lighting: unknown; setSize(w: number, h: number): void; _getContextNode(r: unknown): unknown }
 
 const fmt = (n: number, d = 2) => n.toFixed(d);
 
@@ -302,7 +302,8 @@ export class App {
       // the white side of nothing made up has a light of its own: followed at the same time as this one, not after it
       if (/[?&]record\b/.test(location.search)) this.onRecord()?.start();
       // the surfaces are made ready in the meantime, except for a page that goes straight to one lamp: that gives them all another light first
-      const ready = /[?&]slow\b/.test(location.search) ? null : this.prime();
+      // (not before the sky is in, which is what lights them)
+      const ready = /[?&]slow\b/.test(location.search) ? null : Promise.race([this.skyIn, new Promise((r) => setTimeout(r, 6000))]).then(() => this.prime());
       this.log('Following the light through the rooms…'); const t = this.traced, ok = await Promise.race([this.settled(), new Promise<null>((r) => setTimeout(() => r(null), this.built.traced!.opened ? 6000 : 20000))]);
       if (ok) t.amount.value = 1;
       // a large building is shown by plain sky light first, and its own comes up in it when it is ready
@@ -541,8 +542,11 @@ export class App {
     this.photoOn = true; this.sky.visible = false; this.scene.background = null; this.envBase = 1; this.scene.environmentIntensity = 1;
     this.scene.fog = new THREE.FogExp2(sky.haze(), 0.007 * Math.min(0.4, this.built.fogScale ?? 1));
     this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : h.lamps; this.L.glow(hung);
-    this.lit = t.light(this.lights = { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 }); void this.kept?.hour();
+    this.lit = t.light(this.lights = { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 }); void this.kept?.hour(); this.skyCame();
   }
+  private skyCame!: () => void;
+  /** there is a sky, and the plain lights that stood in for it are out */
+  private skyIn = new Promise<void>((r) => { this.skyCame = r; });
 
   private look = false;
   private cube: THREE.CubeCamera | null = null;
@@ -788,8 +792,8 @@ export class App {
       // as three.js has it in PassNode.compileAsync, for a few things as well as for all of them. The last pass asks for the ones before it from inside itself, so they are drawn in its context
       else for (const p of this.passes) {
         const inside = this.passes[this.passes.length - 1];
-        const to = r.getRenderTarget(), m = r.getMRT(), c = r.contextNode, size = r.getDrawingBufferSize(new THREE.Vector2()); p.renderTarget.samples = p.options.samples === undefined ? r.samples : p.options.samples; p.setSize(size.width, size.height);
-        r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (inside.contextNode !== null) r.contextNode = inside._getContextNode(r); try { await make(); } finally { r.setRenderTarget(to); r.setMRT(m); r.contextNode = c; }
+        const to = r.getRenderTarget(), m = r.getMRT(), c = r.contextNode, l = r.lighting, size = r.getDrawingBufferSize(new THREE.Vector2()); p.renderTarget.samples = p.options.samples === undefined ? r.samples : p.options.samples; p.setSize(size.width, size.height);
+        r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (p.lighting) r.lighting = p.lighting; if (inside.contextNode !== null) r.contextNode = inside._getContextNode(r); try { await make(); } finally { r.setRenderTarget(to); r.setMRT(m); r.contextNode = c; r.lighting = l; }
       }
     } catch (e) { console.warn('surfaces are made ready as they are met instead', e); } finally { for (const n of this.before) delete n.updateBefore; }
     // and what stands round it once more, for the windows to mirror: that is drawn on its own, without the building
@@ -798,11 +802,11 @@ export class App {
       this.around = true; for (const o of hide) o.visible = false; r.setRenderTarget(cube.renderTarget, 0); const job = r.compileAsync(this.scene, cube.children[0] as THREE.PerspectiveCamera); for (const o of hide) o.visible = true;
       try { await job; } finally { r.setRenderTarget(on); }
     } catch (e) { console.warn('what the windows mirror is made ready as it is met', e); }
-    for (const o of was) o.frustumCulled = true; this.primed = performance.now() - from;
+    for (const o of was) o.frustumCulled = true; this.primed = { things: fresh.length, ms: Math.round(performance.now() - from) };
   }
   private around = false;
-  /** how long that took, in milliseconds */
-  primed = 0;
+  /** how many things that was the last time, and how long it took */
+  primed = { things: 0, ms: 0 };
   /** the picture as it now stands is on the screen: asked for, drawn, and finished by the graphics card */
   async drawn(frames = 3) {
     const next = () => new Promise<unknown>((r) => requestAnimationFrame(r)), late = new Promise((r) => setTimeout(r, 2e4)), b = this.renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<void> } }; gl?: WebGL2RenderingContext };
@@ -824,6 +828,8 @@ export class App {
         this.pipeline = rp; const c = document.getElementById('renderer'); if (c && !c.textContent!.includes('low tier')) c.textContent += ' · low tier'; return;
       }
       const pre = pass(this.scene, this.camera, this.phone && this.traced ? { samples: 0 } : {});
+      // which way things face is all that is asked of this one, so nothing in it is lit
+      const unlit = new THREE.Lighting(); (unlit as unknown as { enabled: boolean }).enabled = false; (pre as unknown as { lighting: unknown }).lighting = unlit;
       pre.setMRT(mrt({ output: normalView })); if (this.traced) (pre as unknown as { transparent: boolean }).transparent = false;
       const preN = pre.getTextureNode();
       const preD = pre.getTextureNode('depth');
