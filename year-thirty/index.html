@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-NZ" class="flat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Year thirty | assembl lab</title>
+<meta name="description" content="Drag your thumb and thirty years go over a new house: the cedar silvers, moss finds the cool side and the pōhutukawa grows into the view.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Year thirty | assembl lab">
+<meta property="og:description" content="Drag your thumb and thirty years go over a new house: the cedar silvers, moss finds the cool side and the pōhutukawa grows into the view.">
+<meta property="og:image" content="https://lab.assembl.co.nz/year-thirty/media/share.jpg?v=1">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The same cedar house on the day it was finished and thirty years on, silver among tree ferns and a pōhutukawa in flower">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/year-thirty/">
+<meta name="theme-color" content="#dfe6e6">
+<link rel="canonical" href="https://lab.assembl.co.nz/year-thirty/">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="preload" as="image" href="media/first-wide.webp?v=1" media="(min-aspect-ratio:17/20)" fetchpriority="high">
+<link rel="preload" as="image" href="media/first-tall.webp?v=1" media="(max-aspect-ratio:17/20)" fetchpriority="high">
+<script>document.documentElement.classList.remove("flat")</script>
+<link rel="stylesheet" href="/slow-light/day.css?v=1">
+<link rel="stylesheet" href="page.css?v=1">
+<script type="module" src="/showrooms/shared/return.mjs"></script>
+<script type="module" src="assets/year.js?v=1" onerror="document.documentElement.classList.add('flat','failed')"></script>
+</head>
+<body>
+<a class="skip" href="#why">Skip to what it’s for</a>
+<main>
+<section class="years" id="years" aria-labelledby="title">
+ <div class="stage" id="stage">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <header class="top">
+   <div class="mark"><a href="/" aria-label="assembl lab, home">assembl.</a><h1 id="title">Year thirty</h1></div>
+   <nav aria-label="This page"><a href="#why">What it’s for</a><a class="solid" href="#yours">Your building</a></nav>
+  </header>
+  <div class="pop" id="pop" role="status" hidden><h2></h2><p></p></div>
+  <div class="board" id="board">
+   <div class="read"><b id="when">2027</b><span id="age">Day one</span></div>
+   <button class="play" id="play" type="button" aria-label="Play thirty years">Play</button>
+   <div class="note" id="note" aria-live="polite"><h2>Day one.</h2><p class="is">New timber, bare ground, and a pōhutukawa on two stakes. Drag, and let the years go.</p><p class="tag c"><b>Certain</b> <span>Shape as drawn, ground as surveyed</span></p></div>
+   <div class="scrub"><input type="range" id="year" min="0" max="30" step="0.01" value="0" aria-label="Year" aria-valuetext="2027, day one"><div class="ticks" aria-hidden="true"><i>2027</i><i>2037</i><i>2047</i><i>2057</i></div></div>
+   <div class="row">
+    <fieldset class="pick"><legend>Stand</legend><label><input type="radio" name="stand" value="garden" checked><span>Garden</span></label><label><input type="radio" name="stand" value="south"><span>Cool side</span></label><label><input type="radio" name="stand" value="bed"><span>Bed</span></label></fieldset>
+    <button class="what" id="what" type="button" aria-expanded="false" aria-controls="sheet">What if</button>
+    <div class="sheet" id="sheet">
+     <fieldset class="pick"><legend>Walls</legend><label><input type="radio" name="clad" value="0" checked><span>Cedar</span></label><label><input type="radio" name="clad" value="1"><span>Painted</span></label><label><input type="radio" name="clad" value="2"><span>Steel</span></label></fieldset>
+     <fieldset class="pick"><legend>Care</legend><label><input type="radio" name="care" value="0" checked><span>Left alone</span></label><label><input type="radio" name="care" value="1"><span>Looked after</span></label></fieldset>
+     <label class="next"><input type="checkbox" id="next"><span>Next door builds</span></label>
+    </div>
+   </div>
+  </div>
+  <ol class="stills" role="list">
+   <li><img src="media/0.webp?v=1" width="1440" height="810" loading="lazy" alt="A new cedar house on timber piles, the boards golden, bare clay and small new plants round it"><h2>Day one.</h2><p>New timber, bare ground, and a pōhutukawa on two stakes.</p></li>
+   <li><img src="media/9.webp?v=1" width="1440" height="810" loading="lazy" alt="The same house nine years on, silver on the sunny side, tree ferns at the rail"><h2>Year nine.</h2><p>The sunny side has silvered and the pōhutukawa passes the roof.</p></li>
+   <li><img src="media/30.webp?v=1" width="1440" height="810" loading="lazy" alt="The same house at thirty, silver among tree ferns with a tall pōhutukawa in red flower"><h2>Year thirty.</h2><p>Twelve metres of tree, silver boards, moss round the cool side.</p></li>
+  </ol>
+ </div>
+</section>
+
+<section class="paper" id="why" aria-labelledby="whyTitle">
+ <div class="in">
+  <h2 id="whyTitle">Choose it for year thirty.</h2>
+  <p class="lede">Every picture of a new house shows the day the builders leave. The cladding, the garden and the neighbours all carry on after that, and they’re what you live with.</p>
+  <p class="lede">So this one keeps going. Swap the walls, skip the maintenance or let next door build, then drag to any year and look.</p>
+  <dl class="needs">
+   <div><dt>Architects</dt><dd>Settle cedar, paint or steel with your client standing in front of all three, ten years in</dd></div>
+   <div><dt>Timber and paint</dt><dd>Show what your product does on a real wall, sunny side and cool side, cared for or not</dd></div>
+   <div><dt>Councils</dt><dd>Show a street what a height limit allows, before anyone builds to it</dd></div>
+   <div><dt>Buyers</dt><dd>See the upkeep and the view you’ll have, before you sign for the view you’ve got</dd></div>
+  </dl>
+ </div>
+</section>
+
+<section class="paper" id="stakes" aria-labelledby="stakesTitle">
+ <div class="in">
+  <h2 id="stakesTitle">Two stakes decide your bedroom.</h2>
+  <p class="lede">On day one, nobody asks what a pōhutukawa will do to the bedroom. By year thirty it stands square in front of the window, and the bed gets about a sixth of the morning light it started with. Held at four metres, it takes almost none.</p>
+  <p class="lede">You’d want to know that while it’s still a dot on a drawing.</p>
+  <div class="pair">
+   <figure><img src="media/bed-0.webp?v=1" width="1200" height="900" loading="lazy" alt="Morning sun across a bed, with a young tree on two stakes through the window"><figcaption>2027. Ten in the morning, sun on the bed.</figcaption></figure>
+   <figure><img src="media/bed-30.webp?v=1" width="1200" height="900" loading="lazy" alt="The same bed in shade, with a big tree filling the window"><figcaption>2057. Same morning, same bed.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="paper" id="sure" aria-labelledby="sureTitle">
+ <div class="in">
+  <h2 id="sureTitle">Certain, likely or possible.</h2>
+  <p class="lede">Nobody can photograph 2057. So everything here says how sure it is.</p>
+  <div class="trio">
+   <figure><img src="media/certain.webp?v=1" width="900" height="1125" loading="lazy" alt="A corner of the new house in morning sun: golden cedar boards, a long table on the deck, the living room through open doors"><figcaption><b class="c">Certain</b> Where the sun stands at ten on 21 December. The shape of the ground, the house from its drawings, and the fifteen years the Building Code asks of cladding.</figcaption></figure>
+   <figure><img src="media/likely.webp?v=1" width="900" height="1125" loading="lazy" alt="The corner of the house late in its third decade: boards silver on the sunny face and green with moss on the shaded one"><figcaption><b class="l">Likely</b> How fast cedar silvers, paint lets go, moss spreads and a pōhutukawa grows, from published measurements and ten years of weather here.</figcaption></figure>
+   <figure><img src="media/possible.webp?v=1" width="900" height="1125" loading="lazy" alt="Slim poles joined with tape standing beside the house, marking eight metres"><figcaption><b class="p">Possible</b> What next door could build under the plan, what goes in the garden, and whether anyone gets round to washing the walls.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="paper" id="yours" aria-labelledby="yoursTitle">
+ <div class="in">
+  <h2 id="yoursTitle">assembl your next thirty.</h2>
+  <p class="lede">Bring the drawings. We put your building on its own ground, in its own weather, and let you change your mind about it at any age.</p>
+  <p class="own__go"><a class="solid" href="https://www.assembl.co.nz/#ask">Talk to assembl</a><a href="#years" id="again">Back to day one</a></p>
+ </div>
+</section>
+
+<section class="paper" id="how" aria-labelledby="howTitle">
+ <div class="in">
+  <h2 id="howTitle">Worked out, year by year.</h2>
+  <details class="more">
+   <summary>What’s real, and where it came from</summary>
+   <dl class="facts">
+    <div><dt>The house</dt><dd>Built from its architect’s drawings and shown with the owner’s permission. It’s drawn in dark steel. The cedar and the paint are ours, tried on for size.</dd></div>
+    <div><dt>The ground and the bush</dt><dd>The ground, the boundary and the height of every tree round the section come from LINZ surveys. Which trees they are is our guess: kānuka, for the most part. Sourced from the <a href="https://data.linz.govt.nz/">LINZ Data Service</a> and licensed for reuse under CC BY 4.0.</dd></div>
+    <div><dt>The weather</dt><dd>Hourly sun, rain and wind for this part of Waiheke, 2016 to 2025, from <a href="https://power.larc.nasa.gov/">NASA POWER</a>. Each ray of sun and slant of rain was followed to every board, so the eaves shelter the ones they really would. It assumes the next thirty years are like the last ten.</dd></div>
+    <div><dt>Cedar and paint</dt><dd>A supplier gives <a href="https://source.thenbs.com/product/western-red-cedar-timber-cladding/q36SV4gFvLngm2mffR89qX">about eighteen months</a> for bare cedar to go silver in clean air, so that’s the pace here wherever nothing shades it. Good paint often gets <a href="https://www.branz.co.nz/design-build/articles/caring-for-timber-weatherboards">seven to ten years</a>, says BRANZ. Moss follows the damp, and how fast it spreads is our estimate.</dd></div>
+    <div><dt>The pōhutukawa</dt><dd>Planted stands in New Zealand have averaged <a href="https://www.tanestrees.org.nz/site/assets/files/2886/pohutukawa_-_web.pdf">about 45 centimetres a year</a> over their first twenty. The width of the crown, and how fast the ponga, nīkau and flax grow, are typical figures. We chose what’s planted and where.</dd></div>
+    <div><dt>The rules</dt><dd>Clause B2 of the Building Code asks cladding to last <a href="https://www.branz.co.nz/design-build/articles/horizontal-timber-weatherboards">at least fifteen years</a>. The poles stand eight metres high and a metre and a half inside the line, which is what the <a href="https://www.aucklandcouncil.govt.nz/plans-projects-policies-reports-bylaws/our-plans-strategies/hgi-district-plan/Documents/hauraki-gulf-islands-district-plan-text-part-10c.pdf">Hauraki Gulf Islands plan</a> allows in its island residential areas. Nobody has proposed to build there.</dd></div>
+    <div><dt>The light</dt><dd>It’s always ten in the morning on 21 December. Light off the sky, the ground and the leaves was traced at five ages and blends between them. The sun is worked out live.</dd></div>
+    <div><dt>Made with</dt><dd>three.js on WebGPU, or WebGL 2 where a browser has no WebGPU yet. The house is built board by board and the trees grow twig by twig. The timber, bark, moss and soil are photographs, and so is the sky, from <a href="https://polyhaven.com/">Poly Haven</a>, CC0.</dd></div>
+   </dl>
+  </details>
+ </div>
+</section>
+</main>
+<footer class="end"><div class="in"><a href="/">More from the lab</a><p>A design study, not a forecast for this house or advice on yours.</p></div></footer>
+</body>
+</html>
