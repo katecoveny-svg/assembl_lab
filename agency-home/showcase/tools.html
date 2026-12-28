@@ -21,7 +21,7 @@
   <meta name="business-profile-verification" content="4CynZ_1dqT4zTYTN9_g5QhXMHF0FXK3tlTTsGsrKm9k">
 
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="/showcase/home.css?v=11">
+<link rel="stylesheet" href="/showcase/home.css?v=12">
 <link rel="preload" as="image" href="/showcase/moonrise/home-wide.webp?v=33" media="(min-aspect-ratio:1/1)" fetchpriority="high">
 <link rel="preload" as="image" href="/showcase/moonrise/home-tall.webp?v=33" media="(max-aspect-ratio:1/1)" fetchpriority="high">
 <link rel="preload" as="font" href="/showcase/inlet.woff2" type="font/woff2" crossorigin>
@@ -29,8 +29,9 @@
 <link rel="modulepreload" media="(prefers-reduced-motion:no-preference) and (pointer:fine)" href="/showcase/moonrise/moonrise.min.js?v=40">
 <link rel="modulepreload" media="(prefers-reduced-motion:no-preference) and (pointer:fine)" href="/showcase/boat.js?v=4">
 <link rel="modulepreload" media="(prefers-reduced-motion:no-preference) and (pointer:fine)" href="/assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="/showcase/home.js?v=18">
-<link rel="modulepreload" href="/showcase/sound.js?v=1">
+<link rel="modulepreload" href="/showcase/home.js?v=19">
+<link rel="modulepreload" href="/showcase/click.js?v=1">
+<link rel="modulepreload" href="/showcase/peek.js?v=1">
 <link rel="modulepreload" href="/showcase/world/brief.js?v=work9">
 </head>
 <body data-tools-journey>
@@ -90,18 +91,18 @@
  </section>
 </div>
 <div id="playback">
- <button id="audio" type="button" aria-pressed="false" aria-label="Sound" hidden><span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="audio-state">Sound off</span></button>
+ <button id="hush" type="button" data-hush aria-pressed="true" aria-label="Click sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.4L12 18.2V5.8L7.4 9.6z"/><path class="arc" d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6"/><path class="off" d="m15.8 9.6 4.8 4.8m0-4.8-4.8 4.8"/></svg></button>
  <button id="motion" type="button" aria-label="Pause motion" title="Pause motion"><span aria-hidden="true"></span></button>
 </div>
 </main>
 <section class="useful" id="useful" aria-labelledby="useful-h">
   <div class="useful-head"><h2 id="useful-h">What we assembl.</h2><p>For New Zealand businesses, live in the browser.</p></div>
   <ul class="tools" role="list">
-    <li><a href="https://lab.assembl.co.nz/showrooms/coastal-house/"><strong>Showrooms</strong><span>Your whole range in one room, open all hours.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-room.webp?v=3" srcset="/showcase/stills/use-room-1120.webp?v=2 1120w, /showcase/stills/use-room.webp?v=3 2240w" sizes="(min-width:900px) 430px, (min-width:700px) 48vw, 360px" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
-    <li><a href="https://lab.assembl.co.nz/architecture/yacht/?view=exterior&amp;palette=bay-linen&amp;time=sunset&amp;hull=Pacific%20pearl"><strong>Configurators</strong><span>Boats, kitchens, caravans. Every option, priced as they choose.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/journey/4-wide.webp?v=8" srcset="/showcase/stills/use-boat-1120.webp 1120w, /showcase/journey/4-wide.webp?v=7 2240w" sizes="(min-width:900px) 430px, (min-width:700px) 48vw, 360px" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
-    <li><a href="https://lab.assembl.co.nz/plan-studio/twins/drop/"><strong>Walkthroughs</strong><span>Floor plans your client can stand inside.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-plan.webp?v=2" srcset="/showcase/stills/use-plan-1120.webp 1120w, /showcase/stills/use-plan.webp?v=2 2240w" sizes="(min-width:900px) 430px, (min-width:700px) 48vw, 360px" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="https://lab.assembl.co.nz/showrooms/coastal-house/"><strong>Showrooms</strong><span>Your whole range in one room, open all hours.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-room.webp?v=3" srcset="/showcase/stills/use-room-1120.webp?v=2 1120w, /showcase/stills/use-room.webp?v=3 2240w" sizes="(min-width:900px) 40vw, (min-width:700px) 48vw, 94vw" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="https://lab.assembl.co.nz/architecture/yacht/?view=exterior&amp;palette=bay-linen&amp;time=sunset&amp;hull=Pacific%20pearl"><strong>Configurators</strong><span>Boats, kitchens, caravans. Every option, priced as they choose.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/journey/4-wide.webp?v=8" srcset="/showcase/stills/use-boat-1120.webp 1120w, /showcase/journey/4-wide.webp?v=7 2240w" sizes="(min-width:900px) 40vw, (min-width:700px) 48vw, 94vw" width="2240" height="1400" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="https://lab.assembl.co.nz/plan-studio/twins/drop/"><strong>Walkthroughs</strong><span>Floor plans your client can stand inside.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-walk.webp" width="1280" height="800" loading="lazy" decoding="async" alt=""></a></li>
     <li><a href="https://lab.assembl.co.nz/worlds/ruaumoko-live.html"><strong>Live maps</strong><span>Real data, moving in real time.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-maps.webp" width="1152" height="720" loading="lazy" decoding="async" alt=""></a></li>
-    <li><a href="/work/?service=journeys#plan"><strong>Agents</strong><span>The reading, the asking and the following up, ready for your team to approve.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-agents.webp" width="1120" height="700" loading="lazy" decoding="async" alt=""></a></li>
+    <li><a href="/work/?service=journeys#plan"><strong>Agents</strong><span>They read, ask and follow up. Your team approves.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-agents.webp" width="1120" height="700" loading="lazy" decoding="async" alt=""></a></li>
     <li><a href="/work/?service=delivery#plan"><strong>Campaigns</strong><span>The idea that brings people to it.</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg><img src="/showcase/stills/use-campaigns.webp" width="1254" height="784" loading="lazy" decoding="async" alt=""></a></li>
   </ul>
   <a class="pill" href="https://lab.assembl.co.nz/">See more in the lab ↗</a>
@@ -153,4 +154,4 @@
   </dialog>
 
 
-<script type="module" src="/showcase/home.js?v=18"></script></body></html>
+<script type="module" src="/showcase/home.js?v=19"></script></body></html>

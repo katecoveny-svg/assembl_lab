@@ -3,7 +3,8 @@
 // reduced motion sets them one under another, and every word and link is there either way. The enquiry is a local draft (world/brief.js).
 import {views} from './views.js?v=2'
 import {closer} from './closer.js?v=1'
-import {createSound} from './sound.js?v=1'
+import {listen} from './click.js?v=1'
+import {peek} from './peek.js?v=1'
 import {contact} from './world/brief.js?v=work9'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 contact(()=>$('ask').scrollIntoView({block:'start'}))
@@ -49,7 +50,6 @@ function frame(t){
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.06)/.16))
  // Words come up where they will stay, once the page is holding them, so none slide past the buttons.
  for(const[i,s]of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i+1-.15))/.09)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
- sound.shift(clamp(at/stops.length)*.5)
  if(past)return
  const seen=!!scene&&able(scene,paused?0:at)
  if(!seen){pictures.show(paused?0:at);hold.classList.remove('live');whole=false}
@@ -102,7 +102,7 @@ async function open(){
  }catch(e){fell(e);safe()}
 }
 
-const motion=$('motion'),audio=$('audio'),sound=createSound();let on=false
+const motion=$('motion')
 function setMotion(value){
  paused=value;body.classList.toggle('resting',value);body.classList.toggle('moving',!value);last=0
  motion.title=value?'Play motion':'Pause motion';motion.setAttribute('aria-label',motion.title)
@@ -111,13 +111,7 @@ function setMotion(value){
 }
 motion.onclick=()=>setMotion(!paused)
 calm.addEventListener('change',()=>setMotion(calm.matches))
-function mute(){on=false;sound.stop();audio.setAttribute('aria-pressed','false');$('audio-state').textContent='Sound off'}
-audio.hidden=!(window.AudioContext||window.webkitAudioContext)
-audio.onclick=async()=>{
- if(on){mute();return}
- try{on=true;await sound.play();if(on){audio.setAttribute('aria-pressed','true');$('audio-state').textContent='Sound on'}}catch{mute();audio.hidden=true}
-}
-addEventListener('pagehide',mute)
+listen({ticks:'.tools a,.try button,.chips button'})
 
 // The view leans with the pointer, and the water answers it.
 addEventListener('pointermove',e=>{
@@ -128,7 +122,7 @@ addEventListener('pointermove',e=>{
 document.documentElement.addEventListener('pointerleave',()=>{dx=dy=0})
 addEventListener('pointerdown',e=>{
  if(paused||at>=.6&&at<3.7||e.target.closest('a,button,dialog,#useful,.end'))return
- scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5);sound.touch(e.clientX/innerWidth)
+ scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5)
 })
 addEventListener('scroll',()=>{
  const step=scrollY-before
@@ -136,7 +130,7 @@ addEventListener('scroll',()=>{
  wake()
 },{passive:true})
 for(const e of['resize','load'])addEventListener(e,()=>{measure();wake()})
-document.addEventListener('visibilitychange',()=>{last=0;if(risky)keep(!document.hidden);if(document.hidden)mute();else wake()})
+document.addEventListener('visibilitychange',()=>{last=0;if(risky)keep(!document.hidden);if(!document.hidden)wake()})
 document.addEventListener('close',()=>{last=0;wake()},true)
 
 // Choose a fabric or a hull and it changes in the scene. The hull goes with you to the boat's configurator.
@@ -150,15 +144,5 @@ $('trim').onclick=()=>{
  paint=(paint+1)%HULLS.length;$('trim').textContent='Hull · '+HULLS[paint]
  const link=$('aboard'),url=new URL(link.href);url.searchParams.set('hull',HULLS[paint]);link.href=url.href;wake()
 }
-// In the list, the picture of a job follows the pointer.
-for(const row of document.querySelectorAll('.tools a')){
- const picture=row.querySelector('img')
- if(!picture)continue
- row.addEventListener('pointermove',e=>{
-  const w=picture.offsetWidth,h=picture.offsetHeight,line=row.getBoundingClientRect(),above=line.top-h-12
-  picture.style.setProperty('--x',Math.min(innerWidth-w-20,Math.max(20,e.clientX+28))+'px')
-  // Above the line being read, or below it when there is no room, so the words stay clear.
-  picture.style.setProperty('--y',(above>90?above:line.bottom+12)+'px')
- },{passive:true})
-}
+peek(document.querySelector('.tools'))
 setMotion(paused)
