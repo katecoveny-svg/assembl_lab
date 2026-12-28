@@ -46,8 +46,8 @@ test('Year thirty: the tree in the file grows the way the page says it does', ()
 
 test('Year thirty: the bed loses the light the page says it loses', () => {
   const f = open('house'), M = f.meta, n = M.n, cloth = M.mats.cloth, on = [], ages = M.ages; assert.deepEqual(ages, [0, 5, 11, 20, 30]);
-  for (let i = 0; i < n; i++) { const x = M.lo[0] + f.pos[i * 3] / 65535 * M.size[0], z = M.lo[2] + f.pos[i * 3 + 2] / 65535 * M.size[2]; if (f.mark[i * 4] === cloth && x > 8 && z < 7.4 && f.nor[i * 3 + 1] > 63 && f.ly[i]) on.push(i) }
-  assert.ok(on.length > 500, String(on.length)); const light = a => on.reduce((s, i) => s + (f.ly[a * n + i] * 3 / 255) ** 2, 0) / on.length, left = ages.map((_, a) => light(a) / light(0));
+  for (let i = 0; i < n; i++) { const x = M.lo[0] + f.pos[i * 3] / 65535 * M.size[0], z = M.lo[2] + f.pos[i * 3 + 2] / 65535 * M.size[2]; if (f.mark[i * 4] === cloth && x > 8 && z < 7.4 && f.nor[i * 3 + 1] > 63 && f.ly[i * 5]) on.push(i) }
+  assert.ok(on.length > 500, String(on.length)); const light = a => on.reduce((s, i) => s + (f.ly[i * 5 + a] * 3 / 255) ** 2, 0) / on.length, left = ages.map((_, a) => light(a) / light(0));
   assert.ok(left[2] > .9, 'still light at eleven ' + left[2]); assert.ok(left[3] > .35 && left[3] < .62, 'about half at twenty ' + left[3]); assert.ok(left[4] > .12 && left[4] < .21, 'about a sixth at thirty ' + left[4]);
   assert.match(text, /about a sixth of the morning light it started with/);
 });
