@@ -7,8 +7,8 @@
 import { CLEAR, GLASS, LAND, LEAF, SLAB, SOLID, land, type Tracer } from './trace.ts';
 import { BINS, LUM, REACH, STEP, across, basis, faces, laid, seq, type Found, type Part, type PartName, type Slowed, type Stand } from './slowtrace.ts';
 
-/** how much light a blind lets through: thin pale linen, so the room behind it is dim and not dark */
-export const LEAK = 0.2;
+/** how much light a blind lets through: thin pale linen, so the room behind it is hushed and not dark */
+export const LEAK = 0.3;
 /** whether there is a room straight behind a pane, on the side a ray comes out of it */
 const behind = (t: Tracer, k: number, x: number, y: number, z: number, dx: number, dy: number, dz: number) => { const m = t.boxes.nrm, g = m[k * 3] * dx + m[k * 3 + 1] * dy + m[k * 3 + 2] * dz < 0 ? -0.3 : 0.3; return t.indoors(x + m[k * 3] * g, y + m[k * 3 + 1] * g, z + m[k * 3 + 2] * g); };
 /** how far off the pane is that a way out of the house goes through, with outdoors beyond it; -1 if there is no pane on the way */

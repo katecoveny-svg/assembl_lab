@@ -832,7 +832,7 @@ export const projectPlan: Project = {
         box.expandByObject(h);
       }
       { app.log('Loading scanned materials…'); try { const fin0 = (P.buildings[0] as unknown as { finish?: { claddingProfile?: string; claddingColour?: string } }).finish; await scannedFinishes(model, M.sets, fin0?.claddingProfile === 'metal' ? { cladding: 'metal', claddingColour: fin0.claddingColour ? new THREE.Color(fin0.claddingColour).getHex() : undefined } : {}); } catch (e) { console.warn('scanned materials unavailable; keeping the drawn ones', e); } }
-      app.log('Placing library pieces…');
+      app.log('Furnishing the rooms…');
       // a dropped plan is furnished entirely in code; only a finished building model still draws on the objects library
       if (P.asBuilt) await fillSlots(model);
       model.traverse((o) => {

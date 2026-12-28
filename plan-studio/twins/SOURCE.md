@@ -114,7 +114,21 @@ outside, five bounces, in a worker, on the visitor's own device, and again whene
 
 ## Slow light, in any building opened here (28 December 2026)
 
-`?slow` (or the Slow light button) puts every light off and lets one lamp's light cross the room at a walk. `/slow-light/` is where it began.
+`?slow` (or the Slow light button) opens by day: the blinds are down, then every one goes up at once and the light comes in through the glass at a
+walk. `?slow=lamp` puts every light off and lets one lamp's light do the same after dark. `/slow-light/` shows the example inside its own page
+(`&in=page`: no header, and the wheel or an upward swipe moves the page, not the view); `/slow-light/after-dark/` is where it began.
+
+By day:
+
+- `src/twin/light/slowday.ts` (in the worker) finds the quarter of an hour that puts the most sun in the room, where to stand to see it, and how
+  bright what is in the picture will be. It then follows the light in from the panes: the sun along its own line, the sky and what stands outside
+  along every ray that leaves by a window. What the picture ends on is the tracer's own daylight, unchanged.
+- `src/twin/light/gate.ts` keeps a small picture, seen from the sun, of which pane each line of sunlight came by, so a pixel knows how far its light
+  has come. `soft.ts` gives shadows thrown from more than 4.5 m off an edge 15 cm wide, as the width of the sun does.
+- A blind lets 30% through (`LEAK`), an assumption. The film on the windows and the exposure are set as a photographer would, from the picture.
+- The hour and the time of year can be picked on the board (`shade(room, stay, hour)`). The date is the page's own, and is put back afterwards.
+
+After dark, and for both:
 
 - `src/twin/light/slowtrace.ts` (in the worker) sends one lamp's light on through the same points and rays the day's light uses, kept apart by how
   far it has gone: steps of 0.4 m, so one pass carries every bounce. Each point keeps how much it gets in the end and how that arrives.

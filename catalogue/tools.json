@@ -54,14 +54,28 @@
   {
    "slug": "slow-light",
    "title": "Slow light",
-   "promise": "Switch on a lamp and watch its light cross the room at walking pace. Touch a wall to see how the light got there.",
+   "promise": "Raise the blinds and watch the morning cross a room at walking pace. Touch a wall to see what lit it.",
    "group": "architecture",
    "url": "/slow-light/",
-   "also": [{"label": "In your own building", "url": "/plan-studio/twins/drop/?drop=1&slow=1"}],
+   "also": [
+    {
+     "label": "In your own building",
+     "url": "/plan-studio/twins/drop/?drop=1&slow=1"
+    },
+    {
+     "label": "After dark",
+     "url": "/slow-light/after-dark/"
+    }
+   ],
    "place": "bl",
-   "ink": "light",
+   "ink": "dark",
    "keywords": [
     "light",
+    "daylight",
+    "sun",
+    "morning",
+    "blinds",
+    "window",
     "lamp",
     "lighting",
     "interior",
@@ -70,13 +84,15 @@
     "reflection",
     "ray",
     "room",
+    "midsummer",
+    "midwinter",
     "evening"
    ],
-   "poster": "/lab/ui/work/slow-light.webp",
-   "compact": "/lab/ui/small/slow-light-864.webp",
+   "poster": "/lab/ui/work/slow-light-day.webp",
+   "compact": "/lab/ui/small/slow-light-day-864.webp",
    "poster_w": 1440,
    "poster_h": 900,
-   "alt": "A living room at dusk with the light of one lamp part of the way across the ceiling and the concrete"
+   "alt": "A bright living room with a white kitchen, the morning sun part of the way across its oak floor"
   },
   {
    "slug": "ridge-house",

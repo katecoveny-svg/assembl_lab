@@ -1,6 +1,6 @@
 # Slow light: how its light was worked out
 
-The page (`/slow-light/`) shows the house on the water from the homepage with its lamps off, and lets the light of each lamp cross the room at
+The page (`/slow-light/after-dark/`) shows the house on the water from the homepage with its lamps off, and lets the light of each lamp cross the room at
 1.5 metres a second, about 200 million times slower than it goes.
 
 What the browser needs for that was worked out here, once, by following light through the same shapes the page draws:
@@ -61,3 +61,5 @@ on its sides must add up to twice what comes straight from the lamp) and asks th
 ## From elsewhere
 
 Nothing new. The house, its surfaces and the sky are the homepage's: see `agency-home/showcase/moonrise/LICENSES.txt` (Poly Haven, CC0).
+
+The daylight page (`/slow-light/`) uses none of this: it is the plan tool itself, shown inside the page. See `plan-studio/twins/SOURCE.md`.

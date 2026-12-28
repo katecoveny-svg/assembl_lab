@@ -7,6 +7,7 @@ const SPEED=.299792458,PACE=1.5,LONG=20,PULSE=.9,STEP=.4
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),ask_=new URLSearchParams(location.search),wait=ms=>new Promise(r=>setTimeout(r,ms))
 const panel=$('slow'),ways=$('ways'),ink=ways.getContext('2d')
 
+const inpage=root.classList.contains('inpage')
 let app=null,s=null,on=false,rooms=[],lamp=-1,busy=0
 // what lights the room: one lamp, or daylight with every blind going up at once
 let day=ask_.get('slow')!=='lamp'
@@ -36,7 +37,7 @@ function state(){
  for(const b of $('slowBy').children)b.setAttribute('aria-pressed',String((b.dataset.by==='day')===day))
  body.classList.toggle('slow-still',!playing);$('slowPlay').setAttribute('aria-label',playing?'Pause the light':over()?'Play it again':'Let the light go on')
  const told=far>=0&&(!!found||!over()||rested<2.2);$('slowFound').hidden=!found;$('slowReading').hidden=!told;$('slowWords').hidden=told
- $('slowPlace').textContent=day?s?.hour&&s.day?`${clock(s.hour)} ${when()}`:'':'One lamp, after dark';body.classList.toggle('slow-asked',!!found);$('slowStrip').style.visibility=$('slowHow').style.visibility=lamp<0||far<0?'hidden':'';$('slowStrip').hidden=$('slowHow').hidden=$('slowBy').hidden=lamp<0;body.classList.toggle('slow-day',day);rings()
+ $('slowPlace').textContent=day?s?.hour&&s.day?`${clock(s.hour)} ${when()}`:'Daylight':'One lamp, after dark';body.classList.toggle('slow-asked',!!found);$('slowStrip').style.visibility=$('slowHow').style.visibility=lamp<0||far<0?'hidden':'';$('slowStrip').hidden=$('slowHow').hidden=$('slowBy').hidden=lamp<0;body.classList.toggle('slow-day',day);rings()
 }
 // what the viewer is told: how far the light has gone, and how far behind it the dark is
 function send(){if(!s?.on)return;if(how==='on')s.set(far>LONG-1e-3?99:far);else if(how==='off')s.set(99,Math.max(far>LONG-1e-3?99:far,1e-3));else s.set(far,far-PULSE)}
@@ -46,17 +47,27 @@ function run(kind){how=kind;far=0;playing=true;held=false;rested=0;graph();state
 async function go(i,stay=false,start=true){
  const me=++busy;leave();lamp=i;how='on';far=-1;playing=false;state();body.classList.add('slow-busy');say(day?'One moment. Finding the hour this room gets the most sun.':'One moment. Following this lamp’s light through the building.')
  if(!stay){root.classList.add('blink');await wait(200);if(me!==busy)return}
- const ok=await(day?s.shade(i,stay):s.choose(i,stay));if(me!==busy||!on)return
+ const ok=await(day?s.shade(i,stay,want):s.choose(i,stay));if(me===busy&&day&&ok)picks();if(me!==busy||!on)return
  if(!ok){root.classList.remove('blink');body.classList.remove('slow-busy');say(day?'The daylight here could not be followed. Try a lamp.':'This lamp’s light could not be followed. Try another.');return}
  // the room is seen lit first; then its light is taken away, and let back in slowly enough to follow
  how='on';far=LONG;rested=9;graph();send();await s.ready();if(me!==busy||!on)return;look();root.classList.remove('blink');root.classList.add('live');body.classList.remove('slow-busy');state();reading();words();
  if(start&&!calm.matches){await wait(day?2400:1500);if(me!==busy||!on||found||held||document.hidden||far<LONG)return;far=0;rested=0;state();send();reading();await wait(day?1100:600);if(me===busy&&on&&!found&&!held&&far===0)run('on')}else if(calm.matches){say(day?'Drag along the strip to take the daylight back to the glass, or touch a surface to see how the light got there.':'Drag along the strip to take its light back to the lamp, or touch a surface to see how the light got there.')}
 }
 // the hour, as a clock says it; and when in the year
-const clock=h=>{const m=Math.round(h*60),H=Math.floor(m/60);return`${(H+11)%12+1}:${String(m%60).padStart(2,'0')} ${H<12?'am':'pm'}`}
+const clock=h=>{const m=Math.round(h*60),H=Math.floor(m/60);return`${(H+11)%12+1}${m%60?':'+String(m%60).padStart(2,'0'):''} ${H<12?'am':'pm'}`}
 const when=()=>{const q=$('season'),t=q?.selectedOptions[0];if(t?.value)return'in '+t.textContent.toLowerCase();const[y,m,d]=($('sundate')?.value||'').split('-').map(Number);return y?'on '+new Date(y,m-1,d).toLocaleDateString('en-NZ',{day:'numeric',month:'long'}):'today'}
+// by day: the hour asked for, or null for the one each room gets the most sun at. The day itself is the page's own, and is handed back when this is shut
+let want=null,moved=false
+function picks(){
+ const box=$('slowPick'),season=$('season'),up=app.suns().map(q=>q.h),opt=(v,t)=>new Option(t,v),group=(t,l)=>{const g=document.createElement('optgroup');g.label=t;g.append(...l);return g};if(!up.length)return
+ const hours=[];for(let h=Math.ceil(up[0]);h<=up.at(-1);h++)hours.push(opt('h'+h,clock(h)))
+ box.replaceChildren(group('Hour',[opt('most',want===null&&s.sunlit>0?`Most sun, ${clock(s.hour)}`:'Most sun in the room'),...hours]),group('Time of year',[...season.options].filter(o=>o.value).map(o=>opt('d'+o.value,o.textContent+(o.selected?' ✓':'')))));box.value=want===null?'most':'h'+want
+}
+$('slowPick').addEventListener('change',e=>{
+ const v=e.target.value;if(v[0]==='d'){const d=$('sundate'),q=$('season');d.value=(d.value||'2026-12-21').slice(0,5)+v.slice(1);q.value=v.slice(1);moved=true;const up=app.suns().map(o=>o.h);if(want!==null)want=Math.max(Math.ceil(up[0]),Math.min(Math.floor(up.at(-1)),want))}else want=v==='most'?null:+v.slice(1);go(lamp,true)
+})
 function words(){
- if(day){say(s.sunlit>0?`${cap(when())} this room gets the most sun at ${clock(s.hour)}. Watch it come in.`:`Hardly any sun gets into this room ${when()}. Watch the light from the sky come in.`);return}
+ if(day){const at=`${clock(s.hour)} ${when()}`;say(s.sunlit>0?want===null?`${cap(when())} this room gets the most sun at ${clock(s.hour)}. Watch it come in.`:`At ${at} the sun gets ${s.deep.toFixed(1)} metres in from the glass. Watch it come.`:want===null?`Hardly any sun gets into this room ${when()}. Watch the light from the sky come in.`:`No sun gets into this room at ${at}. Watch the light from the sky come in.`);return}
  say((app.built.traced.opened&&!hung?'Few models have lamps in them, so we’ve hung one in each room. ':'')+'Watch one lamp’s light cross the room at walking pace.');hung=true
 }
 let eyes=0,marks=[],hung=false
@@ -78,15 +89,18 @@ function start(e){if(!on||e.button)return;fingers.set(e.pointerId,[e.clientX,e.c
 function move(e){
  const was=fingers.get(e.pointerId);if(!on||!was)return;const w=stage.clientWidth,h=stage.clientHeight,dx=e.clientX-was[0],dy=e.clientY-was[1];fingers.set(e.pointerId,[e.clientX,e.clientY])
  if(fingers.size===2){const[a,b]=[...fingers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d;s.turn(dx/w/2,dy/h/2);return}
- if(down)down.far+=Math.hypot(dx,dy);if(!down||down.far>5){s.turn(dx/w,dy/h);spin=[dx/w,dy/h]}
+ if(down)down.far+=Math.hypot(dx,dy);
+ // inside another page, a finger going up or down moves that page; only one that sets off sideways turns the view
+ if(inpage&&e.pointerType==='touch'&&down&&!down.side){if(Math.abs(e.clientX-down.x)<8)return;down.side=true}
+ if(!down||down.far>5){s.turn(dx/w,dy/h);spin=[dx/w,dy/h]}
 }
 function end(e){
- if(!fingers.delete(e.pointerId))return;pinch=0;const d=down;down=null;if(!on||e.type==='pointercancel')return
+ if(!fingers.delete(e.pointerId))return;pinch=0;const d=down;down=null;if(e.type==='pointercancel')spin=[0,0];if(!on||e.type==='pointercancel')return
  if(d&&d.far<9&&e.timeStamp-d.t<700){spin=[0,0];const r=canvas.getBoundingClientRect();touch((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}else look()
 }
 function zoom(k){const c=app.camera;c.fov=clamp(c.fov*k,22,Math.max(s.wide,40)*1.15);c.updateProjectionMatrix();app.wake(.4)}
 canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',move);for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,end)
-canvas.addEventListener('wheel',e=>{if(on){e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-90,90)*.0022))}},{passive:false})
+canvas.addEventListener('wheel',e=>{if(on&&(!inpage||e.ctrlKey)){e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-90,90)*.0022))}},{passive:false})
 async function touch(x,y){
  if(lamp<0||body.classList.contains('slow-busy'))return;const me=++asking,f=await s.ask(x,y);if(me!==asking||!on)return
  if(!f){leave();rested=9;state();say('That’s outside. Touch something in the room.');return}show(f)
@@ -142,7 +156,7 @@ function draw(){
 let seen=''
 function tick(t){
  if(!on)return;requestAnimationFrame(tick);const dt=last?clamp((t-last)*.001,0,.07):.016;last=t
- if(playing&&!held&&far>=0){far=Math.min(LONG,far+dt*PACE);if(over()){playing=false;state()}send();reading()}
+ if(playing&&!held&&!away&&far>=0){far=Math.min(LONG,far+dt*PACE);if(over()){playing=false;state()}send();reading()}
  if(far>=0&&over()&&!held&&rested<9){const was=rested;rested+=dt;if(was<2.2&&rested>=2.2){say(how==='off'?day?'Dark again. Raise the blinds, or try another room.':'Out. Switch it on again, or try another room.':'Touch any surface to see how its light got there.');state()}}
  if(!fingers.size&&(Math.abs(spin[0])>1e-5||Math.abs(spin[1])>1e-5)){s.turn(spin[0],spin[1]);const k=Math.exp(-dt*7);spin=[spin[0]*k,spin[1]*k]}
  const c=app.camera,key=[...c.matrixWorld.elements,c.fov,c.aspect,stage.clientHeight].join();if(key!==seen){seen=key;rings();draw()}else if(found&&playing)draw()
@@ -157,7 +171,9 @@ $('slowRun').addEventListener('pointermove',e=>{if(held)drag(e)});for(const n of
 $('slowRun').addEventListener('keydown',e=>{const step={ArrowRight:.25,ArrowUp:.25,ArrowLeft:-.25,ArrowDown:-.25,PageUp:2,PageDown:-2,Home:-99,End:99}[e.key];if(!step||far<0)return;e.preventDefault();far=clamp(far+step,0,LONG);playing=false;rested=0;state();send();reading();draw()})
 $('slowShut').onclick=()=>{leave();rested=9;state()}
 $('slowLeave').onclick=()=>shut()
-addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(found){leave();state()}else shut()})
+addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(found){leave();state()}else if(!inpage)shut()})
+// scrolled out of sight, the light waits
+let away=false;new IntersectionObserver(([e])=>{away=!e.isIntersecting;last=0},{threshold:.15}).observe(stage)
 document.addEventListener('visibilitychange',()=>{last=0})
 new ResizeObserver(()=>{if(on&&s&&app){const c=app.camera;if(Math.abs(c.fov-s.wide)>1&&!fingers.size){c.fov=s.wide;c.updateProjectionMatrix()}seen='';for(const l of s.lamps)l.view=undefined}}).observe(stage)
 
@@ -187,6 +203,6 @@ export async function open(first=false){
  rooms=rooms.map(r=>({...r,name:r.name.replace(/ and dining$/i,'')}));chips();last=0;requestAnimationFrame(tick);await go(shown()[0].lamp);return true
 }
 export function shut(){
- if(!on)return;on=false;busy++;eyes++;leave();playing=false;far=-1;root.classList.remove('blink');body.classList.remove('slow','slow-busy','slow-asked','slow-still');panel.hidden=true;$('rings').replaceChildren();app.paused=false;app.pickHook=null;s.leave();doors(false);app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
+ if(!on)return;on=false;busy++;eyes++;leave();playing=false;far=-1;root.classList.remove('blink');body.classList.remove('slow','slow-busy','slow-asked','slow-still');panel.hidden=true;$('rings').replaceChildren();app.paused=false;app.pickHook=null;s.leave();doors(false);want=null;if(moved){moved=false;$('sundate').dispatchEvent(new Event('input',{bubbles:true}))}app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
  if(ask_.has('slow')){ask_.delete('slow');history.replaceState(null,'',location.pathname+'?'+ask_)}dispatchEvent(new Event('assembl:slowshut'))
 }
