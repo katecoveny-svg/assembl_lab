@@ -84,7 +84,7 @@ export function meant(text,about={}){
  const more=/^(and|what about|how about|or|now|then|in|at|with|same|also|ok|okay|but|a|the|make it|try)\b/.test(s)||s.split(' ').length<=3,sunny=/\b(sun|sunny|sunlight|sunshine|sunniest|shade|shady|daylight)\b/.test(s),fits=/\b(fit|fits|fitting|room for|space for|squeeze|enough (room|space))\b/.test(s)||/\b(put|get|have)\b.*\b(in|here|there)\b/.test(s)&&putIn(s)&&!sunny
  if(/\b(cost|price|dollars?|expensive|cheap|budget|worth|afford|mortgage|rates)\b/.test(s))return out('no',{why:'cost'})
  if(/\b(put|change|go|turn|set)\b.*\bback\b|\bas (it|they) (is|was|were|are)\b|\b(undo|reset|original)\b/.test(s))return out('back')
- if(/\b(made up|make up|makes up|making up|invented|invent|on record|who says|accurate|guess|guessed|guesses|trust|really real)\b/.test(s)||/\bwhat\b.*\b(real|drawn)\b/.test(s))return out('made')
+ if(/\b(made up|make up|makes up|making up|invented|invent|on record|who says|accurate|guess|guessed|guesses|trust|really real)\b/.test(s)||/\b(what|is|are|any|how much)\b.*\b(real|drawn)\b/.test(s))return out('made')
  if(/\b(view|sea|ocean|beach|harbour|water|neighbours?|overlooked)\b/.test(s)&&!sunny)return out('no',{why:'view'})
  if(/\b(warm|warmer|cold|colder|heat|heating|heated|insulation|insulated|energy|power|damp|noise|noisy|quiet)\b/.test(s)&&!sunny)return out('no',{why:'heat'})
  if(/\b(consent|council|legal|allowed|permit|code|boundary|rules?)\b/.test(s))return out('no',{why:'rules'})
@@ -97,14 +97,16 @@ export function meant(text,about={}){
  if(/\bhow (big|large|long|wide|tall|high|deep)\b|\b(size|dimensions?|square|area|measurements?|floor area)\b|\bceiling (height|high)\b|\bhow high\b/.test(s)&&!sunny)return out('size',{room:room??null,high:/\b(ceiling|tall|high|height)\b/.test(s)})
  // in another colour
  const thing=thingIn(s,!!colourIn(s)),c=colourIn(s,thing??(last?.kind==='paint'?last.thing:null)),asIf=/\b(if|paint|painted|make|made|change|were|was|be|with|in|instead|had|try|want|like)\b/.test(s)
- if(c&&thing&&(asIf||!sunny)&&!(room!==null&&/\bnight\b/.test(s)))return out('paint',{thing,...c});if(c&&last?.kind==='paint'&&!sunny&&!/\bnight\b/.test(s))return out('paint',{thing:last.thing,...c});if(c&&/\b(paint|painted|colour)\b/.test(s))return out('paint',{thing:'walls',...c});if(thing&&/\b(colour|different|change)\b/.test(s)&&!sunny)return out('paint',{thing,hex:null,word:null})
+ // (is the kitchen dark? is about its light, and make the kitchen dark is about its colour)
+ const wonders=room!==null&&/^(is|are|isnt|does|do|will|wont|how|why|whens?|would)\b/.test(s)&&!/\b(if|paint|painted|make|made|were|was|colour|with)\b/.test(s)&&!s.split(' ').some(w=>COLOUR[w])
+ if(c&&thing&&!wonders&&(asIf||!sunny)&&!(room!==null&&/\bnight\b/.test(s)))return out('paint',{thing,...c});if(c&&last?.kind==='paint'&&!sunny&&!/\bnight\b/.test(s))return out('paint',{thing:last.thing,...c});if(c&&/\b(paint|painted|colour)\b/.test(s))return out('paint',{thing:'walls',...c});if(thing&&/\b(colour|different|change)\b/.test(s)&&!sunny)return out('paint',{thing,hex:null,word:null})
  if(thing&&last?.kind==='paint'&&last.hex&&more&&!sunny)return out('paint',{thing,hex:last.hex,word:last.word})
  // when it comes up and goes down
  if(/\b(sunset|sunrise)\b/.test(s)&&/\b(when|what|time)\b/.test(s)||/\b(when|what time)\b.*\bsun\b.*\b(set|sets|rise|rises|go down|goes down|come up|comes up)\b/.test(s))return out('ends',{md})
  // the sun
  if(/\b(which|what)\b.*\b(room|rooms)\b.*\b(sun|sunny|sunniest|light|bright|brightest|shade|dark|darkest)\b|\bmost sun\b|\bsunniest\b|\bbrightest\b|\bwhere.*most (sun|light)\b/.test(s)&&room===null)return out('most',{md})
  if(sunny||/\b(light)\b/.test(s)&&/\b(land|lands|fall|falls|come|comes|get|gets|reach|reaches|morning|afternoon|when|where|much)\b/.test(s))return out('sun',{room:room??(last?.kind==='sun'&&more?last.room:null),md:md??(last?.kind==='sun'&&more?last.md:null),h,part,far:/\b(how far|how deep)\b/.test(s),shade:/\b(shade|shady|lose|loses|losing|leave|leaves|last)\b/.test(s)})
- if(room!==null&&/\b(dark|gloomy|bright|light|dim)\b/.test(s)&&!/\bnight\b/.test(s))return out('sun',{room,md,h,part,shade:false})
+ if(room!==null&&/\b(dark|gloomy|bright|light|dim)\b/.test(s)&&!/\bnight\b|\bafter dark\b/.test(s))return out('sun',{room,md,h,part,shade:false})
  // after dark
  if(/\b(night|nighttime|after dark|lamps?|lights on|dusk)\b/.test(s)||part==='evening'&&last?.kind!=='sun')return out('night',{md,h,room:room==='deck'?null:room})
  // only a time, or only a place: the same question again, there or then

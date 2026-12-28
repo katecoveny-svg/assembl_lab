@@ -177,6 +177,28 @@ drawn, measured or surveyed. Everything we put in ourselves is gone from that si
 
 The stair rails stand on posts now: clear glass alone left them hanging in the air from any distance. The barrier is still marked as assumed.
 
+## Ask the house (28 December 2026)
+
+`/ask-the-house/`, `/plan-studio/twins/drop/?example=1&ask=1`, or *Ask the house* on the board of any home drawn from a plan. `&q=` asks something at once.
+
+A question goes in, and the house answers by doing it: the day's sun crosses the floor and leaves a track, a colour goes on and the light follows, a
+table is put in where it fits, a room is emptied and its size written on the floor.
+
+- **What was meant** is worked out in `drop/ask-words.mjs`, on the page, from a list of words and patterns. No AI model reads the question and nothing
+  that is typed is sent anywhere. What it cannot place it says it cannot answer. `tests/live/ask-the-house.test.mjs` holds the questions it must know.
+- **What is said** is put together there too, from figures the tracer gives. Times are to a quarter of an hour.
+- **The sun on a floor** (`light/floorsun.ts`, in the worker): a line to the sun from every 4 cm of floor (7 cm on a deck), for every quarter of an hour.
+  It lies on a rug as well as on the boards. Bands are smoothed by a hand's width before they are drawn (`light/sunmap.ts`), as a stain that keeps the
+  grain and the sunlight under it. A phone draws fewer leaves, so its times can differ by a quarter of an hour.
+- **Another colour** (`light/coat.ts`, `asked.ts` `paint`): the tracer is told the new colour and follows the light again, and the share said is the room's
+  light set against what it had before anything was painted.
+- **What fits** (`light/fits.ts`): a grid of clear floor from the tracer, doorways kept free, and the best place by how much is left round it. Tables, beds and
+  sofas are models; anything else is taped out on the floor with its name in it (`light/tape.ts`), because its size is known and its looks are not.
+- **Where to stand** for the example is chosen by eye (`HERE` in `drop/ask.mjs`); for any other plan `floorsun.ts` `viewOf` finds a place.
+- **The eye** is set by the light in the whole room and not by what is in front of it, and holds still while something is being painted.
+- While `App.prime()` makes new surfaces ready no frame is drawn (`priming`): the renderer is set to draw into something else until it is done.
+- `sunEdge` on phones weighs four squares by four, so the edge of a shadow has no steps. three.js leaves the chip's own blending off under Android.
+
 ## Rebuild
 
 The source builds with Vite inside a project that has `three@0.187`, `three-gpu-pathtracer@0.0.28`, `web-ifc@0.0.79`,

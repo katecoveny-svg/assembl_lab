@@ -28,11 +28,12 @@ export function sunEdge(size: number, few: boolean, blends = true) {
   };
   return Fn(({ depthTexture, shadowCoord }: any) => {
     const lit = (x: any, y: any, z: any) => (texture as any)(depthTexture, shadowCoord.xy.add((vec2 as any)(x, y))).compare(z) as N, spread = (n: number, out: number, z: any) => round((x, y) => lit(x.mul(sunGate.soft as any), y.mul(sunGate.soft as any), z), n, out);
-    // on a phone the squares are few and big, so they are weighed by how near each is (three by three of them): there is no step where one gives way to the next
+    // on a phone the squares are few and big, so they are weighed by how near each is (four by four of them): there is no step where one gives way to the next
     const near = () => {
-      const p = shadowCoord.xy.mul(size).toVar() as N, c = p.floor().add(0.5).toVar() as N, f = p.sub(c).toVar() as N, sq = (v: N) => v.mul(v).mul(0.5) as N, a = sq(f.sub(0.5) as N), m = float(0.75).sub(f.mul(f) as any) as unknown as N, b = sq(f.add(0.5) as N), see = (x: N, y: N) => (texture as any)(depthTexture, (vec2 as any)(x, y).div(size)).compare(shadowCoord.z) as N;
-      if (!blends) { const W = [a, m, b]; return (add as any)(...[-1, 0, 1].flatMap((x, i) => [-1, 0, 1].map((y, j) => see(c.x.add(x), c.y.add(y)).mul(W[i].x).mul(W[j].y)))) as N; }
-      const A = a.add(m.mul(0.5)).toVar() as N, B = b.add(m.mul(0.5)).toVar() as N, from = c.sub(1).add(m.mul(0.5).div(A)).toVar() as N, to = c.add(b.div(B)).toVar() as N; return (add as any)(see(from.x, from.y).mul(A.x).mul(A.y), see(to.x, from.y).mul(B.x).mul(A.y), see(from.x, to.y).mul(A.x).mul(B.y), see(to.x, to.y).mul(B.x).mul(B.y)) as N;
+      const p = shadowCoord.xy.mul(size).sub(0.5).toVar() as N, i = p.floor().toVar() as N, f = p.sub(i).toVar() as N, f2 = f.mul(f).toVar() as N, f3 = f2.mul(f).toVar() as N, k = 1 / 6, see = (x: N, y: N) => (texture as any)(depthTexture, (vec2 as any)(x, y).add(0.5).div(size)).compare(shadowCoord.z) as N;
+      const a = f3.negate().add(f2.mul(3)).sub(f.mul(3)).add(1).mul(k).toVar() as N, b = f3.mul(3).sub(f2.mul(6)).add(4).mul(k).toVar() as N, d = f3.mul(k).toVar() as N, c = float(1).sub(a as any).sub(b as any).sub(d as any).toVar() as unknown as N;
+      if (!blends) { const W = [a, b, c, d]; return (add as any)(...W.flatMap((u, x) => W.map((v, y) => see(i.x.add(x - 1), i.y.add(y - 1)).mul(u.x).mul(v.y)))) as N; }
+      const A = a.add(b).toVar() as N, B = c.add(d).toVar() as N, from = i.sub(1).add(b.div(A)).toVar() as N, to = i.add(1).add(d.div(B)).toVar() as N; return (add as any)(see(from.x, from.y).mul(A.x).mul(A.y), see(to.x, from.y).mul(B.x).mul(A.y), see(from.x, to.y).mul(A.x).mul(B.y), see(to.x, to.y).mul(B.x).mul(B.y)) as N;
     };
     const s = (few ? near() : (add as any)(...at.flatMap((x, i) => at.map((y, j) => lit(x / size, y / size, shadowCoord.z).mul(w[i] * w[j])))).div(all)).toVar();
     // with the blinds in use (slowday.ts) the sun indoors is only as far along as it has got

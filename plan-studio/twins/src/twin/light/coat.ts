@@ -21,5 +21,5 @@ function fit() {
   P.setupDiffuseColor = function (b: any) { colour.call(this, b); const c = coats.get(this.userData?.coat); if (c) { const d = diffuseColor as unknown as N; d.rgb.assign(c.colour(d.rgb as N)); } };
 }
 /** makes a material ready to be painted, under this name; every material of that name is painted together */
-export function coated(m: THREE.Material, name: string): Coat { fit(); let c = coats.get(name); if (!c) { coats.set(name, (c = new Coat())); if (/units|walls|ceiling|door|vanity/.test(name)) c.shows.value = 0.24; } if (m.userData.coat !== name) { m.userData.coat = name; m.needsUpdate = true; } return c; }
+export function coated(m: THREE.Material, name: string): Coat { fit(); let c = coats.get(name); if (!c) { coats.set(name, (c = new Coat())); if (/units|walls|ceiling|door|vanity|wardrobe/.test(name)) c.shows.value = 0.24; } if (m.userData.coat !== name) { m.userData.coat = name; m.needsUpdate = true; } return c; }
 export const coatOf = (name: string) => coats.get(name) ?? null;

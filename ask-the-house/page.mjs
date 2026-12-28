@@ -6,5 +6,5 @@ document.querySelector('.asks').addEventListener('click',e=>{
  const a=e.target.closest('a[data-ask]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();want=null;clearInterval(timer)
  room.scrollIntoView({behavior:calm.matches?'auto':'smooth'});const t=performance.now()
  // asked once the room is in sight, and again until it says it has heard: it may still be opening
- const near=()=>{if(scrollY>innerHeight*.12&&performance.now()-t<1600){requestAnimationFrame(near);return}want=a.dataset.ask;house.focus({preventScroll:true});send();timer=setInterval(send,400)};near()
+ const near=()=>{if(scrollY>innerHeight*.12&&performance.now()-t<1600){requestAnimationFrame(near);return}if(scrollY>innerHeight*.12)room.scrollIntoView({behavior:'instant'});want=a.dataset.ask;house.focus({preventScroll:true});send();timer=setInterval(send,400)};near()
 })

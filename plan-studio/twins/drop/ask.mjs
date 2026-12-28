@@ -36,7 +36,7 @@ async function best(i){const f=await E.sun(i);if(i<0)return fair(f);const p=f.pa
 async function shown(i,me,within=1.6){const h=await best(i);if(me!==turn)return false;if(E.lit||Math.abs(E.h-h)>within){await E.rest(h);if(me!==turn)return false}if(i>=0&&await E.dim(i)&&me===turn)await E.lamps(E.h,1);return me===turn}
 
 // ---- what is said
-function say(text,q){said.textContent=text;if(q!==undefined)$('askQ').textContent=q}
+function say(text,q){body.classList.remove('ask-wait');said.textContent=text;if(q!==undefined)$('askQ').textContent=q}
 /** what is painted, and what it was called: one of them after another */
 const worn=new Map()
 const button=(text,act,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=act;return b}
@@ -163,9 +163,9 @@ function length(q,P){const l=document.createElement('label');l.className='long';
 const busy=v=>body.classList.toggle('ask-busy',v)
 /** asks it. `known`: what was meant, where a thing that was pressed says so already */
 async function ask(text,known){
- if(!on||!String(text).trim())return;const me=++turn;typing++;E.stop();E.land();const q=known?{...known,kind:known.kind??'fit',said:W.tidyUp(text)}:W.meant(text,{rooms:names,here:E.room,last});box.value='';$('askQ').textContent=W.cap(String(text).trim());if(document.activeElement===box&&matchMedia('(pointer: coarse)').matches)box.blur();busy(true);body.classList.add('asked');next(q)
+ if(!on||!String(text).trim())return;const me=++turn;typing++;E.stop();E.land();const q=known?{...known,kind:known.kind??'fit',said:W.tidyUp(text)}:W.meant(text,{rooms:names,here:E.room,last});box.value='';$('askQ').textContent=W.cap(String(text).trim());if(document.activeElement===box&&matchMedia('(pointer: coarse)').matches)box.blur();busy(true);body.classList.add('asked','ask-wait');next(q)
  try{await(DO[q.kind]??DO.no)(q,me)}catch(e){console.warn('that could not be answered',e);if(me===turn)say('Something went wrong working that out. Try asking it another way.')}
- if(me!==turn||!on)return;busy(false);if(q.kind!=='no')last=q;next(q)
+ if(me!==turn||!on)return;busy(false);body.classList.remove('ask-wait');if(q.kind!=='no')last=q;next(q)
 }
 $('askForm').addEventListener('submit',e=>{e.preventDefault();ask(box.value)});box.addEventListener('focus',()=>{typing++;if(box.dataset.own){box.value='';delete box.dataset.own}});box.addEventListener('input',()=>{typing++;delete box.dataset.own})
 /** left alone, it asks something itself */
@@ -201,7 +201,7 @@ export async function open(straight=false){
  if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }
 export function shut(){
- if(!on)return;turn++;typing++;on=false;worn.clear();body.classList.remove('asking','ask-busy','asked');panel.hidden=true;tags.hidden=true;tags.replaceChildren();marks.clear();offer('');app.pickHook=null;placed=false;day=null;void E.leave();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
+ if(!on)return;turn++;typing++;on=false;worn.clear();body.classList.remove('asking','ask-busy','ask-wait','asked');panel.hidden=true;tags.hidden=true;tags.replaceChildren();marks.clear();offer('');app.pickHook=null;placed=false;day=null;void E.leave();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
  if(params.has('ask')){params.delete('ask');history.replaceState(null,'',location.pathname+'?'+params)}dispatchEvent(new Event('assembl:askshut'))
 }
 $('slowLeave').addEventListener('click',()=>{if(on)shut()})

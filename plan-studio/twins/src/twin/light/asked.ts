@@ -237,9 +237,11 @@ export class Asked {
   /** paints a thing, or gives it its own colour back (`rgb` null; linear, 0 to 1). Says how much of its light the room keeps, how pale the thing was, and how many of it there were */
   async paint(thing: string, rgb: V3 | null, room: number, from: THREE.Vector3): Promise<{ keeps: number; was: V3; own: V3; tint: V3; n: number } | null> {
     const r = this.layout.rooms[room] ?? this.layout.rooms[0]; if (!(await this.coatThing(thing))) return null; const m = await this.send('paint', { thing, names: this.app.partNames, rgb: rgb ? rgb.map((v) => v * 255) : null, at: r.at, y: r.y }); if (!m.n || !m.data || !this.on) return null; const c = coatOf(thing)!, own = (m.own as V3).map((v) => v / 255) as V3;
-    c.mean.value = Math.max(0.02, grey(own)); c.was.value.copy(c.now.value); c.wasOn.value = c.nowOn.value; if (rgb) c.now.value.setRGB(...rgb); c.nowOn.value = rgb ? 1 : 0; c.at.value.copy(from); c.far.value = 0; this.waves = this.waves.filter((w) => w.c !== c); const to = 11; this.waves.push({ c, t: 0, to }); if (rgb) this.painted.add(thing); else this.painted.delete(thing);
+    c.mean.value = Math.max(0.02, grey(own)); this.flat(thing, !!rgb); c.was.value.copy(c.now.value); c.wasOn.value = c.nowOn.value; if (rgb) c.now.value.setRGB(...rgb); c.nowOn.value = rgb ? 1 : 0; c.at.value.copy(from); c.far.value = 0; this.waves = this.waves.filter((w) => w.c !== c); const to = 11; this.waves.push({ c, t: 0, to }); if (rgb) this.painted.add(thing); else this.painted.delete(thing);
     this.keys.clear(); this.steady = true; const t = this.app.traced!; t.soft = 1.5; t.toward(TracedLight.plain(m.data)); this.app.wake(2.5); const a = grey(m.was), b = grey(m.now); this.base ??= a; return { keeps: b / Math.max(1e-6, this.base), was: m.was, own, tint: m.now.map((v: number, e: number) => v / Math.max(1e-6, m.was[e])) as V3, n: m.n };
   }
+  /** cupboard fronts that are painted are smooth: the grain under it hardly shows */
+  private flat(thing: string, on: boolean) { if (!/units|door|vanity|wardrobe/.test(thing)) return; this.app.built.traced!.house.traverse((o) => { const k = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (!(o as THREE.Mesh).isMesh || !k || Array.isArray(k) || k.userData.coat !== thing || !k.normalScale) return; const n = (k.userData.bumps ??= k.normalScale.clone()) as THREE.Vector2; k.normalScale.copy(n).multiplyScalar(on ? 0.5 : 1); }); }
   /** how much light the room had before anything was painted */
   private base: number | null = null;
   /** starts a comparison afresh */

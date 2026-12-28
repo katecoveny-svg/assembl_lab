@@ -803,7 +803,10 @@ export class App {
   /** Has everything in the building made ready to draw, several surfaces at once and off the page's own thread. Left to the first frame, somebody's first
    *  visit stands still for seconds while a graphics card goes through them one by one; and it does again at the first step into another room.
    *  What has been made ready before is passed over, unless `again`: when a lamp is added, every surface has it to learn about */
-  async prime(again = false) {
+  async prime(again = false) { this.priming++; try { await this.makeReady(again); } finally { this.priming--; this.wake(0.3); } }
+  /** while surfaces are being made ready the renderer is set to draw them into something else, and a frame drawn then would go there too: none is, until it is done */
+  private priming = 0;
+  private async makeReady(again: boolean) {
     const r = this.renderer as unknown as Drawer, fresh: THREE.Object3D[] = [], was: THREE.Object3D[] = [], from = performance.now(), big = !!this.built.traced?.opened; if (again) this.known = new WeakMap();
     this.scene.updateMatrixWorld(); this.scene.traverseVisible((o) => {
       const m = o as THREE.Mesh; if (!(m.isMesh || (o as THREE.Line).isLine)) return; if (this.known.get(o) !== m.material) { fresh.push(o); this.known.set(o, m.material); } // (an opened building can have thousands: only what is in view)
@@ -1495,7 +1498,7 @@ export class App {
     const dt = Math.min(0.1, (now - this.lastT) / 1000);
     if (!this.paused && this.seen.wait === 0) this.pace(now - this.lastT);
     this.lastT = now;
-    if (this.paused || this.held) return;
+    if (this.paused || this.held || this.priming) return;
     if (this.playing) this.stepPlay();
     else if (this.walk.on) this.stepWalk(dt);
     else { if (this.traced) this.drift(dt); else this.controls.autoRotate = this.orbitOn && this.inside < 0.01; this.controls.update(); }
