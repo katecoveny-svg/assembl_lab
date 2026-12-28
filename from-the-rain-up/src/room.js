@@ -3,7 +3,7 @@
 // the hill through the glass is the same live hill. Millimetres from the middle of the chest, square to the cloth.
 import * as THREE from 'three/webgpu'
 import { Fn, uniform, attribute, varying, texture, uv, vec2, vec3, vec4, float, mix, smoothstep, exp, normalize, dot, cross, max, min, clamp, pow, sin, cos, length, abs, fract, floor, sqrt, sign, select, positionLocal, positionWorld, normalWorld, cameraPosition, If } from 'three/tsl'
-import { pack, picture, U, noise, hash, wild, settle } from './shared.js'
+import { pack, picture, U, noise, hash, wild, settle, plain } from './shared.js'
 import { K } from './knit.js'
 export const YAW = 10 * Math.PI / 180, CHEST = new THREE.Vector3(-43.4, 1450.6, 16), EYE = new THREE.Vector3(0, 1290, 750 / Math.tan(17 * Math.PI / 180)), PLATE = 1700, WIDE = 1.65
 const c = Math.cos(YAW), s = Math.sin(YAW)
@@ -19,8 +19,8 @@ function read (F, at, extra = []) {
 export async function room (r, H, D, N, { small = false } = {}) {
   const q = small ? '-s' : '', [shapes, cloth, plate, things] = await Promise.all([pack('room', Uint8Array), pack('jumper', Uint8Array), picture('room' + q, { srgb: false }), picture('things' + q, { srgb: false })]), group = new THREE.Group()
   // ---- a stitch pattern, photographed by the page from the live knitting: eight stitches by eleven
-  const NX = 8, NY = 11, tw = small ? 512 : 1024, tile = new THREE.RenderTarget(tw, tw, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 }); tile.texture.wrapS = tile.texture.wrapT = THREE.RepeatWrapping; tile.texture.anisotropy = 8
-  { const sc = new THREE.Scene(), home = N.group.parent; sc.background = new THREE.Color(.20, .165, .12); sc.add(N.group); const cam = new THREE.OrthographicCamera(-NX * K.W / 2, NX * K.W / 2, NY * K.H / 2, -NY * K.H / 2, .1, 40); cam.position.set(K.W / 2, K.H / 2, 20); cam.updateMatrixWorld(); const keep = [N.V.twist.value, N.V.thin.value, N.near.visible, N.far.visible]; N.V.twist.value = N.V.thin.value = 1; N.V.close.value = 0; N.near.visible = false; N.far.visible = true; r.setRenderTarget(tile); r.render(sc, cam); settle(r, tile); r.setRenderTarget(null); [N.V.twist.value, N.V.thin.value, N.near.visible, N.far.visible] = keep; if (home) home.add(N.group) }
+  const NX = 8, NY = 11, tw = small ? 512 : 1024, first = new THREE.RenderTarget(tw, tw, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, samples: 4 }); first.texture.wrapS = first.texture.wrapT = THREE.RepeatWrapping; first.texture.anisotropy = 8; let tile = first
+  { const sc = new THREE.Scene(), home = N.group.parent; sc.background = new THREE.Color(.20, .165, .12); sc.add(N.group); const cam = new THREE.OrthographicCamera(-NX * K.W / 2, NX * K.W / 2, NY * K.H / 2, -NY * K.H / 2, .1, 40); cam.position.set(K.W / 2, K.H / 2, 20); cam.updateMatrixWorld(); const keep = [N.V.twist.value, N.V.thin.value, N.near.visible, N.far.visible]; N.V.twist.value = N.V.thin.value = 1; N.V.close.value = 0; N.near.visible = false; N.far.visible = true; r.setRenderTarget(first); r.render(sc, cam); tile = plain(r, first); [N.V.twist.value, N.V.thin.value, N.near.visible, N.far.visible] = keep; if (home) home.add(N.group) }
   // ---- the jumper
   const J = read(cloth, 0, [[3, 1 / 4095], [2, 1 / 64], [3, 1 / 511], [1, 1 / 255]]), g = new THREE.BufferGeometry(), V = { match: uniform(1), show: uniform(1), sharp: uniform(1) }
   g.setAttribute('position', new THREE.BufferAttribute(J.P, 3)); g.setAttribute('light', new THREE.BufferAttribute(J.more[0], 3)); g.setAttribute('stitch', new THREE.BufferAttribute(J.more[1], 2)); g.setAttribute('normal', new THREE.BufferAttribute(J.more[2], 3)); g.setAttribute('rib', new THREE.BufferAttribute(J.more[3], 1)); g.setIndex(new THREE.BufferAttribute(J.I, 1))
@@ -61,7 +61,7 @@ export async function room (r, H, D, N, { small = false } = {}) {
   // look out: the hill from the house's own place on it, facing the way the camera faces
   const SITE = new THREE.Vector3(-20, 95, 150), dir = new THREE.Vector3()
   const outside = (world, cam, w, h) => { // it always faces square out of the window, wide enough for wherever we are looking
-    const k = small ? .75 : 1; out.setSize(Math.round(w * k), Math.round(h * k)); cam.getWorldDirection(dir); const x = dir.x * c + dir.z * s, z = -dir.x * s + dir.z * c, side = Math.abs(Math.atan2(x, -z)), t = Math.tan(cam.fov * Math.PI / 360) * 1.14 + Math.abs(dir.y) * 1.2, a = Math.tan(Math.min(1.25, Math.atan(Math.tan(cam.fov * Math.PI / 360) * w / h) * 1.08 + side))
+    const k = Math.min(1, Math.sqrt((small ? 6e5 : 1.6e6) / (w * h))); out.setSize(Math.round(w * k), Math.round(h * k)); cam.getWorldDirection(dir); const x = dir.x * c + dir.z * s, z = -dir.x * s + dir.z * c, side = Math.abs(Math.atan2(x, -z)), t = Math.tan(cam.fov * Math.PI / 360) * 1.14 + Math.abs(dir.y) * 1.2, a = Math.tan(Math.min(1.25, Math.atan(Math.tan(cam.fov * Math.PI / 360) * w / h) * 1.08 + side))
     eye.position.copy(SITE); eye.rotation.set(0, 0, 0); eye.fov = Math.atan(t) * 360 / Math.PI; eye.aspect = a / t; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); O.tan.value.set(a, t); H.tick(eye.position); r.setRenderTarget(out); r.render(world, eye); settle(r, out)
   }
   return { group, house, walls, goods, glass, jumper, V, O, out, eye, outside, tile, SITE }

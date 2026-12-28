@@ -1,7 +1,7 @@
 // The same fibre, spun and knitted. Millimetres: x along a row of stitches, y up the cloth, z out of its face.
 // Two plies of about ninety-five fibres each, twisted one way and then together the other; plain knit, drawn from its loops.
 import * as THREE from 'three/webgpu'
-import { Fn, uniform, attribute, varying, texture3D, vec2, vec3, vec4, float, mix, smoothstep, exp, normalize, dot, cross, max, min, clamp, pow, sin, cos, length, abs, fract, floor, sqrt, sign, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, modelWorldMatrix, positionLocal } from 'three/tsl'
+import { Fn, uniform, attribute, varying, texture3D, vec2, vec3, vec4, float, mix, smoothstep, exp, normalize, dot, cross, max, min, clamp, pow, sin, cos, length, abs, fract, floor, sqrt, sign, select, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, modelWorldMatrix, positionLocal } from 'three/tsl'
 import { SUNLIGHT, noise, VEIL, shy } from './shared.js'
 export const K = { W: 1.62, H: 1.17, tall: 2.14, lean: .225, deep: .262, yarn: .285, ply: .132, tube: .158, long: 6.35, fold: .19, spin: .35, r: .00925 }
 const TAU = Math.PI * 2, h1 = Fn(([n]) => fract(sin(n.mul(12.9898).add(4.137)).mul(43758.5453)))
@@ -41,7 +41,10 @@ export function knit ({ close = { n: 190, seg: 96, cols: 5, rows: 6 }, wide = { 
       const pa = along.mul(K.fold * TAU).add(ply.mul(Math.PI)).add(row.mul(TAU)), migrate = sin(along.mul(fa.mul(.5).add(.35)).add(fb.mul(TAU))).mul(.26).add(.80), hair = smoothstep(.915, .935, fs).mul(V.soft), puff = pow(max(sin(along.mul(fa.mul(.5).add(.35)).add(fb.mul(40))), 0), 2).mul(hair).mul(fa.mul(fa).mul(.30).add(.05))
       const ra = sqrt(fb.mul(.86).add(.14)).mul(K.tube).mul(migrate).mul(V.thin).add(puff), fang = along.mul(-K.spin * TAU).mul(V.twist).add(fa.mul(TAU)).add(sin(along.mul(.9).add(fs.mul(30))).mul(.30))
       const q = vec2(cos(pa), sin(pa)).mul(K.ply).add(vec2(cos(fang), sin(fang)).mul(ra)).add(vec2(sin(along.mul(fs.mul(1.6).add(2.9)).add(fs.mul(50))), cos(along.mul(fa.mul(1.5).add(2.6)).add(fa.mul(50)))).mul(fb.mul(.016).add(.012))).add(vec2(sin(along.mul(7.7).add(fa.mul(90))), cos(along.mul(6.9).add(fb.mul(90)))).mul(.0055))
-      return { p: a.add(o).add(N.mul(q.x)).add(B.mul(q.y)), out: N.mul(q.x).add(B.mul(q.y)), mid: a.add(o) } }
+      // on the inside of a bend there is only so much room: a fibre may not come so far in that it would have to turn back on itself
+      const Q = tt.sub(.5).mul(TAU), s2 = sin(Q.mul(2)), c2 = cos(Q.mul(2)), v = vec3(c2.mul(2 * K.lean).add(1 / TAU).mul(K.W), sin(Q).mul(-K.tall / 2), s2.mul(2 * K.deep)), w2 = vec3(s2.mul(-4 * K.W * K.lean), cos(Q).mul(-K.tall / 2), c2.mul(4 * K.deep)), vv = dot(v, v), kn = w2.sub(v.mul(dot(v, w2).div(vv))).div(vv)
+      const off = N.mul(q.x).add(B.mul(q.y)), s = dot(off, kn), room = select(s.greaterThan(.55), float(.55).add(float(1).sub(exp(float(.55).sub(s).div(.27))).mul(.27)).div(max(s, .1)), float(1)), out = off.mul(room)
+      return { p: a.add(o).add(out), out, mid: a.add(o) } }
     const A = piece(t), Bn = piece(t.add(.006)), p = A.p.toVar(), T = normalize(Bn.p.sub(p)).toVar()
     const wide_ = float(K.r).mul(fs.mul(.34).add(.83)).mul(half ? float(1.42) : mix(mix(float(1.42), float(1), V.close), mix(float(0), float(1), V.close), who.w))
     const world = shy(modelWorldMatrix.mul(vec4(p, 1)).xyz, V.clear).toVar(), Tw = normalize(modelWorldMatrix.mul(vec4(T, 0)).xyz).toVar(), eye = normalize(cameraPosition.sub(world)).toVar(), side = normalize(cross(Tw, eye)).toVar(), sc = length(modelWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz)

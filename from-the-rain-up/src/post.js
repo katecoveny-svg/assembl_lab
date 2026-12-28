@@ -26,10 +26,11 @@ export class Post {
       const s = mix(c.mul(12.92), pow(max(c, 1e-5), vec3(1 / 2.4)).mul(1.055).sub(.055), smoothstep(.003, .0033, c)); return vec4(s.add(hash(st.mul(971.3).add(U.time.fract())).sub(.5).div(255)), 1)
     })())
   }
-  size (w, h) { if (this.w === w && this.h === h) return; this.w = w; this.h = h; for (const t of [this.now, this.then, this.a, this.b]) t.setSize(w, h); this.glow.forEach((g, i) => g.setSize(Math.max(2, w >> (i * 1.5 + 2)), Math.max(2, h >> (i * 1.5 + 2)))); this.n = 0 }
+  size (w, h) { if (this.w === w && this.h === h) return; this.w = w; this.h = h; for (const t of [this.now, this.a, this.b]) t.setSize(w, h); this.glow.forEach((g, i) => g.setSize(Math.max(2, w >> (i * 1.5 + 2)), Math.max(2, h >> (i * 1.5 + 2)))); this.n = 0 }
   // draw: a function that puts the scene into the target it is given, with a nudge across the lens and across the pixel. next: another to dissolve to, k of the way
   frame (draw, still, most = 48, next = null, k = 0) {
     if (!still) this.n = 0; else if (this.n >= most) return false
+    const both = next && k > .001; if (both) { this.idle = 0; if (this.then.width !== this.w || this.then.height !== this.h) this.then.setSize(this.w, this.h) } else if (this.then.width > 4 && ++this.idle > 120) this.then.setSize(4, 4) // the second picture is only kept while one scene is giving way to another
     const i = this.n, j = still ? [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5] : [0, 0], a = 2 * Math.PI * halton(i + 1, 5), q = Math.sqrt(halton(i + 1, 7)), r = this.r
     const l = still ? [Math.cos(a) * q, Math.sin(a) * q] : [0, 0], two = next && k > .001; if (!two || k < .999) draw(this.now, j, l); if (two) next(this.then, j, l); this.both.value = two ? k : 0
     this.weight.value = 1 / (i + 1); this.tNow.value = this.now.texture; this.tOld.value = this.a.texture; r.setRenderTarget(this.b); this.add.render(r); [this.a, this.b] = [this.b, this.a]; this.n++

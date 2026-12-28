@@ -14,7 +14,7 @@ export const LOOKS = {
   high: { tall: ltrack([[.305, 253], [.315, 236], [.345, 180], [.40, 124], [.425, 120], [.475, 62], [.50, 62], [.565, 54], [.60, 5], [.632, .5], [.66, .10]]), x: track([[.34, 0], [.40, 8], [.43, 8], [.565, 8], [.592, 0]]), y: track([[.315, 90], [.40, 45], [.43, 46], [.475, 70], [.49, 70], [.565, 22], [.60, 8]]) },
   rise: track([[.30, 0], [.40, .10]]),
   // spun, plied and knitted
-  cloth: ltrack([[.655, .056], [.665, .056], [.70, .8], [.735, 2.6], [.795, 12.5], [.825, 32], [.865, 210], [.905, 760], [.95, 1440], [1, 1500]]), clothHigh: ltrack([[.655, .10], [.665, .10], [.70, 1.4], [.735, 4.2], [.795, 14], [.825, 40], [.865, 260], [.905, 860], [.95, 1560], [1, 1620]]), twist: s => ramp(.672, .725, s), thin: s => 2.4 - 1.4 * ramp(.672, .735, s)
+  cloth: ltrack([[.655, .056], [.665, .056], [.70, .8], [.735, 2.6], [.795, 12.5], [.825, 32], [.865, 210], [.905, 760], [.95, 1440], [1, 1500]]), clothHigh: ltrack([[.655, .10], [.665, .10], [.70, 1.4], [.735, 4.2], [.795, 14], [.825, 40], [.865, 260], [.905, 860], [.95, 1560], [1, 1620]]), twist: s => ramp(.672, .725, s), thin: s => 1.75 - .75 * ramp(.672, .735, s)
 }
 export const tiltOf = L => -48 + 37 * ramp(Math.log(40), Math.log(430), Math.log(L))
 export class Trip {
@@ -47,7 +47,7 @@ export class Trip {
       const W = H * asp, d = H / 2 / Math.tan(17 * DEG), l = Math.log(H), back = ramp(Math.log(60), Math.log(1250), l), yaw = YAW * back - n.x * .055 * (1 - back * .45), z0 = .2 * (1 - back)
       const x = p[0] + (this.rest.x - p[0]) * back, y = p[1] + (this.rest.y - p[1]) * back, z = z0 + (this.rest.z - z0) * back, rise = (.04 * (1 - back) - n.y * .045 * (1 - back * .5)) * d; c.aspect = asp; c.fov = 34
       c.position.set(x - Math.sin(yaw) * d, y + rise, z + Math.cos(yaw) * d); c.up.set(0, 1, 0); c.lookAt(x, y, z); c.near = d * .04; c.far = Math.max(d * 40 + 50, back > 0 || H > 9 ? 9000 : 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.lens.d = d; this.lens.r = Math.min(d * .02, 2.4 + d * .0002)
-      N.V.twist.value = LOOKS.twist(s); N.V.thin.value = LOOKS.thin(s); N.V.soft.value = ramp(.5, 1.7, H); N.V.veil.value = ramp(.62, .12, H); N.V.clear.value = H < 6 ? d : 0; N.show(W, H); const two = this.two.mesh, k = ramp(.70, .72, s); two.visible = H < 1.6 && k < 1; two.position.set(p[0], p[1], .20 - .0085 - .16 * k); two.rotation.z = .4147
+      N.V.twist.value = LOOKS.twist(s); N.V.thin.value = LOOKS.thin(s); N.V.soft.value = ramp(.5, 1.7, H); N.V.veil.value = ramp(1.15, .22, H); N.V.clear.value = H < 6 ? d : 0; N.show(W, H); const two = this.two.mesh, k = ramp(.70, .72, s); two.visible = H < 1.6 && k < 1; two.position.set(p[0], p[1], .20 - .0085 - .16 * k); two.rotation.z = .4147
       const r = this.R ? ramp(Math.log(10.5), Math.log(tall ? 13.5 : 12.2), l) : 0; if (this.R) this.R.V.match.value = this.R.match + (1 - this.R.match) * ramp(Math.log(20), Math.log(500), l)
       if (s < .67) { out.b = 'cloth'; out.k = ramp(.658, .667, s) } else if (r >= 1) out.a = 'room'; else { out.a = 'cloth'; if (r > 0) { out.b = 'room'; out.k = r } }
       if (s >= .67) this.wide = W / 1000

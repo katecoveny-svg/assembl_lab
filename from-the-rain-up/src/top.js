@@ -18,19 +18,19 @@ export function top (tips, clumps, sheet, { small = false } = {}) {
   const eyeward = (wy, wz) => [wy.mul(C).sub(wz.mul(S)), wy.mul(S).add(wz.mul(C))], sunny = vec3(.836, .465, .291)
   // the tips of the staples standing on it
   const nap = side => {
-    const rnd = chance(side < 0 ? 71 : 72), gap = small ? 8.4 : 5.9, D = side < 0 ? 235 : 130, W = 225, A = [], cells = new Map(), key = (i, j) => i * 4096 + j
+    const rnd = chance(side < 0 ? 71 : 72), gap = small ? 6.6 : 4.5, D = side < 0 ? 235 : 130, W = 225, A = [], cells = new Map(), key = (i, j) => i * 4096 + j
     for (let q = 0, N = Math.round(2 * W * D / (gap * gap) * 3); q < N; q++) { const x = (rnd() * 2 - 1) * W, d = (side < 0 ? 2 : 8) + rnd() * D, i = Math.floor((x + W) / gap) + 2, j = Math.floor(d / gap) + 2; let near = false; for (let a = -1; a < 2 && !near; a++) for (let b = -1; b < 2; b++) { const o = cells.get(key(i + a, j + b)); if (o && Math.hypot(o[0] - x, o[1] - d) < gap) { near = true; break } } if (near) continue; cells.set(key(i, j), [x, d]); A.push(x, d, rnd(), rnd()) }
-    const g = lock(small ? 12 : 34, small ? 2 : 3, rnd); g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.instanceCount = A.length / 4
+    const g = lock(small ? 12 : 30, small ? 2 : 3, rnd); g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.instanceCount = A.length / 4
     const m = new THREE.NodeMaterial(); m.side = THREE.DoubleSide
     const spot = attribute('spot', 'vec4'), foot = attribute('foot', 'vec4'), t = positionLocal.x, x = spot.x, d = spot.y, { lean, shut, curve, tuck, set } = lie(side, x, d), high = float(DEEP - 3).sub(tuck), n = vec3(0, cos(lean), sin(lean).mul(side)), e1 = vec3(1, 0, 0), e2 = vec3(0, sin(lean).mul(-side), cos(lean))
-    const flop = e1.mul(sin(x.mul(.027).add(d.mul(.019 * side))).mul(.55).add(spot.z.sub(.5).mul(.9))).add(e2.mul(sin(d.mul(.034 * side).sub(x.mul(.016)).add(1.7)).mul(.45).add(spot.w.sub(.35).mul(.9)))), { out, loc, dir } = rise({ n, e1, e2, lean: flop, wide: float(3.9), tall: float(10.5).mul(positionLocal.z).mul(spot.w.mul(.5).add(.75)) })
-    const crimp = e1.mul(sin(t.mul(17).add(foot.z.mul(6))).mul(small ? 0 : .22)), q = vec3(x, curve.add(high.mul(cos(lean))), d.add(set).add(high.mul(sin(lean))).mul(side).add(stray(x))).add(loc).add(crimp), [py, pz] = eyeward(q.y, q.z), [dy, dz] = eyeward(dir.y, dir.z), p = vec3(q.x, py, pz), eye = cameraPosition.sub(p), across = normalize(cross(vec3(dir.x, dy, dz), eye))
+    const flop = e1.mul(sin(x.mul(.027).add(d.mul(.019 * side))).mul(.55).add(spot.z.sub(.5).mul(.9))).add(e2.mul(sin(d.mul(.034 * side).sub(x.mul(.016)).add(1.7)).mul(.45).add(spot.w.sub(.35).mul(.9)))), { out, loc, dir } = rise({ n, e1, e2, lean: flop, wide: float(4.1), tall: float(9.6).mul(positionLocal.z).mul(spot.w.mul(.5).add(.75)) })
+    const crimp = e1.mul(sin(t.mul(17).add(foot.z.mul(6))).mul(small ? 0 : .22)), q = vec3(x, curve.add(high.mul(cos(lean))), d.add(set).add(high.mul(sin(lean))).mul(side).add(stray(x))).add(loc).add(crimp), [py, pz] = eyeward(q.y, q.z), [dy, dz] = eyeward(dir.y, dir.z), p = vec3(q.x, py, side < 0 ? min(pz, mix(float(400), float(-.5), smoothstep(.55, 1, V.far.div(LEAN)))) : pz), eye = cameraPosition.sub(p), across = normalize(cross(vec3(dir.x, dy, dz), eye))
     place(m, p.add(across.mul(positionLocal.y.mul(max(float(small ? .95 : .44).mul(float(1).sub(t.mul(t).mul(.45))), length(eye).mul(V.px).mul(.5))).mul(.5))))
     const vo = varying(out.mul(.85).add(n.mul(.62)).add(flop.mul(t).mul(.8))), vt = varying(vec4(t, foot.z, spot.z, shut)), vx = varying(vec2(x, d.mul(side)).div(A_).add(.5)), vs = varying(positionLocal.y)
     m.fragmentNode = Fn(() => {
       vt.x.greaterThan(vt.y.mul(.30).add(.72)).discard()
       const lit = clamp(dot(normalize(vo), sunny).mul(.86).add(.30), .04, 1.2).div(.675), up = smoothstep(.10, .95, vt.x), big = noise(vx.mul(1.7)).mul(.3).add(noise(vx.mul(.6).add(9)).mul(.4)).add(.65)
-      return vec4(vec3(.205, .160, .112).add(vec3(.020, .0165, .0125)).mul(mix(1, clamp(lit, .25, 1.9), .72)).mul(mix(.50, 1.24, up)).mul(vt.y.mul(.42).add(.80)).mul(big).mul(float(1).sub(vs.mul(vs).mul(.18))), 1)
+      return vec4(vec3(.205, .160, .112).add(vec3(.020, .0165, .0125)).mul(mix(1, clamp(lit, .40, 1.8), .66)).mul(mix(.62, 1.2, up)).mul(vt.y.mul(.42).add(.80)).mul(big).mul(float(1).sub(vs.mul(vs).mul(.18))), 1)
     })()
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; group.add(mesh); return mesh
   }
@@ -45,7 +45,7 @@ export function top (tips, clumps, sheet, { small = false } = {}) {
     const tall = float(DEEP - 5).add(h.mul(9)).sub(tuck), wy = curve.add(tall.mul(cos(lean))), wz = d.add(set).add(tall.mul(sin(lean))).mul(side).add(stray(x))
     place(m, vec3(x, wy.mul(C).sub(wz.mul(S)), wy.mul(S).add(wz.mul(C))))
     const vu = varying(at), vd = varying(d), vl = varying(lean)
-    m.fragmentNode = Fn(() => { const big = noise(vu.mul(1.7)).mul(.3).add(noise(vu.mul(.6).add(9)).mul(.4)).add(.65), edge = smoothstep(0, 9, vd).mul(.5).add(.5); return vec4(mix(outside(tips, clumps, vu, SIDE, V.fine), vec3(.86), V.blur).mul(mix(1, .55, V.nap)).mul(vec3(.1375, .111, .081)).mul(vec3(1.13, 1.09, 1.04)).add(vec3(.020, .0165, .0125)).mul(big).mul(mix(1, edge, smoothstep(.02, .3, abs(vl)))), 1) })()
+    m.fragmentNode = Fn(() => { const big = noise(vu.mul(1.7)).mul(.3).add(noise(vu.mul(.6).add(9)).mul(.4)).add(.65), edge = smoothstep(0, 9, vd).mul(.5).add(.5); return vec4(mix(outside(tips, clumps, vu, SIDE, V.fine), vec3(.86), max(V.blur, V.nap.mul(.45))).mul(mix(1, .74, V.nap)).mul(vec3(.1375, .111, .081)).mul(vec3(1.13, 1.09, 1.04)).add(vec3(.020, .0165, .0125)).mul(big).mul(mix(1, edge, smoothstep(.02, .3, abs(vl)))), 1) })()
     return add(g, m)
   }
   const far = lip(-1), near = lip(1), tufts = [nap(-1), nap(1)], X = sheet.W, Y = sheet.tall, at = (x, y) => vec2(x.div(X).add(.5), float(1).sub(y.sub(sheet.low).div(Y)))

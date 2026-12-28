@@ -3,7 +3,7 @@
 // fine ladder of positions, and the ladder is drawn a rung finer each time we come twice as near.
 import * as THREE from 'three/webgpu'
 import { Fn, uniform, attribute, varying, vec2, vec3, vec4, float, int, mix, smoothstep, exp, normalize, dot, cross, max, min, clamp, pow, sin, cos, length, abs, fract, floor, sqrt, sign, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, modelWorldMatrix, positionLocal, If } from 'three/tsl'
-import { U, SUNLIGHT, noise, VEIL, settle, shy } from './shared.js'
+import { U, SUNLIGHT, noise, VEIL, plain, shy } from './shared.js'
 const h1 = Fn(([n]) => fract(sin(n.mul(12.9898).add(4.137)).mul(43758.5453)))
 const h2 = Fn(([a, b]) => fract(sin(a.mul(127.1).add(b.mul(311.7)).add(1.7)).mul(43758.5453)))
 const TAU = Math.PI * 2
@@ -78,7 +78,7 @@ export function fleece ({ across = 1300, layers = 3, up = 132 } = {}) {
   // sheet: the same wool, eighteen staples wide and the whole staple tall, drawn once at its finest and kept as a picture. it lies behind
   // the live fibres, and stands in for them when there are too many to draw. where there is no wool it is clear
   const sheet = (r, wide) => {
-    const W = WOOL.staple * 18, tall = 96, high = Math.round(wide * tall / W), rt = new THREE.RenderTarget(wide, high, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, samples: 4, depthBuffer: true })
+    const W = WOOL.staple * 18, tall = 96, high = Math.round(wide * tall / W), rt = new THREE.RenderTarget(wide, high, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4, depthBuffer: true })
     rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.anisotropy = 8
     const s = new THREE.Scene(), home = mesh.parent; s.add(mesh); const c = new THREE.OrthographicCamera(-W / 2, W / 2, tall - 2, -2, 1, 60); c.position.set(0, 0, 30); c.updateMatrixWorld(); const auto = r.autoClear, bands = 5, cc = new THREE.Color(); r.getClearColor(cc); const ca = r.getClearAlpha()
     r.setClearColor(0x5a4630, 0); r.setRenderTarget(rt); r.clear(); r.autoClear = false; const strip = V.strip.value.clone(); V.strip.value.set(1e4, 1e4, 0, 0)
@@ -86,7 +86,7 @@ export function fleece ({ across = 1300, layers = 3, up = 132 } = {}) {
     for (let i = 0; i < bands; i++) for (let j = 0; j < cols; j++) {
       const a = i * tall / bands - 2, b = (i + 1) * tall / bands - 2; show(-W / 2 + (j + .5) * cell, (a + b) / 2, cell, b - a, px); V.low.value = a - .1; V.span.value = b - a + .2; r.render(s, c)
     }
-    r.autoClear = auto; settle(r, rt); r.setClearColor(cc, ca); r.setRenderTarget(null); V.strip.value.copy(strip); if (home) home.add(mesh); return { texture: rt.texture, W, tall, low: -2 }
+    r.autoClear = auto; r.setClearColor(cc, ca); r.setRenderTarget(null); V.strip.value.copy(strip); if (home) home.add(mesh); return { texture: plain(r, rt).texture, W, tall, low: -2 }
   }
   const covers = px => across * .2048 / 2 ** Math.floor(Math.max(0, Math.log2(.4096 / Math.max(px * .72, WOOL.r * 1.6))))
   return { mesh, V, show, WOOL, sheet, covers }

@@ -1,6 +1,6 @@
 // What every part of the journey shares: files, the sun, and the noise that stands in for grain.
 import * as THREE from 'three/webgpu'
-import { Fn, fract, sin, dot, vec2, vec3, float, floor, mix, uniform, screenUV, smoothstep, exp, texture, dFdx, dFdy, pow, abs, select, max, clamp, vec4, cameraPosition, cameraViewMatrix } from 'three/tsl'
+import { Fn, fract, sin, dot, vec2, vec3, float, floor, mix, uniform, screenUV, smoothstep, exp, texture, dFdx, dFdy, pow, abs, select, max, clamp, vec4, cameraPosition, cameraViewMatrix, uv } from 'three/tsl'
 const HERE = new URL('../light/', document.currentScript?.src || import.meta.url)
 export const BASE = { url: HERE }
 export const at = n => new URL(n, BASE.url).href + '?v=' + ISSUE
@@ -55,5 +55,10 @@ export const shy = (world, d) => { const v = world.sub(cameraPosition), z = came
 // three's WebGL 2 path makes a target's smaller copies before the picture itself has arrived; drawing nothing over it once more puts that right
 const NONE = new THREE.Scene(), NOEYE = new THREE.Camera()
 export const settle = (r, target) => { if (!r.backend.isWebGLBackend || !target.samples || !target.texture.generateMipmaps) return; const a = r.autoClear; r.autoClear = false; r.setRenderTarget(target); r.render(NONE, NOEYE); r.autoClear = a }
+// a picture that will not change is kept as a plain copy, and the four-times-finer one it was drawn in is let go
+export const plain = (r, t) => {
+  const o = new THREE.RenderTarget(t.width, t.height, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: t.texture.wrapS, wrapT: t.texture.wrapT, anisotropy: t.texture.anisotropy, depthBuffer: false }), m = new THREE.NodeMaterial(), a = r.autoClear
+  m.fragmentNode = texture(t.texture, uv()); m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; const q = new THREE.QuadMesh(m); r.autoClear = true; r.setRenderTarget(o); q.render(r); r.setRenderTarget(null); r.autoClear = a; m.dispose(); t.dispose(); return o
+}
 // wool so far out of focus that it is only light: what lies behind the one fibre at the closest
 export const VEIL = Fn(() => { const p = screenUV, x = p.x.sub(.5), y = float(.5).sub(p.y), l = smoothstep(-.55, .5, x.mul(.9).add(y.mul(.35))), b = x.sub(.24), c = y.sub(.08); return mix(vec3(.30, .235, .145), vec3(.80, .70, .54), l).add(vec3(.42, .37, .28).mul(exp(b.mul(b).mul(16).add(c.mul(c).mul(11)).negate()))) })
