@@ -1,4 +1,5 @@
 // The tracer in a worker of its own, so the 3D view keeps moving while light is worked out.
+import { Crew } from './crew';
 import { Tracer, type Lights } from './trace';
 import { ask, bright, inSight, slow, stand, type SlowLamp } from './slowtrace';
 import { askDay, day, hour, lookDay, standDay, windows } from './slowday';
@@ -7,17 +8,23 @@ let t: Tracer | null = null, next: { id: number; lights: Lights } | null = null;
 /** how much light each room had, at the hour being shown, with nothing painted: what a new colour is set against. And what is painted just now */
 let bare: Map<string, [number, number, number] | null> | null = null; const coats = new Map<string, number[]>();
 const w = self as unknown as { onmessage: (e: MessageEvent) => void; postMessage: (m: unknown, move?: Transferable[]) => void };
+/** those who help it, and what is still to be done, in the order it was asked for */
+let crew = new Crew(), line: Promise<unknown> = Promise.resolve();
+const then = (f: () => unknown) => { line = line.then(f).catch((err) => w.postMessage({ error: String(err) })); }, turn = () => new Promise((r) => setTimeout(r, 0));
 w.onmessage = (e) => {
   const m = e.data;
-  try {
-    if (m.soup) { const t0 = performance.now(); t = new Tracer(m.soup, m.floors, m.house, m.opt); const map = t.packMap(); w.postMessage({ plan: t.plan, map, hang: t.hang, ms: performance.now() - t0, points: t.count, tris: m.soup.tris }, [map.buffer]); }
-    if (m.lights && !m.slow) { next = m; setTimeout(run, 0); }   // the newest hour asked for wins
-    if (m.slow) slowly(m);
-  } catch (err) { w.postMessage({ error: String(err) }); }
+  if (m.crew) crew = new Crew(m.crew);
+  if (m.lost !== undefined) crew.lost(m.lost);
+  if (m.soup) then(async () => {
+    const t0 = performance.now(), own = new Tracer(m.soup, m.floors, m.house, m.opt, true); await turn();   // (whoever is here has said so by now)
+    await own.share(crew); t = own; const map = t.packMap(); w.postMessage({ plan: t.plan, map, hang: t.hang, ms: performance.now() - t0, points: t.count, tris: m.soup.tris, of: crew.of }, [map.buffer]);
+  });
+  if (m.lights && !m.slow) { next = m; setTimeout(() => then(run), 0); }   // the newest hour asked for wins
+  if (m.slow) then(() => slowly(m));
 };
-function run() {
+async function run() {
   if (!t || !next) return; const { id, lights } = next; next = null; const t0 = performance.now();
-  try { t.light(lights); bare = null; const data = t.pack(); w.postMessage({ id, data, ms: performance.now() - t0 }, [data.buffer]); } catch (err) { w.postMessage({ error: String(err) }); }
+  try { await t.lightBy(crew, lights); bare = null; const data = t.pack(); w.postMessage({ id, data, ms: performance.now() - t0 }, [data.buffer]); } catch (err) { w.postMessage({ error: String(err) }); }
 }
 /** one lamp with its light slowed down (slowtrace.ts): where to stand to watch it, its light by how far it has gone, how bright that will be, and a spot that is touched */
 function slowly(m: any) {

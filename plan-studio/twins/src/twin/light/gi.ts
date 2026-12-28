@@ -41,7 +41,7 @@ export class TracedLight {
   private atlas: THREE.Data3DTexture; private map: THREE.DataTexture;
   /** crowns over the wider ground: [cover, level of the ground, how high they stand] */
   private crowns: THREE.DataTexture; private cMin = shared(new THREE.Vector2(-1e5, -1e5)); private cSpan = shared(1); private cOn = shared(0);
-  private worker: Worker | null = null; private seq = 0; private got: ((ok: boolean) => void)[] = [];
+  private worker: Worker | null = null; private helpers: Worker[] = []; /** the workers are up, with nothing to do yet */ private idle = false; private seq = 0; private got: ((ok: boolean) => void)[] = [];
   plan: Plan | null = null; stats = { gather: 0, build: 0, trace: 0, points: 0, tris: 0 };
   /** where a light would hang in each room of a building opened from a file: x, ceiling, z, floor */
   hang: number[] = [];
@@ -54,12 +54,22 @@ export class TracedLight {
   /** told each time new light has gone in */
   onLight: (() => void) | null = null;
 
+  /** gets the workers going: one that is asked for the light, and others to cast rays with it (crew.ts), as many as the machine has cores to spare */
+  prepare() {
+    this.stop(); const cores = navigator.hardwareConcurrency || 2, n = cores >= 8 ? 3 : cores >= 6 ? 2 : cores >= 4 ? 1 : 0, ends: MessagePort[] = [];
+    try {
+      const w = (this.worker = new Worker(new URL('./trace.worker.ts', import.meta.url), { type: 'module' })); this.idle = true;
+      for (let i = 0; i < n; i++) { const h = new Worker(new URL('./crew.worker.ts', import.meta.url), { type: 'module' }), c = new MessageChannel(); h.onerror = (e) => { e.preventDefault(); w.postMessage({ lost: i }); }; h.postMessage({ port: c.port1 }, [c.port1]); ends.push(c.port2); this.helpers.push(h); }
+      w.postMessage({ crew: ends }, ends);
+    } catch (e) { console.warn('no worker for the light', e); if (!this.idle) this.worker = null; }
+  }
+  private stop() { this.worker?.terminate(); for (const h of this.helpers) h.terminate(); this.worker = null; this.helpers = []; this.idle = false; }
   /** hands the building to the worker; resolves when its rays are cast, or false if this browser cannot */
   start(soup: Soup, floors: FloorRect[], house: { min: [number, number, number]; max: [number, number, number] }, opt: Reach): Promise<boolean> {
-    this.worker?.terminate(); this.worker = null; this.settle(false); this.hear?.({ slow: 'all', error: 'started again' });
+    if (!this.idle) { this.settle(false); this.hear?.({ slow: 'all', error: 'started again' }); this.prepare(); } this.idle = false;
     return new Promise((done) => {
-      try { this.worker = new Worker(new URL('./trace.worker.ts', import.meta.url), { type: 'module' }); } catch (e) { console.warn('no worker for the light', e); done(false); return; }
-      const w = this.worker; w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); this.worker = null; this.hear?.({ slow: 'all', error: e.message }); };
+      const w = this.worker; if (!w) { done(false); return; }
+      w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); this.stop(); this.hear?.({ slow: 'all', error: e.message }); };
       w.onmessage = (e: MessageEvent) => {
         const m = e.data;
         if (m.slow) { this.hear?.(m); return; }
@@ -182,7 +192,7 @@ export class TracedLight {
     const x = Math.max(r[o], Math.min(r[o + 1], Math.round((p.x - L.min[0]) / L.step[0] - 0.5))), z = Math.max(r[o + 2], Math.min(r[o + 3], Math.round((p.z - L.min[2]) / L.step[2] - 0.5))), y = Math.max(y0, Math.min(y1, Math.round((p.y - L.min[1]) / L.step[1] - 0.5)));
     return [0, 1, 2].map((a) => un(d[((a * L.n[2] + z) * P.tex.h * P.tex.w + y * P.tex.w + x) * 4])) as [number, number, number];
   }
-  dispose() { this.worker?.terminate(); this.worker = null; this.atlas.dispose(); this.map.dispose(); this.crowns.dispose(); }
+  dispose() { this.stop(); this.atlas.dispose(); this.map.dispose(); this.crowns.dispose(); }
 }
 
 /** the traced light in use on this page, if any */

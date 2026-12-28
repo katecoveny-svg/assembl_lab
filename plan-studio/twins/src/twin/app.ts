@@ -238,7 +238,7 @@ export class App {
     this.built = await this.project.build(this);
     if (this.built.traced && !new URLSearchParams(location.search).has('plainlight')) {
       const L = this.L = await import('./light');
-      this.traced = new L.TracedLight(this.built.traced.opened?.deep); L.useTraced(this.traced); this.ready = new L.Ready(this.renderer); this.heaven = new L.PlanSky(`${import.meta.env.BASE_URL}../tex/sky/`);
+      this.traced = new L.TracedLight(this.built.traced.opened?.deep); L.useTraced(this.traced); this.traced.prepare(); this.ready = new L.Ready(this.renderer); this.heaven = new L.PlanSky(`${import.meta.env.BASE_URL}../tex/sky/`);
       this.scene.backgroundNode = this.heaven.node as never;
     }
     if (this.built.look === 'editorial') {
