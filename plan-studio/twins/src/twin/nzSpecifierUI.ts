@@ -133,6 +133,8 @@ export interface SpecifierHostOpts {
   onChange?: (selections: SpecSelections) => void;
   /** a building opened from a file keeps the finishes its own materials gave it: only what a person picks here is painted on */
   opened?: boolean;
+  /** what the drawings themselves say, where the panel has a match for it: it starts from these, and paints nothing over them until something else is picked */
+  drawn?: Partial<SpecSelections>;
 }
 
 function estimateFloorArea(bounds: THREE.Box3): number {
@@ -155,7 +157,7 @@ function meanOf(t: THREE.Texture): [number, number, number] {
 
 /** the surfaces, in the colours picked. A surface drawn with its own colours in its picture keeps them until something else is picked for it, and then takes that colour, not that colour over its own */
 export function paintSurfaces(host: SpecifierHostOpts, selections: SpecSelections, only: Set<SpecCategoryId> | null = null) {
-  const on = (c: SpecCategoryId) => !only || only.has(c), first = completeSpecSelections(), same = (c: SpecCategoryId) => selections[c] === first[c];
+  const on = (c: SpecCategoryId) => !only || only.has(c), first = completeSpecSelections(host.drawn), same = (c: SpecCategoryId) => selections[c] === first[c];
   const clad = getSpecOption('cladding', selections.cladding);
   const roof = getSpecOption('roof', selections.roof);
   const join = getSpecOption('joinery', selections.joinery);
@@ -199,7 +201,7 @@ export function paintSurfaces(host: SpecifierHostOpts, selections: SpecSelection
 
       if (target) {
         seen.add(m);
-        const own = std.map && !std.userData?.scanned ? std.map : null;
+        const own = std.map && (!std.userData?.scanned || std.userData?.asDrawn) ? std.map : null;
         if (own) {
           let was = drawn.get(m); if (!was) drawn.set(m, (was = { colour: std.color.clone(), roughness: std.roughness, metalness: std.metalness }));
           if (same(cat)) { std.color.copy(was.colour); std.roughness = was.roughness; std.metalness = was.metalness; continue; }
@@ -288,7 +290,7 @@ export function mountNzSpecifier(host: SpecifierHostOpts) {
   }
 
   const qs = new URLSearchParams(location.search);
-  let selections: SpecSelections = decodeSpecSelections(qs.get('spec')) ?? completeSpecSelections();
+  let selections: SpecSelections = decodeSpecSelections(qs.get('spec')) ?? completeSpecSelections(host.drawn);
   // what has been picked here, or came with the link: an opened building is painted with these and nothing else
   const picked = host.opened ? new Set<SpecCategoryId>(qs.get('spec') ? (Object.keys(selections) as SpecCategoryId[]).filter((c) => selections[c] !== completeSpecSelections()[c]) : []) : null;
   const paint = () => { applySpecToScene(host, selections, floraHolder, picked); host.app.relight?.(); };

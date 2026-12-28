@@ -60,7 +60,7 @@ if (window === window.top) {
     const timber = project === '16a'
     still.alt = timber ? 'Cutaway of a timber home in the 16A study.' : 'An example of a raised house in the bush.'
     still.src = timber ? '/catalogue/shots/plan-studio__twins__16a.webp'
-      : './hero.webp'
+      : './home.webp'
     cover.append(still)
   }
   // Keep the viewer's status and handlers intact. Its boot routine catches
