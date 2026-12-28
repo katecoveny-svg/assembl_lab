@@ -2,13 +2,14 @@
 import { Tracer, type Lights } from './trace';
 import { ask, bright, inSight, slow, stand, type SlowLamp } from './slowtrace';
 import { askDay, day, hour, lookDay, standDay, windows } from './slowday';
+import { floorDay, grid, viewOf } from './floorsun';
 let t: Tracer | null = null, next: { id: number; lights: Lights } | null = null;
 const w = self as unknown as { onmessage: (e: MessageEvent) => void; postMessage: (m: unknown, move?: Transferable[]) => void };
 w.onmessage = (e) => {
   const m = e.data;
   try {
     if (m.soup) { const t0 = performance.now(); t = new Tracer(m.soup, m.floors, m.house, m.opt); const map = t.packMap(); w.postMessage({ plan: t.plan, map, hang: t.hang, ms: performance.now() - t0, points: t.count, tris: m.soup.tris }, [map.buffer]); }
-    if (m.lights) { next = m; setTimeout(run, 0); }   // the newest hour asked for wins
+    if (m.lights && !m.slow) { next = m; setTimeout(run, 0); }   // the newest hour asked for wins
     if (m.slow) slowly(m);
   } catch (err) { w.postMessage({ error: String(err) }); }
 };
@@ -31,5 +32,14 @@ function slowly(m: any) {
     else if (m.what === 'standDay') back({ view: standDay(t, m.p, m.floor, m.aspect, m.fov) });
     else if (m.what === 'day') { const s = day(t, m.p, m.floor, m.fine); back({ light: s, look: lookDay(t, m.eye, m.look, m.aspect, m.fov) }, [s.cell.buffer, s.step.buffer, s.share.buffer, s.time.buffer, s.gate.data.buffer]); }
     else if (m.what === 'askDay') back({ found: askDay(t, m.ray, m.names, m.north) });
+    // a house that is asked things (asked.ts): the sun on a floor all day, or on several; the light at another hour; something in another colour; how high a room is, and what stands in it
+    else if (m.what === 'floor') { const g = grid(t, m.at, m.y, m.cell, m.within), f = floorDay(t, g, m.suns); back({ floor: f }, [f.spans.buffer]); }
+    else if (m.what === 'floors') back({ floors: m.list.map((r: any) => { const f = floorDay(t!, grid(t!, r.at, r.y, m.cell, r.within), m.suns); return { from: f.from, to: f.to, sum: f.sum, size: f.size, most: f.most, patches: f.patches }; }) });
+    else if (m.what === 'quick') { const data = t.pack(t.quick(m.lights)); back({ data, h: m.h }, [data.buffer]); }
+    else if (m.what === 'paint') { const was = t.light3(m.at, m.y), own = t.colourOf(m.thing, m.names), n = t.paint(m.thing, m.names, m.rgb); if (n) t.again(); const data = t.pack(); back({ data, n, own, was, now: t.light3(m.at, m.y) }, [data.buffer]); }
+    else if (m.what === 'owns') back({ owns: m.things.map((q: string) => t!.colourOf(q, m.names)) });
+    else if (m.what === 'view') back({ view: viewOf(t, m.at, m.y, m.aspect, m.fov, m.focus, m.also, m.low) });
+    else if (m.what === 'up') back({ high: m.list.map(([x, y, z]: number[]) => (t!.boxes.hit(x, y + 1.95, z, 1e-5, 1, 1e-5, 9, false, false, 0) >= 0 ? 1.95 + t!.boxes.t : 0)) });
+    else if (m.what === 'room') { const g = grid(t, m.at, m.y, m.cell, undefined, m.skip), high = t.heights(m.at, m.y); back({ grid: g, high }, [g.low.buffer, g.clear.buffer, g.on.buffer]); }
   } catch (err) { back({ error: String(err) }); }
 }

@@ -122,7 +122,7 @@ export function gather(house: THREE.Object3D, around: THREE.Object3D[], groundAt
     }
     if (/foliage|leaf|leaves|frond|bark|wood$/i.test(name) && !house.getObjectById(o.id)) return;
     solid(g, o.matrixWorld, col, SOLID, null);
-    if (e * (M.emissiveIntensity ?? 1) > 0.05 && /lit|glow|lens|opal|lamp|alabaster/i.test(name)) { if (!g.boundingSphere) g.computeBoundingSphere(); v.copy(g.boundingSphere!.center).applyMatrix4(o.matrixWorld); lamps.push({ p: [v.x, v.y, v.z], i: 0.35 });
+    if (e * (M.userData?.glows ?? M.emissiveIntensity ?? 1) > 0.05 && /lit|glow|lens|opal|lamp|alabaster/i.test(name)) { if (!g.boundingSphere) g.computeBoundingSphere(); v.copy(g.boundingSphere!.center).applyMatrix4(o.matrixWorld); lamps.push({ p: [v.x, v.y, v.z], i: 0.35 });
       // big enough to be a shade or its lens, and not a light on the front of a kettle: a lamp to switch on. The parts of one lamp count once
       const r = g.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis(), cloth = /linen|cotton|paper|fabric|cloth/i.test(name), same = fittings.find((f) => Math.hypot(f.p[0] - v.x, f.p[1] - v.y, f.p[2] - v.z) < 0.3);
       if (r > 0.05 && r < 0.6) { if (!same) fittings.push({ p: [v.x, v.y, v.z], meshes: [o], r, cloth }); else { same.p[1] = Math.min(same.p[1], v.y); same.cloth ||= cloth; if (r > same.r) same.r = r; } } if (same && r < 0.6) same.meshes.push(o); }

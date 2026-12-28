@@ -24,8 +24,9 @@ export function clearGlass(tint?: number[]) {
 }
 
 const lens = new THREE.MeshStandardMaterial({ name: 'downlight_lens', color: 0xf2ece2, roughness: 0.5, emissive: 0xffc98f, emissiveIntensity: 0 }), ring = new THREE.MeshStandardMaterial({ name: 'downlight_ring', color: 0xe8e6e1, roughness: 0.45 });
-/** the proposed lights come up as the sun goes down */
-export const glow = (k: number) => { lens.emissiveIntensity = 5 * k; };
+const shades = new Set<THREE.MeshStandardMaterial>();
+/** the proposed lights come up as the sun goes down, and the shades of the lamps that stand in the rooms with them */
+export const glow = (k: number) => { lens.emissiveIntensity = 5 * k; for (const m of shades) m.emissiveIntensity = m.userData.glows * k; };
 /** small round lights let into the ceilings of a building whose file shows none, one where the tracer has a lamp: x, ceiling, z, floor */
 export function downlights(into: THREE.Group, hang: number[]) {
   for (const c of [...into.children]) { into.remove(c); (c as THREE.InstancedMesh).dispose?.(); } if (!hang.length) return;
@@ -129,6 +130,7 @@ export async function finishSurfaces(house: THREE.Object3D, around: THREE.Object
       // a loose sheet shows its cut edge; a pane in a frame does not
       if (/balustrade|panels/.test(o.name)) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 30), edge); e.name = 'glass_edges'; e.renderOrder = 4; e.raycast = () => {}; edges.push([mesh, e]); }
     }
+    else if (/shade_lit|shade_lining|opal_lens/.test(name) && m.emissive) { m.userData.glows ??= m.emissiveIntensity; shades.add(m); }
     else if (name === 'bark' && o.name === 'ti_kouka') mesh.material = corky();
     else if (/foliage|_frond|leaf$|harakeke/.test(name) && m.isMeshStandardMaterial) mesh.material = leafOf(m);
     else if (name === 'treated_pine_h5') mesh.material = poles();

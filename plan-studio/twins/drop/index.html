@@ -33,19 +33,21 @@
       document.documentElement.classList.toggle('sample',query.searchParams.get('example')==='1')
       document.documentElement.classList.toggle('lamplit',query.searchParams.has('slow'))
       document.documentElement.classList.toggle('onrecord',query.searchParams.has('record'))
-      // shown inside another page (/slow-light/, /nothing-made-up/): no header of its own, and a swipe up the picture scrolls that page
+      document.documentElement.classList.toggle('askfirst',query.searchParams.has('ask'))
+      // shown inside another page (/slow-light/, /nothing-made-up/, /ask-the-house/): no header of its own, and a swipe up the picture scrolls that page
       document.documentElement.classList.toggle('inpage',query.searchParams.has('in'))
     </script>
     <script type="module" src="../entry.mjs?v=light2"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-IBLcCRxj.js"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-CNO3cwxR.js"></script>
     <script type="module" src="../compact-entry.mjs?v=slow1"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css?v=2">
     <link rel="stylesheet" href="./look.css?v=4">
     <link rel="stylesheet" href="./slow.css?v=8">
+    <link rel="stylesheet" href="./ask.css?v=1">
     <script type="module" src="./src/review.mjs?v=light1"></script>
-    <script type="module" src="./dock.mjs?v=6"></script>
+    <script type="module" src="./dock.mjs?v=7"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
@@ -66,7 +68,8 @@ body.panel-closed #panel {display:none}
       <div class="stage">
         <picture class="first"><source media="(max-aspect-ratio:1/1)" srcset="media/open-tall.webp?v=3" /><img src="media/open-wide.webp?v=3" width="2000" height="1080" alt="" fetchpriority="high" /></picture>
         <script>if(new URLSearchParams(location.search).has('slow'))for(const e of document.querySelectorAll('.first>*')){const p='media/slow-'+(e.localName==='source'?'tall':'wide')+'.webp?v=4';e.localName==='source'?e.srcset=p:e.src=p}
-        if(new URLSearchParams(location.search).has('record'))for(const e of document.querySelectorAll('.first>*')){const p='media/record-'+(e.localName==='source'?'tall':'wide')+'.webp?v=1';e.localName==='source'?e.srcset=p:e.src=p}</script>
+        if(new URLSearchParams(location.search).has('record'))for(const e of document.querySelectorAll('.first>*')){const p='media/record-'+(e.localName==='source'?'tall':'wide')+'.webp?v=1';e.localName==='source'?e.srcset=p:e.src=p}
+        if(new URLSearchParams(location.search).has('ask'))for(const e of document.querySelectorAll('.first>*')){const p='media/ask-'+(e.localName==='source'?'tall':'wide')+'.webp?v=1';e.localName==='source'?e.srcset=p:e.src=p}</script>
         <canvas id="c" aria-label="3D view of the site and buildings"></canvas>
         <div id="labels" aria-hidden="true"></div>
         <div id="tip" class="tip" hidden></div>
@@ -83,7 +86,7 @@ body.panel-closed #panel {display:none}
           <div class="day"><input type="range" id="dayline" min="5" max="22" step="0.25" aria-label="Time of day" /><p class="hours" aria-hidden="true"><span style="left:5.88%">6 am</span><span style="left:41.18%">Noon</span><span style="left:76.47%">6 pm</span></p></div>
           <div class="row"><div class="slide">
             <label class="season"><span>Time of year</span><select id="season"><option value="12-21">Midsummer</option><option value="03-20">Autumn</option><option value="06-21">Midwinter</option><option value="09-22">Spring</option><option value="" hidden>Your own date</option></select></label>
-            <button type="button" id="goRecord">On record</button><button type="button" id="goSlow">Slow light</button><button type="button" id="goWalk">Walk</button></div><button type="button" class="solid" id="goPlay" aria-label="Fly through">Fly<span> through</span></button>
+            <button type="button" id="goAsk">Ask the house</button><button type="button" id="goRecord">On record</button><button type="button" id="goSlow">Slow light</button><button type="button" id="goWalk">Walk</button></div><button type="button" class="solid" id="goPlay" aria-label="Fly through">Fly<span> through</span></button>
           </div>
         </section>
         <button type="button" class="leave" id="leave" hidden>Stop</button>
@@ -102,6 +105,13 @@ body.panel-closed #panel {display:none}
           <div class="lamps" id="recPlaces" role="group" aria-label="Where to stand"></div>
           <div class="strip"><div class="run" id="recRun" role="slider" tabindex="0" aria-label="The line between what is on record and what we put in. Drag, or use the arrow keys." aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="pic was"></span><span class="pic now"></span><i class="thumb"></i></div></div>
           <div class="hows"><div class="how" id="recHow" role="group" aria-label="What to show"><button type="button" data-to="0" aria-pressed="false">On record</button><button type="button" data-to="half" aria-pressed="true">Half and half</button><button type="button" data-to="1" aria-pressed="false">With ours</button></div></div>
+        </section>
+        <div id="askTags" aria-hidden="true" hidden></div>
+        <section id="askPanel" aria-labelledby="askTitle" hidden>
+          <div class="said"><h2 id="askTitle">Ask the house</h2><p id="askQ"></p><p id="askA" aria-live="polite"></p></div>
+          <div class="by" id="askBy" hidden></div>
+          <form id="askForm" autocomplete="off"><label for="askIn">Ask the house something</label><input id="askIn" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" maxlength="140" placeholder="Ask the house"><button type="submit" aria-label="Ask"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.500V4M4.500 9.300 10 3.700l5.500 5.600"/></svg></button></form>
+          <div id="askTry" role="group" aria-label="Or ask one of these"></div>
         </section>
         <canvas id="ways" aria-hidden="true"></canvas>
         <div id="rings"></div>

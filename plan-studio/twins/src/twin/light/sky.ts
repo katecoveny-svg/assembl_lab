@@ -7,6 +7,8 @@ import { Fn, asin, atan, clamp, dot, exp2, float, max, mix, positionWorldDirecti
 
 const BW = 128, BH = 32, RAD = Math.PI / 180, half = THREE.DataUtils.toHalfFloat;
 export type SkyName = 'day' | 'gold' | 'dusk';
+/** two of them, how far between, how strong, what colour, and which way they are turned */
+interface Shown { A: Sky; B: Sky; k: number; g: number; tone: number[]; bear: number }
 interface Sky { picture: THREE.Texture; body: THREE.DataTexture; lum: Float32Array }
 /** a height in degrees as a row of the picture: the first 45 degrees take four fifths of it */
 const rowOf = (e: number) => 1 - (e < 45 ? (e / 45) * 0.8 : 0.8 + ((e - 45) / 45) * 0.2);
@@ -54,20 +56,23 @@ export class PlanSky {
   static pair(alt: number): [SkyName, SkyName, number] { return alt > 10 ? ['gold', 'day', ease(18, 30, alt)] : ['dusk', 'gold', ease(1, 7, alt)]; }
   /** makes sure the skies for this hour are here */
   async ready(alt: number) { const [a, b, k] = PlanSky.pair(alt); await Promise.all([k < 1 ? this.load(a) : null, k > 0 ? this.load(b) : null]); }
-  private now: { A: Sky; B: Sky; k: number; g: number; tone: number[]; bear: number } | null = null;
-  /** puts the sky for a sun in this direction, this high; false while a picture is still on its way */
-  at(dir: THREE.Vector3, alt: number): boolean {
+  private now: Shown | null = null;
+  /** the sky for a sun in this direction, this high; null while a picture is still on its way */
+  look(dir: THREE.Vector3, alt: number): Shown | null {
     let [a, b, k] = PlanSky.pair(alt); if (k >= 1) { a = b; k = 0; }
-    const A = this.skies.get(a), B = this.skies.get(k > 0 ? b : a); if (!A || !B) return false;
-    const h = hour(alt); this.a.value = A.picture; this.la.value = A.body; this.b.value = B.picture; this.lb.value = B.body; this.k.value = k; this.gain.value.setRGB(h.tone[0] * h.sky * 1.5, h.tone[1] * h.sky * 1.5, h.tone[2] * h.sky * 1.5); this.bear.value = Math.atan2(dir.z, dir.x); this.sun.value.copy(dir); this.glow.value.setRGB(h.sun[0], h.sun[1], h.sun[2]);
-    this.now = { A, B, k, g: h.sky * h.worth, tone: h.tone, bear: Math.atan2(dir.z, dir.x) }; return true;
+    const A = this.skies.get(a), B = this.skies.get(k > 0 ? b : a), h = hour(alt); return A && B ? { A, B, k, g: h.sky * h.worth, tone: h.tone, bear: Math.atan2(dir.z, dir.x) } : null;
+  }
+  /** puts that sky up; false while a picture is still on its way */
+  at(dir: THREE.Vector3, alt: number): boolean {
+    const now = this.look(dir, alt); if (!now) return false; const { A, B, k } = now, h = hour(alt); this.a.value = A.picture; this.la.value = A.body; this.b.value = B.picture; this.lb.value = B.body; this.k.value = k; this.gain.value.setRGB(h.tone[0] * h.sky * 1.5, h.tone[1] * h.sky * 1.5, h.tone[2] * h.sky * 1.5); this.bear.value = Math.atan2(dir.z, dir.x); this.sun.value.copy(dir); this.glow.value.setRGB(h.sun[0], h.sun[1], h.sun[2]);
+    this.now = now; return true;
   }
   /**
    * The light from every direction as a small picture of the whole globe, longitude across and latitude down: the sky above, and below it
    * the ground giving back some of what lands on it (`under`, its own colour).
    */
-  globe(W: number, H: number, under: [number, number, number], sunE: [number, number, number], sunUp: number): Float32Array {
-    const out = new Float32Array(W * H * 3), n = this.now; if (!n) return out.fill(0.3);
+  globe(W: number, H: number, under: [number, number, number], sunE: [number, number, number], sunUp: number, n = this.now): Float32Array {
+    const out = new Float32Array(W * H * 3); if (!n) return out.fill(0.3);
     const at = (s: Sky, u: number, v: number, c: number) => { const x = u * BW - 0.5, y = Math.max(0, Math.min(BH - 1.001, v * BH - 0.5)), i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, p = (a: number, b: number) => s.lum[(b * BW + ((a % BW) + BW) % BW) * 3 + c]; return (p(i, j) * (1 - fx) + p(i + 1, j) * fx) * (1 - fy) + (p(i, j + 1) * (1 - fx) + p(i + 1, j + 1) * fx) * fy; };
     const land = [0, 0, 0]; let top = Math.floor(H / 2);
     for (let j = 0; j < top; j++) {
