@@ -197,7 +197,7 @@ async function begin(){
   let missed=false;if(recordFirst){lift();const m=await record();if(await m.open(true)){heard();return}app.paused=false}
   if(slowFirst){const m=await slow();if(await m.open(true)){heard();return}app.paused=false;missed=true}
   // the first true frame is drawn before the still over it goes
-  const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));await n();await n();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
+  await app.drawn?.();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
   // the board is laid out by now, so an opened building can be stood exactly above it
   if(opened()&&!new URLSearchParams(location.search).has('cam')){lift();lay();stand(0)}
   root.classList.add('live');lift();heard();if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)

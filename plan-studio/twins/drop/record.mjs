@@ -97,8 +97,8 @@ export async function open(straight=false){
  on=true;back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=e=>{touch(e);return true};app.orbitOn=false;body.classList.add('measured','measure-busy');panel.hidden=false;grip.hidden=false
  if(!straight){root.classList.add('blink');await wait(220)}
  // nothing is drawn until the white side has its own light: it was sent for as the page opened (app.ts), and the picture waits for it, though not for ever
- app.paused=true;R.start();lay();stand(0);R.settle();set(half());for(let i=0;i<240&&!R.lit;i++)await wait(50)
- const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));app.paused=false;app.wake(2);for(let i=0;i<4;i++)await n()
+ app.paused=true;R.start();lay();stand(0);R.settle();R.show(1);await app.prime();for(let i=0;i<240&&!R.lit;i++)await wait(50)
+ if(!on)return false;set(half());app.paused=false;app.wake(2);await app.drawn()
  if(!on)return false;last=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');body.classList.remove('measure-busy');if(!calm.matches)tour();return true
 }
 export function shut(){
