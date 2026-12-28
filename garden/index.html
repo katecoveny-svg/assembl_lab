@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garden designer | assembl lab</title>
+<meta name="description" content="Paint on a lawn and a real New Zealand garden grows where you painted, with today's shop prices adding up as you go.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Garden designer | assembl lab">
+<meta property="og:description" content="Paint on a lawn and a real New Zealand garden grows where you painted, with today's shop prices adding up as you go.">
+<meta property="og:image" content="https://lab.assembl.co.nz/garden/pictures/share.jpg?v=1">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cedar house and lawn with beds of ferns, flax, flowers and a pōhutukawa painted in">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/garden/">
+<meta name="theme-color" content="#c9d9e4">
+<link rel="canonical" href="https://lab.assembl.co.nz/garden/">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="preload" as="image" href="pictures/lawn-wide.webp?v=1" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="pictures/lawn-tall.webp?v=1" media="(max-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="stylesheet" href="garden.css?v=1">
+<script type="module" src="/showrooms/shared/return.mjs"></script>
+<script type="module" src="assets/garden.js?v=1" onerror="document.documentElement.classList.add('failed')"></script>
+</head>
+<body>
+<main id="stage">
+ <canvas id="scene" aria-label="A back lawn to paint a garden on"></canvas>
+ <svg id="ring" aria-hidden="true"><path class="under"/><path/></svg>
+ <header>
+  <div class="mark"><a href="/" aria-label="assembl lab, home">assembl.</a><h1>Garden designer</h1></div>
+  <button id="total" type="button" aria-expanded="false" aria-controls="bill"><b id="sum">$0</b><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+ </header>
+ <nav class="look" aria-label="Look from">
+  <button type="button" data-view="garden" class="on" title="Over the garden" aria-label="Over the garden"><svg viewBox="0 0 24 24"><path d="M3 17l9-9 9 9M6.500 14v6h11v-6"/></svg></button>
+  <button type="button" data-view="above" title="From above" aria-label="From above"><svg viewBox="0 0 24 24"><rect x="4.500" y="4.500" width="15" height="15" rx="2"/><path d="M4.500 10h6v9.500"/></svg></button>
+  <button type="button" data-view="stand" title="Stand in it" aria-label="Stand in it"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.600"/><path d="M12 9v7M12 16l-3 5M12 16l3 5M8 12.500h8"/></svg></button>
+  <i></i>
+  <button type="button" id="undo" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M8.500 5 4 9.500 8.500 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/></svg></button>
+  <button type="button" id="keep" title="Save the picture" aria-label="Save the picture"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.500 11 12 15.500 16.500 11M4.500 20h15"/></svg></button>
+  <button type="button" data-hush title="Clicks on" aria-label="Clicks"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="wave" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+ </nav>
+ <p id="line" role="status">Pick a plant and draw on the lawn.</p>
+ <div id="foot">
+  <div class="years"><output id="when" for="year">Year 8</output><input id="year" type="range" min="0" max="15" step=".1" value="8" aria-label="Years since planting"></div>
+  <div id="trees" role="radiogroup" aria-label="Which tree" hidden></div>
+  <div id="tray" role="radiogroup" aria-label="Brushes"></div>
+ </div>
+ <aside id="bill" aria-label="What it costs" hidden>
+  <button type="button" id="shut" aria-label="Close">×</button>
+  <ul id="list"></ul>
+  <p id="note"></p>
+  <button type="button" id="clear">Start again</button>
+ </aside>
+</main>
+<noscript><p class="none">This needs JavaScript to draw the garden.</p></noscript>
+</body>
+</html>
