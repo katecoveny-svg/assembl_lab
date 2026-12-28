@@ -24,12 +24,12 @@ export function drop (H, { n = 34, seg = 72 } = {}) {
       const r = (() => { let q = 91; return () => (q = (q * 16807) % 2147483647) / 2147483647 })(), N = 54, A = new Float32Array(N * 4); for (let i = 0; i < N; i++) { // most go outwards; some come straight up at us and past
         const a = r() * 6.2832, u = .35 + .65 * r(), up = i % 2 === 0, v = up ? 190 + 330 * r() : 46 + 100 * r(), wide = up ? .10 + .34 * r() : 0, size = up ? 1.3 + 1.9 * r() ** 2 : .8 + 1.5 * r() ** 2
         A[i * 4] = up ? Math.cos(a) * wide * v : Math.cos(a) * u * v; A[i * 4 + 1] = up ? (.743 + Math.sin(a) * wide * .669) * v : (1.15 - u * .55) * v * (.8 + .5 * r()); A[i * 4 + 2] = up ? (.669 - Math.sin(a) * wide * .743) * v : Math.sin(a) * u * v; A[i * 4 + 3] = size }
-      g.setAttribute('where', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = N; const e = attribute('where', 'vec4'), t = V.burst; a = e.w.mul(smoothstep(0, .04, t)); top = a.mul(1); low = a.mul(1); mid = V.land.add(e.xyz.mul(t)).add(vec3(0, -118, 0).mul(t.mul(t)))
+      g.setAttribute('standing', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = N; const e = attribute('standing', 'vec4'), t = V.burst; a = e.w.mul(smoothstep(0, .04, t)); top = a.mul(1); low = a.mul(1); mid = V.land.add(e.xyz.mul(t)).add(vec3(0, -118, 0).mul(t.mul(t)))
     } else if (many) {
       const r = (() => { let q = 11; return () => (q = (q * 16807) % 2147483647) / 2147483647 })(), P = []
       for (let i = 0; i < n; i++) { const d = 40 + 560 * r() ** 1.5, u = (r() - .5) * 1.25, w = r(), size = 1.1 + 2.4 * r() ** 2; P.push({ d, x: u * d * 1.35, y: w, size, f: 9 * size * .45 }) }
       P.sort((p, q) => q.d - p.d); const A = new Float32Array(n * 4); P.forEach((p, i) => { A[i * 4] = p.x; A[i * 4 + 1] = p.y; A[i * 4 + 2] = p.d; A[i * 4 + 3] = p.size })
-      g.setAttribute('where', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = n; const e = attribute('where', 'vec4'), d = e.w, ax = float(.9951).add(d.mul(.0251)).sub(d.mul(d).mul(.03644)).add(d.pow(3).mul(.005303)).sub(d.pow(4).mul(.0002492))
+      g.setAttribute('standing', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = n; const e = attribute('standing', 'vec4'), d = e.w, ax = float(.9951).add(d.mul(.0251)).sub(d.mul(d).mul(.03644)).add(d.pow(3).mul(.005303)).sub(d.pow(4).mul(.0002492))
       a = d.mul(.5).div(pow(ax, 1 / 3)); top = a.mul(ax).mul(1.09); low = a.mul(ax).mul(.91)
       const tall = e.z.mul(1.25), rise = fract(e.y.add(V.drift.mul(float(4.6).sub(d)).mul(34).div(tall))) // the smaller the slower, so they climb past us
       mid = V.right_.mul(e.x).add(V.up_.mul(rise.sub(.5).mul(tall))).add(V.ahead_.mul(e.z))
