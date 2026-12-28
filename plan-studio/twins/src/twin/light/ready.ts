@@ -15,18 +15,20 @@ type Inside = any;
 const WORN = ['side', 'vertexNode', 'colorNode', 'depthNode', 'positionNode', 'alphaMap', '_alphaTest', 'transparent', 'displacementMap', 'displacementScale', 'displacementBias'];
 /** and what it changes on itself */
 const SET = ['_renderTarget', '_activeCubeFace', '_activeMipmapLevel', '_mrt', 'contextNode', 'lighting', 'toneMapping', 'outputColorSpace', 'opaque', 'transparent', 'depth', 'stencil', '_callDepth', '_currentRenderContext', '_currentSourceMaterial'];
-interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; worn: unknown[]; set: unknown[] }
-export interface How { /** something is on the screen already: a little at a time, between one frame and the next */ calm?: boolean; /** everything in this scene, and not only what is in view */ wide?: THREE.Scene }
+interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[] }
+export interface How { /** something is on the screen already: a little at a time, between one frame and the next */ calm?: boolean; /** its shadows are drawn from somewhere else */ bare?: boolean; /** everything in this scene, and not only what is in view */ wide?: THREE.Scene }
 
 export class Ready {
-  readonly can: boolean; private r: Inside; private since = 0;
+  readonly can: boolean; private r: Inside; private since = 0; private turn = 1e9;
   constructor(renderer: THREE.WebGPURenderer) {
-    const r = (this.r = renderer as Inside); this.can = ['_objects', '_nodes', '_geometries', '_bindings', '_pipelines', '_renderContexts'].every((k) => r[k]) && ['_createObjectPipeline', 'compileAsync', 'renderObject'].every((k) => typeof r[k] === 'function') && typeof r._nodes.getForRenderAsync === 'function' && SET.every((k) => k in r);
+    const r = (this.r = renderer as Inside); this.can = ['_objects', '_nodes', '_geometries', '_bindings', '_pipelines', '_renderContexts', '_renderLists'].every((k) => r[k]) && ['_createObjectPipeline', 'compileAsync', 'renderObject'].every((k) => typeof r[k] === 'function') && typeof r._nodes.getForRenderAsync === 'function' && SET.every((k) => k in r);
   }
   /** what one picture is made of, in the order it would be drawn */
   private list(scene: Inside, camera: Inside, out: Item[], wide: boolean) {
-    const r = this.r, to = r._renderTarget, was = [...SET, '_handleObjectFunction', '_currentRenderObjectFunction', '_compilationPromises', '_precompilationState'].map((k) => [k, r[k]] as const), own = r._renderObjectFunction, off: THREE.Object3D[] = [];
-    r._createObjectPipeline = (o: Inside, m: Inside, s: Inside, c: Inside, lights: Inside, group: Inside, clip: Inside, pass: Inside) => { out.push({ o, m, scene: s, camera: c, lights, group, clip, pass, worn: WORN.map((k) => m[k]), set: SET.map((k) => r[k]) }); };
+    const r = this.r, to = r._renderTarget, was = [...SET, '_handleObjectFunction', '_currentRenderObjectFunction', '_compilationPromises', '_precompilationState'].map((k) => [k, r[k]] as const), own = r._renderObjectFunction, off: THREE.Object3D[] = [], turn = ++this.turn;
+    // (what is drawn over the whole picture has no lights, and three.js looks in one place for them when it draws and in another when it gets ready)
+    const none = scene.isQuadMesh ? r._renderLists.get(scene, camera, r.lighting).lightsNode : null;
+    r._createObjectPipeline = (o: Inside, m: Inside, s: Inside, c: Inside, lights: Inside, group: Inside, clip: Inside, pass: Inside) => { out.push({ o, m, scene: s, camera: c, lights: none ?? lights, group, clip, pass, turn, worn: WORN.map((k) => m[k]), set: SET.map((k) => r[k]) }); };
     // (shadows are drawn by a function of their own, which passes over what throws none)
     if (own) { const plain = r.renderObject; let inside = false; r.renderObject = (...a: unknown[]) => { if (inside) return plain.apply(r, a); inside = true; try { return own.apply(null, a); } finally { inside = false; } }; }
     if (to) { r.depth = to.depthBuffer; r.stencil = to.stencilBuffer; }
@@ -36,8 +38,8 @@ export class Ready {
   }
   /** as three.js will be when it draws this; gives back how to undo it */
   private as(i: Item) {
-    const r = this.r, set = SET.map((k) => r[k]), worn = WORN.map((k) => i.m[k]), mark = r._precompilationState; SET.forEach((k, n) => { r[k] = i.set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== i.worn[n]) i.m[k] = i.worn[n]; }); r._precompilationState = i;
-    return () => { SET.forEach((k, n) => { r[k] = set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== worn[n]) i.m[k] = worn[n]; }); r._precompilationState = mark; };
+    const r = this.r, set = SET.map((k) => r[k]), worn = WORN.map((k) => i.m[k]), mark = r._precompilationState, at = r._nodes.nodeFrame, was = at.renderId; at.renderId = i.turn; SET.forEach((k, n) => { r[k] = i.set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== i.worn[n]) i.m[k] = i.worn[n]; }); r._precompilationState = i;
+    return () => { at.renderId = was; SET.forEach((k, n) => { r[k] = set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== worn[n]) i.m[k] = worn[n]; }); r._precompilationState = mark; };
   }
   private rest(calm: boolean): Promise<void> {
     return new Promise((f) => {
@@ -64,8 +66,8 @@ export class Ready {
           ro.drawRange = i.o.geometry.drawRange; ro.group = i.group; fresh++;
           if (calm) await N.getForRenderAsync(ro, async () => { if (performance.now() - this.since < 6) return; undo(); await this.rest(true); undo = this.as(i); }); else N.getForRender(ro);
           // the pictures it needs first are listed after it: its shadows too, which three.js keeps out of this. A shadow that was waiting to be drawn still is
-          const lit: Inside[] = []; for (const l of i.lights?._lights ?? []) if (l.castShadow && l.shadow) { lit.push([l.shadow, l.shadow.needsUpdate]); l.shadow.needsUpdate = true; }
-          r._precompilationState = null; try { without(() => N.updateBefore(ro)); } finally { r._precompilationState = i; for (const [s, v] of lit) s.needsUpdate = v; }
+          const lit: Inside[] = []; for (const l of i.lights?._lights ?? []) if (l.castShadow && l.shadow) { lit.push([l.shadow, l.shadow.needsUpdate, l.shadow.autoUpdate]); l.shadow.needsUpdate = !how.bare; l.shadow.autoUpdate = false; }
+          r._precompilationState = null; try { without(() => N.updateBefore(ro)); } finally { r._precompilationState = i; for (const [s, v, a] of lit) { s.needsUpdate = v; s.autoUpdate = a; } }
           r._geometries.updateForRender(ro); N.updateForRender(ro); r._bindings.updateForRender(ro); const made: Promise<unknown>[] = []; P.getForRender(ro, made); N.updateAfter(ro);
           if (made.length) { const all: Promise<unknown> = Promise.all(made).catch(() => undefined).then(() => flying.delete(all)); flying.add(all); }
         }
@@ -92,4 +94,8 @@ export function plainly(renderer: THREE.WebGPURenderer) {
     }
     r.renderObject(o, scene, camera, geometry, m, ...rest);
   };
+}
+/** Contact shading is a picture of its own, and three.js puts it together afresh each time a new surface is met that it falls on, though nothing in it has changed. Once is enough */
+export function settled(...nodes: unknown[]) {
+  for (const n of nodes as Inside[]) { const own = n.setup, m = () => n._material ?? n._quadMesh?.material; let done = false; n.setup = function (b: unknown) { const was = m()?.version, out = own.call(this, b); if (done && m()) m().version = was; done = true; return out; }; }
 }

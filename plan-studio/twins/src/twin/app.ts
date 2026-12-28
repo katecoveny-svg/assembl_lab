@@ -817,7 +817,7 @@ export class App {
     return (this.resting ??= (async () => {
       const R = this.ready, first = !this.round; let n = 0; if (!this.traced) return;
       // (an opened building can have thousands of things in it: only what is in view)
-      if (R?.can) try { if (!this.built.traced?.opened) await R.go(() => this.picture(), { calm: true, wide: this.scene }); if (this.pmrem) n = await R.go(() => this.shoot(), { calm: true }); } catch (e) { console.warn('the rest is made ready as it is met', e); }
+      if (R?.can) try { if (!this.built.traced?.opened) await R.go(() => this.picture(), { calm: true, wide: this.scene }); if (this.pmrem) n = await R.go(() => this.shoot(), { calm: true, bare: true }); } catch (e) { console.warn('the rest is made ready as it is met', e); }
       this.round = true; if (first || n) { this.look = true; this.wake(0.3); }
     })());
   }
@@ -861,6 +861,7 @@ export class App {
       (aoPass as unknown as { resolutionScale: number }).resolutionScale = this.phone ? 0.35 : 0.5;
       (aoPass as unknown as { radius: { value: number } }).radius.value = this.traced ? 0.42 : 0.6; if (this.traced && !this.phone) (aoPass as unknown as { samples: { value: number } }).samples.value = 24;
       const aoTex = this.traced ? this.L.softened(aoPass.getTextureNode() as never, preD as never, this.phone ? 0.35 : 0.5) : aoPass.getTextureNode();
+      if (this.traced) this.L.settled(aoPass, aoTex);
       scenePass.contextNode = builtinAOContext((aoTex as ReturnType<typeof aoPass.getTextureNode>).sample(screenUV).r);
       const col = scenePass.getTextureNode('output');
       const glow = bloom(scenePass.getTextureNode('emissive'), 0.9, 0.35, 0.0);
