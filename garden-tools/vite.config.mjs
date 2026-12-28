@@ -1,0 +1,3 @@
+import { defineConfig } from 'vite'
+const T = '/home/claude/rain/app/node_modules/three/'
+export default defineConfig({ root: '/home/claude/wt/thirty/garden', base: './', logLevel: 'warn', publicDir: false, resolve: { alias: [{ find: /^three\/webgpu$/, replacement: T + 'build/three.webgpu.js' }, { find: /^three\/tsl$/, replacement: T + 'build/three.tsl.js' }, { find: /^three$/, replacement: T + 'build/three.webgpu.js' }] }, server: { fs: { strict: false } }, build: { target: 'esnext', outDir: '/home/claude/garden/dist', emptyOutDir: true, minify: false, modulePreload: false, chunkSizeWarningLimit: 4000, lib: { entry: '/home/claude/wt/thirty/garden/src/main.js', formats: ['es'], fileName: () => 'garden.js' } } })

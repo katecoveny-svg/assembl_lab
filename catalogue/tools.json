@@ -398,55 +398,6 @@
    "label": "scene"
   },
   {
-   "slug": "garden-paint",
-   "title": "Landscape planner",
-   "promise": "Brush paths and planting mixes into a garden, then check the estimated cost.",
-   "group": "landscape",
-   "url": "/nz-planting-studio/paint-studio.html?studio=landscape",
-   "also": [],
-   "place": "bl",
-   "ink": "light",
-   "keywords": [
-    "paint a garden",
-    "planting",
-    "paths",
-    "trees",
-    "landscaping",
-    "garden design",
-    "NZD"
-   ],
-   "poster": "/paint-studio/posters/landscape-wide.webp",
-   "poster_w": 1400,
-   "poster_h": 900,
-   "alt": "Planted beds and a gravel path overlooking water in Landscape Paint Studio"
-  },
-  {
-   "slug": "pool",
-   "title": "Pool design",
-   "promise": "Compare shapes, linings and coping. See the change in volume and estimated supply cost.",
-   "group": "landscape",
-   "url": "/nz-planting-studio/garden-pool/?view=pool",
-   "also": [
-    {
-     "label": "Shallow end",
-     "url": "/nz-planting-studio/garden-pool/?view=Shallows"
-    }
-   ],
-   "scene": true,
-   "place": "tr",
-   "ink": "dark",
-   "keywords": [
-    "pool",
-    "deck",
-    "fence"
-   ],
-   "poster": "/catalogue/media/swim-studio.jpg",
-   "compact": "/lab/ui/small/pool.webp",
-   "poster_w": 1560,
-   "poster_h": 800,
-   "alt": "Pool design in the browser"
-  },
-  {
    "slug": "interior-lighting",
    "title": "Room lighting",
    "promise": "Turn the lamps up and down in a room at dusk.",
@@ -593,69 +544,45 @@
   },
   {
    "slug": "garden",
-   "title": "Pool and garden designer",
-   "promise": "Brush in native plants, add a tūī and compare pool or pavilion finishes with selected supply estimates.",
+   "title": "Garden designer",
+   "promise": "Paint on a lawn and a real New Zealand garden grows, with today’s shop prices adding up as you go.",
    "group": "landscape",
-   "url": "/nz-planting-studio/garden-pool/?view=garden",
-   "also": [
-    {
-     "label": "Native Garden Studio",
-     "url": "/landscape/?stage=garden"
-    },
-    {
-     "label": "Paint the pool",
-     "url": "/nz-planting-studio/garden-pool/?view=pool&paint=Pool"
-    },
-    {
-     "label": "Pool sizes and estimates",
-     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Sizes"
-    },
-    {
-     "label": "Birds and butterflies",
-     "url": "/nz-planting-studio/garden-pool/?paint=Wildlife"
-    },
-    {
-     "label": "Pavilion finishes",
-     "url": "/nz-planting-studio/garden-pool/?view=garden&paint=Architecture"
-    },
-    {
-     "label": "Planting plan",
-     "url": "/nz-planting-studio/garden-pool/?view=plan"
-    },
-    {
-     "label": "View from the deck",
-     "url": "/nz-planting-studio/garden-pool/?view=deck"
-    }
-   ],
+   "url": "/garden/",
+   "also": [],
    "featured": 1,
    "side": true,
    "place": "tl",
    "ink": "dark",
    "keywords": [
     "garden",
-    "pool",
-    "planting",
-    "native",
-    "pōhutukawa",
-    "Tūī",
-    "Pīwakawaka",
-    "Kererū",
-    "Kahukura",
-    "butterflies",
-    "garden paint",
-    "NZ prices",
-    "Material Atelier",
-    "flowers",
     "landscape",
-    "sandbox",
-    "seasonal planting",
-    "planting beds",
-    "planting compositions"
+    "landscaping",
+    "planting",
+    "plants",
+    "native",
+    "pool",
+    "paving",
+    "trees",
+    "paint",
+    "design",
+    "quote",
+    "price",
+    "cost",
+    "NZD",
+    "pōhutukawa",
+    "pohutukawa",
+    "nīkau",
+    "flax",
+    "fern",
+    "kōwhai",
+    "backyard",
+    "lawn"
    ],
-   "poster": "/nz-planting-studio/garden-pool/views/specimens.webp",
-   "poster_w": 640,
-   "poster_h": 512,
-   "alt": "Botanical and wildlife specimens used by the garden editor"
+   "poster": "/lab/ui/new/garden.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "A cedar house, a lawn and a pool, with beds of ferns, flax and flowers painted in",
+   "compact": "/lab/ui/new/garden-small.webp"
   },
   {
    "slug": "plan-drop",
@@ -1401,8 +1328,8 @@
    "url": "/auckland/live/?view=3d"
   },
   {
-   "label": "Planting studio",
-   "url": "/nz-planting-studio/garden-pool/"
+   "label": "Garden designer",
+   "url": "/garden/"
   },
   {
    "label": "Monthly tide tables",
