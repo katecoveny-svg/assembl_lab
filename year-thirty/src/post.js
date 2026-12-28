@@ -21,7 +21,7 @@ export class Post {
     this.out = quad(Fn(() => {
       const c = this.tIn.sample(st).rgb.toVar(), g = this.tGlow[0].sample(st).rgb.mul(.4).add(this.tGlow[1].sample(st).rgb.mul(.3)).add(this.tGlow[2].sample(st).rgb.mul(.2)).add(this.tGlow[3].sample(st).rgb.mul(.1))
       c.assign(mix(c, g, this.bloom)); const q = st.sub(.5); c.mulAssign(float(1).sub(dot(q, q).mul(this.vig).mul(2)))
-      c.assign(tone(c.mul(this.white).mul(U.exposure).mul(.62))); const l = dot(c, vec3(.2126, .7152, .0722)); c.assign(mix(vec3(l), c, 1.06))
+      c.assign(tone(c.mul(this.white).mul(U.exposure).mul(.62))); const l = dot(c, vec3(.2126, .7152, .0722)); c.assign(clamp(mix(vec3(l), c, 1.10), 0, 1)); c.assign(mix(c, c.mul(c).mul(float(3).sub(c.mul(2))), .15))
       c.assign(mix(c, vec3(.976, .965, .949).pow(2.2), this.fade))
       const s = mix(c.mul(12.92), pow(max(c, 1e-5), vec3(1 / 2.4)).mul(1.055).sub(.055), smoothstep(.003, .0033, c)); return vec4(s.add(hash(st.mul(971.3).add(U.time.fract())).sub(.5).div(255)), 1)
     })())

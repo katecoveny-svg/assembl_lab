@@ -127,7 +127,12 @@ while len(SC)<330 and tries<60000:
 OLD+=SC
 NEW=[(-11.5,3.4,6.4,4),(-13.8,10.8,7.2,3),(-15.5,6.0,7.8,2),(-15.4,16.2,8.6,2),(-15.0,22.4,8.8,1),(-14.6,-1.2,8.2,2),(-8.6,-3.6,7.0,3),(12.2,16.4,8.4,2),(10.6,20.2,8.9,1),(7.4,21.6,9.2,1),(3.4,24.6,9.4,1),(-1.0,24.6,9.2,2),(-2.6,27.4,8.6,2),(12.9,9.8,6.8,5),(12.9,2.4,6.4,6),(12.8,-2.6,7.4,3),(8.6,-4.3,7.2,4),(3.0,-4.4,6.4,6)]
 KN=[(x,wide(x,z),z,h,h*.24,rng.random()*6.283,rng.integers(0,4),float(b)) for x,z,h,b in NEW]
+# nothing low may come up through the deck or the floor, or lean in over them
+TOP={'fn_0':.62,'fn_1':.62,'gr':.5,'cx_0':.75,'cx_1':.75,'rr_0':.7,'rr_1':.7,'mt_3':.3,'mt_4':.3,'hk_0':1.7,'hk_1':1.6};OUT={'fn_0':.55,'fn_1':.55,'gr':.2,'cx_0':.35,'cx_1':.35,'rr_0':.3,'rr_1':.3,'mt_3':.4,'mt_4':.4,'hk_0':.8,'hk_1':.8}
+def under(x,z,m):return any(house(x+a,z+b) or deck(x+a,z+b) for a in(-m,0,m) for b in(-m,0,m))
+for k_ in TOP:
+    if k_ in I:n_=len(I[k_]);I[k_]=[r for r in I[k_] if not(under(r[0],r[2],OUT[k_]*r[13]) and r[1]+TOP[k_]*r[13]>-.16)];print(k_,n_,'to',len(I[k_])) if __name__=='__main__' and n_!=len(I[k_]) else None
 if __name__=='__main__':
-    V=[bush.tree(s,cards=820,clouds=15,low=lo,stems=st) for s,lo,st in((1,.40,3),(2,.46,2),(3,.34,4),(4,.50,3))]+[bush.tree(9,R=.30,cards=560,clouds=20,low=.05,stems=5,size=.085)]
+    V=[bush.tree(s,cards=820,clouds=15,low=lo,stems=st) for s,lo,st in((1,.40,3),(2,.46,2),(3,.34,4),(4,.50,3))]+[bush.tree(9,R=.30,cards=560,clouds=20,low=.05,stems=5,size=.085,D=.012)]
     np.savez(D+'plan.npz',old=np.array(OLD),new=np.array(KN),po=PO,**{'I_'+k:np.array(v,'f8') for k,v in I.items()},rp=np.concatenate([r[0] for r in RING]),rr=np.concatenate([r[1] for r in RING]),ry=np.concatenate([r[2] for r in RING]),rk=np.concatenate([np.full(len(r[0]),r[3]) for r in RING]),rn=np.array([len(r[0]) for r in RING]))
     np.save(D+'bush.npy',np.array(V,dtype=object),allow_pickle=True);print({k:len(v) for k,v in I.items()});print('bush',len(OLD),'coming back',len(KN),'rings',sum(len(r[0]) for r in RING),len(RING))

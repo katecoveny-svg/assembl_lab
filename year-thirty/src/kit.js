@@ -36,7 +36,7 @@ export const turn = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))
 // the morning's own haze: thin, but enough of it between the trees to part the near from the far, and brighter where the sun comes through it.
 // how much sun there is in the air on the way to a place was traced once; mist() adds it up along the way
 export const MIST = { take: null }, mist = pos => MIST.take ? MIST.take(pos) : float(.5)
-export const haze = (c, pos, m = null) => { const d = max(length(pos.sub(cameraPosition)).sub(9), 0), k = float(1).sub(exp(d.mul(-.0039))); return mix(c, vec3(.32, .42, .53).add(vec3(.86, .80, .62).mul(m || mist(pos))), k.mul(.94)) }
+export const haze = (c, pos, m = null) => { const d = max(length(pos.sub(cameraPosition)).sub(9), 0), k = float(1).sub(exp(d.mul(-.0031))); return mix(c, vec3(.32, .42, .53).add(vec3(.86, .80, .62).mul(m || mist(pos))), k.mul(.94)) }
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 export const lerp = (a, b, t) => a + (b - a) * t
 // a tile laid down without its repeat showing
