@@ -3,11 +3,11 @@ import numpy as np,math,sys;sys.path.insert(0,'/home/claude/thirty/make');import
 unit=nz._u
 class F:
     def __init__(s):s.p=[];s.n=[];s.c=[];s.t=[];s.u=[]
-    def strip(s,at,wide,up,xs,hw,fold,col,ao):
+    def strip(s,at,wide,up,xs,hw,fold,col,ao,under=0.):
         b=len(s.p)
         for x in xs:
             c,w,n=at(x),wide(x),up(x)
-            for y in(-1,0,1):s.p.append(c+w*hw*y-n*hw*fold*abs(y));s.n.append(unit(n+w*y*fold*1.4));s.u.append((x,.5+y*.5));s.c.append([*col,ao(x)])
+            for y in(-1,0,1):s.p.append(c+w*hw*y-n*hw*fold*abs(y));s.n.append(unit(n+w*y*fold*1.4));s.u.append((x,.5+y*.5));k=1-under*(1-y)/2;s.c.append([*[v*(.72+.28*k) for v in col],ao(x)*k])
         for i in range(len(xs)-1):
             for j in range(2):a=b+i*3+j;s.t+=[[a,a+1,a+4],[a,a+4,a+3]]
     def rod(s,pts,r0,r1,col):
@@ -19,7 +19,7 @@ def ponga(seed=3,L=2.35,pairs=31,dead=False):
     for i in range(pairs):
         t=.10+.893*(i+.5)/pairs;p=rib(t);q=unit(rib(min(1.0,t+.02))-rib(t-.02));u=unit(np.cross([1.,0,0],q));l=.53*math.sin(math.pi*min(1,.11+t*.925))**.70*(.95+.10*r.random())*(1 if not dead else .62);g0=.72+.50*r.random()
         for g in(-1,1):
-            d=unit(np.array([g,0,0])*.93+q*(.34 if not dead else .75)-u*(.05+.09*r.random() if not dead else .5+.5*r.random()));sag=(.13+.10*r.random()) if not dead else .5;w=unit(q-d*(q@d));n=unit(np.cross(w,d))*(1 if np.cross(w,d)@u>0 else -1);tw=r.normal(0,.17);w=unit(w+n*tw);f.strip(lambda x:p+d*l*x-np.array([0,0,1.])*l*sag*x*x,lambda x:w,lambda x:unit(n+d*sag*x*1.6),(0,.5,1.),l*.122+.006,.18,(g0,g0,g0),lambda x:.62+.38*x)
+            d=unit(np.array([g,0,0])*.93+q*(.34 if not dead else .75)-u*(.05+.09*r.random() if not dead else .5+.5*r.random()));sag=(.13+.10*r.random()) if not dead else .5;w=unit(q-d*(q@d));n=unit(np.cross(w,d))*(1 if np.cross(w,d)@u>0 else -1);tw=r.normal(0,.17);w=unit(w+n*tw);f.strip(lambda x:p+d*l*x-np.array([0,0,1.])*l*sag*x*x,lambda x:w,lambda x:unit(n+d*sag*x*1.6),(0,.5,1.),l*.088+.007,.24,(g0,g0,g0),lambda x:.62+.38*x,.62)
     return f.done()
 def fern(seed=8,n=12):
     r=np.random.default_rng(seed);f=F()

@@ -25,7 +25,7 @@ export async function ground (sun, air, { small = false } = {}) {
     const first = mix(mu.mul(vec3(.46, .66, .92)), so.mul(vec3(.74, .84, .98)), smoothstep(.60, .74, big.add(mid.mul(.12)))), grass = mix(sp.mul(vec3(.72, 1.02, .70)), vec3(.062, .092, .030).mul(fine.mul(.9).add(.55)), .55), old = li.mul(vec3(1.0, .92, .78)).mul(mix(.75, 1.15, mid))
     const up = smoothstep(.12, 1.7, y.add(big.sub(.5).mul(1.6))), shut = smoothstep(4, 15, y.add(big.sub(.5).mul(9)).add(dim.oneMinus().mul(5))), c = mix(mix(first, grass, up.mul(smoothstep(.12, .45, dim))), old, max(shut, open.oneMinus())).toVar()
     // moss, where it is shaded and has had years to spread
-    const moss = smoothstep(.52, .70, fbm(q.mul(1.1).add(31)).add(shut.mul(.16)).sub(dim.mul(.18))).mul(smoothstep(6, 20, y)).mul(open); c.assign(mix(c, vec3(.075, .11, .022).mul(fine.mul(.7).add(.65)), moss.mul(.75)))
+    const moss = smoothstep(.52, .70, fbm(q.mul(1.1).add(31)).add(shut.mul(.16)).sub(dim.mul(.18))).mul(smoothstep(6, 20, y)).mul(open); c.assign(mix(c, vec3(.056, .078, .022).mul(fine.mul(.8).add(.55)).mul(mix(.7, 1.3, noise(q.mul(23)))).add(c.mul(.22)), moss.mul(.66)))
     // further off, the ground is what the aerial photograph shows
     const a = texture(near, q.sub(vec2(M.near[0], M.near[1])).div(200)).rgb, b = texture(far, q.sub(vec2(M.far[0], M.far[1])).div(1000)).rgb, e = max(abs(q.x.sub(5.7)), abs(q.y.sub(3.85))), photo = mix(a, b, smoothstep(88, 99, e)); c.assign(mix(c, photo.mul(vec3(.95, 1.0, .82)), smoothstep(26, 60, d)))
     const lum = dot(c, vec3(.3, .6, .1)), nl = max(dot(n, S), 0), sh = sun.at(p, n, { lift: .05 }), o = c.mul(E.add(L.mul(nl).mul(sh))).toVar()

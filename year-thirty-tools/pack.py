@@ -106,5 +106,13 @@ def land():
     # the aerial photographs are only wanted for the colour of the ground under the trees further off, so they are kept very small
     import cv2
     for n,s in(('near',160),('far',128)):q=cv2.imread(D+n+'.jpg');q=cv2.resize(q,(s,s),interpolation=cv2.INTER_AREA);cv2.imwrite(O+n+'.webp',cv2.GaussianBlur(q,(0,0),.8),[cv2.IMWRITE_WEBP_QUALITY,80])
+def mirror():
+    # what the windows see: a small traced picture of the garden for each age, laid one above the other, with how much of it is glass-side sky in the last channel
+    import cv2;from PIL import Image
+    f=np.load(D+'mirror.npz');E=f['E'].astype('f4');top=2.2;h,w=E.shape[1:3];sheet=np.zeros((h*len(E),w,4),'u1')
+    for i,e in enumerate(E):
+        v=np.clip(e[...,3],0,1);c=e[...,:3]/np.maximum(1-v,.02)[...,None];m=(v<.9).astype('f4');b=cv2.GaussianBlur(c*m[...,None],(0,0),6)/np.maximum(cv2.GaussianBlur(m,(0,0),6),1e-3)[...,None];c=c*m[...,None]+b*(1-m[...,None])
+        c=cv2.bilateralFilter(np.sqrt(np.clip(c/top,0,1)).astype('f4'),5,.12,1.2);sheet[i*h:(i+1)*h,:,:3]=(np.clip(c,0,1)*255+.5).astype('u1');sheet[i*h:(i+1)*h,:,3]=(v*255+.5).astype('u1')
+    Image.fromarray(sheet,'RGBA').save(O+'mirror.webp',quality=72,alpha_quality=70,method=6);print('mirror',sheet.shape)
 if __name__=='__main__':
-    for a in sys.argv[1:] or ['house','plants','trees','land','floor','air']:globals()[a]()
+    for a in sys.argv[1:] or ['house','plants','trees','land','floor','air','mirror']:globals()[a]()
