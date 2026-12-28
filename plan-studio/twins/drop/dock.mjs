@@ -172,7 +172,7 @@ function frame(){if(slowed())return;const f=asking()?askLens(app.camera.aspect):
 const first=document.querySelector('.first img')
 function lay0(){
   if(!first||root.classList.contains('live'))return
-  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:82,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=recordFirst?h*(r>=1?.07:.13):askFirst?h*(r>=1?.1:.18):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
+  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=recordFirst?h*(r>=1?.07:.13):askFirst?h*(r>=1?.1:.18):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
 new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)

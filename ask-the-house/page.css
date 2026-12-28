@@ -1,6 +1,8 @@
 /* Ask the house: the same page as Slow light (/slow-light/day.css), with its own first picture and the questions to press. */
-.room{background-color:#e4ded6;background-image:url(/plan-studio/twins/drop/media/ask-wide.webp?v=1);background-position:50% 50%}
-@media(max-aspect-ratio:1/1){.room{background-image:url(/plan-studio/twins/drop/media/ask-tall.webp?v=1)}}
+.room{background-color:#e4ded6;background-image:url(/plan-studio/twins/drop/media/ask-wide.webp?v=1);background-size:auto 129.9%;background-position:50% 83.4%}
+/* as large, and as far up, as the tool will draw it (lay0 in drop/dock.mjs), so that nothing moves when the tool arrives */
+@media(max-aspect-ratio:1/1){.room{background-image:url(/plan-studio/twins/drop/media/ask-tall.webp?v=1);background-size:auto 137.6%;background-position:50% 97.9%}}
+@media(min-aspect-ratio:12/5){.room{background-size:cover;background-position:50% 50%}}
 #yours h2{max-width:10ch}
 .asks{list-style:none;margin:clamp(26px,3.4vw,46px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(30px,3.4vw,50px) clamp(10px,1.4vw,20px)}
 .asks a{display:block;text-decoration:none;border-radius:20px}

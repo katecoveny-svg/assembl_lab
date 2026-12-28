@@ -104,9 +104,9 @@ const DO={
   // the longest stretch of it is what is shown, and a deck losing the sun is shown losing it
   const[a0,b0]=deck?[q.shade&&half?Math.max(spans[0][0],half-3):spans[0][0],spans.at(-1)[1]]:some?some[0]:W.longestOf(spans),a=Math.max(DAWN,a0-.25),b=Math.min(DUSK,b0+.25),keys=range(a,b,b-a>7?1:.5);E.want(keys)
   const v=await where(i,'sun',[[f.most.at[0],f.y+.03,f.most.at[1]]]);if(me!==turn)return;const flight=go(v,i);await Promise.all([flight,ready(keys,Math.min(3,keys.length),3200)]);if(me!==turn)return
-  E.track(f);if(calm.matches){E.whole();E.hour(b);await E.rest(b)}else{E.hour(a);await E.run(a,b,clamp((b-a)*1.05,4,8.5));if(me!==turn)return;E.whole();bands(f);
-   // and back to the hour it was at its best, with all of the day's track still there
-   const peak=deck?(q.shade&&half?half:fair(f)):f.patches.reduce((x,p)=>p.h>=a0&&p.h<=b0&&(!x||p.area*Math.min(1.5,p.deep)>x.area*Math.min(1.5,x.deep))?p:x,null)?.h;if(peak!==null&&peak!==undefined&&b-peak>.2){await wait(700);if(me!==turn)return;await E.run(b,peak,1.8);if(me!==turn)return;await E.rest(peak)}else await E.rest(b)}
+  // the hour it was at its best, to come back to with all of the day's track still there
+  const peak=(deck?(q.shade&&half?half:fair(f)):f.patches.reduce((x,p)=>p.h>=a0&&p.h<=b0&&(!x||p.area*Math.min(1.5,p.deep)>x.area*Math.min(1.5,x.deep))?p:x,null)?.h)??b
+  E.track(f);if(calm.matches){E.whole();E.hour(peak);await E.rest(peak)}else{E.hour(a);await E.run(a,b,clamp((b-a)*1.05,4,8.5));if(me!==turn)return;E.whole();bands(f);if(b-peak>.2){await wait(700);if(me!==turn)return;await E.run(b,peak,1.8);if(me!==turn)return;await E.rest(peak)}else await E.rest(b)}
   if(me!==turn)return;if(calm.matches)bands(f);E.want(range(Math.ceil(f.patches[0].h),Math.floor(f.patches.at(-1).h),1))
  },
  async most(q,me){

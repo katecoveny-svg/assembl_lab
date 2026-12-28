@@ -3,6 +3,8 @@
 #askPanel,#askTags{display:none}
 .asking #askPanel:not([hidden]){display:grid}.asking #askTags:not([hidden]){display:block}#askPanel [hidden]{display:none!important}
 .asking .stage,.askfirst [data-project=plan] .stage{background:#e4ded6!important}
+/* where the still goes before dock.mjs has measured the screen */
+.askfirst .first img{height:129.9%;top:-24.95%}@media (max-aspect-ratio:1/1){.askfirst .first img{height:137.6%;top:-36.8%}}
 .asking .stage canvas#c{cursor:grab;touch-action:none}.asking .stage canvas#c:active{cursor:grabbing}
 .asking :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge),.asking .stage>.status{display:none!important}
 .asking :is(#slowLeave,#askOpen){display:inline-flex}#askOpen{display:none}
