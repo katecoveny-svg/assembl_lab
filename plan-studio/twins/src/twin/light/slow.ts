@@ -65,7 +65,7 @@ export class SlowLight {
   /** how the eye is set for the room, and the colour it takes out of it */
   private full = 1; private light0: { l: { cell: Int32Array; step: Int32Array; time: Float32Array }; g: Float32Array; base: Float32Array; /** by day: which way each colour ends up coming from, and the light with nothing held back */ more?: Float32Array; whole?: Float32Array } | null = null;
   /** the blinds are being used, not a lamp: the hour the day is let in at, how much of the room the sun is on then, and how far in it gets */
-  day = false; hour = 0; sunlit = 0; deep = 0; private far = -1; private back = -9; private blind: THREE.Mesh | null = null; readonly tint = new THREE.Color(1, 1, 1); private kept: Record<string, number | boolean> = {}; private yaw = 0; private pitch = 0;
+  day = false; hour = 0; sunlit = 0; deep = 0; private date: string | undefined; private far = -1; private back = -9; private blind: THREE.Mesh | null = null; readonly tint = new THREE.Color(1, 1, 1); private kept: Record<string, number | boolean> = {}; private yaw = 0; private pitch = 0;
   constructor(private app: App) {
     const l = this.light; l.name = 'slow_lamp'; l.visible = false; l.castShadow = true; (l as unknown as { colorNode: unknown }).colorNode = this.nodes.sends(); const s = l.shadow; s.mapSize.set(512, 512); s.camera.near = NEAR; s.camera.far = FAR; s.camera.layers.set(LAYER); s.autoUpdate = false; s.bias = 0;
     (s as unknown as { filterNode: unknown }).filterNode = lampEdge(app.phone); this.group.name = 'slow_lights'; this.group.visible = false; app.scene.add(l, this.group); app.traced!.hear = (m) => { if (m.slow === 'all') { const w = [...this.wait.values()]; this.wait.clear(); for (const f of w) f(m); return; } const f = this.wait.get(m.slow); this.wait.delete(m.slow); f?.(m); };
@@ -138,11 +138,11 @@ export class SlowLight {
     this.lay(m.light); this.curve = m.light.curve; const n = this.nodes; n.at.value.set(...l.p); n.colour.value.setRGB(l.colour[0] * l.i, l.colour[1] * l.i, l.colour[2] * l.i); n.shape.value.set(l.shape[0], l.shape[1], l.shape[2]); n.edge.value.set(l.shape[3], l.shape[4], l.shape[5]); n.wide.value = l.wide;
     this.light.position.set(...l.p); this.light.updateMatrixWorld(); this.light.shadow.needsUpdate = true; if (m.eye) this.see(m.eye); a.traced!.stats.trace = m.ms; wake(a.scene); a.wake(1.5); return true;
   }
-  /** every blind down, at the hour the sun gets furthest into this lamp's room; then the light that will come in is worked out. False if something newer was asked for */
-  async shade(i: number, stay = false): Promise<boolean> {
+  /** every blind down, at the hour the sun gets furthest into this lamp's room, or at the hour `when`; then the light that will come in is worked out. False if something newer was asked for */
+  async shade(i: number, stay = false, when: number | null = null): Promise<boolean> {
     const a = this.app, l = this.lamps[i], me = (this.now = i), t = a.traced!; if (!l) return false; const at = { p: l.p, floor: l.floor }, aspect = a.camera.aspect, fov = this.wide, mine = () => this.now === me && this.on; this.nodes.went.value = -1; this.nodes.gone.value = -9; this.far = -1; this.back = -9; sunGate.went.value = -1; sunGate.gone.value = -9;
-    const m = await this.send('hour', { ...at, suns: a.suns() }); if (!mine()) return false; const h = m.best?.h ?? 11; this.sunlit = m.best?.lit ?? 0; this.deep = m.best?.deep ?? 0;
-    if (!this.day || this.hour !== h) { this.day = true; this.hour = h; this.light0 = null; await a.dusk(true, h); if (!mine()) return false; } sunGate.on.value = 1; this.close(true);
+    const day = document.getElementById('sundate') as HTMLInputElement | null, suns = a.suns(), m = await this.send('hour', { ...at, suns: when === null ? suns : suns.filter((s) => Math.abs(s.h - when) < 0.01) }); if (!mine()) return false; const h = when ?? m.best?.h ?? 11; this.sunlit = m.best?.lit ?? 0; this.deep = m.best?.deep ?? 0;
+    if (!this.day || this.hour !== h || this.date !== day?.value) { this.day = true; this.hour = h; this.date = day?.value; this.light0 = null; await a.dusk(true, h); if (!mine()) return false; } sunGate.on.value = 1; this.close(true);
     if (!stay) { const v = (l.set && (aspect >= 1 ? l.set.wide : l.set.tall)) ?? (await this.send('standDay', { ...at, aspect, fov })).view ?? l.view; if (!mine()) return false; if (v) this.standAt(v.eye, v.look); a.camera.fov = fov; a.camera.updateProjectionMatrix(); }
     const d = await this.send('day', { ...at, fine: sunGate.fine, eye: a.camera.position.toArray(), look: a.controls.target.toArray(), ...(l.set && !stay ? (aspect >= 1 ? { aspect: 1.6, fov: 52 } : { aspect: 0.6, fov: 69.6 }) : { aspect, fov }) }); if (!mine()) return false; if (d.error) { console.warn('the day could not be slowed', d.error); return false; }
     this.clear(); this.meter(d.look); sunGate.take(d.light.gate); this.layDay(d.light); this.curve = d.light.curve; this.hang(); this.set(-1); wake(a.scene); a.wake(1.5); return true;
@@ -158,7 +158,7 @@ export class SlowLight {
   /** by day the sun's shadows are drawn close round the building, finely, so that none of it leaks past a door or a thin wall; and as they were again afterwards */
   private close(on: boolean) {
     const s = this.app.sun.shadow, c = s.camera as THREE.OrthographicCamera, P = this.app.traced!.plan!.inner; if (on === !!this.wasShadow) return;
-    if (on) { this.wasShadow = [c.left, c.right, c.top, c.bottom, c.near, c.far, s.bias, s.normalBias]; const r = Math.max(25, Math.hypot(P.n[0] * P.step[0], P.n[2] * P.step[2]) / 2 + 12); c.left = c.bottom = -r; c.right = c.top = r; s.bias = -0.00015; s.normalBias = 0.016; }
+    if (on) { this.wasShadow = [c.left, c.right, c.top, c.bottom, c.near, c.far, s.bias, s.normalBias]; const r = Math.max(25, Math.hypot(P.n[0] * P.step[0], P.n[2] * P.step[2]) / 2 + 12); c.left = c.bottom = -r; c.right = c.top = r; s.bias = -0.00015; s.normalBias = 0.016; sunGate.soft.value = 0.075 / (r * 2); sunGate.off.value = 4.5 / (c.far - c.near); }
     else { [c.left, c.right, c.top, c.bottom, c.near, c.far, s.bias, s.normalBias] = this.wasShadow!; this.wasShadow = null; } c.updateProjectionMatrix(); this.app.wake(1);
   }
   private wasShadow: number[] | null = null;

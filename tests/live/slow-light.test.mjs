@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 
 const root = new URL('../../', import.meta.url), at = path => new URL(path, root);
 const room = 'slow-light/room/', meta = JSON.parse(fs.readFileSync(at(room + 'room.json'), 'utf8'));
-const html = fs.readFileSync(at('slow-light/index.html'), 'utf8'), js = fs.readFileSync(at('slow-light/page.js'), 'utf8');
+const read = path => fs.readFileSync(at(path), 'utf8'), html = read('slow-light/after-dark/index.html'), js = read('slow-light/page.js');
 
 test('Slow light: every light file opens to the size the page expects', () => {
   const { rows, across } = meta.corners, corners = gunzipSync(fs.readFileSync(at(room + 'corners.pack')));
@@ -50,15 +50,34 @@ test('Slow light: its list of what the room is made of still fits the house', ()
   }
 });
 
-test('Slow light: the page stands up without its live room', () => {
+test('Slow light, after dark: the page stands up without its live room', () => {
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  for (const f of new Set([...(html + js).matchAll(/(?:href|src|srcset|\.src|\.srcset)=['"]((?:media|page)[^'"?]+)\?v=\d+/g)].map(m => m[1]))) assert.ok(fs.statSync(at('slow-light/' + f)).size > 1500, f);
-  assert.match(html, /<img class="poster" src="media\/before-wide\.webp\?v=\d+"[^>]*alt="[^"]+"/);
-  assert.ok(fs.statSync(at('slow-light/media/share.jpg')).size < 400e3);
+  const files = new Set([...(html + js).matchAll(/(?:href|src|srcset|\.src|\.srcset)=['"]\/(slow-light\/(?:media|page)[^'"?]+)\?v=\d+/g)].map(m => m[1]));
+  assert.ok(files.size >= 5); for (const f of files) assert.ok(fs.statSync(at(f)).size > 1500, f);
+  assert.match(html, /<img class="poster" src="\/slow-light\/media\/before-wide\.webp\?v=\d+"[^>]*alt="[^"]+"/);
+  assert.ok(fs.statSync(at('slow-light/media/after-dark.jpg')).size < 400e3);
   assert.doesNotMatch(html + js, /https?:\/\/(?!lab\.assembl\.co\.nz|polyhaven\.com|www\.assembl)/);
   assert.match(js, /prefers-reduced-motion: reduce/);
   assert.match(js, /role|aria-/);
-  for (const page of ['index.html', 'catalogue/index.html']) assert.match(fs.readFileSync(at(page), 'utf8'), /href="\/slow-light\/"/, page);
+  assert.match(html, /href="\/slow-light\/"/);
+});
+
+test('Slow light: it opens in daylight, with the room itself in the page', () => {
+  const page = read('slow-light/index.html'), css = read('slow-light/day.css'), tool = read('plan-studio/twins/drop/index.html');
+  assert.equal((page.match(/<h1\b/g) || []).length, 1);
+  const [, src, title] = page.match(/<iframe src="([^"]+)" title="([^"]+)"/), u = new URL(src.replaceAll('&amp;', '&'), 'https://lab.assembl.co.nz');
+  assert.ok(title.length > 20); assert.ok(fs.existsSync(at(u.pathname.slice(1) + 'index.html')));
+  assert.equal(u.searchParams.get('slow'), '1', 'by day, and not the lamp'); assert.equal(u.searchParams.get('example'), '1');
+  assert.ok(u.searchParams.has('in')); assert.match(tool, /inpage/); assert.match(read('plan-studio/twins/drop/slow.css'), /\.inpage \.top\{display:none/);
+  // the picture that is there first is the very one the room opens on, so nothing jumps
+  for (const shape of ['wide', 'tall']) { const of = t => t.match(new RegExp(`media/slow-${shape}\\.webp\\?v=(\\d+)`))?.[1]; assert.ok(of(page)); assert.equal(of(page), of(css)); assert.equal(of(page), of(read('plan-studio/twins/drop/slow.css')), shape); }
+  assert.match(page, /<noscript><img [^>]*alt="[^"]+"/);
+  for (const [, f] of page.matchAll(/(?:src|srcset|href)="((?:media|day)[^"?]+)\?v=\d+"/g)) assert.ok(fs.statSync(at('slow-light/' + f)).size > 1500, f);
+  for (const [, id] of page.matchAll(/href="#([^"]+)"/g)) assert.match(page, new RegExp(`id="${id}"`));
+  assert.ok(fs.statSync(at('slow-light/media/share.jpg')).size < 400e3);
+  assert.doesNotMatch(page + css, /https?:\/\/(?!lab\.assembl\.co\.nz|polyhaven\.com)/);
+  assert.match(page, /href="\/slow-light\/after-dark\/"/); assert.match(page, /\?drop=1&amp;slow=1"/);
+  for (const p of ['index.html', 'catalogue/index.html']) assert.match(read(p), /href="\/slow-light\/"/, p);
 });
 
 test('Slow light: what a touch finds adds up in a room whose answer is known', async () => {

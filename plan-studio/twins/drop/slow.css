@@ -2,13 +2,14 @@
    drag it along. What a touch finds opens on a card of its own over the board, or in it on a phone. */
 #slow,#rings,#ways,#slowLeave,#slowOpen{display:none}
 .slow .stage,.lamplit [data-project=plan] .stage{background:#cfc6bb!important}.slow .stage{touch-action:none}
-html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/slow-wide.webp?v=4) 50% 40%/cover no-repeat!important}
-@media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/slow-tall.webp?v=4)!important}}
+html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/slow-wide.webp?v=5) 50% 40%/cover no-repeat!important}
+@media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/slow-tall.webp?v=5)!important}}
 html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelToggle,.compass){display:none}html.lamplit:not(.live) body:not(:has(.dropzone)) #slowOpen{display:inline-flex}
 .slow .stage canvas#c{cursor:grab;touch-action:none}.slow .stage canvas#c:active{cursor:grabbing}
 .slow :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge){display:none!important}
 .slow .stage>.status{display:none!important}
 .slow #slowLeave,.slow #slowOpen{display:inline-flex}
+html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{display:none!important}.inpage .slow .stage,.inpage .slow .stage canvas#c{touch-action:pan-y}
 
 #ways{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}.slow #ways,.slow #rings{display:block}
 #rings{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:hidden}
@@ -23,7 +24,10 @@ html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelTogg
 #slow{position:absolute;z-index:12;left:var(--gut);right:var(--gut);bottom:max(18px,env(safe-area-inset-bottom));max-width:1236px;margin:auto;grid-template-columns:minmax(236px,300px) minmax(0,1fr);grid-template-areas:'tell rooms' 'tell strip' 'tell hows';grid-template-rows:auto 1fr auto;column-gap:26px;padding:15px 20px 14px 26px;border-radius:24px;background:rgba(255,253,251,.92);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 44px rgba(36,11,33,.16);color:var(--ink)}
 #slow button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 .tell{grid-area:tell;display:flex;flex-direction:column;min-width:0;min-height:172px;padding:5px 0 3px}
-.tell h2{margin:0;font-size:15px;line-height:1.35;font-weight:600;letter-spacing:-.01em}.tell h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.tell h2{margin:0;font-size:15px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+/* the hour and the time of year: the words themselves are what is pressed */
+.pick{position:relative;align-self:flex-start;display:inline-flex;align-items:center;min-height:32px;margin:3px 0 0 -11px;padding:0 11px;border-radius:99px;font-size:14px;color:var(--soft);white-space:nowrap;cursor:pointer;transition:background .3s}.pick select{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;opacity:0;font-size:16px;cursor:pointer}
+.slow-day .pick{padding-right:30px;background:rgba(36,11,33,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23654a4e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") right 12px center/11px no-repeat}.slow-day .pick:hover{background-color:rgba(36,11,33,.1)}.pick:has(select:focus-visible){outline:2px solid currentColor;outline-offset:2px}body:not(.slow-day) .pick select{display:none}
 .words{margin:auto 0 2px}.words p{margin:0;font-size:19px;line-height:1.32;letter-spacing:-.015em;text-wrap:pretty}
 .reading{margin:auto 0 2px;font-variant-numeric:tabular-nums}.reading p{margin:0;font-size:15px;line-height:1.35;letter-spacing:-.005em;text-wrap:balance}
 .reading p:first-child{display:flex;align-items:baseline;gap:9px;margin-bottom:3px;font-size:17px;color:var(--soft)}.reading b{font-weight:500;font-size:58px;line-height:1;letter-spacing:-.055em;color:var(--ink)}
@@ -41,7 +45,7 @@ html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelTogg
 .slow-day .by-lamp,body:not(.slow-day) .by-day{display:none}
 .how{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:rgba(36,11,33,.07)}
 #slow .how button{min-height:38px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:500;transition:background .3s,color .3s}#slow .how button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.slow-busy #slow :is(.lamps,.hows,.strip){opacity:.45;pointer-events:none}
+.slow-busy #slow :is(.lamps,.hows,.strip,.pick){opacity:.45;pointer-events:none}
 
 /* ---- what a touch finds; a row opens, to try that surface in another shade ---- */
 .found{position:absolute;left:0;bottom:calc(100% + 10px);width:min(390px,100%);padding:14px 22px 17px;border-radius:22px;background:rgba(255,253,251,.95);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 12px 44px rgba(36,11,33,.18)}
@@ -60,7 +64,9 @@ html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelTogg
 @media (max-width:900px){#slow{grid-template-columns:minmax(200px,230px) minmax(0,1fr);column-gap:20px}.reading b{font-size:48px}.reading p:first-child{font-size:15px}}
 @media (max-width:760px){
  #slow{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-areas:'tell' 'rooms' 'strip' 'hows';grid-template-rows:none;padding:12px 16px 10px;border-radius:22px}
- .tell{min-height:82px;padding:0}.tell>h2{display:none}.words,.reading{margin:auto 0}.words p{font-size:17.5px}.reading b{font-size:46px}.reading p{font-size:14.5px}.reading p:first-child{font-size:16px;margin-bottom:1px}
+ .tell{min-height:82px;padding:0}.tell>h2,body:not(.slow-day) .pick{display:none}
+ .slow-day .pick{position:absolute;left:0;bottom:calc(100% + 8px);min-height:42px;margin:0;padding-left:15px;background-color:rgba(255,253,251,.92);color:var(--ink);box-shadow:0 6px 24px rgba(36,11,33,.14)}.slow-asked .pick{display:none!important}
+.words,.reading{margin:auto 0}.words p{font-size:17.5px}.reading b{font-size:46px}.reading p{font-size:14.5px}.reading p:first-child{font-size:16px;margin-bottom:1px}
  .lamps{margin:2px -16px 0;padding:2px 14px}.strip{padding:0}.hows{margin-top:6px;padding-top:8px;gap:6px}#slow .how button{padding:0 12.5px}
  /* on a phone the card is the board */
  .found{position:static;width:auto;padding:0;background:none;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;grid-area:tell}.slow-asked :is(.tell,.lamps,.hows){display:none!important}.found h2{font-size:25px}.found li>:is(button,div:first-child){min-height:36px}

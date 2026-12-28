@@ -1,7 +1,7 @@
 // The contact shading (GTAO) comes out as a fine speckle at part size. This rubs it smooth over a four-by-four patch without letting it
 // run across an edge: neighbours count only if they are about as far away.
 import * as THREE from 'three/webgpu';
-import { Fn, If, Loop, add, cameraFar, cameraNear, float, int, max, perspectiveDepthToViewZ, rtt, screenUV, texture, vec2 } from 'three/tsl';
+import { Fn, If, Loop, add, cameraFar, cameraNear, cos, float, int, max, mix, perspectiveDepthToViewZ, rtt, screenUV, sin, smoothstep, texture, vec2 } from 'three/tsl';
 import { sunGate } from './gate';
 type N = ReturnType<typeof float> & Record<string, any>;
 void THREE; void int;
@@ -20,9 +20,22 @@ export function softened(ao: N, depth: N, scale: number): N {
 /** the sun's shadow edge, evenly soft: three.js's own scatters a few samples and leaves a dot screen across cloth and leaves */
 export function sunEdge(size: number, few: boolean) {
   const at = few ? [-0.95, 0.95] : [-1.8, -0.6, 0.6, 1.8], w = few ? [1, 1] : [0.6, 1, 1, 0.6], all = w.reduce((a, b) => a + b, 0) ** 2; sunGate.make(few ? 256 : 384);
+  // points laid out as the seeds of a sunflower are, so that they are evenly spread and leave no weave of their own on what the light falls on
+  const round = (lit: (x: N, y: N) => N, n: number, out: number) => {
+    let all = 0; const k1 = (i: number) => 1 - 0.5 * ((i + 0.5) / n) ** 2; for (let i = 0; i < n; i++) all += k1(i); const sum = float(0).toVar() as N;
+    (Loop as any)({ start: int(0), end: int(n), type: 'int', condition: '<', name: `r${n}` }, (u: any) => { const i = float(u[`r${n}`]).toVar() as N, f = i.add(0.5).div(n).toVar() as N, r = f.sqrt().mul(out) as N, a = i.mul(2.399963) as N; sum.addAssign(lit(r.mul(cos(a as any)) as N, r.mul(sin(a as any)) as N).mul(float(1).sub(f.mul(f).mul(0.5)))); });
+    return sum.div(all) as N;
+  };
   return Fn(({ depthTexture, shadowCoord }: any) => {
-    const s = (add as any)(...at.flatMap((x, i) => at.map((y, j) => (texture as any)(depthTexture, shadowCoord.xy.add((vec2 as any)(x, y).div(size))).compare(shadowCoord.z).mul(w[i] * w[j])))).div(all).toVar();
+    const lit = (x: any, y: any, z: any) => (texture as any)(depthTexture, shadowCoord.xy.add((vec2 as any)(x, y))).compare(z) as N, spread = (n: number, out: number, z: any) => round((x, y) => lit(x.mul(sunGate.soft as any), y.mul(sunGate.soft as any), z), n, out);
+    const s = (add as any)(...at.flatMap((x, i) => at.map((y, j) => lit(x / size, y / size, shadowCoord.z).mul(w[i] * w[j])))).div(all).toVar();
     // with the blinds in use (slowday.ts) the sun indoors is only as far along as it has got
-    (If as any)((sunGate.on as any).greaterThan(0.5), () => { s.mulAssign(sunGate.come()); }); return s;
+    (If as any)((sunGate.on as any).greaterThan(0.5), () => {
+      const g = sunGate.come(), much = g.much.toVar() as N;
+      // the sun is half a degree wide: what a tree ten or twenty metres off throws into a room has no edge to it, only a soft change
+      (If as any)(g.in.and(much.greaterThan(0.004)), () => { const clear = spread(10, 1.3, shadowCoord.z.sub(sunGate.off as any)).toVar(); (If as any)(clear.lessThan(0.995), () => { s.assign(mix(spread(few ? 20 : 56, 1.1, shadowCoord.z), s, smoothstep(0.72, 0.995, clear))); }); });
+      s.mulAssign(much);
+    });
+    return s;
   });
 }

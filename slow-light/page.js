@@ -173,7 +173,7 @@ function rings(){
 }
 function fell(e){
  stopped=String(e?.message||e).slice(0,300);console.warn('Shown as a picture',e);scene=null;hold.classList.remove('live');body.classList.add('no3d');leave()
- const i=hold.querySelector('.poster'),s=hold.querySelector('source');s.srcset='media/lit-tall.webp?v=1';i.src='media/lit-wide.webp?v=1';i.alt='A living room at night, lit by the lamp over the sofa.';$('words').hidden=false;$('reading').hidden=$('found').hidden=true
+ const i=hold.querySelector('.poster'),s=hold.querySelector('source');s.srcset='/slow-light/media/lit-tall.webp?v=1';i.src='/slow-light/media/lit-wide.webp?v=1';i.alt='A living room at night, lit by the lamp over the sofa.';$('words').hidden=false;$('reading').hidden=$('found').hidden=true
  say('This browser can’t draw the room live, so here it is with the lamp on.')
 }
 let frames=0,span=0,box=null

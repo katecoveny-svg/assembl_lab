@@ -75,7 +75,7 @@ export const project16a: Project = {
       homeObjs[key] = h;
       homes.add(h);
     }
-    app.log('Placing library pieces…');
+    app.log('Furnishing the rooms…');
     await fillSlots(homes);
     const fitouts: THREE.Object3D[] = [];
     homes.traverse((o) => {

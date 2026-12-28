@@ -145,7 +145,7 @@ leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).cli
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
 // ---- slow light: one lamp, and its light let across at a walk ----
-const slow=()=>import('./slow.mjs?v=3'),slowFirst=new URLSearchParams(location.search).has('slow')
+const slow=()=>import('./slow.mjs?v=4'),slowFirst=new URLSearchParams(location.search).has('slow')
 $('goSlow').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await slow();lift();if(!await m.open())say(status,'This building’s light could not be followed on this device.');lift()})
 addEventListener('assembl:slowshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>lift()).observe($('slow'),{attributes:true,attributeFilter:['hidden']})
