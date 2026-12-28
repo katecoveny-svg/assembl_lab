@@ -21,9 +21,10 @@ export async function picture (name, { srgb = true, repeat = true, mirror = fals
   const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter
   t.wrapS = t.wrapT = repeat ? mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t
 }
-// numbers a shader looks up by row and column
-export const table = (data, w, h, type = THREE.FloatType, format = THREE.RGBAFormat) => { const t = new THREE.DataTexture(data, w, h, format, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t }
-export const look = (t, i, w) => { const k = int(i); return textureLoad(t, ivec2(k.mod(w), k.div(w))) }
+// numbers a shader looks up by row and column. How wide a table is goes in as a number the shader is handed, not one written into it:
+// shaders that read the same, word for word, are only made ready once
+export const table = (data, w, h, type = THREE.FloatType, format = THREE.RGBAFormat) => { const t = new THREE.DataTexture(data, w, h, format, type); t.wide = uniform(w, 'int'); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t }
+export const look = (t, i) => { const k = int(i); return textureLoad(t, ivec2(k.mod(t.wide), k.div(t.wide))) }
 // the same morning every year: 21 December, ten o'clock. x along the house to the north, y up, z to the east side; north lies at (.8956, .4448)
 const AZ = 87 * Math.PI / 180, EL = 45.4 * Math.PI / 180, N = [.8956, .4448], E = [-.4448, .8956]
 export const SUN = new THREE.Vector3((N[0] * Math.cos(AZ) + E[0] * Math.sin(AZ)) * Math.cos(EL), Math.sin(EL), (N[1] * Math.cos(AZ) + E[1] * Math.sin(AZ)) * Math.cos(EL)).normalize()
