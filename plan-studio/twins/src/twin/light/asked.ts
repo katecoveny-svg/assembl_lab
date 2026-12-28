@@ -8,11 +8,12 @@ import { contour, eye, Ink, PAPER, PLUM, runs } from './ink';
 import { SunMap } from './sunmap';
 import { coated, coatOf, type Coat } from './coat';
 import { Figure } from './figure';
+import { tape } from './tape';
 import { joined, roomAt, way, type Layout, type Room } from './layout';
 import { called } from './parts';
 import { doorways, longest, openings, place, type Place, type Want } from './fits';
 import { scandiMats } from '../editorial';
-import { buildBlock, buildLongTable, buildMasterBedroomSuite, buildSculptedBoucleSofa } from '../scandiInteriors';
+import { buildLongTable, buildMasterBedroomSuite, buildSculptedBoucleSofa } from '../scandiInteriors';
 import type { FloorDay, Grid, Spot, SunAt } from './floorsun';
 
 export type V3 = [number, number, number];
@@ -39,12 +40,14 @@ export class Asked {
     if (this.on) return; const a = this.app, c = a.controls; this.on = true;
     a.traced!.hear = (m) => { if (m.slow === 'all') { const w = [...this.wait.values()]; this.wait.clear(); for (const f of w) f(m); return; } const f = this.wait.get(m.slow); this.wait.delete(m.slow); f?.(m); };
     this.kept = { date: this.day.value, eye: a.camera.position.clone(), look: c.target.clone(), orbit: a.orbitOn, damp: c.enableDamping, min: c.minDistance, max: c.maxPolarAngle }; a.orbitOn = false; c.minDistance = 0.2; c.maxPolarAngle = Math.PI - 0.05;
-    a.scene.add(this.group); this.dress(); this.date(md); this.h = h; a.traced!.soft = 0; void this.learn(); await a.dusk(true, h);
+    this.close(true); a.scene.add(this.group); this.dress(); this.date(md); this.h = h; a.traced!.soft = 0; void this.learn(); await a.dusk(true, h);
   }
+  /** a phone's shadow has few squares to go round: while the rooms are what is looked at, all of them go on the house. What stands between it and the sun is still in the way, however far off */
+  private close(on: boolean) { const a = this.app as unknown as { phone: boolean; sun: THREE.DirectionalLight; stir: number }, c = a.sun.shadow.camera as THREE.OrthographicCamera; if (!a.phone) return; if (on) this.kept.shadow = c.right; const r = on ? Math.min(c.right, 19) : this.kept.shadow; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); a.stir = 1; }
   /** everything it may need to draw is there to be made ready with the rest */
   ready(on: boolean) { if (on) { this.figure.write('0', 0, -50, 0, 1, 0); this.halo.clear().line(0, -50, 0, 0.1, -50, 0, 0.1).done(); this.ink.clear().line(0, -50, 0, 0.1, -50, 0, 0.1).done(); this.fine.clear().line(0, -50, 0, 0.1, -50, 0, 0.1).done(); const n = 4; this.map.set({ x0: 0, z0: 0, cell: 0.1, w: n, h: n, y: -50, low: new Float32Array(n * n), on: new Uint8Array(n * n).fill(1), spans: new Float32Array(n * n * 6).fill(99), patches: [], size: 1, from: 99, to: -99, most: { hours: 1, at: [0, 0] }, sum: 0 }); } else this.clear(); }
   async leave() {
-    if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = this.steady = false; this.clear(); this.put(null); for (const q of this.away) { q.o.visible = true; q.o.scale.y = q.tall; q.o.updateMatrixWorld(true); } this.away = []; this.fly = this.going = null; this.group.removeFromParent(); this.day.value = k.date; a.orbitOn = false; c.enableDamping = k.damp; c.minDistance = k.min; c.maxPolarAngle = k.max;
+    if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = this.steady = false; this.clear(); this.put(null); for (const q of this.away) { q.o.visible = true; q.o.scale.y = q.tall; q.o.updateMatrixWorld(true); } this.away = []; this.fly = this.going = null; this.close(false); this.group.removeFromParent(); this.day.value = k.date; a.orbitOn = false; c.enableDamping = k.damp; c.minDistance = k.min; c.maxPolarAngle = k.max;
     for (const thing of this.painted) { const m = coatOf(thing); if (m) { m.nowOn.value = m.wasOn.value = 0; } this.send('paint', { thing, names: a.partNames, rgb: null, at: [0, 0, 1, 1], y: 0 }).then(() => undefined); } this.painted.clear(); this.keys.clear(); a.traced!.soft = 0; await a.dusk(false); a.wake(2);
   }
   /** nothing marked, nothing written */
@@ -89,8 +92,17 @@ export class Asked {
   private turn = 0; /** the lamps are on */ lit = false;
   /** stays at an hour: its light is followed all the way, and eased in over what there was */
   async rest(h = this.h) { const me = ++this.turn; this.h = h; this.lit = false; this.app.traced!.soft = 0.7; await this.app.dusk(true, h); return me === this.turn; }
-  /** the evening, or any hour with the lamps on */
-  async lamps(h: number) { const me = ++this.turn; this.h = h; this.lit = true; this.app.traced!.soft = 0.9; await this.app.lampsAt(h); return me === this.turn; }
+  /** the evening, or any hour with the lamps on: `least` of them, whatever the hour */
+  async lamps(h: number, least = 0) { const me = ++this.turn; this.h = h; this.lit = true; this.app.traced!.soft = 0.9; await this.app.lampsAt(h, least); return me === this.turn; }
+  /** whether a room is one where people turn a light on in the middle of the day */
+  async dim(i: number): Promise<boolean> { const r = this.floor(i), v = (await this.send('level', { at: r.at, y: r.y })).level as V3 | null; return !!v && grey(v) < 0.009; }
+  /** how much light there is in the room a place is in, one part of it with another, for the eye to be set by: standing by a window or turning round does not change it */
+  level(p: { x: number; z: number }): V3 | null {
+    const i = roomAt(this.layout.rooms, p.x, p.z, 0.25); if (i < 0) return null; if (i === this.eyed.i && ++this.eyed.n % 8) return this.eyed.v; const r = this.layout.rooms[i], [x0, z0, x1, z1] = r.at, c: V3 = [0, 0, 0]; let n = 0;
+    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (const y of [0.6, 1.2, 1.8]) { const v = this.app.traced!.level({ x: x0 + ((x1 - x0) * (a + 0.5)) / 6, y: r.y + y, z: z0 + ((z1 - z0) * (b + 0.5)) / 6 }); if (v) { n++; for (let e = 0; e < 3; e++) c[e] += v[e]; } }
+    this.eyed = { i, n: this.eyed.n, v: n ? (c.map((v) => v / n) as V3) : null }; return this.eyed.v;
+  }
+  private eyed: { i: number; n: number; v: V3 | null } = { i: -2, n: 0, v: null };
 
   // --- the track of the sun, and the lines on the floor ---------------------------------------------------------------------------------------
   private trail = false; private marks: { h: number; runs: V3[][] }[] = []; private rules: (Ruler & { t: number; wait: number })[] = []; private dirty = false;
@@ -100,8 +112,8 @@ export class Asked {
   whole() { this.trail = false; this.map.at(99); this.app.wake(0.3); }
   /** a place in each band of the track to write how long it has had: where the band is widest, in the clear part of the picture, with nothing in front of it. `down`: how far down the picture is clear */
   levels(f: FloorDay, down = 0.7): { text: string; at: THREE.Vector3 }[] {
-    const step = this.map.step, { w, h, cell } = f, n = w * h, band = new Int8Array(n), out: { text: string; at: THREE.Vector3 }[] = [], ray = new THREE.Raycaster(), c = this.app.camera, solid = this.inRoom(this.room).concat(); let top = 0; for (let k = 0; k < n; k++) { let s = 0; for (let e = k * 6; e < k * 6 + 6; e += 2) if (f.spans[e] < 98) s += f.spans[e + 1] - f.spans[e]; band[k] = Math.floor(s / step + 0.5); top = Math.max(top, band[k]); }
-    const words = (b: number) => (step >= 1 ? `${b} h` : step === 0.5 ? `${b > 1 ? Math.floor(b / 2) : ''}${b % 2 ? '½' : ''} h` : b % 4 === 0 ? `${b / 4} h` : `${b * 15} min`), R = Math.round(0.8 / cell);
+    const step = this.map.step, { w, h, cell } = f, n = w * h, band = new Int8Array(n), out: { text: string; at: THREE.Vector3 }[] = [], ray = new THREE.Raycaster(), c = this.app.camera, solid = this.within(f.x0, f.z0, f.x0 + w * cell, f.z0 + h * cell); let top = 0; for (let k = 0; k < n; k++) { let s = 0; for (let e = k * 6; e < k * 6 + 6; e += 2) if (f.spans[e] < 98) s += f.spans[e + 1] - f.spans[e]; band[k] = Math.floor(s / step + 0.5); top = Math.max(top, band[k]); }
+    const words = (b: number) => (step >= 1 ? `${b * step} h` : step === 0.5 ? `${b > 1 ? Math.floor(b / 2) : ''}${b % 2 ? '½' : ''} h` : b % 4 === 0 ? `${b / 4} h` : `${b * 15} min`), R = Math.round(0.8 / cell);
     for (let b = 1; b <= Math.min(top, 9); b++) {
       const list: [number, number][] = []; for (let j = 2; j < h; j += 3) for (let i = 2; i < w; i += 3) { const k = j * w + i; if (band[k] !== b) continue; let r = 1; grow: for (; r < R; r++) for (const [a, d] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) { const I = i + a, J = j + d; if (I < 0 || J < 0 || I >= w || J >= h || band[J * w + I] !== b) break grow; } if (r * cell < 0.1) continue; const [x, y, d] = this.project(this.v.set(f.x0 + (i + 0.5) * cell, f.y + f.low[k] + 0.01, f.z0 + (j + 0.5) * cell)); if (d < 0.5 || x < 0.05 || x > 0.95 || y < 0.12 || y > down) continue; if (out.some((o) => Math.hypot(o.at.x - this.v.x, o.at.z - this.v.z) < 0.34)) continue; list.push([r * cell - Math.abs(x - 0.45) * 0.35 - d * 0.03, k]); }
       list.sort((p, q) => q[0] - p[0]); for (const [, k] of list.slice(0, 40).filter((_, i) => i % 5 === 0)) { const at = new THREE.Vector3(f.x0 + ((k % w) + 0.5) * cell, f.y + f.low[k] + 0.012, f.z0 + (((k / w) | 0) + 0.5) * cell), d = this.e.subVectors(at, c.position), l = d.length(); ray.set(c.position, d.normalize()); ray.far = l - 0.05; if (ray.intersectObjects(solid, true).length) continue; out.push({ text: words(b), at }); break; }
@@ -133,7 +145,7 @@ export class Asked {
   /** the room the camera is in, or -1 */
   get room() { const p = this.app.camera.position; return roomAt(this.layout.rooms, p.x, p.z, 0.25); }
   /** somewhere to stand to see a floor; `focus`: what must be in the picture */
-  async spot(i: Floor, focus: V3[] = [], low = 0.3): Promise<Spot | null> { const f = this.floor(i), also = i < 0 ? [] : joined(this.layout.rooms).flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])).map((k) => this.layout.rooms[k].at); return (await this.send('view', { at: f.at, y: f.y, aspect: this.app.camera.aspect, fov: this.app.camera.fov, focus, also, low })).view ?? null; }
+  async spot(i: Floor, focus: V3[] = [], low = 0.3, gone: THREE.Object3D[] = []): Promise<Spot | null> { const f = this.floor(i), names = this.called(this.withTops(gone)), skip = this.app.partNames.map((n, k) => (names.includes(n.side) ? k : -1)).filter((k) => k >= 0), also = i < 0 ? [] : joined(this.layout.rooms).flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])).map((k) => this.layout.rooms[k].at); return (await this.send('view', { at: f.at, y: f.y, aspect: this.app.camera.aspect, fov: this.app.camera.fov, focus, also, low, skip })).view ?? null; }
   private fly: { curve: THREE.CatmullRomCurve3 | null; from: THREE.Vector3; to: THREE.Vector3; d0: THREE.Vector3; d1: THREE.Vector3; far: number; far0: number; t: number; secs: number; doors: THREE.Object3D[]; done: () => void } | null = null;
   /** goes there: straight, within a room; from one room to another by its doors, which open. Resolves when it has arrived */
   go(eyeAt: ArrayLike<number>, look: ArrayLike<number>, room: number): Promise<void> {
@@ -147,25 +159,33 @@ export class Asked {
   /** the lines to mark a room's size with: along it, across it and up a corner, where the floor is clear and the picture shows them */
   async sizes(i: number, g: Grid | null, down = 0.68): Promise<Ruler[]> {
     const r = this.floor(i), [x0, z0, x1, z1] = r.at, y = r.y + 0.026, cm = (v: number) => `${v.toFixed(2)} m`, seen = (p: V3) => { const [x, v, d] = this.project(this.v.set(...p)); return d > 0.3 && x > 0.03 && x < 0.97 && v > 0.04 && v < down; }, bare = (x: number, z: number) => { if (!g) return true; const k = Math.floor((z - g.z0) / g.cell) * g.w + Math.floor((x - g.x0) / g.cell); return !(k >= 0 && k < g.clear.length) || g.clear[k] > 0.62; };
-    const best = (n: number, at: (k: number, t: number) => V3): V3[] => { let got = -1e9, out: V3[] = []; for (let k = 0; k <= n; k++) { let s = 0; for (let t = 0.02; t < 1; t += 0.04) { const p = at(k / n, t); s += (seen(p) ? 1 : 0) * (bare(p[0], p[2]) ? 1 : 0.25); } s -= Math.abs(k / n - 0.5) * 0.4; if (s > got) { got = s; out = [at(k / n, 0), at(k / n, 1)]; } } return out; };
+    const best = (n: number, at: (k: number, t: number) => V3): V3[] => { let got = -1e9, out: V3[] = []; for (let k = 0; k <= n; k++) { let s = 0; for (let t = 0.02; t < 1; t += 0.04) { const p = at(k / n, t); s += (seen(p) ? 1 : 0) * (bare(p[0], p[2]) ? 1 : 0.25); } s += Math.abs(k / n - 0.5) * 9; if (s > got) { got = s; out = [at(k / n, 0), at(k / n, 1)]; } } return out; };
     const a = best(14, (k, t) => [x0 + (x1 - x0) * t, y, z0 + 0.22 + (z1 - z0 - 0.44) * k]), b = best(14, (k, t) => [x0 + 0.22 + (x1 - x0 - 0.44) * k, y, z0 + (z1 - z0) * t]), out: Ruler[] = [{ key: 'w', text: cm(x1 - x0), a: a[0], b: a[1], up: [0, 1, 0] }, { key: 'd', text: cm(z1 - z0), a: b[0], b: b[1], up: [0, 1, 0] }]; if (i < 0) return out;
     const eye = this.app.camera.position, posts = ([[x0 + 0.1, z0 + 0.1], [x1 - 0.1, z0 + 0.1], [x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1], [(x0 + x1) / 2, z0 + 0.06], [(x0 + x1) / 2, z1 - 0.06], [x0 + 0.06, (z0 + z1) / 2], [x1 - 0.06, (z0 + z1) / 2]] as [number, number][]).filter(([x, z]) => seen([x, r.y + 0.9, z]) && seen([x, r.y + 1.7, z]) && bare(x, z)), high = posts.length ? await this.up(posts, r.y) : []; let k = -1; posts.forEach(([x, z], q) => { if (high[q] > 2 && (k < 0 || high[q] + Math.hypot(x - eye.x, z - eye.z) * 0.1 > high[k] + Math.hypot(posts[k][0] - eye.x, posts[k][1] - eye.z) * 0.1)) k = q; });
     if (k >= 0) { const [x, z] = posts[k], l = Math.hypot(eye.x - x, eye.z - z) || 1; out.push({ key: 'h', text: cm(high[k]), a: [x, r.y, z], b: [x, r.y + high[k], z], up: [(eye.x - x) / l, 0, (eye.z - z) / l] }); } return out;
   }
-  /** how many square metres a floor is, written on it where the picture is clear, the way round it is read from here */
-  area(i: number, text: string, down = 0.68) {
-    const r = this.floor(i), [x0, z0, x1, z1] = r.at, c = this.app.camera, look = c.getWorldDirection(this.e), turn = Math.round(Math.atan2(-look.x, -look.z) / (Math.PI / 2)) * (Math.PI / 2), along = Math.abs(Math.sin(turn)) > 0.5 ? z1 - z0 : x1 - x0, wide = Math.max(0.7, Math.min(2.6, along * 0.5)), deep = wide * 0.42; let at: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2], least = 1e9;
-    for (let a = 0; a <= 12; a++) for (let b = 0; b <= 12; b++) { const hx = (Math.abs(Math.cos(turn)) > 0.5 ? wide : deep) / 2 + 0.34, hz = (Math.abs(Math.cos(turn)) > 0.5 ? deep : wide) / 2 + 0.34, x = x0 + hx + ((x1 - x0 - 2 * hx) * a) / 12, z = z0 + hz + ((z1 - z0 - 2 * hz) * b) / 12; if (x1 - x0 < 2 * hx || z1 - z0 < 2 * hz) break; const [u, v, d] = this.project(this.v.set(x, r.y, z)); if (d < 0.5) continue; const s = Math.abs(u - 0.5) * 1.1 + Math.abs(v - down * 0.74) * 1.6 + Math.hypot(x - (x0 + x1) / 2, z - (z0 + z1) / 2) * 0.06; if (s < least) { least = s; at = [x, z]; } }
-    this.figure.write(text, at[0], r.y + 0.006, at[1], wide, turn); this.app.wake(0.5);
+  /** how many square metres a floor is, written on it where it is bare and the picture shows it, clear of the lines (`past`), the way round it is read from here */
+  area(i: number, text: string, g: Grid | null, past: Ruler[] = [], down = 0.68) {
+    const r = this.floor(i), [x0, z0, x1, z1] = r.at, look = this.app.camera.getWorldDirection(this.e), Q = Math.PI / 2, facing = Math.atan2(-look.x, -look.z) / Q, first = Math.round(facing), bare = (x: number, z: number) => { if (!g) return true; const k = Math.floor((z - g.z0) / g.cell) * g.w + Math.floor((x - g.x0) / g.cell); return k >= 0 && k < g.clear.length && !!g.on[k] && g.clear[k] > 0.62; };
+    const dots = past.flatMap(({ a, b }) => Array.from({ length: 15 }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / 14, a[2] + ((b[2] - a[2]) * k) / 14])); let at: { x: number; z: number; wide: number; turn: number } | null = null, least = 1e9;
+    // the biggest that finds room, the right way up if it can be, and side on if it cannot
+    for (let wide = Math.min(2.6, Math.max(x1 - x0, z1 - z0) * 0.5); wide > 0.44 && !at; wide *= 0.82) for (const [q, side] of [[first, 0], [first + (facing > first ? 1 : -1), 0.35]]) {
+      const turn = q * Q, across = Math.abs(Math.cos(turn)) > 0.5, w = wide / 2 + 0.05, d = wide * 0.19 + 0.05, hx = across ? w : d, hz = across ? d : w; if (x1 - x0 < 2 * hx || z1 - z0 < 2 * hz) continue;
+      for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) {
+        const x = x0 + hx + ((x1 - x0 - 2 * hx) * a) / 16, z = z0 + hz + ((z1 - z0 - 2 * hz) * b) / 16, [u, v, far] = this.project(this.v.set(x, r.y, z)); if (far < 0.5 || v > down - 0.06 || v < 0.08 || u < 0.08 || u > 0.92 || dots.some(([X, Z]) => Math.abs(X - x) < hx + 0.05 && Math.abs(Z - z) < hz + 0.05)) continue;
+        let free = true; for (let e = -2; e <= 2 && free; e++) for (let f = -2; f <= 2 && free; f++) free = bare(x + (e * hx) / 2, z + (f * hz) / 2); if (!free) continue; const s = side + Math.abs(u - 0.5) * 1.1 + Math.abs(v - down * 0.72) * 1.4 + Math.hypot(x - (x0 + x1) / 2, z - (z0 + z1) / 2) * 0.06; if (s < least) { least = s; at = { x, z, wide, turn }; }
+      }
+    }
+    if (at) this.figure.write(text, at.x, r.y + 0.006, at.z, at.wide, at.turn); this.app.wake(0.5);
   }
-  /** the lines on something that has been put in: how long it is, and the way past it at its tightest, wherever the picture shows them. `top`: it has a flat top to mark; `down`: how far down the picture is clear */
-  around(p: Place, want: Want, y: number, top: boolean, down = 0.68): Ruler[] {
+  /** the lines on something that has been put in: how long it is, and the way past it at its tightest, wherever the picture shows them. `top`: how high up its length can be marked on it, or 0 for on the floor beside it; `down`: how far down the picture is clear */
+  around(p: Place, want: Want, y: number, top: number, down = 0.68): Ruler[] {
     const t = Math.round(p.turn / (Math.PI / 2)), F = t === 0 ? [0, 1] : t === 1 ? [1, 0] : t === -1 ? [-1, 0] : [0, -1], L = [-F[1], F[0]], m = (v: number) => (v < 0.995 ? `${Math.round(v * 100)} cm` : `${v.toFixed(2).replace(/\.?0+$/, '')} m`), at = (f: number, l: number, up = 0.012): V3 => [p.x + F[0] * f + L[0] * l, y + up, p.z + F[1] * f + L[1] * l], w = want.w / 2, d = want.d / 2, up: V3 = [0, 1, 0], out: Ruler[] = [];
     const shown = (a: V3, b: V3) => { let n = 0; for (let i = 0; i <= 8; i++) { const [x, v, far] = this.project(this.v.set(a[0] + ((b[0] - a[0]) * i) / 8, a[1], a[2] + ((b[2] - a[2]) * i) / 8)); if (far > 0.3 && x > 0.03 && x < 0.97 && v > 0.05 && v < down) n++; } return n / 9; };
     const best = (list: { text: string; a: V3; b: V3; less?: number }[], key: string, least: number) => { let got = least, k = -1; list.forEach((q, i) => { const s = shown(q.a, q.b) - (q.less ?? 0); if (s > got + 1e-3) { got = s; k = i; } }); if (k >= 0) out.push({ key, text: list[k].text, a: list[k].a, b: list[k].b, up }); };
-    const near = (f: number) => { const [x, , z] = at(f, 0), c = this.app.camera.position; return Math.hypot(c.x - x, c.z - z); }, side = near(d) <= near(-d) ? 1 : -1, long = m(want.w), H = want.h + 0.012;
-    best(top ? [{ text: long, a: at(side * (d - 0.07), w, H), b: at(side * (d - 0.07), -w, H) }, { text: long, a: at(side * (0.07 - d), w, H), b: at(side * (0.07 - d), -w, H), less: 0.1 }] : [{ text: long, a: at(side * (d + 0.16), w), b: at(side * (d + 0.16), -w) }, { text: long, a: at(-side * (d + 0.16), w), b: at(-side * (d + 0.16), -w), less: 0.1 }], 'long', 0.45);
-    const [front, back, left, right] = p.gaps, ways: { text: string; a: V3; b: V3 }[] = []; for (const [gap, f, l] of [[front, 1, 0], [back, -1, 0], [right, 0, -1], [left, 0, 1]]) if (Math.abs(p.room - gap) < 0.03 && gap > 0.15 && gap < 3) for (const e of f ? [-0.72, 0.72, 0] : [0, 0.6, -0.6]) ways.push({ text: m(gap), a: f ? at(f * d, e * w) : at(e * d, l * w), b: f ? at(f * (d + gap), e * w) : at(e * d, l * (w + gap)) }); best(ways, 'gap', 0.6); return out;
+    const near = (f: number) => { const [x, , z] = at(f, 0), c = this.app.camera.position; return Math.hypot(c.x - x, c.z - z); }, [front, back, left, right] = p.gaps, open = (k: number) => (k > 0 ? front : back) > 0.24, side = open(1) && (near(d) <= near(-d) || !open(-1)) ? 1 : -1, long = m(want.w), H = top + 0.012;
+    best(top ? [{ text: long, a: at(side * (d - 0.07), w, H), b: at(side * (d - 0.07), -w, H) }, { text: long, a: at(side * (0.07 - d), w, H), b: at(side * (0.07 - d), -w, H), less: 0.1 }] : [side, -side].filter(open).map((k, i) => ({ text: long, a: at(k * (d + 0.16), w), b: at(k * (d + 0.16), -w), less: i * 0.1 })), 'long', 0.45);
+    const ways: { text: string; a: V3; b: V3 }[] = []; for (const [gap, f, l] of [[front, 1, 0], [back, -1, 0], [right, 0, -1], [left, 0, 1]]) if (Math.abs(p.room - gap) < 0.03 && gap > 0.15 && gap < 3) for (const e of f ? [-0.72, 0.72, 0] : [0, 0.6, -0.6]) ways.push({ text: m(gap), a: f ? at(f * d, e * w) : at(e * d, l * w), b: f ? at(f * (d + gap), e * w) : at(e * d, l * (w + gap)) }); best(ways, 'gap', 0.6); return out;
   }
   /** whoever is watching takes over */
   land() { this.fly?.done(); this.fly = null; }
@@ -228,13 +248,13 @@ export class Asked {
     if (this.set) { this.set.o.removeFromParent(); this.set.o.traverse((q) => { (q as THREE.Mesh).geometry?.dispose?.(); }); this.set = null; this.app.wake(0.5); } if (!o) return; this.group.add(o); o.updateMatrixWorld(true);
     this.set = { o, t: 0, parts: o.children.map((q, i) => ({ o: q, y: q.position.y, at: q.position.clone(), wait: (q.userData.wait as number) ?? i * 0.05, kind: (q.userData.comes as string) ?? 'rise', tall: q.scale.y })) }; this.arrive(0);
   }
-  private arrive(dt: number) { const s = this.set; if (!s) return; s.t += dt; let moving = false; for (const q of s.parts) { const k = out3((s.t - q.wait) / 0.62); if (k < 1) moving = true; q.o.visible = k > 0.001; if (q.kind === 'rise') q.o.scale.y = q.tall * Math.max(0.002, k); else if (q.kind === 'drop') q.o.position.y = q.y + (1 - k) * 0.42; else { const d = q.o.userData.from as V3; q.o.position.set(q.at.x + d[0] * (1 - k), q.at.y, q.at.z + d[2] * (1 - k)); q.o.scale.y = q.tall * Math.max(0.002, Math.min(1, k * 1.6)); } } if (moving) this.app.wake(0.3); else if (s.t < 99) { s.t = 100; this.app.wake(0.5); } }
+  private arrive(dt: number) { const s = this.set; if (!s) return; s.t += dt; let moving = false; for (const q of s.parts) { const k = out3((s.t - q.wait) / 0.62); if (k < 1) moving = true; q.o.visible = k > 0.001; if (q.kind === 'rise') q.o.scale.y = q.tall * Math.max(0.002, k); else if (q.kind === 'unroll') q.o.scale.x = Math.max(0.002, k); else if (q.kind === 'drop') q.o.position.y = q.y + (1 - k) * 0.42; else { const d = q.o.userData.from as V3; q.o.position.set(q.at.x + d[0] * (1 - k), q.at.y, q.at.z + d[2] * (1 - k)); q.o.scale.y = q.tall * Math.max(0.002, Math.min(1, k * 1.6)); } } if (moving) this.app.wake(0.3); else if (s.t < 99) { s.t = 100; this.app.wake(0.5); } }
   /**
    * Whether a thing goes in a room, and what has to go to let it. `like`: the furniture of the same sort that it would stand in for, which goes in any case.
    * `beside`: the longest of it that fits with everything left where it is; `best`: the longest with the room cleared
    */
   async fits(i: number, want: Want, least: number, like?: RegExp): Promise<{ at: Place | null; high: [number, number] | null; out: THREE.Object3D[]; swap: boolean; beside: number | null; best: number | null }> {
-    const keep = doorways(this.layout, i), open = openings(this.layout, i), all = this.inRoom(i), names = this.called, same = like ? all.filter((o) => like.test(String(o.userData.name ?? ''))) : [], rest = all.filter((o) => !same.includes(o)), tryOut = async (out: THREE.Object3D[]) => { const s = await this.survey(i, names(out)); return { s, at: place(s.grid, want, keep, open) }; };
+    const keep = doorways(this.layout, i), open = openings(this.layout, i), all = this.inRoom(i), names = this.called, same = like ? all.filter((o) => like.test(String(o.userData.name ?? ''))) : [], rest = all.filter((o) => !same.includes(o)), tryOut = async (gone: THREE.Object3D[]) => { const out = this.withTops(gone), s = await this.survey(i, names(out)); return { s, at: place(s.grid, want, keep, open) }; };
     const first = await tryOut(same), high = first.s.high; if (first.at) return { at: first.at, high, out: same, swap: false, beside: null, best: null }; const beside = least < want.w ? longest(first.s.grid, want, least, keep, open) : null;
     // the biggest thing in the way first, and if that is not enough, all of it
     const size = (o: THREE.Object3D) => { const b = new THREE.Box3().setFromObject(o); return (b.max.x - b.min.x) * (b.max.z - b.min.z); }; rest.sort((a, b) => size(b) - size(a)); for (const out of rest.length > 1 ? [[rest[0]], rest] : rest.length ? [rest] : []) { const r = await tryOut([...same, ...out]); if (r.at) return { at: r.at, high, out: [...same, ...out], swap: true, beside, best: null }; if (out.length === rest.length) return { at: null, high, out: [], swap: false, beside, best: least < want.w ? longest(r.s.grid, want, least, keep, open) : null }; }
@@ -243,17 +263,24 @@ export class Asked {
   /** the names the tracer knows these things by */
   called = (l: THREE.Object3D[]) => { const n = new Set<string>(); for (const o of l) o.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) n.add(called(q, m.material.name ?? '').side); }); return [...n]; };
   /** the furniture in a room: a set of things that come together counts as one */
-  inRoom(i: number): THREE.Object3D[] { const r = this.layout.rooms[i].at, box = new THREE.Box3(), mid = new THREE.Vector3(), out: THREE.Object3D[] = []; this.app.built.traced!.house.traverse((o) => { if (o.userData.kind !== 'furniture') return; for (let p = o.parent; p; p = p.parent) if (p.userData.kind === 'furniture') return; box.setFromObject(o).getCenter(mid); if (mid.x > r[0] && mid.x < r[2] && mid.z > r[1] && mid.z < r[3]) out.push(o); }); return out; }
-  /** makes a thing and puts it there: a table, a bed or a sofa that looks like one, or a plain block the size of anything else */
-  async stand(kind: string, want: Want, at: Place, y: number) {
+  inRoom(i: number): THREE.Object3D[] { return this.within(...this.layout.rooms[i].at); }
+  private within(...r: [number, number, number, number]): THREE.Object3D[] { const box = new THREE.Box3(), mid = new THREE.Vector3(), out: THREE.Object3D[] = []; this.app.built.traced!.house.traverse((o) => { if (o.userData.kind !== 'furniture') return; for (let p = o.parent; p; p = p.parent) if (p.userData.kind === 'furniture') return; box.setFromObject(o).getCenter(mid); if (mid.x > r[0] && mid.x < r[2] && mid.z > r[1] && mid.z < r[3]) out.push(o); }); return out; }
+  /** makes a thing and puts it there: a table, a bed or a sofa that looks like one; for anything else, tape on the floor round where it would be, with its name in it */
+  async stand(kind: string, want: Want, at: Place, y: number, name = '') {
     const M = scandiMats(), g = new THREE.Group(), whole = (o: THREE.Group) => { [...o.children].forEach((c, i) => { c.userData = { ...c.userData, comes: 'rise', wait: Math.min(0.5, i * 0.035) }; }); return o; };
-    const o = kind === 'table' ? buildLongTable(want.w, want.d) : kind === 'bed' ? whole(buildMasterBedroomSuite(M, { w: want.w, l: want.d, tables: [at.gaps[2] > 0.52, at.gaps[3] > 0.52], rugW: 0, rugD: 0 })) : kind === 'sofa' ? whole(buildSculptedBoucleSofa(M, Math.max(1, Math.round((want.w - 0.4) / 0.95)), 0.01, 0, want.w)) : buildBlock(want.w, want.h, want.d);
+    const o = kind === 'table' ? buildLongTable(want.w, want.d) : kind === 'bed' ? whole(buildMasterBedroomSuite(M, { w: want.w, l: want.d, tables: [at.gaps[2] > 0.52, at.gaps[3] > 0.52], rugW: 0, rugD: 0 })) : kind === 'sofa' ? whole(buildSculptedBoucleSofa(M, Math.max(1, Math.round((want.w - 0.4) / 0.95)), 0.01, 0, want.w)) : tape(want.w, want.d);
     // (a lamp by a bed is not on in the day)
     o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && /shade_lit/.test(m.name ?? '')) m.emissiveIntensity = this.lit ? 0.6 : 0; }); for (const c of [...o.children]) g.add(c); g.position.set(at.x, y, at.z); g.rotation.y = at.turn; g.name = 'put_in'; this.put(g); for (const q of this.set!.parts) q.o.visible = true; await this.app.prime(); this.arrive(0); if (this.set) this.set.t = 0;
+    if (name && !/^(table|bed|sofa)$/.test(kind)) { const c = this.app.camera.position, along = want.w >= want.d ? at.turn : at.turn + Math.PI / 2, flip = Math.cos(along) * (c.z - at.z) + Math.sin(along) * (c.x - at.x) < 0 ? Math.PI : 0, l = Math.max(want.w, want.d), s = Math.min(want.w, want.d); this.figure.write(name, at.x, y + 0.006, at.z, l * 0.7, along + flip, s * 0.62); }
+  }
+  /** these, and whatever is standing on them: a lamp goes with its desk */
+  private withTops(out: THREE.Object3D[]): THREE.Object3D[] {
+    if (!out.length) return out; const tops = out.map((o) => new THREE.Box3().setFromObject(o)), more: THREE.Object3D[] = [], b = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3(), inside = (o: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (out.includes(p) || more.includes(p)) return true; return false; };
+    this.app.built.traced!.house.traverse((o) => { if (!/^slot_/.test(o.name) && !/^(fitout|dressing)$/.test(o.userData.kind ?? '')) return; if (inside(o)) return; b.setFromObject(o); if (b.isEmpty()) return; b.getSize(s); b.getCenter(c); if (Math.max(s.x, s.y, s.z) > 1.1) return; if (tops.some((t) => c.x > t.min.x && c.x < t.max.x && c.z > t.min.z && c.z < t.max.z && b.min.y > t.min.y + 0.25 && b.min.y < t.max.y + 0.06)) more.push(o); }); return more.length ? [...out, ...more] : out;
   }
   private away: { o: THREE.Object3D; y: number; tall: number; foot: number; k: number; to: number }[] = [];
   /** takes these out of the room, and puts back whatever else was out */
-  furniture(out: THREE.Object3D[]) { for (const q of this.away) q.to = out.includes(q.o) ? 0 : 1; for (const o of out) if (!this.away.some((q) => q.o === o)) this.away.push({ o, y: o.position.y, tall: o.scale.y, foot: 0, k: 1, to: 0 }); this.app.wake(1.2); }
+  furniture(gone: THREE.Object3D[]) { const out = this.withTops(gone); for (const q of this.away) q.to = out.includes(q.o) ? 0 : 1; for (const o of out) if (!this.away.some((q) => q.o === o)) this.away.push({ o, y: o.position.y, tall: o.scale.y, foot: 0, k: 1, to: 0 }); this.app.wake(1.2); }
   private clearing(dt: number) { for (const q of this.away) { if (q.k === q.to) continue; q.k = q.to > q.k ? Math.min(1, q.k + dt / 0.7) : Math.max(0, q.k - dt / 0.55); const e = soft(q.k); q.o.visible = e > 0.004; q.o.scale.y = q.tall * Math.max(0.002, e); q.o.updateMatrixWorld(true); this.app.wake(0.3); } this.away = this.away.filter((q) => !(q.k === 1 && q.to === 1)); }
 
   // --- every frame --------------------------------------------------------------------------------------------------------------------------

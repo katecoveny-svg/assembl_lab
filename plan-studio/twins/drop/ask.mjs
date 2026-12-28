@@ -10,17 +10,30 @@ let app=null,E=null,on=false,turn=0,last=null,md='12-21',back=null,names=[],away
 
 const sample=()=>root.classList.contains('sample')&&names.length===10
 // ---- where to stand: the example's own places, chosen by eye, for a wide screen and for a tall one. Any other plan's are worked out
-const HERE={'Living and dining':{sun:[[4.8,1.72,4.35],[2.1,.42,6.35],[4.55,1.75,3.1],[2.75,.55,6.6]],room:[[4.72,1.7,7.2],[1.9,.72,4.5],[4.5,1.68,7.3],[2.2,.7,4.4]],fit:[[4.74,1.95,7.3],[2,.3,4.7],[4.6,1.95,7.35],[2.3,.35,4.6]]},Kitchen:{room:[[4.62,1.62,3.7],[1.1,.8,.9],[4.3,1.62,4.9],[2.2,.85,1.0]]},'Bedroom 2':{room:[[8.2,1.62,4.75],[10.4,.72,6.4],[8.15,1.62,4.75],[10.0,.75,6.4]],fit:[[8.14,1.86,4.62],[10.35,.2,6.4],[8.1,1.8,4.6],[10.0,.3,6.4]]}}
+const HERE={'Bedroom 1':{room:[[8.2,1.62,2.95],[10.5,.72,1.2],[8.15,1.62,2.95],[10.2,.8,1.3]],fit:[[8.14,1.86,3.02],[10.35,.2,1.25],[8.06,1.75,2.85],[10.3,.35,1.35]]},Study:{room:[[6.95,1.62,4.72],[5.7,.6,6.95],[6.9,1.62,4.7],[5.9,.6,6.9]]},Ensuite:{room:[[8.62,1.62,4.1],[11,.85,3.7],[8.6,1.62,4.05],[11,.85,3.75]],fit:[[8.62,2.2,4.24],[10.1,0,3.75],[8.6,2.25,4.2],[10.2,0,3.8]]},Bathroom:{room:[[5.35,1.62,.4],[6.95,.85,2.3],[5.35,1.62,.4],[6.95,.85,2.3]],fit:[[5.28,2.2,.26],[6.45,0,1.75],[5.28,2.25,.26],[6.4,0,1.8]]},'Living and dining':{sun:[[4.8,1.72,4.35],[2.1,.42,6.35],[4.55,1.75,3.1],[2.75,.55,6.6]],room:[[4.72,1.7,7.2],[1.9,.72,4.5],[4.5,1.68,7.3],[2.2,.7,4.4]],fit:[[4.74,1.95,7.3],[2,.3,4.7],[4.86,2.08,6.9],[2.2,.38,4.95]]},Kitchen:{room:[[4.62,1.62,3.7],[1.1,.8,.9],[4.3,1.62,4.9],[2.2,.85,1.0]]},'Bedroom 2':{room:[[8.2,1.62,4.75],[10.4,.72,6.4],[8.15,1.62,4.75],[10.0,.75,6.4]],fit:[[8.14,1.86,4.62],[10.35,.2,6.4],[8.06,1.75,4.85],[10.3,.35,6.3]]}}
 const wide=()=>app.camera.aspect>=1,low=()=>wide()?.3:.44,clearTo=()=>clamp((panel.getBoundingClientRect().top-stage.getBoundingClientRect().top)/stage.clientHeight-.03,.3,.95)
-async function where(i,want='room',focus=[]){
- if(i>=0&&sample()){const h=HERE[names[i]],s=h&&(h[want]??h.room);if(s)return wide()?{eye:s[0],look:s[1]}:{eye:s[2],look:s[3]}}
+/** whether enough of these places are in the clear part of the picture from there: nearly all of them, or on a narrow screen a fair few */
+function holds(v,list){const c=app.camera.clone(),p=c.position.clone();c.position.set(...v.eye);c.lookAt(...v.look);c.updateMatrixWorld(true);const edge=1-2*clearTo();return list.filter(q=>{p.set(...q).project(c);return p.z<1&&Math.abs(p.x)<.97&&p.y<.95&&p.y>edge}).length>=list.length*(wide()?.75:.5)}
+async function where(i,want='room',focus=[],gone=[]){
+ if(i>=0&&sample()){const h=HERE[names[i]],s=h&&(h[want]??h.room),v=s&&(wide()?{eye:s[0],look:s[1]}:{eye:s[2],look:s[3]});if(v&&(focus.length<2||holds(v,focus)))return v}
  if(i<0){const d=E.floor(i),[x0,z0,x1,z1]=d.at,b=app.built.traced.floors[0];if(sample())return wide()?{eye:[-.95,1.75,11.2],look:[4.6,.35,8.2]}:{eye:[-.95,1.8,11.35],look:[3.2,.3,8.4]};const c=[(x0+x1)/2,(z0+z1)/2],out=[c[0]-(b.x0+b.x1)/2,c[1]-(b.z0+b.z1)/2],l=Math.hypot(...out)||1;return{eye:[c[0]+out[0]/l*2.2,d.y+2.1,c[1]+out[1]/l*2.2],look:[c[0]-out[0]/l,d.y+.4,c[1]-out[1]/l]}}
- const s=await E.spot(i,focus,low());if(s)return s;const r=E.floor(i),m=[(r.at[0]+r.at[2])/2,(r.at[1]+r.at[3])/2];return{eye:[m[0],r.y+1.6,m[1]],look:[m[0]+1,r.y+1,m[1]+1]}
+ const s=await E.spot(i,focus,low(),gone);if(s)return s;const r=E.floor(i),m=[(r.at[0]+r.at[2])/2,(r.at[1]+r.at[3])/2];return{eye:[m[0],r.y+1.6,m[1]],look:[m[0]+1,r.y+1,m[1]+1]}
 }
-async function go(v,i){if(!calm.matches){await E.go(v.eye,v.look,i);return}root.classList.add('blink');await wait(160);const c=app.camera;c.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();app.wake(1);await wait(120);root.classList.remove('blink')}
-const main=()=>{const k=[/living|lounge|family/i,/kitchen|dining/i,/bed/i];for(const re of k){const i=names.findIndex(n=>re.test(n));if(i>=0)return i}return 0}
-/** the room that was meant, or the one we are in, if it is one to ask after */
-const meantRoom=r=>{if(r==='deck')return E.deck??main();if(r!==null&&r!==undefined)return r;const h=E.room;return h>=0&&!/hall|wardrobe|robe|cupboard/i.test(names[h])?h:main()}
+async function go(v,i){spot=i;if(!calm.matches){await E.go(v.eye,v.look,i);return}root.classList.add('blink');await wait(160);const c=app.camera;c.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();app.wake(1);await wait(120);root.classList.remove('blink')}
+const sizeOf=i=>{const[a,b,c,d]=E.layout.rooms[i].at;return[(c-a)*(d-b),Math.min(c-a,d-b)]}
+/** somewhere to pass through or to put things, and not a room to ask after (a hall that is a hall and not a hallway is) */
+const passing=i=>/wardrobe|robe|cupboard|store/i.test(names[i])||/hall|corridor|passage|entry|foyer/i.test(names[i])&&(sizeOf(i)[0]<9||sizeOf(i)[1]<1.7)
+const main=()=>{const i=names.findIndex(n=>/living|lounge|family|sitting/i.test(n));if(i>=0)return i;const all=names.map((_,k)=>k).filter(k=>!passing(k)&&!/garage|bath|wc|toilet|laundry/i.test(names[k])).sort((a,b)=>sizeOf(b)[0]-sizeOf(a)[0]);return all.find(k=>/kitchen|dining/i.test(names[k])&&sizeOf(k)[0]>sizeOf(all[0])[0]*.6)??all[0]??0}
+/** the floor that was asked about last */
+let spot=null
+/** the corners of where a thing is to stand, at its foot and at its top, and the middle */
+const corners=(at,w,y,high)=>{const c=Math.cos(at.turn),s=Math.sin(at.turn);return[[0,0,.05],...[.05,...(high>.1?[high]:[])].flatMap(h=>[[-1,-1,h],[1,-1,h],[1,1,h],[-1,1,h]])].map(([a,b,h])=>{const x=a*w.w/2,z=b*w.d/2;return[at.x+c*x+s*z,y+h,at.z-s*x+c*z]})}
+/** the room that was meant, or the one we are in, if it is one to ask after. `inside`: a deck will not do */
+const meantRoom=(r,inside=false)=>{if(r==='deck')return E.deck??main();if(r!==null&&r!==undefined)return r;const h=spot??main();return h<0?(inside?main():h):passing(h)?main():h}
+/** the hour a floor is best seen at: when the sun does most on it, or the middle of the morning */
+async function best(i){const f=await E.sun(i);if(i<0)return fair(f);const p=f.patches.reduce((x,p)=>p.h>=8&&p.h<=16.5&&(!x||p.area*Math.min(1.5,p.deep)>x.area*Math.min(1.5,x.deep))?p:x,null);return p&&p.area>f.size*.02?p.h:10.5}
+/** daylight at a good hour for this floor, if it is not a good hour already; and the lamps on, in a room that has hardly any of its own */
+async function shown(i,me,within=1.6){const h=await best(i);if(me!==turn)return false;if(E.lit||Math.abs(E.h-h)>within){await E.rest(h);if(me!==turn)return false}if(i>=0&&await E.dim(i)&&me===turn)await E.lamps(E.h,1);return me===turn}
 
 // ---- what is said
 function say(text,q){said.textContent=text;if(q!==undefined)$('askQ').textContent=q}
@@ -30,18 +43,22 @@ const button=(text,act,cls='')=>{const b=document.createElement('button');b.type
 /** something under the answer to change it by; whatever was there goes */
 function offer(kind,...nodes){by.className='by '+kind;by.replaceChildren(...nodes);by.hidden=!nodes.length;for(const r of by.querySelectorAll('.lamps,.pots')){const b=r.querySelector('.here,[aria-pressed=true]');if(b)r.scrollLeft=b.offsetLeft-(r.clientWidth-b.offsetWidth)/2}}
 const NEXT={
- sun:q=>[q.md==='06-21'?'And in summer?':'And in winter?','Which room gets the most sun?','What if the floor was dark?','When does the deck lose the sun?'],
- most:()=>['And in winter?','What if the walls were sage?','How big is the kitchen?'],
+ sun:q=>[q.md==='06-21'?'And in summer?':'And in winter?','Which room gets the most sun?','What if the floor was dark?','When does the deck lose the sun?','Would a three metre table fit?'],
+ most:()=>['And in winter?','What if the walls were sage?','How big is the kitchen?','What’s it like at night?'],
  paint:q=>[q.thing==='walls'?'What if the floor was dark?':'What if the walls were terracotta?',q.thing==='the sofa'?'Make the kitchen navy':'What if the sofa was green?','Put it back','Where does the sun land?'],
- back:()=>['What if the sofa was mustard?','Would a three metre table fit?','What’s it like at night?'],
- size:()=>['Would a three metre table fit?','How big is bedroom 2?','Where does the sun land?'],
- fit:q=>[q.put==='table'?'What about 2 metres?':'Would a three metre table fit?',q.put==='bed'?'Would a piano fit?':'Would a king bed fit in bedroom 2?','Put it back'],
- night:()=>['Where does the sun land?','What if the walls were navy?','How big is the living room?'],
+ back:()=>['What if the sofa was mustard?','Would a three metre table fit?','What’s it like at night?','Where does the sun land?'],
+ size:()=>['Would a three metre table fit?',`How big is ${second()}?`,'Where does the sun land?','What if the walls were navy?'],
+ fit:q=>[q.put==='table'?'What about 2 metres?':'Would a three metre table fit?',q.put==='bed'?'Would a piano fit?':`Would a king bed fit in ${second()}?`,'Put it back','Would table tennis fit?'],
+ night:()=>['Where does the sun land?','What if the walls were navy?','How big is the living room?','Would a three metre table fit?'],
  go:()=>['How big is it?','Does it get any sun?','What if the walls were sage?'],
  ends:()=>['Where does the sun land?','What’s it like at night?','Which room gets the most sun?'],
  made:()=>['Where does the sun land?','What if the floor was dark?','Would a three metre table fit?'],
- no:()=>['Where does the sun land?','What if the sofa was green?','Would a three metre table fit?','What’s it like at night?']}
-function next(q){const asked=(q?.said??'');$('askTry').replaceChildren(...(NEXT[q?.kind]??NEXT.no)(q??{}).filter(t=>W.tidyUp(t)!==asked).slice(0,4).map(t=>button(t,()=>ask(t))));$('askTry').scrollLeft=0}
+ no:()=>['Where does the sun land?','What if the sofa was green?','Would a three metre table fit?','What’s it like at night?','What if the floor was dark?']}
+/** another bedroom than the first, as it is called */
+const second=()=>{const b=names.filter(n=>/bed/i.test(n));return W.called(b[1]??b[0]??'bedroom')}
+/** whether this house has what a question is about */
+const able=t=>{const s=t.toLowerCase();if(/bed/.test(s)&&!names.some(n=>/bed/i.test(n))||/deck/.test(s)&&E.deck===null||/kitchen/.test(s)&&!names.some(n=>/kitchen/i.test(n))||/living/.test(s)&&!names.some(n=>/living|lounge|family/i.test(n)))return false;const q=W.meant(t,{rooms:names,here:E.room,last});return q.kind!=='paint'||E.find(q.thing).length>0}
+function next(q){const asked=(q?.said??'');$('askTry').replaceChildren(...(NEXT[q?.kind]??NEXT.no)(q??{}).filter(t=>W.tidyUp(t)!==asked&&able(t)).slice(0,4).map(t=>button(t,()=>ask(t))));$('askTry').scrollLeft=0}
 
 // ---- the strip: how much of the floor the sun is on, all day; drag along it and the day goes with you
 let day=null
@@ -61,7 +78,9 @@ const patchAt=(f,h)=>f.patches.reduce((a,p)=>Math.abs(p.h-h)<Math.abs(a.h-h)?p:a
 function told(h){const{f,i,spans}=day,p=patchAt(f,h);clearTags();if(i<0)say(p.area/f.size>.02?`At ${W.clock(h)} the sun is on ${Math.round(p.area/f.size*100)}% of the deck.`:`At ${W.clock(h)} the deck is in shade.`);else say(W.hourSay({name:names[i],md,h,lit:p.area/f.size,deep:p.deep,spans}))}
 async function settle(h){const me=++turn;await E.rest(h);if(me!==turn||!on||!day||day.i<0)return;const p=patchAt(day.f,h);if(p.area/day.f.size>.012&&p.deep>.4)depth(p,day.f.y)}
 const depth=(p,y=0)=>E.rule([{key:'deep',text:p.deep.toFixed(1)+' m',a:[p.foot[0],y+.012,p.foot[1]],b:[p.tip[0],y+.024,p.tip[1]],up:[0,1,0]}])
-const seasons=()=>{const d=document.createElement('div');d.className='how';d.setAttribute('role','group');d.setAttribute('aria-label','Time of year');for(const[t,v]of[['Summer','12-21'],['Autumn','03-20'],['Winter','06-21'],['Spring','09-22']]){const b=button(t,()=>ask(`And in ${t.toLowerCase()}?`));b.setAttribute('aria-pressed',String(v===md));d.append(b)}return d}
+const SEASONS=[['Summer','12-21'],['Autumn','03-20'],['Winter','06-21'],['Spring','09-22']]
+/** the time of year: four buttons, or on a phone the word itself, to be pressed */
+const seasons=()=>{const l=document.createElement('label'),s=document.createElement('select'),t=document.createElement('span');l.className='pick';t.textContent=SEASONS.find(q=>q[1]===md)?.[0]??W.cap(W.when(md).replace(/^(in|on) (the middle of )?/,''));s.setAttribute('aria-label','Time of year');for(const[w,v]of SEASONS)s.append(new Option(w,v,false,v===md));if(!SEASONS.some(q=>q[1]===md))s.selectedIndex=-1;s.onchange=()=>ask(`And in ${s.selectedOptions[0].text.toLowerCase()}?`);l.append(t,s);const d=document.createElement('div');d.className='how';d.setAttribute('role','group');d.setAttribute('aria-label','Time of year');for(const[t,v]of SEASONS){const b=button(t,()=>ask(`And in ${t.toLowerCase()}?`));b.setAttribute('aria-pressed',String(v===md));d.append(b)}return[d,l]}
 function clearTags(){E.rule([]);E.tags=[]}
 
 // ---- the answers
@@ -72,24 +91,25 @@ let placed=false
 const DO={
  async sun(q,me){
   const i=meantRoom(q.room);tidy();if(q.md)md=q.md;q.md=md;E.date(md);const f=await E.sun(i);if(me!==turn)return;const spans=W.stretches(f.patches,f.size),deck=i<0
-  const s=strip(f,i);offer('by-sun',s,seasons());let h=q.h;if(h===null&&q.part){const[a,b]={morning:[5,12],afternoon:[12,17],evening:[17,22]}[q.part],p=f.patches.filter(p=>p.h>=a&&p.h<=b).reduce((x,p)=>!x||p.area>x.area?p:x,null);h=p?.h??(a+b)/2}
-  const first=spans[0],best=f.patches.reduce((a,p)=>!a||p.deep*(p.area>f.size*.03)>a.deep?p:a,null);if(q.far&&h===null&&best&&spans.length)h=best.h
+  const s=strip(f,i);offer('by-sun',s,...seasons());let h=q.h;const part=h===null&&!deck&&q.part?{morning:[5,12],afternoon:[12,17],evening:[17,22]}[q.part]:null,some=part?spans.map(([a,b])=>[Math.max(a,part[0]),Math.min(b,part[1])]).filter(([a,b])=>b-a>=.25).sort((x,y)=>y[1]-y[0]-x[1]+x[0]):null
+  if(part&&!some.length){say(W.partSay({name:names[i],md,part:q.part,spans:[],all:spans}));const v=await where(i,'sun');if(me!==turn)return;await go(v,i);if(me!==turn)return;const m=clamp((part[0]+part[1])/2,8.5,18);await E.rest(m);if(me===turn&&await E.dim(i)&&me===turn)await E.lamps(m,1);return}
+  const far=f.patches.reduce((a,p)=>!a||p.deep*(p.area>f.size*.03)>a.deep?p:a,null);if(q.far&&h===null&&far&&spans.length)h=far.h
   // one hour was asked for
   if(h!==null){h=clamp(h,DAWN,DUSK);const p=patchAt(f,h);say(deck?(p.area/f.size>.02?`At ${W.clock(h)} ${W.when(md)} the sun is on ${Math.round(p.area/f.size*100)}% of the deck.`:`At ${W.clock(h)} ${W.when(md)} the deck is in shade.`):W.hourSay({name:names[i],md,h,lit:p.area/f.size,deep:p.deep,spans}));E.want(range(Math.min(E.h,h),Math.max(E.h,h),1));const v=await where(i,'sun',p.deep?[[p.tip[0],f.y+.03,p.tip[1]]]:[]);if(me!==turn)return;const a=E.h;await Promise.all([go(v,i),(async()=>{await ready([h],1,2600);if(me===turn)await E.run(a,h,calm.matches?.01:Math.min(3,.8+Math.abs(h-a)*.3))})()]);if(me!==turn)return;await E.rest(h);if(me===turn&&!deck&&p.deep>.4&&p.area/f.size>.012)depth(p,f.y);return}
   // the whole day
-  if(!spans.length){let other=null;if(!deck){for(const m of['12-21','09-22','06-21'])if(m!==md&&!other){E.date(m);const g=await E.sun(i),t=W.stretches(g.patches,g.size);if(t.length)other={md:m,spans:t}}E.date(md)}if(me!==turn)return;say(deck?W.deckSay({md,spans}):W.sunSay({name:names[i],md,spans,most:0,other}));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await E.rest(clamp(E.h,9,16));return}
-  const half=deck?halfGone(f):null;say(deck?W.deckSay({md,spans,half}):W.sunSay({name:names[i],md,spans,most:f.most.hours}))
+  if(!spans.length){let other=null;if(!deck){for(const m of['12-21','09-22','06-21'])if(m!==md&&!other){E.date(m);const g=await E.sun(i),t=W.stretches(g.patches,g.size);if(t.length)other={md:m,spans:t}}E.date(md)}if(me!==turn)return;say(deck?W.deckSay({md,spans}):W.sunSay({name:names[i],md,spans,most:0,other}));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await shown(i,me);return}
+  const half=deck?halfGone(f):null;say(deck?W.deckSay({md,spans,half}):some?W.partSay({name:names[i],md,part:q.part,spans:some,all:spans}):W.sunSay({name:names[i],md,spans,most:f.most.hours}))
   // the longest stretch of it is what is shown, and a deck losing the sun is shown losing it
-  const[a0,b0]=deck?[q.shade&&half?Math.max(spans[0][0],half-3):spans[0][0],spans.at(-1)[1]]:spans.reduce((x,s)=>s[1]-s[0]>x[1]-x[0]?s:x,first),a=Math.max(DAWN,a0-.25),b=Math.min(DUSK,b0+.25),keys=range(a,b,b-a>7?1:.5);E.want(keys)
+  const[a0,b0]=deck?[q.shade&&half?Math.max(spans[0][0],half-3):spans[0][0],spans.at(-1)[1]]:some?some[0]:W.longestOf(spans),a=Math.max(DAWN,a0-.25),b=Math.min(DUSK,b0+.25),keys=range(a,b,b-a>7?1:.5);E.want(keys)
   const v=await where(i,'sun',[[f.most.at[0],f.y+.03,f.most.at[1]]]);if(me!==turn)return;const flight=go(v,i);await Promise.all([flight,ready(keys,Math.min(3,keys.length),3200)]);if(me!==turn)return
-  E.track(f);if(calm.matches){E.whole();E.hour(b);await E.rest(b)}else{E.hour(a);await E.run(a,b,clamp((b-a)*1.05,4,8.5));if(me!==turn)return;E.whole();if(!deck)bands(f);
+  E.track(f);if(calm.matches){E.whole();E.hour(b);await E.rest(b)}else{E.hour(a);await E.run(a,b,clamp((b-a)*1.05,4,8.5));if(me!==turn)return;E.whole();bands(f);
    // and back to the hour it was at its best, with all of the day's track still there
-   const peak=deck?null:f.patches.reduce((x,p)=>p.h>=a0&&p.h<=b0&&(!x||p.area*Math.min(1.5,p.deep)>x.area*Math.min(1.5,x.deep))?p:x,null)?.h;if(peak!==null&&peak!==undefined&&b-peak>.6){await wait(700);if(me!==turn)return;await E.run(b,peak,1.8);if(me!==turn)return;await E.rest(peak)}else await E.rest(b)}
-  if(me!==turn)return;if(calm.matches&&!deck)bands(f);E.want(range(Math.ceil(f.patches[0].h),Math.floor(f.patches.at(-1).h),1))
+   const peak=deck?(q.shade&&half?half:fair(f)):f.patches.reduce((x,p)=>p.h>=a0&&p.h<=b0&&(!x||p.area*Math.min(1.5,p.deep)>x.area*Math.min(1.5,x.deep))?p:x,null)?.h;if(peak!==null&&peak!==undefined&&b-peak>.2){await wait(700);if(me!==turn)return;await E.run(b,peak,1.8);if(me!==turn)return;await E.rest(peak)}else await E.rest(b)}
+  if(me!==turn)return;if(calm.matches)bands(f);E.want(range(Math.ceil(f.patches[0].h),Math.floor(f.patches.at(-1).h),1))
  },
  async most(q,me){
   tidy();if(q.md)md=q.md;q.md=md;E.date(md);const list=(await E.everywhere()).map(r=>({...r,name:names[r.room],spans:W.stretches(r.patches,r.size)})).sort((a,b)=>b.sum-a.sum);if(me!==turn)return;say(W.mostSay({md,list}));const top=Math.max(list[0].sum,.01)
-  const o=document.createElement('ol');o.className='bars';for(const r of list.slice(0,6)){const li=document.createElement('li'),b=button('',()=>ask(`Where does the sun land in ${W.called(r.name).replace(/^the /,'the ')}?`));b.innerHTML='<span></span><i></i><em></em>';b.children[0].textContent=W.cap(r.name.replace(/ and dining$/i,''));b.children[1].style.setProperty('--w',(r.sum/top*100).toFixed(1)+'%');b.children[2].textContent=r.sum<=.02?'None':r.spans.length?spanWords(r.spans):'A sliver';li.append(b);o.append(li)}offer('by-most',o,seasons())
+  const o=document.createElement('ol');o.className='bars';for(const r of list.slice(0,6)){const li=document.createElement('li'),b=button('',()=>ask(`Where does the sun land in ${W.called(r.name).replace(/^the /,'the ')}?`));b.innerHTML='<span></span><i></i><em></em>';b.children[0].textContent=W.titled(r.name);b.children[1].style.setProperty('--w',(r.sum/top*100).toFixed(1)+'%');b.children[2].textContent=r.sum<=.02?'None':r.spans.length?spanWords([W.longestOf(r.spans)]):'A sliver';li.append(b);o.append(li)}offer('by-most',o,...seasons())
   const w=list[0];if(w.sum<=0)return;const f=await E.sun(w.room),p=f.patches.reduce((a,p)=>p.area>a.area?p:a),v=await where(w.room,'sun',[[f.most.at[0],f.y+.03,f.most.at[1]]]);if(me!==turn)return;E.want([p.h,p.h-.5,p.h+.5]);await Promise.all([go(v,w.room),ready([p.h],1,3000)]);if(me!==turn)return;E.track(f);await E.run(E.h,p.h,calm.matches?.01:2.2);if(me!==turn)return;E.whole();await E.rest(p.h);if(me===turn)bands(f)
  },
  async paint(q,me){
@@ -98,31 +118,33 @@ const DO={
   offer('by-paint',swatches(q,pal));say(`${W.cap(W.painted(q.thing,q.word))}.`)
   if(i!==here||!stay){const v=await where(i,'room',[[at.at.x,at.at.y,at.at.z]]);if(me!==turn)return;await go(v,i);if(me!==turn)return}
   // by day, so that there is light to lose
-  if(E.h<8||E.h>16||E.lit){E.want([10]);await ready([10],1,2500);await E.run(E.h,10,calm.matches?.01:1.6);await E.rest(10);if(me!==turn)return}else if(!stay){await E.rest(E.h);if(me!==turn)return}
-  const r=await E.paint(q.thing,W.linear(q.hex),i,at.at);if(me!==turn||!r)return;worn.delete(q.thing);worn.set(q.thing,q.word);say(W.paintSay({all:[...worn].map(([thing,word])=>({thing,word})),keeps:r.keeps,tint:r.tint,name:names[i],h:E.h,md}))
+  if(!stay||E.h<8||E.h>16.5){if(!await shown(i,me))return}
+  const r=await E.paint(q.thing,W.linear(q.hex),i,at.at);if(me!==turn||!r)return;worn.delete(q.thing);worn.set(q.thing,q.word);say(W.paintSay({all:[...worn].map(([thing,word])=>({thing,word})),keeps:r.keeps,tint:r.tint,name:names[i],h:E.h,md,lit:E.lit}))
  },
  async back(q,me){const p=last?.kind==='paint'?last:null,put=placed;if(put){E.clear();E.put(null);E.furniture([]);placed=false}for(const t of E.coats){const s=E.find(t)[0];await E.paint(t,null,s?.room>=0?s.room:main(),s?.at??app.camera.position)}worn.clear();if(me!==turn)return;say(W.backSay());offer('',...(p?[swatches({...p,hex:null},palette(p.thing))]:[]));if(p)by.className='by by-paint'},
  async size(q,me){
   const i=q.room==='deck'?E.deck:meantRoom(q.room);tidy();offer('by-rooms',rooms(i,n=>`How big is ${W.called(n)}?`));const r=E.floor(i),[x0,z0,x1,z1]=r.at,out=i>=0?E.inRoom(i):[],s=i>=0?await E.survey(i,E.called(out)):null,area=r.within?W.areaOf(r.within):(x1-x0)*(z1-z0);if(me!==turn)return
   say(i<0?`The deck is ${Math.max(x1-x0,z1-z0).toFixed(1)} metres by ${Math.min(x1-x0,z1-z0).toFixed(1)} at its widest, and ${area.toFixed(0)} square metres all up.`:W.sizeSay({name:names[i],w:x1-x0,d:z1-z0,high:s.high},q.high));const v=await where(i,'fit',[[(x0+x1)/2,r.y,(z0+z1)/2]]);if(me!==turn)return;const flight=go(v,i);
   // the furniture steps out, so that the floor can be seen for what it is
-  if(out.length){E.furniture(out);placed=true}await flight;if(me!==turn)return;if(E.h<7||E.h>17||E.lit)await E.rest(10);if(me!==turn)return;E.area(i,`${area<10?area.toFixed(1):area.toFixed(0)} m^2`,clearTo());const list=await E.sizes(i,s?.grid??null,clearTo());if(me===turn)E.rule(list,.35)
+  if(out.length){E.furniture(out);placed=true}await flight;if(me!==turn)return;if(!await shown(i,me))return;const list=await E.sizes(i,s?.grid??null,clearTo());if(me!==turn)return;E.rule(list,.35);E.area(i,`${area<10?area.toFixed(1):area.toFixed(0)} m^2`,s?.grid??null,list,clearTo())
  },
  async fit(q,me){
   if(!q.put){tidy();say('What would you like to put in? A table, a bed, a sofa, a piano, or anything with its size: 1.8 by 0.9.');offer('by-rooms');return}
-  const P=W.PUT[q.put]??{word:`${q.w} by ${q.d} metre block`,w:q.w,d:q.d,h:1,sides:.6,ends:.3},want={w:q.w,d:q.d,h:q.h,sides:P.sides,ends:P.ends,wall:P.wall},i=q.room??(q.put==='bed'?names.findIndex(n=>/bed/i.test(n)):meantRoom(null));tidy();q.room=q.room??null;const name=names[i],word=q.word??P.word
+  const P=W.PUT[q.put]??{word:`${q.w} by ${q.d} metre block`,w:q.w,d:q.d,h:1,sides:.6,ends:.3},want={w:q.w,d:q.d,h:q.h,sides:P.sides,ends:P.ends,wall:P.wall},i=q.room??(q.put==='bed'?names.findIndex(n=>/bed/i.test(n)):meantRoom(null,true));tidy();q.room=q.room??null;const name=names[i],word=q.word??P.word
   const slider=P.long?length(q,P):null;offer('by-fit',...(slider?[slider]:[]),rooms(i,n=>`In ${W.called(n)}`,q));say(`Trying ${/^[aeiou]/.test(word)?'an':'a'} ${P.long?q.w.toFixed(1).replace(/\.0$/,'')+' metre ':''}${word} in ${W.called(name)}.`)
   const f=await E.fits(i,want,P.long?.[0]??want.w,q.put==='bed'?/\bbed\b/i:q.put==='sofa'?/sofa/i:undefined);if(me!==turn)return;const y=E.floor(i).y,tooHigh=f.high&&want.h>f.high[1]-.02?want.h-f.high[1]:0,R={word,w:q.w,long:!!P.long,name}
   if(tooHigh){say(W.fitSay({...R,tooHigh}))}else if(!f.at)say(W.fitSay({...R,fits:false,best:f.best??f.beside}));else say(W.fitSay(f.swap?{...R,fits:false,swap:true,then:f.at.room,beside:f.beside,inway:W.inWay(f.out.map(o=>String(o.userData.name??'')))}:{...R,fits:true,room:f.at.room}))
-  const at=f.at&&!tooHigh?f.at:null,v=await where(i,'fit',at?[[at.x,y+.4,at.z]]:[]);if(me!==turn)return;const flight=go(v,i);if(at){E.furniture(f.out);placed=true}await flight;if(me!==turn)return;if(E.h<7||E.h>17||E.lit){await E.rest(10);if(me!==turn)return}if(!at)return
-  await E.stand(q.put,want,at,y);if(me!==turn)return;await wait(calm.matches?0:900);if(me===turn)E.rule(E.around(at,want,y,!/^(bed|sofa|cot|armchair)$/.test(q.put),clearTo()),.2)
+  const at=f.at&&!tooHigh?f.at:null,v=await where(i,'fit',at?corners(at,want,y,{table:.78,bed:.7,sofa:.75}[q.put]??0):[],at?f.out:[]);if(me!==turn)return;const flight=go(v,i);if(at){E.furniture(f.out);placed=true}await flight;if(me!==turn)return;if(!await shown(i,me)||!at)return
+  await E.stand(q.put,want,at,y,P.tag??(q.put==='block'?`${q.w} × ${q.d}`:''));if(me!==turn)return;await wait(calm.matches?0:900);if(me===turn)E.rule(E.around(at,want,y,{table:want.h,bed:.68}[q.put]??0,clearTo()),.2)
  },
- async night(q,me){const i=meantRoom(q.room);tidy();if(q.md)md=q.md;q.md=md;E.date(md);const down=ends()[1],h=q.h??Math.max(19.5,Math.min(21.5,down+.35));say(W.nightSay({name:names[i]??'the deck',h,md}));offer('by-rooms',rooms(i,n=>`${W.cap(W.called(n))} at night`));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await E.lamps(h)},
- async go(q,me){const i=meantRoom(q.room);tidy();say(i<0?'The deck.':`${W.cap(W.called(names[i]))}.`);offer('by-rooms',rooms(i,n=>`Show me ${W.called(n)}`));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn&&(E.h<7||E.h>17||E.lit))await E.rest(10)},
- async ends(q,me){tidy();if(q.md)md=q.md;q.md=md;E.date(md);const[up,down]=ends();say(W.endsSay({md,up,down}));offer('by-sun',seasons());const i=meantRoom(null);if(me!==turn)return;E.want([down-1,down-.5]);await ready([down-1,down-.5],2,2600);if(me!==turn)return;await E.run(E.h,down-.3,calm.matches?.01:2.4);if(me===turn)await E.lamps(down-.15);void i},
+ async night(q,me){const i=meantRoom(q.room,true);tidy();if(q.md)md=q.md;q.md=md;E.date(md);const down=ends()[1],h=q.h??Math.max(19.5,Math.min(21.5,down+.35));say(W.nightSay({name:names[i]??'the deck',h,md}));offer('by-rooms',rooms(i,n=>`${W.cap(W.called(n))} at night`));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await E.lamps(h)},
+ async go(q,me){const i=meantRoom(q.room);tidy();say(i<0?'The deck.':`${W.cap(W.called(names[i]))}.`);offer('by-rooms',rooms(i,n=>`Show me ${W.called(n)}`));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await shown(i,me)},
+ async ends(q,me){tidy();if(q.md)md=q.md;q.md=md;E.date(md);const[up,down]=ends();say(W.endsSay({md,up,down}));offer('by-sun',...seasons());const i=meantRoom(null);if(me!==turn)return;E.want([down-1,down-.5]);await ready([down-1,down-.5],2,2600);if(me!==turn)return;await E.run(E.h,down-.3,calm.matches?.01:2.4);if(me===turn)await E.lamps(down-.15);void i},
  async made(){tidy();say(W.madeSay);const a=document.createElement('a');a.className='solid';a.href=inpage?'/nothing-made-up/':'?example=1&record=1';a.target='_top';a.textContent='See which is which';offer('by-made',a)},
  async no(q){E.clear();say(W.NO[q.why]??W.NO.what);offer('')}
 }
+/** the hour a deck is best seen at: in the thick of the day, with the most sun on it */
+function fair(f){return f.patches.reduce((x,p)=>p.h>=9&&p.h<=16&&(!x||p.area>x.area)?p:x,null)?.h??12}
 /** when half of a deck has gone into shade, once most of it has had the sun */
 function halfGone(f){const top=Math.max(...f.patches.map(p=>p.area));let was=null;for(const p of f.patches)if(p.area>=top*.5)was=p.h;return was}
 const spanWords=s=>s.slice(0,2).map(([a,b])=>`${W.clock(a,(a<12)===(b<12))}–${W.clock(b)}`).join(', ')
@@ -132,9 +154,9 @@ function ends(){const alt=h=>app.sunFor(h).alt,cross=(a,b,up)=>{for(let i=0;i<22
 function bands(f){for(const[k,{text,at}]of E.levels(f,clearTo()).entries())E.tags.push({key:'band'+k,text,at,show:0,kind:'band',born:performance.now()+k*160})}
 
 // ---- things to press
-const palette=t=>({floor:[['as it is',null],['dark','#3b2a20'],['black','#1d1c1d'],['pale','#d9c7a8'],['walnut','#5b4030'],['grey','#8f8f8e'],['terracotta','#a5593c']],'the island bench':[['as it is',null],['black','#1d1c1d'],['green','#33503f'],['terracotta','#a5593c'],['grey','#8f8f8e']],'the deck':[['as it is',null],['grey','#8d8a85'],['black','#262426'],['pale','#cdb894'],['walnut','#5b4030']]})[t]??[['as it is',null],['sage','#93a487'],['terracotta','#b5603f'],['forest','#27432f'],['navy','#1f2c47'],['mustard','#c1932f'],['blush','#d9b3b0'],['charcoal','#3a3a3c'],['white','#f1eee7']]
+const palette=t=>({floor:[['as it is',null],['dark','#3b2a20'],['black','#1d1c1d'],['pale','#d9c7a8'],['walnut','#5b4030'],['grey','#8f8f8e'],['terracotta','#a5593c']],'the benchtop':[['as it is',null],['black','#1d1c1d'],['green','#33503f'],['terracotta','#a5593c'],['grey','#8f8f8e']],'the deck':[['as it is',null],['grey','#8d8a85'],['black','#262426'],['pale','#cdb894'],['walnut','#5b4030']]})[t]??[['as it is',null],['sage','#93a487'],['terracotta','#b5603f'],['forest','#27432f'],['navy','#1f2c47'],['mustard','#c1932f'],['blush','#d9b3b0'],['charcoal','#3a3a3c'],['white','#f1eee7']]
 function swatches(q,pal){const d=document.createElement('div');d.className='pots';d.setAttribute('role','group');d.setAttribute('aria-label','Colours');if(q.hex&&!pal.some(p=>p[1]===q.hex)){const k=pal.findIndex(p=>p[0]===q.word);pal=k>0?pal.map((p,i)=>i===k?[q.word,q.hex]:p):[pal[0],[q.word,q.hex],...pal.slice(1)]}const own=E.colour(q.thing);for(const[w,hex]of pal){const b=button('',()=>hex?ask(`What if ${W.asThing(q.thing)} ${W.many(q.thing)?'were':'was'} ${w}?`,{...q,kind:'paint',word:w,hex}):ask('Put it back'));b.className='pot';b.style.setProperty('--c',hex??own);b.innerHTML='<i></i><span></span>';b.lastChild.textContent=W.cap(w);b.setAttribute('aria-pressed',String(hex===(q.hex??null)));d.append(b)}return d}
-function rooms(i,words,q){const d=document.createElement('div');d.className='lamps';names.forEach((n,k)=>{if(/wardrobe|robe|cupboard/i.test(n)||q&&/hall|bath|ensuite/i.test(n))return;const b=button(n.replace(/ and dining$/i,''),()=>q?ask(words(n),{...q,room:k}):ask(words(n)));if(k===i)b.className='here';b.setAttribute('aria-pressed',String(k===i));d.append(b)});return d}
+function rooms(i,words,q){const d=document.createElement('div');d.className='lamps';[...names.entries(),...(!q&&E.deck!==null&&/^(How|Show)/.test(words('x'))?[[E.deck,'Deck']]:[])].forEach(([k,n])=>{if(k>=0&&passing(k)||q&&/bath|ensuite|wc|toilet/i.test(n))return;const b=button(W.titled(n),()=>q?ask(words(n),{...q,room:k}):ask(words(n)));if(k===i)b.className='here';b.setAttribute('aria-pressed',String(k===i));d.append(b)});return d}
 function length(q,P){const l=document.createElement('label');l.className='long';l.innerHTML='<span></span><input type="range" step="0.1">';const r=l.lastChild,t=l.firstChild,tell=()=>{t.textContent=`${(+r.value).toFixed(1).replace(/\.0$/,'')} m`};r.min=P.long[0];r.max=Math.max(P.long[1],q.w);r.value=q.w;r.setAttribute('aria-label',`How long the ${P.word} is, in metres`);tell();r.addEventListener('input',tell);r.addEventListener('change',()=>ask(`What about ${(+r.value).toFixed(1).replace(/\.0$/,'')} metres?`,{...q,w:+r.value}));return l}
 
 // ---- asking
@@ -163,7 +185,7 @@ function labels(){
 let was=0,shownH=-1
 function tick(t){
  if(!on)return;requestAnimationFrame(tick);const dt=was?clamp((t-was)*.001,0,.06):.016;was=t;if(away||document.hidden)return;E.tick(dt);labels()
- if(day&&Math.abs(E.h-shownH)>.004){shownH=E.h;const x=clamp((E.h-DAWN)/(DUSK-DAWN)),i=day.el.querySelector('.thumb');i.style.left=x*100+'%';i.firstChild.textContent=W.clock(E.h);i.classList.toggle('late',x>.9);i.classList.toggle('early',x<.06);for(const m of day.el.querySelectorAll('.marks li'))m.classList.toggle('near',Math.abs(parseFloat(m.style.left)-x*100)<4);day.el.setAttribute('aria-valuenow',E.h.toFixed(2));day.el.setAttribute('aria-valuetext',W.clock(E.h))}
+ if(day&&Math.abs(E.h-shownH)>.004){shownH=E.h;const x=clamp((E.h-DAWN)/(DUSK-DAWN)),i=day.el.querySelector('.thumb');i.style.left=x*100+'%';i.firstChild.textContent=W.clock(E.h);i.classList.toggle('late',x>.9);i.classList.toggle('early',x<.06);for(const m of day.el.querySelectorAll('.marks li'))m.classList.toggle('near',Math.abs(parseFloat(m.style.left)/100-x)*day.el.clientWidth<30);day.el.setAttribute('aria-valuenow',E.h.toFixed(2));day.el.setAttribute('aria-valuetext',W.clock(E.h))}
 }
 new IntersectionObserver(([e])=>{away=!e.isIntersecting;was=0},{threshold:.12}).observe(stage)
 addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(document.activeElement===box&&box.value)box.value='';else if(!inpage)shut()})
@@ -172,7 +194,7 @@ let opening=false
 /** `straight`: the page came here first, so nothing has been drawn yet */
 export async function open(straight=false){
  if(on||opening)return false;app=window.__twin;if(app?.traced&&!app.traced.plan){opening=true;await Promise.race([app.followed(),wait(6e4)]);opening=false}
- E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
+ E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
  if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;await E.enter(9.25,md);const v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await app.prime();E.ready(false)
  if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=params.get('q');if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }

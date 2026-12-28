@@ -66,8 +66,14 @@ export interface Spot { eye: [number, number, number]; look: [number, number, nu
  * Somewhere to stand to see a floor: as much of it as will go in the picture, and `focus` above all. `also`: floors that open onto it, which are as good to
  * stand on. `low`: how much of the picture something else covers, from the bottom up.
  */
-export function viewOf(t: Tracer, r: Rect, y: number, aspect: number, fov: number, focus: [number, number, number][], also: Rect[] = [], low = 0.3): Spot | null {
-  const B = t.boxes, tall = 1.6, Y = y + tall, tan = Math.tan((fov * Math.PI) / 360), pts: [number, number, number, number][] = focus.map((f) => [...f, 9] as [number, number, number, number]), RAYS = 48; let best: Spot | null = null;
+/** the same boxes to be looked through, with some of what is in them not there */
+function past(B: Tracer['boxes'], out: (k: number) => boolean) {
+  const q = { t: 0, kind: B.kind, order: B.order, hit(x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, _any: boolean, glass: boolean, seed: number): number { let run = 0; for (let i = 0; i < 40; i++) { const k = B.hit(x + dx * run, y + dy * run, z + dz * run, dx, dy, dz, far - run, false, glass, seed); if (k < 0) return -1; if (!out(k)) { q.t = run + B.t; return k; } run += B.t + 2e-3; } return -1; } }; return q;
+}
+export function viewOf(t: Tracer, r: Rect, y: number, aspect: number, fov: number, focus: [number, number, number][], also: Rect[] = [], low = 0.3, skip: number[] = []): Spot | null {
+  // (looked at past whatever is about to be taken out)
+  const gone = skip.length ? new Set(skip) : null, part = t.soup.part, all = t.boxes, B = gone && part ? past(all, (k) => gone.has(part[all.order[k]])) : all, // a thing on the floor that has to be seen whole is looked down on
+    whole = focus.length > 1, tall = whole ? 1.95 : 1.6, Y = y + tall, tan = Math.tan((fov * Math.PI) / 360), pts: [number, number, number, number][] = focus.map((f) => [...f, 9] as [number, number, number, number]), RAYS = 48; let best: Spot | null = null;
   for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) pts.push([r[0] + ((r[2] - r[0]) * (i + 0.5)) / 9, y + 0.03, r[1] + ((r[3] - r[1]) * (j + 0.5)) / 9, 1]);
   const spots: [number, number][] = []; for (const q of [r, ...also]) { const nx = Math.max(1, Math.round((q[2] - q[0] - 0.7) / 0.45)), nz = Math.max(1, Math.round((q[3] - q[1] - 0.7) / 0.45)); for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = q[0] + 0.35 + ((q[2] - q[0] - 0.7) * i) / nx, z = q[1] + 0.35 + ((q[3] - q[1] - 0.7) * j) / nz; if (q !== r || i === 0 || j === 0 || i === nx || j === nz || Math.min(x - q[0], q[2] - x, z - q[1], q[3] - z) < 0.9) spots.push([x, z]); } }
   for (const [x, z] of spots) {
@@ -75,11 +81,14 @@ export function viewOf(t: Tracer, r: Rect, y: number, aspect: number, fov: numbe
     if (B.hit(x, Y, z, 1e-5, -1, 1e-5, 3, false, true, 0) < 0 || B.t < tall - 1.05) continue;   // (over a sofa will do; over a bench will not)
     const seen = pts.map(([px, py, pz]) => { const dx = px - x, dy = py - Y, dz = pz - z, d = Math.hypot(dx, dy, dz); return B.hit(x, Y, z, dx / d, dy / d, dz / d, d - 0.12, true, false, 3) < 0; });
     const round = Array.from({ length: RAYS }, (_, a) => { const q = (a / RAYS) * Math.PI * 2, k = B.hit(x, Y - 0.25, z, Math.cos(q), 1e-5, Math.sin(q), 30, false, true, 0); return [k < 0 ? 12 : B.t, k >= 0 && B.kind[k] === GLASS ? 1 : 0]; });
-    for (let a = 0; a < 32; a++) for (const pitch of [-0.1, -0.22, -0.36]) {
+    // what stands close by, up and down as well as round: a lamp at the end of one's nose hides a room
+    const near: [number, number, number][] = []; for (let a = 0; a < 40; a++) for (const e of [-0.95, -0.7, -0.48, -0.28, -0.1, 0.08]) { const q = (a / 40) * Math.PI * 2, c = Math.cos(e), v: [number, number, number] = [Math.cos(q) * c, Math.sin(e), Math.sin(q) * c]; if (B.hit(x, Y, z, v[0], v[1], v[2], 1.05, true, false, 3) >= 0) near.push(v); }
+    for (let a = 0; a < 32; a++) for (const pitch of whole ? [-0.22, -0.36, -0.5, -0.64, -0.8] : [-0.1, -0.22, -0.36]) {
       const yaw = (a / 32) * Math.PI * 2, c = Math.cos(pitch), f = [Math.cos(yaw) * c, Math.sin(pitch), Math.sin(yaw) * c], s = [-Math.sin(yaw), 0, Math.cos(yaw)], u = [-Math.cos(yaw) * Math.sin(pitch), c, -Math.sin(yaw) * Math.sin(pitch)]; let worth = 0;
-      pts.forEach(([px, py, pz, w], i) => { if (!seen[i]) return; const dx = px - x, dy = py - Y, dz = pz - z, d = dx * f[0] + dy * f[1] + dz * f[2]; if (d < 0.4) return; const X = Math.abs(dx * s[0] + dz * s[2]) / d / tan / aspect, V = (dx * u[0] + dy * u[1] + dz * u[2]) / d / tan; if (X < 0.9 && V < 0.9 && V > -1 + 2 * low) worth += w * (w > 1 ? 1 - Math.max(0, X - 0.6) : 1); });
+      pts.forEach(([px, py, pz, w], i) => { if (!seen[i]) return; const dx = px - x, dy = py - Y, dz = pz - z, d = dx * f[0] + dy * f[1] + dz * f[2]; if (d < 0.4) return; const X = Math.abs(dx * s[0] + dz * s[2]) / d / tan / aspect, V = (dx * u[0] + dy * u[1] + dz * u[2]) / d / tan; if (X < 0.94 && V < 0.94 && V > -1 + 2 * low) worth += w * (w > 1 ? 1 - Math.max(0, X - 0.55) - Math.max(0, Math.abs(V - low) - 0.3) * 0.8 : 1); });
       const wide = Math.atan(tan * aspect); let far = 0, glass = 0, n = 0; for (let q = 0; q < RAYS; q++) { let e = Math.abs((q / RAYS) * Math.PI * 2 - yaw); e = Math.min(e, Math.PI * 2 - e); if (e < wide) { n++; far += Math.min(round[q][0], 6); glass += round[q][1]; if (round[q][0] < 0.9) far -= 5; } }
-      worth += ((far / Math.max(1, n)) * 3) + Math.min(0.4, glass / Math.max(1, n)) * 26 - Math.abs(pitch + 0.2) * 12; if (!best || worth > best.worth) best = { eye: [x, Y, z], look: [x + f[0] * 3, Y + f[1] * 3, z + f[2] * 3], worth };
+      let close = 0; for (const v of near) { const d = v[0] * f[0] + v[1] * f[1] + v[2] * f[2]; if (d < 0.2) continue; const X = Math.abs(v[0] * s[0] + v[2] * s[2]) / d / tan / aspect, V = (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / d / tan; if (X < 1 && V < 1 && V > -1 + 2 * low) close++; } worth -= Math.max(0, close - 1) * 6; if (whole) worth -= Math.max(0, Math.hypot(focus[0][0] - x, focus[0][2] - z) - 3.6) * 7;
+      worth += ((far / Math.max(1, n)) * 3) + Math.min(0.4, glass / Math.max(1, n)) * 26 - Math.abs(pitch + (whole ? 0.42 : 0.2)) * (whole ? 8 : 12); if (!best || worth > best.worth) best = { eye: [x, Y, z], look: [x + f[0] * 3, Y + f[1] * 3, z + f[2] * 3], worth };
     }
   }
   return best;

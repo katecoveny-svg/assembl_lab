@@ -808,12 +808,6 @@ export function buildLongTable(l: number, w = 0.95): THREE.Group {
   const bowl = mk(thrownGeo([[0.05, 0], [0.054, 0.01], [0.11, 0.042], [0.155, 0.075]], { wall: 0.006, seg: 40, samples: 18 }), C.glazeRust); bowl.position.set(l * 0.09, 0.752, -0.04); come(of([bowl]), 'drop', 1.45 + 0.05 * k);
   return g;
 }
-/** a plain block the size of a thing, in the white of a card model: for whatever nobody has drawn */
-export function buildBlock(w: number, h: number, d: number): THREE.Group {
-  const g = new THREE.Group(), shade = new THREE.Group(); addContactShadow(shade, w + 0.35, d + 0.35, 0, 0); shade.userData = { comes: 'rise', wait: 0.1 }; g.add(shade);
-  BLOCK ??= new THREE.MeshStandardMaterial({ name: 'card_block', color: 0xf4f0e9, roughness: 0.92 }); const o = mk(createRoundedBoxGeo(w, h, d, 0.012, 3).translate(0, h / 2, 0), BLOCK); o.userData = { comes: 'rise', wait: 0 }; g.add(o); return g;
-}
-let BLOCK: THREE.MeshStandardMaterial | null = null;
 
 export interface BedOpts {
   /** mattress width and length: 1.53 × 2.03 is a queen */

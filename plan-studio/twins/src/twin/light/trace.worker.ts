@@ -37,8 +37,9 @@ function slowly(m: any) {
     else if (m.what === 'floors') back({ floors: m.list.map((r: any) => { const f = floorDay(t!, grid(t!, r.at, r.y, m.cell, r.within), m.suns); return { from: f.from, to: f.to, sum: f.sum, size: f.size, most: f.most, patches: f.patches }; }) });
     else if (m.what === 'quick') { const data = t.pack(t.quick(m.lights)); back({ data, h: m.h }, [data.buffer]); }
     else if (m.what === 'paint') { const was = t.light3(m.at, m.y), own = t.colourOf(m.thing, m.names), n = t.paint(m.thing, m.names, m.rgb); if (n) t.again(); const data = t.pack(); back({ data, n, own, was, now: t.light3(m.at, m.y) }, [data.buffer]); }
+    else if (m.what === 'level') back({ level: t.light3(m.at, m.y) });
     else if (m.what === 'owns') back({ owns: m.things.map((q: string) => t!.colourOf(q, m.names)) });
-    else if (m.what === 'view') back({ view: viewOf(t, m.at, m.y, m.aspect, m.fov, m.focus, m.also, m.low) });
+    else if (m.what === 'view') back({ view: viewOf(t, m.at, m.y, m.aspect, m.fov, m.focus, m.also, m.low, m.skip) });
     else if (m.what === 'up') back({ high: m.list.map(([x, y, z]: number[]) => (t!.boxes.hit(x, y + 1.95, z, 1e-5, 1, 1e-5, 9, false, false, 0) >= 0 ? 1.95 + t!.boxes.t : 0)) });
     else if (m.what === 'room') { const g = grid(t, m.at, m.y, m.cell, undefined, m.skip), high = t.heights(m.at, m.y); back({ grid: g, high }, [g.low.buffer, g.clear.buffer, g.on.buffer]); }
   } catch (err) { back({ error: String(err) }); }

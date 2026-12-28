@@ -5,7 +5,7 @@
 .asking .stage,.askfirst [data-project=plan] .stage{background:#e4ded6!important}
 .asking .stage canvas#c{cursor:grab;touch-action:none}.asking .stage canvas#c:active{cursor:grabbing}
 .asking :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge),.asking .stage>.status{display:none!important}
-.asking #slowLeave{display:inline-flex}
+.asking :is(#slowLeave,#askOpen){display:inline-flex}#askOpen{display:none}
 
 #askPanel{position:absolute;z-index:12;left:var(--gut);right:var(--gut);bottom:max(18px,env(safe-area-inset-bottom));max-width:1236px;margin:auto;grid-template-columns:minmax(300px,5fr) minmax(0,7fr);grid-template-areas:'said by' 'form try';column-gap:34px;row-gap:14px;padding:18px 20px 18px 26px;border-radius:24px;background:rgba(255,253,251,.93);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 44px rgba(36,11,33,.16);color:var(--ink)}
 #askPanel button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
@@ -29,13 +29,15 @@
 /* ---- something to change the answer by ---- */
 .by{grid-area:by;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}
 .by .how{align-self:flex-start;max-width:100%}#askPanel .by .how button{min-height:38px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:500;transition:background .3s,color .3s}#askPanel .by .how button[aria-pressed=true],#askPanel .by .lamps button.here{background:var(--ink);color:var(--paper)}
-.by :is(.lamps,.pots){position:relative}.by .lamps{margin-left:-14px}.by .lamps button{flex:none;min-height:44px;padding:0 14px!important;border-radius:99px;font-size:15px;white-space:nowrap;transition:background .3s,color .3s}.by .lamps button:not(.here):hover{background:rgba(36,11,33,.06)!important}
+.by :is(.lamps,.pots){position:relative}.by .lamps{margin:0 -4px 0 -12px;padding:2px 4px;gap:2px;-webkit-mask:none;mask:none}.by .lamps button{flex:none;min-height:44px;padding:0 12px!important;border-radius:99px;font-size:15px;white-space:nowrap;transition:background .3s,color .3s}.by .lamps button:not(.here):hover{background:rgba(36,11,33,.06)!important}
 /* the day: how much of the floor the sun is on, hour by hour */
 .by .run{flex:none;height:68px;margin-right:8px}.by .run svg{inset:18px 0 17px;height:33px}.by .run .all{fill:#f0c987}.by .thumb{top:15px;height:42px}
+.by .marks li{white-space:nowrap}.by .marks li:last-child{transform:translateX(-78%)}
+.by .pick{display:none}.asking .by .pick select{display:block}
 .by .thumb b{position:absolute;left:0;top:-17px;transform:translateX(-50%);font-style:normal;font-weight:600;font-size:13.5px;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}.by .thumb.late b{transform:translateX(-88%)}.by .thumb.early b{transform:translateX(-12%)}
 /* the rooms, by how much of it they get */
 .bars{display:grid;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr));grid-auto-flow:column;column-gap:26px;list-style:none;margin:0 6px 0 0;padding:0}
-#askPanel .bars button{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:30px;font-size:14.5px;text-align:left}.bars i{height:8px;border-radius:9px;background:linear-gradient(90deg,#f0c987 var(--w,0%),rgba(36,11,33,.08) 0)}.bars em{font-style:normal;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}.bars button:hover span{text-decoration:underline;text-underline-offset:3px}
+#askPanel .bars button{display:grid;grid-template-columns:5.4em minmax(0,1fr) 8.4em;align-items:center;gap:10px;width:100%;min-height:30px;font-size:14.5px;text-align:left}.bars i{height:8px;border-radius:9px;background:linear-gradient(90deg,#f0c987 var(--w,0%),rgba(36,11,33,.08) 0)}.bars em{font-style:normal;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}.bars button:hover span{text-decoration:underline;text-underline-offset:3px}
 /* the colours */
 .pots{display:flex;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;margin:0 -8px 0 -9px;padding:4px 4px 2px}.pots::-webkit-scrollbar{display:none}
 #askPanel .pot{flex:1 0 66px;max-width:86px;display:grid;justify-items:center;gap:7px;padding:2px 0 3px;font-size:13px;line-height:1.2;color:var(--soft)}
@@ -51,16 +53,17 @@
 #askTags{position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}
 #askTags span{position:absolute;left:0;top:0;white-space:nowrap;font-variant-numeric:tabular-nums;will-change:transform}
 #askTags .size,#askTags .spot{padding:5px 10px 5.5px;border-radius:99px;background:rgba(255,253,251,.95);box-shadow:0 2px 12px rgba(36,11,33,.22);font-size:14.5px;font-weight:600;line-height:1.1;letter-spacing:-.01em;color:var(--ink)}
-#askTags .band{font-size:14px;font-weight:600;line-height:1;color:#3d1b12;text-shadow:0 0 7px rgba(255,238,205,.9),0 0 2px rgba(255,238,205,.9)}
+#askTags .band{padding:4px 8px 4.5px;border-radius:99px;background:rgba(255,246,228,.88);font-size:13px;font-weight:600;line-height:1;letter-spacing:-.01em;color:#4a2314}
 
 @media (max-width:1000px) and (min-width:761px){#askPanel{grid-template-columns:minmax(260px,5fr) minmax(0,6fr);column-gap:24px}#askA{font-size:18.5px}.bars{grid-template:repeat(4,auto)/minmax(0,1fr)}.bars li:nth-child(n+5){display:none}}
 @media (max-width:760px){
  #askPanel{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-areas:'said' 'by' 'try' 'form';row-gap:9px;padding:14px 16px 10px;border-radius:24px}
- .said{min-height:0}#askQ{font-size:14px}#askA{margin-top:3px;font-size:18px;line-height:1.3;min-height:2.6em}
+ .said{min-height:0}#askQ{font-size:14px}#askA{margin-top:3px;font-size:17.5px;line-height:1.28;min-height:2.56em}
  #askForm{margin:0 -6px}#askIn{height:50px}#askPanel #askForm button{width:40px;height:40px}
  #askTry{margin:0 -16px;padding:2px 16px;gap:6px;-webkit-mask:none;mask:none}#askPanel #askTry button{min-height:42px;padding:0 14px}
  .by{gap:7px}.by .run{height:62px;margin-right:0}.by .run svg{inset:17px 0 15px;height:30px}.by .thumb{top:15px;height:37px}
- .by .how{align-self:stretch}#askPanel .by .how button{flex:1;min-height:38px;padding:0 6px}.by .lamps{margin:0 -16px;padding:0 9px}
+ /* the time of year is a word at the top, to be pressed */
+ .by .how{display:none}.by .pick{display:inline-flex;position:absolute;right:10px;top:7px;margin:0;min-height:34px;padding:0 27px 0 12px;font-size:14px;color:var(--ink);background:rgba(36,11,33,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23654a4e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") right 11px center/10px no-repeat}#askPanel:has(.pick) #askQ{padding-right:92px}.by .lamps{margin:0 -16px;padding:0 9px}
  .bars{grid-template:repeat(4,auto)/minmax(0,1fr);margin:0}.bars li:nth-child(n+5){display:none}#askPanel .bars button{min-height:30px}
  .pots{margin:0 -16px;padding:4px 12px 0}#askPanel .pot{flex:0 0 61px;font-size:12.5px;gap:6px}.pot i{width:42px;height:42px}
  .asking .mark span{display:none}
