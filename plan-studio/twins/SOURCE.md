@@ -170,11 +170,17 @@ drawn, measured or surveyed. Everything we put in ourselves is gone from that si
   `record-words.mjs`, checked against `fixtures/on-record-own-plan.json`.
 - **The number** counts furniture, fittings and plants one by one (`OnRecord.count`). Finishes, lights, framing and ground cover are not in it.
 
+- **Opening** (all the pages that follow light, 28 December 2026). `App.prime()` has every surface made ready for drawing while the light is still being
+  followed, with three.js's `compileAsync`, so a first visit no longer stands still for seconds. It has to match the real thing exactly or it is
+  wasted: the same lights (so it waits for the sky, `skyIn`), the same context for both passes, nothing drawn meanwhile (`before`). The normals pass
+  has its lights off. `App.drawn()` waits until the graphics card has finished the first frames, and only then does the still in front go.
+
 The stair rails stand on posts now: clear glass alone left them hanging in the air from any distance. The barrier is still marked as assumed.
 
 ## Rebuild
 
 The source builds with Vite inside a project that has `three@0.187`, `three-gpu-pathtracer@0.0.28`, `web-ifc@0.0.79`,
 `pdfjs-dist`, `qrcode`, `@vercel/blob` and `fflate`: put `src/twin` and `src/objects` under `src/`, `twin.html` at the root, add it to Vite's
-`rollupOptions.input`, and serve `web-ifc.wasm` as base64 text at `twin/web-ifc.wasm.b64.txt` and library GLBs as `twin/lib/<ID>.glb.b64.txt`. Build with `VITE_PUBLIC_BUILD=1` for this site. Then copy the page and
+`rollupOptions.input`, and serve `web-ifc.wasm` as base64 text at `twin/web-ifc.wasm.b64.txt` and library GLBs as `twin/lib/<ID>.glb.b64.txt`. Build with `VITE_PUBLIC_BUILD=1` for this site. In Vite's config a small transform changes `_compileYieldInterval = 8` to `24` in three.js's renderer: it waits for a frame between
+turns at making surfaces ready, and nothing is being drawn while this page does that. Then copy the page and
 the assets it loads into `plan-studio/twins/<name>/` and add `<script src="/lab/navigation.js" defer>` before `</body>`; the drop page is the same build with `<body data-project="plan">`.

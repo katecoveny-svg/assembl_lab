@@ -780,9 +780,10 @@ export class App {
    *  visit stands still for seconds while a graphics card goes through them one by one; and it does again at the first step into another room.
    *  What has been made ready before is passed over, unless `again`: when a lamp is added, every surface has it to learn about */
   async prime(again = false) {
-    const r = this.renderer as unknown as Drawer, fresh: THREE.Object3D[] = [], was: THREE.Object3D[] = [], from = performance.now(); if (again) this.known = new WeakMap();
+    const r = this.renderer as unknown as Drawer, fresh: THREE.Object3D[] = [], was: THREE.Object3D[] = [], from = performance.now(), big = !!this.built.traced?.opened; if (again) this.known = new WeakMap();
     this.scene.updateMatrixWorld(); this.scene.traverseVisible((o) => {
-      const m = o as THREE.Mesh; if (!(m.isMesh || (o as THREE.Line).isLine)) return; if (this.known.get(o) !== m.material) { fresh.push(o); this.known.set(o, m.material); } if (o.frustumCulled) { was.push(o); o.frustumCulled = false; }
+      const m = o as THREE.Mesh; if (!(m.isMesh || (o as THREE.Line).isLine)) return; if (this.known.get(o) !== m.material) { fresh.push(o); this.known.set(o, m.material); } // (an opened building can have thousands: only what is in view)
+      if (o.frustumCulled && !big) { was.push(o); o.frustumCulled = false; }
     });
     const few = fresh.length < 90 && fresh.length < was.length / 2, make = async () => { if (few) for (const o of fresh) await r.compileAsync(o, this.camera, this.scene); else await r.compileAsync(this.scene, this.camera); };
     if (fresh.length) try {
@@ -811,10 +812,13 @@ export class App {
   async drawn(frames = 3) {
     const next = () => new Promise<unknown>((r) => requestAnimationFrame(r)), late = new Promise((r) => setTimeout(r, 2e4)), b = this.renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<void> } }; gl?: WebGL2RenderingContext };
     for (let i = 0; i < frames; i++) await next();
+    // no more are asked for until those are done: a slow card would only fall further behind
+    this.held = true;
     if (b.device) await Promise.race([b.device.queue.onSubmittedWorkDone(), late]);
     else if (b.gl) { const gl = b.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let i = 0; s && i < 900 && gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED; i++) await next(); if (s) gl.deleteSync(s); }
-    await next();
+    this.held = false; await next();
   }
+  private held = false;
 
   /** scene pass with ground-truth ambient occlusion and bloom from emissive surfaces (lamps, LEDs) */
   setupPipeline() {
@@ -1467,7 +1471,7 @@ export class App {
     const dt = Math.min(0.1, (now - this.lastT) / 1000);
     if (!this.paused && this.seen.wait === 0) this.pace(now - this.lastT);
     this.lastT = now;
-    if (this.paused) return;
+    if (this.paused || this.held) return;
     if (this.playing) this.stepPlay();
     else if (this.walk.on) this.stepWalk(dt);
     else { if (this.traced) this.drift(dt); else this.controls.autoRotate = this.orbitOn && this.inside < 0.01; this.controls.update(); }
