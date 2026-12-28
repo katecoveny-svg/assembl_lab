@@ -30,6 +30,8 @@ let spot=null
 const corners=(at,w,y,high)=>{const c=Math.cos(at.turn),s=Math.sin(at.turn);return[[0,0,.05],...[.05,...(high>.1?[high]:[])].flatMap(h=>[[-1,-1,h],[1,-1,h],[1,1,h],[-1,1,h]])].map(([a,b,h])=>{const x=a*w.w/2,z=b*w.d/2;return[at.x+c*x+s*z,y+h,at.z-s*x+c*z]})}
 /** the room that was meant, or the one we are in, if it is one to ask after. `inside`: a deck will not do */
 const meantRoom=(r,inside=false)=>{if(r==='deck')return E.deck??main();if(r!==null&&r!==undefined)return r;const h=spot??main();return h<0?(inside?main():h):passing(h)?main():h}
+/** the room a thing would go in, where none was named: a bed in the bedroom we are in or the first, and nothing in a kitchen or a bathroom unless it was asked for */
+const place=k=>{const h=meantRoom(null,true);if(k==='bed'||k==='cot')return/bed/i.test(names[h])?h:Math.max(0,names.findIndex(n=>/bed/i.test(n)));return/kitchen|bath|ensuite|wc|toilet|laundry/i.test(names[h])?main():h}
 /** the hour a floor is best seen at: when the sun does most on it, or the middle of the morning */
 async function best(i){const f=await E.sun(i);if(i<0)return fair(f);const p=f.patches.reduce((x,p)=>p.h>=8&&p.h<=16.5&&(!x||p.area*Math.min(1.5,p.deep)>x.area*Math.min(1.5,x.deep))?p:x,null);return p&&p.area>f.size*.02?p.h:10.5}
 /** daylight at a good hour for this floor, if it is not a good hour already; and the lamps on, in a room that has hardly any of its own */
@@ -130,7 +132,7 @@ const DO={
  },
  async fit(q,me){
   if(!q.put){tidy();say('What would you like to put in? A table, a bed, a sofa, a piano, or anything with its size: 1.8 by 0.9.');offer('by-rooms');return}
-  const P=W.PUT[q.put]??{word:`${q.w} by ${q.d} metre block`,w:q.w,d:q.d,h:1,sides:.6,ends:.3},want={w:q.w,d:q.d,h:q.h,sides:P.sides,ends:P.ends,wall:P.wall},i=q.room??(q.put==='bed'?names.findIndex(n=>/bed/i.test(n)):meantRoom(null,true));tidy();q.room=q.room??null;const name=names[i],word=q.word??P.word
+  const P=W.PUT[q.put]??{word:`${q.w} by ${q.d} metre block`,w:q.w,d:q.d,h:1,sides:.6,ends:.3},want={w:q.w,d:q.d,h:q.h,sides:P.sides,ends:P.ends,wall:P.wall},i=q.room??place(q.put);tidy();q.room=q.room??null;const name=names[i],word=q.word??P.word
   const slider=P.long?length(q,P):null;offer('by-fit',...(slider?[slider]:[]),rooms(i,n=>`In ${W.called(n)}`,q));say(`Trying ${/^[aeiou]/.test(word)?'an':'a'} ${P.long?q.w.toFixed(1).replace(/\.0$/,'')+' metre ':''}${word} in ${W.called(name)}.`)
   const f=await E.fits(i,want,P.long?.[0]??want.w,q.put==='bed'?/\bbed\b/i:q.put==='sofa'?/sofa/i:undefined);if(me!==turn)return;const y=E.floor(i).y,tooHigh=f.high&&want.h>f.high[1]-.02?want.h-f.high[1]:0,R={word,w:q.w,long:!!P.long,name}
   if(tooHigh){say(W.fitSay({...R,tooHigh}))}else if(!f.at)say(W.fitSay({...R,fits:false,best:f.best??f.beside}));else say(W.fitSay(f.swap?{...R,fits:false,swap:true,then:f.at.room,beside:f.beside,inway:W.inWay(f.out.map(o=>String(o.userData.name??'')))}:{...R,fits:true,room:f.at.room}))

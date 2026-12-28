@@ -48,7 +48,7 @@ export class Asked {
   ready(on: boolean) { if (on) { this.figure.write('0', 0, -50, 0, 1, 0); this.halo.clear().line(0, -50, 0, 0.1, -50, 0, 0.1).done(); this.ink.clear().line(0, -50, 0, 0.1, -50, 0, 0.1).done(); this.fine.clear().line(0, -50, 0, 0.1, -50, 0, 0.1).done(); const n = 4; this.map.set({ x0: 0, z0: 0, cell: 0.1, w: n, h: n, y: -50, low: new Float32Array(n * n), on: new Uint8Array(n * n).fill(1), spans: new Float32Array(n * n * 6).fill(99), patches: [], size: 1, from: 99, to: -99, most: { hours: 1, at: [0, 0] }, sum: 0 }); } else this.clear(); }
   async leave() {
     if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = this.steady = false; this.clear(); this.put(null); for (const q of this.away) { q.o.visible = true; q.o.scale.y = q.tall; q.o.updateMatrixWorld(true); } this.away = []; this.fly = this.going = null; this.close(false); this.group.removeFromParent(); this.day.value = k.date; a.orbitOn = false; c.enableDamping = k.damp; c.minDistance = k.min; c.maxPolarAngle = k.max;
-    for (const thing of this.painted) { const m = coatOf(thing); if (m) { m.nowOn.value = m.wasOn.value = 0; } this.send('paint', { thing, names: a.partNames, rgb: null, at: [0, 0, 1, 1], y: 0 }).then(() => undefined); } this.painted.clear(); this.keys.clear(); a.traced!.soft = 0; await a.dusk(false); a.wake(2);
+    for (const thing of this.painted) { const m = coatOf(thing); if (m) { m.nowOn.value = m.wasOn.value = 0; } this.send('paint', { thing, names: a.partNames, rgb: null, at: [0, 0, 1, 1], y: 0, rooms: [] }).then(() => undefined); } this.painted.clear(); this.keys.clear(); a.traced!.soft = 0; await a.dusk(false); a.wake(2);
   }
   /** nothing marked, nothing written */
   clear() { this.map.drop(); this.figure.drop(); this.trail = false; this.marks = []; this.rules = []; this.tags = []; this.halo.clear().done(); this.ink.clear().done(); this.fine.clear().done(); this.dirty = false; this.app.wake(0.3); }
@@ -236,16 +236,14 @@ export class Asked {
   private async learn() { const things = [...new Set(['floor', 'walls', 'ceiling', ...this.app.partNames.map((n) => n.side)])], m = await this.send('owns', { things, names: this.app.partNames }), c = new THREE.Color(); (m.owns as (V3 | null)[] | undefined)?.forEach((v, i) => { if (v) this.owns.set(things[i], `#${c.setRGB(v[0] / 255, v[1] / 255, v[2] / 255).getHexString()}`); }); }
   /** paints a thing, or gives it its own colour back (`rgb` null; linear, 0 to 1). Says how much of its light the room keeps, how pale the thing was, and how many of it there were */
   async paint(thing: string, rgb: V3 | null, room: number, from: THREE.Vector3): Promise<{ keeps: number; was: V3; own: V3; tint: V3; n: number } | null> {
-    const r = this.layout.rooms[room] ?? this.layout.rooms[0]; if (!(await this.coatThing(thing))) return null; const m = await this.send('paint', { thing, names: this.app.partNames, rgb: rgb ? rgb.map((v) => v * 255) : null, at: r.at, y: r.y }); if (!m.n || !m.data || !this.on) return null; const c = coatOf(thing)!, own = (m.own as V3).map((v) => v / 255) as V3;
+    const r = this.layout.rooms[room] ?? this.layout.rooms[0]; if (!(await this.coatThing(thing))) return null; const m = await this.send('paint', { thing, names: this.app.partNames, rgb: rgb ? rgb.map((v) => v * 255) : null, at: r.at, y: r.y, rooms: this.layout.rooms.map(({ at, y }) => ({ at, y })) }); if (!m.n || !m.data || !this.on) return null; const c = coatOf(thing)!, own = (m.own as V3).map((v) => v / 255) as V3;
     c.mean.value = Math.max(0.02, grey(own)); this.flat(thing, !!rgb); c.was.value.copy(c.now.value); c.wasOn.value = c.nowOn.value; if (rgb) c.now.value.setRGB(...rgb); c.nowOn.value = rgb ? 1 : 0; c.at.value.copy(from); c.far.value = 0; this.waves = this.waves.filter((w) => w.c !== c); const to = 11; this.waves.push({ c, t: 0, to }); if (rgb) this.painted.add(thing); else this.painted.delete(thing);
-    this.keys.clear(); this.steady = true; const t = this.app.traced!; t.soft = 1.5; t.toward(TracedLight.plain(m.data)); this.app.wake(2.5); const a = grey(m.was), b = grey(m.now); this.base ??= a; return { keeps: b / Math.max(1e-6, this.base), was: m.was, own, tint: m.now.map((v: number, e: number) => v / Math.max(1e-6, m.was[e])) as V3, n: m.n };
+    this.keys.clear(); this.steady = true; const t = this.app.traced!; t.soft = 1.5; t.toward(TracedLight.plain(m.data)); this.app.wake(2.5); const a = grey(m.was), b = grey(m.now); return { keeps: b / Math.max(1e-6, a), was: m.was, own, tint: m.now.map((v: number, e: number) => v / Math.max(1e-6, m.was[e])) as V3, n: m.n };
   }
   /** cupboard fronts that are painted are smooth: the grain under it hardly shows */
   private flat(thing: string, on: boolean) { if (!/units|door|vanity|wardrobe/.test(thing)) return; this.app.built.traced!.house.traverse((o) => { const k = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (!(o as THREE.Mesh).isMesh || !k || Array.isArray(k) || k.userData.coat !== thing || !k.normalScale) return; const n = (k.userData.bumps ??= k.normalScale.clone()) as THREE.Vector2; k.normalScale.copy(n).multiplyScalar(on ? 0.5 : 1); }); }
-  /** how much light the room had before anything was painted */
-  private base: number | null = null;
-  /** starts a comparison afresh */
-  settleOn() { this.base = null; this.steady = false; }
+  /** the eye may move again */
+  settleOn() { this.steady = false; }
 
   // --- how big, and what fits ---------------------------------------------------------------------------------------------------------------
   /** what stands on a floor, and how high its ceiling is: at its lowest and highest. `without`: things to be looked past, by name */
