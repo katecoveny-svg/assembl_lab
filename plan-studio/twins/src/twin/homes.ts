@@ -360,6 +360,8 @@ export function buildHome(o: HomeOptions) {
     sp.userData = { kind: 'space', name: r.name, area: r.labelledArea ?? +(r.w * r.d).toFixed(2), labelled: r.labelledArea != null, source: r.source ?? 'written', ...(r.nameSrc ? { nameSrc: r.nameSrc, note: r.nameSrc === 'drawn' ? `Name: named from what is drawn: check (the drawing prints "${r.printed ?? '?'}")` : r.nameSrc === 'person' ? 'Name: named by a person' : 'Name: as printed on the drawing' } : {}) };
     roomsG.add(sp);
   }
+  // furnished, the joinery stands in their place; what the drawings themselves show is kept for light/record.ts
+  if (o.finishes && L.fitout?.length) root.userData.drawn = L.fitout;
   for (const f of o.finishes ? [] : L.fitout ?? []) {
     const mat = f.finish === 'stone' ? M.bench : M.oak;
     const b = mesh(`fitout_${f.id}`, boxAt(f.u1 - f.u0, f.y1 - f.y0, f.v1 - f.v0, (f.u0 + f.u1) / 2, (f.y0 + f.y1) / 2, (f.v0 + f.v1) / 2, t('bench'), 'x'), mat);
