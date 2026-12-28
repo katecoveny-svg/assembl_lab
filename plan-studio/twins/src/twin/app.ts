@@ -286,7 +286,7 @@ export class App {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     this.sun.castShadow = true;
-    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone); await this.readRooms(); }
+    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone, (this.renderer as unknown as { hasCompatibility(k: string): boolean }).hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE)); await this.readRooms(); }
     this.initSunUI();
     this.resize();
     if (!new URLSearchParams(location.search).has('nopost')) this.setupPipeline();
@@ -1577,7 +1577,7 @@ export class App {
       const ahead = this.camera.getWorldDirection(this.tmpA).multiplyScalar(1.5).add(p), b = this.built.traced!, roofed = (q: THREE.Vector3) => !!b.opened || b.floors.some((r) => q.x > r.x0 && q.x < r.x1 && q.z > r.z0 && q.z < r.z1 && q.y > r.y - 0.3 && q.y < r.y + 3.4), asked = this.asked?.on ? this.asked : null, here = asked?.level(p) ?? (hit || b.opened ? this.traced.level(p) : null);
       if (asked && !here && roofed(p)) return;   // (part way through a wall)
       const eyes = [here, this.playing || this.walk.on ? (roofed(ahead) ? this.traced.level(ahead) : null) : here].map((v) => {
-        if (!v) return [asked ? 1.65 : 1, 1, 1, 1];   // (a deck under trees is asked after to be seen, and is shown as if one had stood on it a while)
+        if (!v) return [asked ? 2.3 : 1, 1, 1, 1];   // (a deck under trees is asked after to be seen, and is shown as if one had stood on it a while)
         const e = this.eyeFor(v, asked ? 11 : undefined); e[0] *= (asked ? 1.22 : 1) / this.exposureBase; return e;
       });
       const g = this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;

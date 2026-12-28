@@ -8,8 +8,8 @@ import { eye } from './ink';
 type N = ReturnType<typeof float> & Record<string, any>;
 export class SunMap {
   private meshes: THREE.Mesh[] = []; private tex: THREE.DataTexture | null = null; private data: Uint16Array | null = null; day: FloorDay | null = null;
-  /** how strongly it shows; the most any place has; and how many hours from one line to the next */
-  much = uniform(0); private most = uniform(1); private each = uniform(1);
+  /** how strongly it shows; how deep the gold is (dark red boards out of doors take less of it than a pale floor); the most any place has; and how many hours from one line to the next */
+  much = uniform(0); deep = uniform(1); private most = uniform(1); private each = uniform(1);
   private mats: THREE.MeshBasicNodeMaterial[]; private slot = texture(new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType)); private size = uniform(new THREE.Vector2(1, 1));
   constructor(readonly into: THREE.Object3D) {
     const make = (name: string) => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }) as any; m.name = name; m.userData.ours = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m; }, stain = make('sun_map'), line = make('sun_lines'); this.mats = [stain, line];
@@ -20,7 +20,7 @@ export class SunMap {
     // one band ends and the next begins within a pixel, however near or far off: the first is anything up to half a step, and then one for each step
     const q = had.div(this.each as any) as N, w = fwidth(q as any).clamp(1e-4, 0.5) as unknown as N, near = q.add(0.5).floor() as N, edge = q.sub(near) as N, band = near.sub(1).add(smoothstep(w.negate(), w, edge as any) as any) as unknown as N, t = clamp(band.div((this.most as unknown as N).div(this.each as any).floor().max(1)), 0, 1) as unknown as N;
     const lip = float(1).sub(smoothstep(0.7, 1.7, abs(edge as any).div(w) as any)).mul(smoothstep(0.5, 0.7, q as any)).mul(smoothstep(0.42, 0.2, w as any)) as unknown as N;
-    const gold = mix(vec3(1.06, 0.93, 0.62), vec3(1.16, 0.62, 0.17), t as any); stain.colorNode = mix(vec3(1), gold, smoothstep(0.015, 0.12, had as any).mul(this.much as any) as any);
+    const gold = mix(vec3(1.06, 0.93, 0.62), vec3(1.16, 0.62, 0.17), t as any); stain.colorNode = mix(vec3(1), gold, smoothstep(0.015, 0.12, had as any).mul(this.much as any).mul(this.deep as any) as any);
     line.colorNode = vec3(2.1, 1.9, 1.5).div(eye as any); line.opacityNode = lip.mul(0.85).mul(this.much as any);
   }
   /** takes a floor's day */

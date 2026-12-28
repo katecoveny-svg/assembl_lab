@@ -107,7 +107,7 @@ export class Asked {
   // --- the track of the sun, and the lines on the floor ---------------------------------------------------------------------------------------
   private trail = false; private marks: { h: number; runs: V3[][] }[] = []; private rules: (Ruler & { t: number; wait: number })[] = []; private dirty = false;
   /** the track is laid as the hours go by */
-  track(f: FloorDay, strength = 1) { this.map.set(f); this.trail = true; this.map.much.value = strength; this.map.at(this.h); this.dirty = true; }
+  track(f: FloorDay, strength = 1) { this.map.set(f); this.trail = true; this.map.much.value = strength; this.map.deep.value = this.layout.decks.some((d) => Math.abs(d.at[0] - f.x0) < 0.01 && Math.abs(d.at[1] - f.z0) < 0.01) ? 0.42 : 1; this.map.at(this.h); this.dirty = true; }
   /** all of the day's track at once, whatever the hour is */
   whole() { this.trail = false; this.map.at(99); this.app.wake(0.3); }
   /** a place in each band of the track to write how long it has had: where the band is widest, in the clear part of the picture, with nothing in front of it. `down`: how far down the picture is clear */
@@ -127,8 +127,16 @@ export class Asked {
       const lines = runs(contour(v, f.w, f.h, 0)).filter((r) => r.length > 0.7 / f.cell).map((r) => r.map(([x, z]) => [f.x0 + (x + 0.5) * f.cell, f.y + up(x + 0.5, z + 0.5) + 0.007, f.z0 + (z + 0.5) * f.cell] as V3)); return { h, runs: lines }; });
     this.dirty = true;
   }
-  /** marks sizes out, one after another */
-  rule(list: Ruler[], wait = 0) { this.rules = list.map((r, i) => ({ ...r, t: 0, wait: wait + i * 0.28 })); this.dirty = true; }
+  /** marks sizes out, one after another; over a rug, if there is one in the way */
+  rule(list: Ruler[], wait = 0) {
+    const flat = (r: Ruler) => { const i = roomAt(this.layout.rooms, (r.a[0] + r.b[0]) / 2, (r.a[2] + r.b[2]) / 2, 0.3); return i >= 0 && r.up[1] === 1 && Math.max(r.a[1], r.b[1]) < this.layout.rooms[i].y + 0.05; };
+    this.rules = list.map((r, i) => { const up = flat(r) ? this.rug(Math.min(r.a[0], r.b[0]), Math.min(r.a[2], r.b[2]), Math.max(r.a[0], r.b[0]), Math.max(r.a[2], r.b[2])) : 0, lift = (p: V3) => [p[0], p[1] + up, p[2]] as V3; return { ...r, a: lift(r.a), b: lift(r.b), t: 0, wait: wait + i * 0.28 }; }); this.dirty = true;
+  }
+  /** how thick the rug is that lies anywhere in this rectangle; nothing, if there is none, or if it has been taken out */
+  private rug(x0: number, z0: number, x1: number, z1: number): number {
+    let up = 0; const b = new THREE.Box3(), out = (o: THREE.Object3D | null): boolean => { for (let p = o; p; p = p.parent) if (this.away.some((q) => q.o === p && q.to === 0)) return true; return false; };
+    this.app.built.traced!.house.traverse((o) => { const m = o as THREE.Mesh, k = m.material as THREE.Material; if (!m.isMesh || !k || Array.isArray(k) || called(o, k.name ?? '').side !== 'the rug') return; b.setFromObject(o); if (b.max.x < x0 || b.min.x > x1 || b.max.z < z0 || b.min.z > z1 || b.max.y - b.min.y > 0.08 || out(o)) return; const i = roomAt(this.layout.rooms, (b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, 0.4); if (i >= 0) up = Math.max(up, b.max.y - this.layout.rooms[i].y); }); return Math.min(0.05, Math.max(0, up));
+  }
   tag(t: Tag | null, key: string) { this.tags = this.tags.filter((q) => q.key !== key); if (t) this.tags.push(t); }
   /** how wide a line has to be to be seen from here */
   private wide(x: number, y: number, z: number) { const c = this.app.camera; return Math.max(0.005, c.position.distanceTo(this.v.set(x, y, z)) * Math.tan((c.fov * Math.PI) / 360) * 0.0062); }
@@ -270,7 +278,7 @@ export class Asked {
     const M = scandiMats(), g = new THREE.Group(), whole = (o: THREE.Group) => { [...o.children].forEach((c, i) => { c.userData = { ...c.userData, comes: 'rise', wait: Math.min(0.5, i * 0.035) }; }); return o; };
     const o = kind === 'table' ? buildLongTable(want.w, want.d) : kind === 'bed' ? whole(buildMasterBedroomSuite(M, { w: want.w, l: want.d, tables: [at.gaps[2] > 0.52, at.gaps[3] > 0.52], rugW: 0, rugD: 0 })) : kind === 'sofa' ? whole(buildSculptedBoucleSofa(M, Math.max(1, Math.round((want.w - 0.4) / 0.95)), 0.01, 0, want.w)) : tape(want.w, want.d);
     // (a lamp by a bed is not on in the day)
-    o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && /shade_lit/.test(m.name ?? '')) m.emissiveIntensity = this.lit ? 0.6 : 0; }); for (const c of [...o.children]) g.add(c); g.position.set(at.x, y, at.z); g.rotation.y = at.turn; g.name = 'put_in'; this.put(g); for (const q of this.set!.parts) q.o.visible = true; await this.app.prime(); this.arrive(0); if (this.set) this.set.t = 0;
+    o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && /shade_lit/.test(m.name ?? '')) m.emissiveIntensity = this.lit ? 0.6 : 0; }); for (const c of [...o.children]) g.add(c); if (/^(table|bed|sofa)$/.test(kind) === false) { const c = Math.abs(Math.cos(at.turn)) > 0.5, w = (c ? want.w : want.d) / 2 + 0.07, d = (c ? want.d : want.w) / 2 + 0.07; y += this.rug(at.x - w, at.z - d, at.x + w, at.z + d); } g.position.set(at.x, y, at.z); g.rotation.y = at.turn; g.name = 'put_in'; this.put(g); for (const q of this.set!.parts) q.o.visible = true; await this.app.prime(); this.arrive(0); if (this.set) this.set.t = 0;
     if (name && !/^(table|bed|sofa)$/.test(kind)) { const c = this.app.camera.position, along = want.w >= want.d ? at.turn : at.turn + Math.PI / 2, flip = Math.cos(along) * (c.z - at.z) + Math.sin(along) * (c.x - at.x) < 0 ? Math.PI : 0, l = Math.max(want.w, want.d), s = Math.min(want.w, want.d); this.figure.write(name, at.x, y + 0.006, at.z, l * 0.7, along + flip, s * 0.62); }
   }
   /** these, and whatever is standing on them: a lamp goes with its desk */

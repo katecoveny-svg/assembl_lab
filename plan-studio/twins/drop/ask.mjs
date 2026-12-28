@@ -43,7 +43,7 @@ const button=(text,act,cls='')=>{const b=document.createElement('button');b.type
 /** something under the answer to change it by; whatever was there goes */
 function offer(kind,...nodes){by.className='by '+kind;by.replaceChildren(...nodes);by.hidden=!nodes.length;for(const r of by.querySelectorAll('.lamps,.pots')){const b=r.querySelector('.here,[aria-pressed=true]');if(b)r.scrollLeft=b.offsetLeft-(r.clientWidth-b.offsetWidth)/2}}
 const NEXT={
- sun:q=>[q.md==='06-21'?'And in summer?':'And in winter?','Which room gets the most sun?','What if the floor was dark?','When does the deck lose the sun?','Would a three metre table fit?'],
+ sun:q=>[(q.md??md)==='06-21'?'And in summer?':'And in winter?','Which room gets the most sun?','What if the floor was dark?','When does the deck lose the sun?','Would a three metre table fit?'],
  most:()=>['And in winter?','What if the walls were sage?','How big is the kitchen?','What’s it like at night?'],
  paint:q=>[q.thing==='walls'?'What if the floor was dark?':'What if the walls were terracotta?',q.thing==='the sofa'?'Make the kitchen navy':'What if the sofa was green?','Put it back','Where does the sun land?'],
  back:()=>['What if the sofa was mustard?','Would a three metre table fit?','What’s it like at night?','Where does the sun land?'],
@@ -57,8 +57,8 @@ const NEXT={
 /** another bedroom than the first, as it is called */
 const second=()=>{const b=names.filter(n=>/bed/i.test(n));return W.called(b[1]??b[0]??'bedroom')}
 /** whether this house has what a question is about */
-const able=t=>{const s=t.toLowerCase();if(/bed/.test(s)&&!names.some(n=>/bed/i.test(n))||/deck/.test(s)&&E.deck===null||/kitchen/.test(s)&&!names.some(n=>/kitchen/i.test(n))||/living/.test(s)&&!names.some(n=>/living|lounge|family/i.test(n)))return false;const q=W.meant(t,{rooms:names,here:E.room,last});return q.kind!=='paint'||E.find(q.thing).length>0}
-function next(q){const asked=(q?.said??'');$('askTry').replaceChildren(...(NEXT[q?.kind]??NEXT.no)(q??{}).filter(t=>W.tidyUp(t)!==asked&&able(t)).slice(0,4).map(t=>button(t,()=>ask(t))));$('askTry').scrollLeft=0}
+const able=(t,q0)=>{const s=t.toLowerCase();if(/bed/.test(s)&&!names.some(n=>/bed/i.test(n))||/deck/.test(s)&&E.deck===null||/kitchen/.test(s)&&!names.some(n=>/kitchen/i.test(n))||/living/.test(s)&&!names.some(n=>/living|lounge|family/i.test(n)))return false;const q=W.meant(t,{rooms:names,here:E.room,last:q0??last});return q.kind!=='paint'||E.find(q.thing).length>0}
+function next(q){const asked=(q?.said??'');$('askTry').replaceChildren(...(NEXT[q?.kind]??NEXT.no)(q??{}).filter(t=>W.tidyUp(t)!==asked&&able(t,q)).slice(0,4).map(t=>button(t,()=>ask(t))));$('askTry').scrollLeft=0}
 
 // ---- the strip: how much of the floor the sun is on, all day; drag along it and the day goes with you
 let day=null
@@ -163,7 +163,7 @@ function length(q,P){const l=document.createElement('label');l.className='long';
 const busy=v=>body.classList.toggle('ask-busy',v)
 /** asks it. `known`: what was meant, where a thing that was pressed says so already */
 async function ask(text,known){
- if(!on||!String(text).trim())return;const me=++turn;typing++;E.stop();E.land();const q=known?{...known,kind:known.kind??'fit',said:W.tidyUp(text)}:W.meant(text,{rooms:names,here:E.room,last});box.value='';$('askQ').textContent=W.cap(String(text).trim());if(document.activeElement===box&&matchMedia('(pointer: coarse)').matches)box.blur();busy(true);body.classList.add('asked')
+ if(!on||!String(text).trim())return;const me=++turn;typing++;E.stop();E.land();const q=known?{...known,kind:known.kind??'fit',said:W.tidyUp(text)}:W.meant(text,{rooms:names,here:E.room,last});box.value='';$('askQ').textContent=W.cap(String(text).trim());if(document.activeElement===box&&matchMedia('(pointer: coarse)').matches)box.blur();busy(true);body.classList.add('asked');next(q)
  try{await(DO[q.kind]??DO.no)(q,me)}catch(e){console.warn('that could not be answered',e);if(me===turn)say('Something went wrong working that out. Try asking it another way.')}
  if(me!==turn||!on)return;busy(false);if(q.kind!=='no')last=q;next(q)
 }
@@ -190,13 +190,15 @@ function tick(t){
 new IntersectionObserver(([e])=>{away=!e.isIntersecting;was=0},{threshold:.12}).observe(stage)
 addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(document.activeElement===box&&box.value)box.value='';else if(!inpage)shut()})
 
-let opening=false
+let opening=false,queued=null
+// shown inside another page of ours (/ask-the-house/), that page may ask something too
+if(inpage)addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||typeof e.data?.ask!=='string')return;const t=e.data.ask.slice(0,140);e.source.postMessage({asked:e.data.ask},location.origin);if(on&&root.classList.contains('live'))ask(t);else queued=t})
 /** `straight`: the page came here first, so nothing has been drawn yet */
 export async function open(straight=false){
  if(on||opening)return false;app=window.__twin;if(app?.traced&&!app.traced.plan){opening=true;await Promise.race([app.followed(),wait(6e4)]);opening=false}
  E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
- if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;await E.enter(9.25,md);const v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await app.prime();E.ready(false)
- if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=params.get('q');if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
+ if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;await E.enter(9.25,md);const v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await app.prime();E.ready(false);app.updateInterior(9)
+ if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }
 export function shut(){
  if(!on)return;turn++;typing++;on=false;worn.clear();body.classList.remove('asking','ask-busy','asked');panel.hidden=true;tags.hidden=true;tags.replaceChildren();marks.clear();offer('');app.pickHook=null;placed=false;day=null;void E.leave();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
