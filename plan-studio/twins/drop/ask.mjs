@@ -197,9 +197,13 @@ let opening=false,queued=null
 if(inpage)addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||typeof e.data?.ask!=='string')return;const t=e.data.ask.slice(0,140);e.source.postMessage({asked:e.data.ask},location.origin);if(on&&root.classList.contains('live'))ask(t);else queued=t})
 /** `straight`: the page came here first, so nothing has been drawn yet */
 export async function open(straight=false){
- if(on||opening)return false;app=window.__twin;if(app?.traced&&!app.traced.plan){opening=true;await Promise.race([app.followed(),wait(6e4)]);opening=false}
- E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
- if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;await E.enter(9.25,md);const v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await app.prime();E.ready(false);app.updateInterior(9)
+ if(on||opening)return false;app=window.__twin;E=app?.asking?.();if(!E&&app?.traced&&!app.traced.plan){opening=true;await Promise.race([app.followed(),wait(6e4)]);opening=false;E=app.asking()}
+ if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
+ if(!straight){root.classList.add('blink');await wait(200)}app.paused=true
+ // the light is followed and the surfaces in view are got ready at the same time; and then whatever has come in the meantime
+ const light=E.enter(9.25,md),v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await Promise.all([app.prime(),light])
+ if(!app.traced.plan){E.ready(false);shut();return false}
+ await app.prime();E.ready(false);app.updateInterior(9)
  if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }
 export function shut(){

@@ -30,6 +30,7 @@ function small(t: THREE.Texture, n: number): Float32Array | null {
 function mean(t: THREE.Texture | null | undefined): RGB {
   if (!t) return [1, 1, 1];
   let m = means.get(t); if (m) return m;
+  const own = t.userData?.mean as (() => RGB) | undefined; if (own) { m = own(); means.set(t, m); return m; }
   const p = small(t, 8); m = [1, 1, 1];
   if (p) { m = [0, 0, 0]; for (let i = 0; i < p.length; i += 3) for (let a = 0; a < 3; a++) m[a] += p[i + a] / (p.length / 3); }
   means.set(t, m); return m;

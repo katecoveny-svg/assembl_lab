@@ -57,8 +57,35 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixRGB = (a: RGB, b: RGB, t: number): RGB => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 const hex = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
-/** Run a per-pixel shader over a size×size tile: returns colour (sRGB 0..1), height, roughness, metalness, and optionally occlusion (default 1). */
-function bake(size: number, tile: number, fn: (u: number, v: number) => { c: RGB; h: number; r: number; m: number; o?: number }, normalStrength: number, name: string): PBRSet {
+type Texel = { c: RGB; h: number; r: number; m: number; o?: number };
+/** Run a per-pixel shader over a size×size tile: returns colour (sRGB 0..1), height, roughness, metalness, and optionally occlusion (default 1).
+ *  Nothing is drawn until somebody asks to see it: a building is handed every surface it might want and uses half of them. */
+function bake(size: number, tile: number, fn: (u: number, v: number) => Texel, normalStrength: number, name: string): PBRSet {
+  let drawn: HTMLCanvasElement[] | null = null;
+  const draw = () => (drawn ??= paintSet(size, fn, normalStrength));
+  const tex = (which: number, srgb: boolean, suffix: string) => {
+    const t = new THREE.CanvasTexture(null as unknown as HTMLCanvasElement);
+    const source = t.source;
+    Object.defineProperty(source, 'data', { configurable: true, enumerable: true, get: () => draw()[which], set: (value) => Object.defineProperty(source, 'data', { configurable: true, enumerable: true, writable: true, value }) });
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    t.name = `${name}_${suffix}`;
+    return t;
+  };
+  const map = tex(0, true, 'basecolor');
+  // its colour as a whole, in linear light, from a sprinkling of its texels: what the light solver asks after, which is no reason to draw it
+  let whole: RGB | null = null;
+  map.userData.mean = () => {
+    if (whole) return whole;
+    const lin = (q: number) => ((q = clamp01(q)) <= 0.04045 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4), nu = 43, nv = 37, sum: RGB = [0, 0, 0];
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = fn((i + 0.5) / nu, (j + 0.5) / nv).c; for (let a = 0; a < 3; a++) sum[a] += lin(k[a]); }
+    return (whole = [sum[0] / (nu * nv), sum[1] / (nu * nv), sum[2] / (nu * nv)]);
+  };
+  return { map, orm: tex(1, false, 'orm'), normal: tex(2, false, 'normal'), tile };
+}
+/** the three pictures of a set: colour, then occlusion with roughness and metalness, then which way it faces */
+function paintSet(size: number, fn: (u: number, v: number) => Texel, normalStrength: number): HTMLCanvasElement[] {
   const n = size * size;
   const col = new Uint8ClampedArray(new ArrayBuffer(n * 4));
   const orm = new Uint8ClampedArray(new ArrayBuffer(n * 4));
@@ -80,33 +107,28 @@ function bake(size: number, tile: number, fn: (u: number, v: number) => { c: RGB
   }
   // normals from the wrapped height field
   const nor = new Uint8ClampedArray(new ArrayBuffer(n * 4));
-  const H = (x: number, y: number) => hgt[((y + size) % size) * size + ((x + size) % size)];
   const k = normalStrength * (size / 512);
   for (let y = 0; y < size; y++) {
+    const up = ((y + size - 1) % size) * size, at = y * size, dn = ((y + 1) % size) * size;
     for (let x = 0; x < size; x++) {
-      const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x - 1, y) - H(x - 1, y + 1)) * k;
-      const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x, y - 1) - H(x + 1, y - 1)) * k;
-      const l = Math.hypot(dx, dy, 1);
-      const i = (y * size + x) * 4;
-      nor[i] = (-dx / l) * 127.5 + 127.5;
+      const l = x ? x - 1 : size - 1, r = x + 1 === size ? 0 : x + 1;
+      const dx = (hgt[up + r] + 2 * hgt[at + r] + hgt[dn + r] - hgt[up + l] - 2 * hgt[at + l] - hgt[dn + l]) * k;
+      const dy = (hgt[dn + l] + 2 * hgt[dn + x] + hgt[dn + r] - hgt[up + l] - 2 * hgt[up + x] - hgt[up + r]) * k;
+      const q = Math.sqrt(dx * dx + dy * dy + 1);
+      const i = (at + x) * 4;
+      nor[i] = (-dx / q) * 127.5 + 127.5;
       // canvas rows run down, texture v runs up: flip the y slope (OpenGL / glTF convention)
-      nor[i + 1] = (dy / l) * 127.5 + 127.5;
-      nor[i + 2] = (1 / l) * 127.5 + 127.5;
+      nor[i + 1] = (dy / q) * 127.5 + 127.5;
+      nor[i + 2] = (1 / q) * 127.5 + 127.5;
       nor[i + 3] = 255;
     }
   }
-  const tex = (data: Uint8ClampedArray<ArrayBuffer>, srgb: boolean, suffix: string) => {
+  return [col, orm, nor].map((data) => {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     c.getContext('2d')!.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, size, size), 0, 0);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
-    t.name = `${name}_${suffix}`;
-    return t;
-  };
-  return { map: tex(col, true, 'basecolor'), orm: tex(orm, false, 'orm'), normal: tex(nor, false, 'normal'), tile };
+    return c;
+  });
 }
 
 /** A material from a set; roughness/metalness come from the ORM map (factors left at 1). */

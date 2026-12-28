@@ -150,6 +150,7 @@ const slow=()=>import('./slow.mjs?v=4'),slowFirst=new URLSearchParams(location.s
 const record=()=>import('./record.mjs?v=1'),recordFirst=new URLSearchParams(location.search).has('record')
 // ---- ask the house: a question in, and the answer done in front of you ----
 const ask=()=>import('./ask.mjs?v=1'),askFirst=new URLSearchParams(location.search).has('ask')
+if(askFirst)void ask()   // (fetched while the house is being built)
 $('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
