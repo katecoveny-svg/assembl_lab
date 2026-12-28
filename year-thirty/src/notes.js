@@ -8,7 +8,7 @@ export const NOTES = [
   { at: 'garden', a: 0, b: .9, h: 'Day one.', p: 'New timber, bare ground, and a pōhutukawa on two stakes. Drag, and let the years go.', t: C, s: DRAWN, clad: [0] },
   { at: 'garden', a: 0, b: .9, h: 'Day one, painted.', p: 'Same house, same morning. Drag, and let the years go.', t: C, s: DRAWN, clad: [1] },
   { at: 'garden', a: 0, b: .9, h: 'As it’s drawn.', p: 'The architect drew dark steel. Drag, and let the years go.', t: C, s: DRAWN, clad: [2] },
-  { a: 14.4, b: 16.2, h: both, p: code, t: C, s: CODE, not: 'sofa' },
+  { a: 14.4, b: 16.2, h: both, p: code, t: C, s: CODE, not: 'bed' },
   { at: 'garden', kept: 1, clad: [0], a: .9, b: 99, h: 'Looked after.', p: 'Washed yearly, oiled every third, the tree held at four metres. Still like year two.', t: L, s: RATE },
   { at: 'garden', kept: 1, clad: [1], a: .9, b: 99, h: 'Looked after.', p: 'Washed every year and repainted every eight or nine, before it lets go.', t: L, s: RATE },
   { at: 'garden', kept: 1, clad: [2], a: .9, b: 99, h: 'Looked after.', p: 'One wash a year is all steel asks for. The tree’s held at four metres.', t: L, s: RATE },
@@ -36,12 +36,13 @@ export const NOTES = [
   { at: 'south', a: 5, b: 10, h: 'Damp shows first.', p: 'Boards darken where rain splashes back up off the deck.', t: L, s: RATE },
   { at: 'south', a: 10, b: 18, h: 'Then it greens.', p: 'Algae, then moss, wherever a board never quite dries.', t: L, s: RATE },
   { at: 'south', a: 18, b: 99, h: 'Two walls in one.', p: 'Silver by the corner, where the sun gets in. Green where it doesn’t.', t: L, s: RATE },
-  // from the sofa
-  { at: 'sofa', a: 0, b: 2.5, h: 'The view you buy.', p: 'Bare bank, then bush. Drag, and watch it fill in.', t: C, s: DRAWN },
-  { at: 'sofa', kept: 1, a: 2.5, b: 99, h: 'Held at four metres.', p: 'Prune it each winter and you keep the tree and the sky.', t: L, s: OURS },
-  { at: 'sofa', a: 2.5, b: 8, h: 'Something to look at.', p: 'The first ponga open level with the rail.', t: L, s: OURS },
-  { at: 'sofa', a: 8, b: 15, h: 'Red at Christmas.', p: 'The pōhutukawa has grown into the view, and it’s in flower.', t: L, s: OURS },
-  { at: 'sofa', a: 15, b: 99, h: 'The view you get.', p: '{light}', t: L, s: OURS }
+  // from the bed
+  { at: 'bed', a: 0, b: 2.5, h: 'Sun on the bed.', p: 'Day one, ten in the morning. That’s the new pōhutukawa, square in the window.', t: C, s: DRAWN },
+  { at: 'bed', kept: 1, a: 2.5, b: 99, h: 'Held at four metres.', p: 'Prune it each winter and the sun still gets to the bed.', t: L, s: OURS },
+  { at: 'bed', a: 2.5, b: 8, h: 'Coming along nicely.', p: 'It fills a bit more of the window each summer. Nobody minds yet.', t: L, s: OURS },
+  { at: 'bed', a: 8, b: 16.5, h: 'Red at Christmas.', p: 'In flower right outside, and there’s still sun on the bed.', t: L, s: OURS },
+  { at: 'bed', a: 16.5, b: 24, h: 'Half the light.', p: 'The tree stands between the bed and the morning now.', t: L, s: OURS },
+  { at: 'bed', a: 24, b: 99, h: 'The sun’s gone.', p: 'A sixth of the morning light it had on day one. The stakes went in the wrong place.', t: L, s: OURS }
 ]
 export const NAMES = { c: 'Certain', l: 'Likely', p: 'Possible' }
 export const pick = st => NOTES.find(n => (n.at == null || n.at === st.stand) && n.not !== st.stand && st.year >= n.a && st.year < n.b && (n.kept == null || n.kept === (st.kept > .5 ? 1 : 0)) && (!n.clad || n.clad.includes(st.clad)) && (n.next == null || n.next === (st.next > .5 ? 1 : 0)))
