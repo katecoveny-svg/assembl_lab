@@ -8,6 +8,7 @@
 // is one. So its own list is made with it, and gone through here. This reaches into the insides of r187; `can` says whether they are as expected, and
 // where they are not compileAsync is used as it comes.
 import * as THREE from 'three/webgpu';
+import { ahead } from '../../objects/tex';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Inside = any;
@@ -15,8 +16,11 @@ type Inside = any;
 const WORN = ['side', 'vertexNode', 'colorNode', 'depthNode', 'positionNode', 'alphaMap', '_alphaTest', 'transparent', 'displacementMap', 'displacementScale', 'displacementBias'];
 /** and what it changes on itself */
 const SET = ['_renderTarget', '_activeCubeFace', '_activeMipmapLevel', '_mrt', 'contextNode', 'lighting', 'toneMapping', 'outputColorSpace', 'opaque', 'transparent', 'depth', 'stencil', '_callDepth', '_currentRenderContext', '_currentSourceMaterial'];
-interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[] }
+interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[]; /** what it is covered with is still being drawn */ wait?: Promise<unknown> }
 export interface How { /** something is on the screen already: a little at a time, between one frame and the next */ calm?: boolean; /** its shadows are drawn from somewhere else */ bare?: boolean; /** everything in this scene, and not only what is in view */ wide?: THREE.Scene }
+
+/** what a surface is covered with, if that is still to be drawn: it is sent for */
+const covering = (m: Inside) => { const all = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'emissiveMap'].map((k) => ahead(m[k])).filter((p) => p); return all.length ? Promise.all(all) : undefined; };
 
 export class Ready {
   readonly can: boolean; private r: Inside; private since = 0; private turn = 1e9;
@@ -59,7 +63,10 @@ export class Ready {
     const without = (f: () => void) => { r.render = draw; try { f(); } finally { delete r.render; } };
     without(act); this.since = performance.now();
     for (let k = 0; k < items.length; k++) {
-      const i = items[k]; let undo = this.as(i);
+      const i = items[k];
+      // (one whose covering is still being drawn, by somebody else, goes to the end of the line)
+      if (i.wait) await i.wait; else if ((i.wait = covering(i.m))) { items.push(i); continue; }
+      let undo = this.as(i);
       try {
         const ro = r._objects.get(i.o, i.m, i.scene, i.camera, i.lights, i.set[SET.indexOf('_currentRenderContext')], i.clip, i.pass);
         if (i.scene.isQuadMesh || i.o.isQuadMesh || !(N.get(ro).nodeBuilderState && P.get(ro).pipeline)) {

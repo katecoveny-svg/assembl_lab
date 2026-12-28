@@ -3,7 +3,7 @@
 // bound edge, an arc lamp, dining chairs with back posts, an oak bed. Everything here is a proposal.
 import * as THREE from 'three/webgpu';
 import { createSoftContactShadowTexture } from './pbrTextures';
-import { bake, fbm, hex, metal, pbr, wood } from '../objects/tex';
+import { bake, drawn, metal, pbr, wood } from '../objects/tex';
 import { boxUV, tubeUV } from '../objects/util';
 
 let cachedContactShadowMat: THREE.MeshBasicMaterial | null = null;
@@ -67,82 +67,18 @@ export function createLatheVesselGeo(profile: [number, number][], segments = 24)
 // Each texture tile covers a set distance in metres and the geometry's UVs are in metres, so a loop of
 // bouclé is about 8 mm across wherever it is used and nothing is stretched.
 const T_BOUCLE = 0.4, T_LINEN = 0.24, T_RUG = 0.6, T_OAK = 0.7, T_GLAZE = 0.25, T_METAL = 0.2;
-const h2 = (x: number, y: number, s: number) => {
-  let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-};
 const c01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** bouclé: curled loops of yarn about 8 mm across, in soft clumps a few centimetres wide */
-function boucleTex(colour: number, seed: number, name: string) {
-  const C = hex(colour), N = 48;
-  return bake(512, T_BOUCLE, (u, v) => {
-    const x = u * N, y = v * N, xi = Math.floor(x), yi = Math.floor(y);
-    let h = 0, tone = 0.5;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const cx = xi + dx, cy = yi + dy, wx = ((cx % N) + N) % N, wy = ((cy % N) + N) % N;
-      const jx = cx + 0.2 + 0.6 * h2(wx, wy, seed), jy = cy + 0.2 + 0.6 * h2(wx, wy, seed + 1);
-      const rad = 0.26 + 0.26 * h2(wx, wy, seed + 2);
-      const ring = c01(1 - Math.abs(Math.hypot(x - jx, y - jy) - rad) / 0.24);
-      const hh = ring * ring * (3 - 2 * ring) * (0.65 + 0.35 * h2(wx, wy, seed + 3));
-      if (hh > h) { h = hh; tone = h2(wx, wy, seed + 4); }
-    }
-    const clump = fbm(u, v, 7, 7, 3, seed + 9);
-    const fuzz = fbm(u, v, 128, 128, 2, seed + 11);
-    const k = 0.76 + 0.2 * h + 0.16 * (clump - 0.5) + 0.06 * (tone - 0.5) + 0.04 * fuzz;
-    return { c: [C[0] * k, C[1] * k, C[2] * k], h: h * 0.8 + clump * 0.55 + fuzz * 0.1, r: 0.97 - 0.07 * h, m: 0 };
-  }, 2.4, name);
-}
+const boucleTex = drawn('craftBoucleTex');
 /** washed linen: a plain weave with slubs and the soft rumple of cloth that has been through the wash */
-function linenTex(colour: number, seed: number, name: string, threads = 120) {
-  const C = hex(colour), n = threads;
-  return bake(512, T_LINEN, (u, v) => {
-    const x = u * n, y = v * n, xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
-    const over = (xi + yi) % 2 === 0;
-    const slubU = 0.55 + 0.9 * fbm(u, (yi + 0.5) / n, 9, n, 2, seed);
-    const slubV = 0.55 + 0.9 * fbm((xi + 0.5) / n, v, n, 9, 2, seed + 1);
-    const warp = Math.sin(fx * Math.PI) * slubV, weft = Math.sin(fy * Math.PI) * slubU;
-    const h = over ? warp * 0.9 + weft * 0.35 : weft * 0.9 + warp * 0.35;
-    const rumple = fbm(u, v, 4, 4, 4, seed + 5);
-    const streak = fbm(u, v, 2, 48, 2, seed + 7) * 0.5 + fbm(u, v, 48, 2, 2, seed + 8) * 0.5;
-    const k = 0.8 + 0.13 * h + 0.12 * (streak - 0.5) + 0.1 * (rumple - 0.5);
-    return { c: [C[0] * k, C[1] * k, C[2] * k], h: h * 0.45 + rumple * 1.6, r: 0.92 - 0.06 * h, m: 0 };
-  }, 1.5, name);
-}
+const linenTex = drawn('craftLinenTex');
 /** a hand-loomed wool rug: rounded ribs of looped pile about 15 mm apart, heathered, with the odd dark fleck */
-function rugTex(a: number, b: number, seed: number) {
-  const A = hex(a), B = hex(b), rows = 40, cols = 64;
-  return bake(512, T_RUG, (u, v) => {
-    const y = v * rows + (fbm(u, v, 5, 4, 2, seed) - 0.5) * 0.7, yi = Math.floor(y), fy = y - yi, wy = ((yi % rows) + rows) % rows;
-    const x = u * cols + h2(wy, 7, seed) * 3, xi = Math.floor(x), fx = x - xi, wx = ((xi % cols) + cols) % cols;
-    const rib = Math.sin(fy * Math.PI), loop = Math.sin(fx * Math.PI);
-    const h = rib * (0.55 + 0.45 * loop);
-    const heather = fbm(u, v, 36, 36, 2, seed + 5), broad = fbm(u, v, 3, 3, 3, seed + 6);
-    const t = c01(0.22 + 0.55 * (heather - 0.5) + (h2(wx, wy, seed + 3) > 0.9 ? 0.45 : 0) + 0.35 * (broad - 0.5));
-    const k = 0.84 + 0.17 * h;
-    return { c: [(A[0] + (B[0] - A[0]) * t) * k, (A[1] + (B[1] - A[1]) * t) * k, (A[2] + (B[2] - A[2]) * t) * k], h: h + heather * 0.25, r: 0.97, m: 0 };
-  }, 1.7, 'wool_rug_ribbed');
-}
+const rugTex = drawn('craftRugTex');
 /** stoneware: iron speckle, the glaze breaking thinner and thicker, faint throwing rings round the pot */
-function stonewareTex(colour: number, speck: number, seed: number, rough: number, name: string) {
-  const C = hex(colour), S = hex(speck);
-  return bake(512, T_GLAZE, (u, v) => {
-    const s = fbm(u, v, 80, 80, 2, seed), dot = c01((s - 0.7) * 6);
-    const pool = fbm(u, v, 3, 5, 3, seed + 2);
-    const ring = 0.5 + 0.5 * Math.sin((v * 22 + fbm(u, v, 2, 2, 2, seed + 3) * 0.8) * Math.PI * 2);
-    const k = 0.96 + 0.1 * (pool - 0.5) - 0.014 * ring;
-    return { c: [(C[0] + (S[0] - C[0]) * dot) * k, (C[1] + (S[1] - C[1]) * dot) * k, (C[2] + (S[2] - C[2]) * dot) * k], h: ring * 0.16 + s * 0.1, r: rough + 0.16 * (pool - 0.5) + dot * 0.2, m: 0 };
-  }, 0.7, name);
-}
+const stonewareTex = drawn('craftStonewareTex');
 /** the fore-edge of a book: fine lines of pages */
-function pagesTex() {
-  return bake(128, 0.012, (u, v) => {
-    const l = 0.5 + 0.5 * Math.sin(v * Math.PI * 2 * 16), n = fbm(u, v, 3, 32, 2, 5);
-    const k = 0.9 + 0.07 * l + 0.05 * (n - 0.5);
-    return { c: [0.93 * k, 0.9 * k, 0.83 * k], h: l, r: 0.9, m: 0 };
-  }, 1.2, 'book_pages');
-}
+const pagesTex = drawn('craftPagesTex');
 
 export interface CraftMats {
   boucle: THREE.MeshPhysicalMaterial;

@@ -20,7 +20,7 @@ w.onmessage = (e) => {
     await own.share(crew); t = own; const map = t.packMap(); w.postMessage({ plan: t.plan, map, hang: t.hang, ms: performance.now() - t0, points: t.count, tris: m.soup.tris, of: crew.of }, [map.buffer]);
   });
   if (m.lights && !m.slow) { next = m; setTimeout(() => then(run), 0); }   // the newest hour asked for wins
-  if (m.slow) then(() => slowly(m));
+  if (m.slow) then(async () => { if (next) await run(); slowly(m); });   // (and goes first: a picture is waiting for it)
 };
 async function run() {
   if (!t || !next) return; const { id, lights } = next; next = null; const t0 = performance.now();

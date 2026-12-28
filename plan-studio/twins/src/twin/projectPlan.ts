@@ -13,7 +13,7 @@ import { fillSlots } from './library';
 import { planting, type Species, type Placement as PlantPlacement } from './plants';
 import { bedPlanting, mulchBed, pathRibbon } from './landscape';
 import { twinMats } from './mats';
-import { scanSet, scanTex, scannedFinishes } from './scanned';
+import { early, scanSet, scanTex, scannedFinishes } from './scanned';
 import { applyEditorial, deckUplights, eaveLights, hillsideMat, nativePlanting, setEaveLights, LOOK, type DeckRect, type DeckWall, type EaveRun, type Mood } from './editorial';
 import { scandi } from './fitout';
 import { nativeBush } from './nativeTrees';
@@ -565,10 +565,11 @@ async function chooser(app: App): Promise<{ input: Input; palette: string }> {
   const pu = qs.get('plan') ?? (example ? 'hero.plan.json' : null);
   if (pu && /^[\w./-]+\.json$/.test(pu) && !pu.includes('//')) {
     try {
-      app.log('Opening the model…');
+      app.log('Opening the model…'); if (example) early();
       const base = new URL(pu, location.href), plan = (await (await fetch(base.href)).json()) as PlanModel;
       if (plan.asBuilt?.glb) plan.asBuilt.glb = new URL(plan.asBuilt.glb, base).href;
       if (plan.buildings) {
+        if (!plan.asBuilt) early();
         if (example) {
           const a = document.createElement('a');
           a.className = 'pill solid';
