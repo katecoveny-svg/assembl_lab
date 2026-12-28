@@ -1,9 +1,9 @@
 // A real summer sky, photographed whole and turned so that its sun stands where the sun stands here at ten on 21 December. Its broad light is kept in full range, the cloud laid over it.
 import * as THREE from 'three/webgpu'
 import { Fn, texture, vec2, vec3, float, fract, atan, asin, clamp, mix, smoothstep, max, positionWorld, positionLocal, cameraPosition, normalize, uniform } from 'three/tsl'
-import { at, picture, U } from './kit.js'
+import { at, get, picture, U } from './kit.js'
 export async function sky () {
-  const [b, cloud] = await Promise.all([fetch(at('blue.pack')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), picture('cloud', { srgb: false, aniso: 2, mips: false })])
+  const [b, cloud] = await Promise.all([get(at('blue.pack')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), picture('cloud', { srgb: false, aniso: 2, mips: false })])
   const t = new THREE.DataTexture(new Uint16Array(b), 128, 32, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; cloud.wrapT = THREE.ClampToEdgeWrapping
   const from = Fn(([d]) => { const u = fract(atan(d.x, d.z.negate()).div(6.2831853).add(1)), e = asin(clamp(d.y, 0, 1)).div(1.5707963), p = vec2(u, float(1).sub(e)), c = texture(cloud, p).level(0).rgb, q = texture(t, p).level(0).rgb.mul(c.mul(c).mul(4)); return mix(vec3(.50, .52, .46).mul(.55), q, smoothstep(-.06, .002, d.y)) })
   const soft = Fn(([d]) => { const u = fract(atan(d.x, d.z.negate()).div(6.2831853).add(1)), e = asin(clamp(d.y, 0, 1)).div(1.5707963); return mix(vec3(.30, .33, .22), texture(t, vec2(u, float(1).sub(e))).level(0).rgb, smoothstep(-.25, .15, d.y)) })

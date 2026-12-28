@@ -3,9 +3,11 @@ import * as THREE from 'three/webgpu'
 import { Fn, fract, sin, dot, vec2, vec3, float, floor, mix, uniform, texture, dFdx, dFdy, pow, select, max, cross, textureLoad, ivec2, int, length, exp, cameraPosition } from 'three/tsl'
 export const ISSUE = '1', HERE = new URL('../light/', document.currentScript?.src || import.meta.url), at = n => new URL(n, HERE).href + '?v=' + ISSUE
 const KIND = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array, i4: Int32Array, f4: Float32Array }
+// asks again if a file does not come: a phone between towers, or the minute after a release when a copy of it has not arrived yet
+export async function get (url) { for (let i = 0; ; i++) { try { const r = await fetch(url, i ? { cache: 'reload' } : undefined); if (r.ok) return r; throw new Error(r.status + ' ' + url) } catch (e) { if (i > 2) throw e } await new Promise(d => setTimeout(d, 600 + i * 1400)) } }
 // a file of numbers: each kind of number apart, small steps from one to the next
 export async function load (name) {
-  const r = await fetch(at(name + '.pack')); if (!r.ok) throw new Error('Could not load ' + name)
+  const r = await get(at(name + '.pack'))
   const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), h = new DataView(b).getUint32(0, true), { meta, arrays } = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))), o = { meta }
   for (const [k, [t, n, m, from, delta]] of Object.entries(arrays)) {
     const K = KIND[t], z = K.BYTES_PER_ELEMENT, N = n * m, raw = new Uint8Array(b, 4 + h + from, N * z), flat = new K(N), by = new Uint8Array(flat.buffer), out = new K(N)
@@ -17,7 +19,7 @@ export async function load (name) {
   return o
 }
 export async function picture (name, { srgb = true, repeat = true, mirror = false, aniso = 8, mips = true } = {}) {
-  const r = await fetch(at(name + '.webp')); if (!r.ok) throw new Error('Could not load ' + name)
+  const r = await get(at(name + '.webp'))
   const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter
   t.wrapS = t.wrapT = repeat ? mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t
 }
