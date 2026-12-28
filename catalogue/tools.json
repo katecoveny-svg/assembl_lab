@@ -53,8 +53,8 @@
  "tools": [
   {
    "slug": "year-thirty",
-   "title": "Year thirty",
-   "promise": "Drag your thumb and thirty years go over a new house. The cedar silvers, moss finds the cool side and one small tree takes the bedroom’s morning sun.",
+   "title": "House in 30 years",
+   "promise": "Drag, and thirty years of weather go over a new house.",
    "group": "showpieces",
    "url": "/year-thirty/",
    "also": [],
@@ -103,8 +103,8 @@
   },
   {
    "slug": "from-the-rain-up",
-   "title": "From the rain up",
-   "promise": "Ride one raindrop down a real hill to a merino, through a year of wool, and out to the jumper.",
+   "title": "Farm to jumper",
+   "promise": "Follow a merino’s wool from a real hill to a finished jumper.",
    "group": "showpieces",
    "url": "/from-the-rain-up/",
    "also": [],
@@ -145,8 +145,8 @@
   },
   {
    "slug": "ask-the-house",
-   "title": "Ask the house",
-   "promise": "Type a question and the house answers by doing it. The sun crosses the floor, the kitchen turns navy, the table goes in if it fits.",
+   "title": "Room planner",
+   "promise": "Move the sun, change the colours and see if your table fits.",
    "group": "architecture",
    "url": "/ask-the-house/",
    "also": [
@@ -187,49 +187,9 @@
    "alt": "A living room in morning sun, the floor stained gold where the sun has been, marked one to four hours"
   },
   {
-   "slug": "nothing-made-up",
-   "title": "Nothing made up",
-   "promise": "Pull a line across a house and everything we added goes. What’s left was drawn, measured or surveyed.",
-   "group": "architecture",
-   "url": "/nothing-made-up/",
-   "also": [
-    {
-     "label": "On your own plan",
-     "url": "/plan-studio/twins/drop/?drop=1&record=1"
-    }
-   ],
-   "place": "bl",
-   "ink": "light",
-   "keywords": [
-    "house",
-    "plan",
-    "drawings",
-    "record",
-    "survey",
-    "source",
-    "truth",
-    "provenance",
-    "invented",
-    "assumed",
-    "evidence",
-    "architect",
-    "render",
-    "lidar",
-    "trees",
-    "model",
-    "check",
-    "who says"
-   ],
-   "poster": "/lab/ui/work/nothing-made-up.webp",
-   "compact": "/lab/ui/small/nothing-made-up-864.webp",
-   "poster_w": 1440,
-   "poster_h": 900,
-   "alt": "A house in the bush: one half finished, with a table on the deck, the other half plain white with every edge drawn"
-  },
-  {
    "slug": "slow-light",
-   "title": "Slow light",
-   "promise": "Raise the blinds and watch the morning cross a room at walking pace. Touch a wall to see what lit it.",
+   "title": "Room sunlight",
+   "promise": "Watch the morning sun cross a room.",
    "group": "architecture",
    "url": "/slow-light/",
    "also": [
@@ -318,8 +278,8 @@
   },
   {
    "slug": "coastal-showroom",
-   "title": "assembl Specification Studio",
-   "promise": "Compare two schemes in Coastal House. Export a selections schedule with NZD allowances where available.",
+   "title": "Room finishes",
+   "promise": "Compare two schemes in one room, with prices where there are any.",
    "group": "architecture",
    "url": "/showrooms/coastal-house/specification/",
    "also": [
@@ -488,8 +448,8 @@
   },
   {
    "slug": "interior-lighting",
-   "title": "Waiheke pavilion lighting",
-   "promise": "Adjust the simulated light on the oak shelves, sofa and hearth at dusk.",
+   "title": "Room lighting",
+   "promise": "Turn the lamps up and down in a room at dusk.",
    "group": "architecture",
    "url": "/architecture/house/?house=pavilion&view=living&time=dusk&study=lighting",
    "also": [],
@@ -511,8 +471,8 @@
   },
   {
    "slug": "yacht",
-   "title": "Boat design",
-   "promise": "Choose a cruiser, compare hull finishes and step aboard in the Hauraki Gulf.",
+   "title": "Boat designer",
+   "promise": "Choose the hull and the fabrics, then step aboard.",
    "group": "water",
    "url": "/architecture/yacht/?hero=1",
    "also": [
@@ -726,8 +686,8 @@
   },
   {
    "slug": "roof-solar",
-   "title": "Roof solar",
-   "promise": "Find any New Zealand roof from the air, lay panels on it and see what it could make by month.",
+   "title": "Solar roof",
+   "promise": "Find any New Zealand roof and see the power it could make.",
    "group": "architecture",
    "url": "/roof-solar/",
    "also": [],
@@ -746,8 +706,8 @@
   },
   {
    "slug": "auckland-live",
-   "title": "Auckland in 3D",
-   "promise": "Explore the waterfront and harbour. Vehicle positions depend on the Auckland Transport feed.",
+   "title": "Live buses, trains and ferries",
+   "promise": "Watch Auckland’s public transport move, from Auckland Transport’s own feed.",
    "group": "live-data",
    "url": "/auckland/live/",
    "also": [
@@ -818,8 +778,8 @@
   },
   {
    "slug": "ruaumoko",
-   "title": "Rūaumoko · Earthquakes",
-   "promise": "Explore GeoNet earthquakes at their reported depths beneath an illustrative crust.",
+   "title": "Live earthquakes",
+   "promise": "Every recent New Zealand earthquake, at its real depth.",
    "group": "live-data",
    "url": "/worlds/ruaumoko-live.html",
    "also": [],

@@ -43,14 +43,14 @@ test('home is one journey: the yacht, four places to stop with a tool at each, t
   }
 });
 
-test('the newest four come before the list, each a film over its own first picture', () => {
+test('the newest four come before the list, three of them films over their own first picture', () => {
   const part = html.match(/<section class="new"[\s\S]*?<\/section>/)[0], list = html.match(/<section class="more"[\s\S]*?<\/section>/)[0];
   assert.ok(html.indexOf(part) < html.indexOf(list));
   assert.match(html, /<a class="go" href="#new">/);
-  assert.deepEqual(hrefs(part).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/nothing-made-up/', '/year-thirty/']);
+  assert.deepEqual(hrefs(part).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/tamaki-from-the-air/', '/year-thirty/']);
   for (const url of hrefs(part)) assert.ok(!hrefs(list).includes(url), url);
   const films = [...part.matchAll(/data-film="([a-z]+)"/g)].map(m => m[1]);
-  assert.equal(films.length, 4);
+  assert.equal(films.length, 3);
   for (const f of films) for (const [end, most] of [['.webp', 3e5], ['-small.webp', 1.2e5], ['.hevc.mp4', 2.6e6], ['.mp4', 2.8e6], ['-small.mp4', 1.6e6]]) {
     const size = fs.statSync(new URL('lab/ui/new/' + f + end, root)).size;
     assert.ok(size > 2000 && size < most, f + end + ' ' + size);

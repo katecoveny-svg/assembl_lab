@@ -142,7 +142,7 @@ const DO={
  async night(q,me){const i=meantRoom(q.room,true);tidy();if(q.md)md=q.md;q.md=md;E.date(md);const down=ends()[1],h=q.h??Math.max(19.5,Math.min(21.5,down+.35));say(W.nightSay({name:names[i]??'the deck',h,md}));offer('by-rooms',rooms(i,n=>`${W.cap(W.called(n))} at night`));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await E.lamps(h)},
  async go(q,me){const i=meantRoom(q.room);tidy();say(i<0?'The deck.':`${W.cap(W.called(names[i]))}.`);offer('by-rooms',rooms(i,n=>`Show me ${W.called(n)}`));const v=await where(i);if(me!==turn)return;await go(v,i);if(me===turn)await shown(i,me)},
  async ends(q,me){tidy();if(q.md)md=q.md;q.md=md;E.date(md);const[up,down]=ends();say(W.endsSay({md,up,down}));offer('by-sun',...seasons());const i=meantRoom(null);if(me!==turn)return;E.want([down-1,down-.5]);await ready([down-1,down-.5],2,2600);if(me!==turn)return;await E.run(E.h,down-.3,calm.matches?.01:2.4);if(me===turn)await E.lamps(down-.15);void i},
- async made(){tidy();say(W.madeSay);const a=document.createElement('a');a.className='solid';a.href=inpage?'/nothing-made-up/':'?example=1&record=1';a.target='_top';a.textContent='See which is which';offer('by-made',a)},
+ async made(){tidy();say(W.madeSay)},
  async no(q){E.clear();say(W.NO[q.why]??W.NO.what);offer('')}
 }
 /** the hour a deck is best seen at: in the thick of the day, with the most sun on it */

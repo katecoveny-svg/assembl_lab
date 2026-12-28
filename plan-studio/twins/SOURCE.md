@@ -144,39 +144,6 @@ After dark, and for both:
 
 A square of floor beside a door that stands open counts as part of its room (`trace.ts`), so the ceiling there no longer takes the light of outdoors.
 
-## Nothing made up (28 December 2026)
-
-`/nothing-made-up/`, `/plan-studio/twins/drop/?example=1&record=1`, or *On record* on the board of any home drawn from a plan.
-
-A line runs across the building. On one side everything is drawn as it will be. On the other only what is on record is left, in white: what was
-drawn, measured or surveyed. Everything we put in ourselves is gone from that side, and so is the photographed sky.
-
-- **Who decides.** Nothing in the code that draws it. Every part already carries `userData.source`; `told()` in `light/record.ts` reads the nearest
-  one: `scaled`, `written`, `survey`, `read`, `model`, `drawn` are on record, `proposed` and `assumed` are ours. A covering that is ours (a floor,
-  a gutter) stays as white card, because the thing it covers is on record. The tree ferns under the bush are ours: a survey from the air sees
-  treetops only. The bench and the island are on the drawings as plain boxes (`fitout` in the plan), so boxes stand in for the joinery.
-- **Trees left out.** The proposed clearing leaves out surveyed trees. On the white side each has a broken ring on the ground at its surveyed
-  spread, and says so when it is touched.
-- **How it is drawn.** `fit()` adds one question to every lit surface (which side of the line am I on?), so there is one scene and one pass. What is
-  part of the building is cut at the line with a mask; furniture, fittings and plants rise out of the floor as the line goes by. Edges of what
-  was drawn are inked (`edges()`), the ground carries a line for every metre it rises.
-- **Its light.** With ours taken away and every surface white, the light is followed again in a worker of its own. It is laid behind the first in
-  the same atlas (`TracedLight.beside`), so a surface past the line only looks further in and costs no more to draw.
-- **The words** a touch says are in `drop/record-words.mjs`, and never say more than the part's own `source` and `note`.
-  `tests/live/nothing-made-up.test.mjs` checks them against every part of the example (`fixtures/on-record-parts.json`).
-- **A plan somebody drops in.** A floor plan has walls and openings, and nothing else is on record: `traced` and `ai` count as the drawing, while
-  the roof, the ceiling, the piles, the floor level and the planting are marked `assumed` or `proposed` in `homes.ts` and `nativeTrees.ts`, so
-  they go. The ground nobody measured turns to blank paper (`userData.sheet`, no contour lines). The words for it are `yours()` in
-  `record-words.mjs`, checked against `fixtures/on-record-own-plan.json`.
-- **The number** counts furniture, fittings and plants one by one (`OnRecord.count`). Finishes, lights, framing and ground cover are not in it.
-
-- **Opening** (all the pages that follow light, 28 December 2026). `App.prime()` has every surface made ready for drawing while the light is still being
-  followed, with three.js's `compileAsync`, so a first visit no longer stands still for seconds. It has to match the real thing exactly or it is
-  wasted: the same lights (so it waits for the sky, `skyIn`), the same context for both passes, nothing drawn meanwhile (`before`). The normals pass
-  has its lights off. `App.drawn()` waits until the graphics card has finished the first frames, and only then does the still in front go.
-
-The stair rails stand on posts now: clear glass alone left them hanging in the air from any distance. The barrier is still marked as assumed.
-
 ## Ask the house (28 December 2026)
 
 `/ask-the-house/`, `/plan-studio/twins/drop/?example=1&ask=1`, or *Ask the house* on the board of any home drawn from a plan. `&q=` asks something at once.
