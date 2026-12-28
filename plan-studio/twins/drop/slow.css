@@ -9,7 +9,7 @@ html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelTogg
 .slow :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge){display:none!important}
 .slow .stage>.status{display:none!important}
 .slow #slowLeave,.slow #slowOpen{display:inline-flex}
-html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{display:none!important}.inpage .slow .stage,.inpage .slow .stage canvas#c{touch-action:pan-y}
+html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{display:none!important}.inpage .stage,.inpage .stage canvas#c{touch-action:pan-y!important}
 
 #ways{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}.slow #ways,.slow #rings{display:block}
 #rings{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:hidden}

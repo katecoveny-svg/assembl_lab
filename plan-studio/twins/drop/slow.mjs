@@ -89,10 +89,13 @@ function start(e){if(!on||e.button)return;fingers.set(e.pointerId,[e.clientX,e.c
 function move(e){
  const was=fingers.get(e.pointerId);if(!on||!was)return;const w=stage.clientWidth,h=stage.clientHeight,dx=e.clientX-was[0],dy=e.clientY-was[1];fingers.set(e.pointerId,[e.clientX,e.clientY])
  if(fingers.size===2){const[a,b]=[...fingers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d;s.turn(dx/w/2,dy/h/2);return}
- if(down)down.far+=Math.hypot(dx,dy);if(!down||down.far>5){s.turn(dx/w,dy/h);spin=[dx/w,dy/h]}
+ if(down)down.far+=Math.hypot(dx,dy);
+ // inside another page, a finger going up or down moves that page; only one that sets off sideways turns the view
+ if(inpage&&e.pointerType==='touch'&&down&&!down.side){if(Math.abs(e.clientX-down.x)<8)return;down.side=true}
+ if(!down||down.far>5){s.turn(dx/w,dy/h);spin=[dx/w,dy/h]}
 }
 function end(e){
- if(!fingers.delete(e.pointerId))return;pinch=0;const d=down;down=null;if(!on||e.type==='pointercancel')return
+ if(!fingers.delete(e.pointerId))return;pinch=0;const d=down;down=null;if(e.type==='pointercancel')spin=[0,0];if(!on||e.type==='pointercancel')return
  if(d&&d.far<9&&e.timeStamp-d.t<700){spin=[0,0];const r=canvas.getBoundingClientRect();touch((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}else look()
 }
 function zoom(k){const c=app.camera;c.fov=clamp(c.fov*k,22,Math.max(s.wide,40)*1.15);c.updateProjectionMatrix();app.wake(.4)}
