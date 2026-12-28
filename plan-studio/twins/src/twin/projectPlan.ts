@@ -350,7 +350,7 @@ function surfaceSampler(obj: THREE.Object3D, building: THREE.Box3) {
 /** timber stairs down a line, from one level to another */
 type StairBarrier = 'glass' | 'balusters';
 interface StairMats { timber: THREE.Material; glass: THREE.Material; metal: THREE.Material }
-/** a raking glass barrier along a line that falls from y0 to y1: 12 mm panels about 1.2 m long with 20 mm gaps, two fixings each, a slim cap rail */
+/** a raking glass barrier along a line that falls from y0 to y1: 12 mm panels about 1.2 m long with 20 mm gaps, a slim post at each end and between them, a slim cap rail */
 function rakedGlass(a: [number, number], b: [number, number], y0: number, y1: number, panes: THREE.BufferGeometry[], trim: THREE.BufferGeometry[], foot = -0.06) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 0.25) return;
@@ -362,8 +362,9 @@ function rakedGlass(a: [number, number], b: [number, number], y0: number, y1: nu
     g.setAttribute('position', new THREE.Float32BufferAttribute([A[0], A[1] + foot, A[2], B[0], B[1] + foot, B[2], B[0], B[1] + 1.0, B[2], A[0], A[1] + 1.0, A[2]], 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); panes.push(g.toNonIndexed());
-    for (const f of [0.22, 0.78]) { const C = P(d0 + (d1 - d0) * f); trim.push(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 12).translate(C[0], C[1] + foot + 0.05, C[2])); }
   }
+  // clear glass alone leaves the rail hanging in the air from any distance: it stands on posts
+  for (let k = 0; k <= n; k++) { const C = P(Math.max(0.018, Math.min(L - 0.018, k * pw))), low = foot - 0.1, po = new THREE.BoxGeometry(0.036, 1 - low, 0.036); po.rotateY(-ang); po.translate(C[0], C[1] + (1 + low) / 2, C[2]); trim.push(po); }
   const M = P(L / 2), rail = new THREE.BoxGeometry(Math.hypot(L, y1 - y0) + 0.02, 0.022, 0.042);
   rail.rotateZ(pitch); rail.rotateY(-ang); rail.translate(M[0], M[1] + 1.011, M[2]); trim.push(rail);
 }

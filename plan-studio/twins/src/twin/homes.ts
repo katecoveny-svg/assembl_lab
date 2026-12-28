@@ -446,6 +446,19 @@ export function buildHome(o: HomeOptions) {
     root.add(fitOut(o.spec, o.quality, o.finishes, ceilAt));
   }
   root.userData.decks = { north: nd, south: sd };
+  // a floor plan on its own says nothing of the roof, of what holds the floor up or of how high it stands: what goes there is ours, and says so
+  if (/^(assumed|proposed)\b/.test(String(o.spec.roof.source ?? ''))) {
+    const plain = o.spec.levels[0] as unknown as { floorType?: string; decks?: { id: string; source?: Src }[] };
+    root.traverse((c) => {
+      const u = c.userData; if (!u.ifcClass) return; let deckOf: string | undefined; for (let t: THREE.Object3D | null = c; t && t !== root; t = t.parent) { const m = /^deck_/.test(t.name) ? t.name : ''; if (m) deckOf = m; }
+      if (u.ifcClass === 'IfcCovering' && u.predefinedType === 'ROOFING') Object.assign(u, { source: 'assumed', material: 'profiled metal roofing, assumed' });
+      else if (u.ifcClass === 'IfcCovering' && u.predefinedType === 'CEILING') u.source = 'assumed';
+      else if (u.ifcClass === 'IfcPile' && !plain.floorType) Object.assign(u, { source: 'assumed', material: 'timber piles, assumed' });
+      else if (u.ifcClass === 'IfcCovering' && u.predefinedType === 'FLOORING' && deckOf && u.source === 'written') Object.assign(u, { source: 'traced', material: 'timber decking, assumed' });
+      else if (u.ifcClass === 'IfcRailing' && u.source === 'scaled') u.source = 'assumed';
+      else if (u.ifcClass === 'IfcBuilding' && !plain.floorType) Object.assign(u, { source: 'assumed', note: 'how high the floor stands is assumed: the drawing does not say' });
+    });
+  }
   return root;
 }
 

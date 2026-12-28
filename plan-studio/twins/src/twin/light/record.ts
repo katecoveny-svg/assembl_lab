@@ -37,11 +37,11 @@ function fit() {
   if (fitted) return; fitted = true;
   const P = THREE.MeshStandardNodeMaterial.prototype as any, Q = THREE.MeshPhysicalNodeMaterial.prototype as any, colour = P.setupDiffuseColor, variants = P.setupVariants, more = Q.setupVariants, normal = P.setupNormal, fog = P.setupFog;
   // a surface already drawn is only put together again if it goes by another name
-  for (const M of [THREE.Material.prototype, THREE.NodeMaterial.prototype] as any[]) if (Object.prototype.hasOwnProperty.call(M, 'customProgramCacheKey')) { const key = M.customProgramCacheKey; M.customProgramCacheKey = function () { const k = key.call(this); return line.used ? `${k}|${mine(this) ? 'line' : 'ours'}` : k; }; }
+  for (const M of [THREE.Material.prototype, THREE.NodeMaterial.prototype] as any[]) if (Object.prototype.hasOwnProperty.call(M, 'customProgramCacheKey')) { const key = M.customProgramCacheKey; M.customProgramCacheKey = function () { const k = key.call(this); return line.used ? `${k}|${mine(this) ? (this.userData?.sheet ? 'sheet' : 'line') : 'ours'}` : k; }; }
   P.setupDiffuseColor = function (b: any) {
     colour.call(this, b); if (!mine(this)) return; const s = (b.recordSide = line.side().toVar('recordSide')) as N, d = abs(line.past() as any) as unknown as N; let card = vec3(line.card as any) as unknown as N;
     // the ground keeps its shape: a line for every metre it rises, a stronger one for every five
-    if (/forest_floor|hillside|ground|lawn/.test(this.name ?? '')) { const y = (positionWorld as unknown as N).y as N, each = (step: number, wide: number) => { const h = y.div(step) as N; return float(1).sub(smoothstep(wide * 0.5, wide * 0.5 + 1, abs(h.sub(0.5).fract().sub(0.5)).div(max(fwidth(h as any), 1e-5)))) as unknown as N; }; const near = exp((positionView as unknown as N).z.div(110)) as unknown as N; card = card.mul(float(1).sub(max(each(1, 0.8).mul(0.5), each(5, 1.5).mul(0.78)).mul(near))) as N; }
+    if (/forest_floor|hillside|ground|lawn/.test(this.name ?? '') && !this.userData?.sheet) { const y = (positionWorld as unknown as N).y as N, each = (step: number, wide: number) => { const h = y.div(step) as N; return float(1).sub(smoothstep(wide * 0.5, wide * 0.5 + 1, abs(h.sub(0.5).fract().sub(0.5)).div(max(fwidth(h as any), 1e-5)))) as unknown as N; }; const near = exp((positionView as unknown as N).z.div(110)) as unknown as N; card = card.mul(float(1).sub(max(each(1, 0.9).mul(0.6), each(5, 1.6).mul(0.85)).mul(near))) as N; }
     const c = diffuseColor as unknown as N, w = max(fwidth(line.past() as any).mul(1.1), 0.007) as unknown as N; c.rgb.assign(mix(mix(c.rgb, card as any, s as any), vec3(...INK), float(1).sub(smoothstep(w.mul(0.55), w, d)) as any));
   };
   P.setupVariants = function (b: any) { variants.call(this, b); if (!mine(this) || !b.recordSide) return; const s = b.recordSide as N; (metalness as any).mulAssign(s.oneMinus()); (roughness as any).assign(mix(roughness as any, float(0.94), s as any)); (diffuseContribution as any).assign((diffuseColor as any).rgb.mul((metalness as any).oneMinus())); };
@@ -51,20 +51,22 @@ function fit() {
 }
 
 export type Told = 'record' | 'finish' | 'ours';
-const RECORD = /^(scaled|survey|written|read|model|drawn)\b|scaled from|LINZ|from the (drawings?|plans?|survey)|site sheet|from Kate/i, OURS = /^(proposed|assumed|library)\b/i;
+const RECORD = /^(scaled|survey|written|read|model|drawn|traced|ai)\b|scaled from|LINZ|from the (drawings?|plans?|survey)|site sheet|from Kate/i, OURS = /^(proposed|assumed|library)\b/i;
 /** where a thing came from, by the nearest thing round it that says: on record, our finish on something that is, or ours */
 export function told(o: THREE.Object3D): { is: Told; by: THREE.Object3D; source: string } | null {
   for (let t: THREE.Object3D | null = o; t; t = t.parent) {
     const s = t.userData?.source; if (s === undefined) continue; const source = String(s);
     if (RECORD.test(source)) return { is: 'record', by: t, source }; if (!OURS.test(source)) return null;
-    return { is: t.userData.ifcClass === 'IfcCovering' ? 'finish' : 'ours', by: t, source };
+    // paint on a wall that was drawn is a finish on it. A roof nobody drew is ours altogether, flashings and ceiling with it
+    const over = t.userData.ifcClass === 'IfcCovering', bare = over && (t.userData.predefinedType === 'CEILING' || (t.parent?.userData.ifcClass === 'IfcRoof' && OURS.test(String(t.parent.userData.source ?? ''))));
+    return { is: over && !bare ? 'finish' : 'ours', by: t, source };
   }
   return null;
 }
 /** the separate things in a set: each group in it is one, and what lies loose in it is one more, with a shadow painted on the floor kept by whatever stands on it.
  *  Joinery the drawings show is not a thing put in: it goes to `cut`, and changes to what was drawn as the line crosses it */
-function apart(by: THREE.Object3D, cut: THREE.Mesh[]): THREE.Object3D[] {
-  const joinery = /^Island|^kitchen joinery/.test(String(by.userData.name ?? ''));
+function apart(by: THREE.Object3D, cut: THREE.Mesh[], drawn: boolean): THREE.Object3D[] {
+  const joinery = drawn && /^Island|^kitchen joinery/.test(String(by.userData.name ?? ''));
   const size = new THREE.Box3().setFromObject(by).getSize(new THREE.Vector3()); if (Math.max(size.x, size.z) < 1.5 && !joinery) return [by];
   let set = by; while (set.children.length === 1 && !(set.children[0] as THREE.Mesh).isMesh) set = set.children[0];
   const groups = set.children.filter((c) => !(c as THREE.Mesh).isMesh && c.children.length), loose = set.children.filter((c) => (c as THREE.Mesh).isMesh); if (joinery) for (const c of loose) cut.push(c as THREE.Mesh); if (!loose.length || (!groups.length && !joinery)) return [by];
@@ -90,14 +92,14 @@ function each(m: THREE.InstancedMesh): THREE.Object3D[] {
 /** a tree the survey has and the model leaves out: across, along, height, spread */
 export type Gone = [number, number, number, number];
 /** the edges of what was drawn, in ink: white on white, a house is hard to make out. And a broken ring on the ground for every surveyed tree that was left out */
-function edges(house: THREE.Object3D, gone: Gone[], groundAt: (x: number, z: number) => number): THREE.LineSegments {
+function edges(scene: THREE.Object3D, gone: Gone[], groundAt: (x: number, z: number) => number): THREE.LineSegments {
   const pos: number[] = [], v = new THREE.Vector3(), line2 = (a: THREE.Vector3, b: THREE.Vector3) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
   for (const [x, z, , r] of gone) {
     const on = (a: number, b: number) => new THREE.Vector3(a, groundAt(a, b) + 0.05, b), n = Math.max(14, Math.round(r * 10)), k = 0.16;
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + 0.55) / n) * Math.PI * 2; line2(on(x + Math.cos(a) * r, z + Math.sin(a) * r), on(x + Math.cos(b) * r, z + Math.sin(b) * r)); }
     line2(on(x - k, z - k), on(x + k, z + k)); line2(on(x - k, z + k), on(x + k, z - k));
   }
-  house.traverseVisible((o) => {
+  scene.traverseVisible((o) => {
     const m = o as THREE.Mesh, t = m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh ? told(m) : null; if (!t || t.is !== 'record') return; const name = Array.isArray(m.material) ? '' : m.material.name, cls = `${t.by.userData.ifcClass ?? ''} ${t.by.userData.kind ?? ''} ${t.by.name}`;
     if (/shadow|glass|soffit/.test(name)) return; const p = m.geometry.getAttribute('position');
     if (/roof_sheets/.test(cls)) {
@@ -109,7 +111,7 @@ function edges(house: THREE.Object3D, gone: Gone[], groundAt: (x: number, z: num
     const e = new THREE.EdgesGeometry(m.geometry, 30), q = e.getAttribute('position'); for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z); } e.dispose();
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const m = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false }) as any; m.name = 'drawn_edges'; m.colorNode = vec3(...INK); m.maskNode = (line.past() as any).greaterThan(0); m.opacityNode = exp((positionView as unknown as N).z.div(34) as any).mul(0.62).clamp(0.05, 0.62);
+  const m = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false }) as any; m.name = 'drawn_edges'; m.colorNode = vec3(...INK); m.maskNode = (line.past() as any).greaterThan(0); m.opacityNode = exp((positionView as unknown as N).z.div(60) as any).mul(0.62).clamp(0.12, 0.62);
   // a hair nearer than the surface each lies on
   m.vertexNode = (cameraProjectionMatrix as any).mul(vec4((modelViewMatrix as any).mul(vec4(positionLocal as any, 1)).xyz.mul(0.9985), 1)); m.userData = { ours: true };
   const s = new THREE.LineSegments(g, m); s.name = 'drawn_edges'; s.frustumCulled = false; s.renderOrder = 4; s.raycast = () => {}; return s;
@@ -128,23 +130,6 @@ export class OnRecord {
     if (this.on) return; this.on = true; line.used = true; fit(); line.n.value.copy(along).setY(0).normalize(); const n = line.n.value, v = new THREE.Vector3(), box = new THREE.Box3(), house = this.app.built.traced!.house; house.updateMatrixWorld(true);
     const span = new THREE.Box3().setFromObject(house); this.from = 1e9; this.to = -1e9; for (let i = 0; i < 8; i++) { v.set(i & 1 ? span.min.x : span.max.x, 0, i & 4 ? span.min.z : span.max.z); const d = v.dot(n); this.from = Math.min(this.from, d); this.to = Math.max(this.to, d); }
     const m0 = new THREE.Vector3(-n.z, 0, n.x), rooms = this.app.built.traced!.floors, ends = rooms.flatMap((r) => [r.x0, r.x1].flatMap((x) => [r.z0, r.z1].map((z) => x * m0.x + z * m0.z))); this.walls = [Math.min(...ends), Math.max(...ends)]; this.floor = rooms[0].y;
-    const masked = new Map<THREE.Material, THREE.Material>(), seen = new Set<THREE.Object3D>(), cut: THREE.Mesh[] = []; this.pieces = []; this.swapped = [];
-    const kept = new Map<THREE.Material, THREE.Material>(), own = (m: THREE.Material, cut: boolean) => { const all = cut ? masked : kept; let c = all.get(m); if (!c) { c = m.clone(); c.userData = { ...m.userData, ours: true }; if (cut) (c as any).maskNode = (line.past() as any).lessThan(0); if (Object.prototype.hasOwnProperty.call(m, 'setupLightingModel')) (c as any).setupLightingModel = (m as any).setupLightingModel; all.set(m, c); } return c; }, put = (m: THREE.Mesh, cut: boolean) => { if (Array.isArray(m.material)) return; this.swapped.push([m, m.material]); m.material = own(m.material, cut); };
-    this.app.scene.traverseVisible((o) => {
-      const mesh = o as THREE.Mesh; if (!(mesh.isMesh || (o as THREE.Line).isLine)) return; const t = told(o); if (!t || t.is !== 'ours') return;
-      // furniture, fittings and plants rise out of the floor as the line goes by; what is part of the building, or comes in thousands, is cut at it
-      const by = t.by, whole = /furniture|fitout|planting/.test(String(by.userData.kind ?? '')) && !/tree ferns/.test(String(by.userData.name ?? '')) && !((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 60);
-      if (whole) { seen.add(by); return; }
-      cut.push(mesh);
-    });
-    for (const by of seen) for (let t: THREE.Object3D | null = by.parent; t; t = t.parent) if (seen.has(t)) { seen.delete(by); break; }
-    const things = [...seen].flatMap((o) => { const m = o as THREE.InstancedMesh; if (!m.isInstancedMesh || m.count < 2) return apart(o, cut); let all = this.split.get(m); if (!all) this.split.set(m, (all = each(m))); else { m.visible = false; for (const one of all) one.visible = true; } return all; });
-    for (const by of things) {
-      box.setFromObject(by); if (box.isEmpty()) continue; box.getCenter(v);
-      // what runs the length of the house, a skirting say, is cut at the line
-      if (Math.abs((box.max.x - box.min.x) * n.x) + Math.abs((box.max.z - box.min.z) * n.z) > 6) { by.traverse((o) => { if ((o as THREE.Mesh).isMesh) cut.push(o as THREE.Mesh); }); continue; }
-      const up = box.min.y > 1.9 && box.max.y - box.min.y < 1.2; const set = told(by)?.by; this.pieces.push({ name: set && set !== by ? called(String(set.userData.name ?? ''), box.getSize(new THREE.Vector3())) : '', o: by, at: v.dot(n), foot: up ? box.max.y : box.min.y, y: by.position.y, tall: by.scale.y, shown: 1 });
-    }
     // the bench and the island are on the drawings; their doors, tops and taps are not. Past the line what was drawn stands in their place
     const plain = new THREE.MeshStandardNodeMaterial({ roughness: 0.94 }); plain.name = 'drawn_fitting'; (plain as any).maskNode = (line.past() as any).greaterThan(0);
     const homes: THREE.Object3D[] = []; if (!this.drawn.length) house.traverse((o) => { if (o.userData.drawn) homes.push(o); });
@@ -152,10 +137,33 @@ export class OnRecord {
       const b = new THREE.Mesh(new THREE.BoxGeometry(f.u1 - f.u0, f.y1 - f.y0, f.v1 - f.v0), plain); b.name = `drawn_${f.id}`; b.position.set((f.u0 + f.u1) / 2, (f.y0 + f.y1) / 2, (f.v0 + f.v1) / 2); b.castShadow = b.receiveShadow = true;
       b.userData = { ifcClass: 'IfcFurnishingElement', kind: 'drawn', name: f.name, source: f.source ?? 'scaled' }; home.add(b); this.drawn.push(b);
     }
-    for (const b of this.drawn) b.visible = true; house.updateMatrixWorld(true);
-    if (!this.ink) { this.ink = edges(house, this.gone, this.app.built.traced!.groundAt); this.app.scene.add(this.ink); } this.ink.visible = true;
-    for (const m of cut) put(m, true); for (const q of this.pieces) q.o.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Line).isLine) put(o as THREE.Mesh, false); });
-    this.count = this.pieces.length; this.app.relit(); this.show(1); void this.follow(cut);
+    for (const b of this.drawn) b.visible = true; house.updateMatrixWorld(true); if (this.ink) this.ink.visible = true;
+    this.pieces = []; this.swapped = []; const cut = this.collect(); this.app.relit(); this.show(1); void this.follow(cut);
+  }
+  private masked = new Map<THREE.Material, THREE.Material>(); private kept = new Map<THREE.Material, THREE.Material>();
+  /** finds what is ours in the scene and makes it ready to go: again when more has arrived, and only what is new. Gives back what is cut at the line */
+  private collect(): THREE.Mesh[] {
+    const n = line.n.value, v = new THREE.Vector3(), box = new THREE.Box3(), seen = new Set<THREE.Object3D>(), cut: THREE.Mesh[] = [], fresh = this.pieces.length;
+    const own = (m: THREE.Material, cut: boolean) => { const all = cut ? this.masked : this.kept; let c = all.get(m); if (!c) { c = m.clone(); c.userData = { ...m.userData, ours: true }; if (cut) (c as any).maskNode = (line.past() as any).lessThan(0); if (Object.prototype.hasOwnProperty.call(m, 'setupLightingModel')) (c as any).setupLightingModel = (m as any).setupLightingModel; all.set(m, c); } return c; }, put = (m: THREE.Mesh, cut: boolean) => { if (Array.isArray(m.material)) return; this.swapped.push([m, m.material]); m.material = own(m.material, cut); };
+    this.app.scene.traverseVisible((o) => {
+      const mesh = o as THREE.Mesh; if (!(mesh.isMesh || (o as THREE.Line).isLine) || (mesh.material as THREE.Material).userData?.ours) return; const t = told(o); if (!t || t.is !== 'ours') return;
+      // nobody has measured the ground here: past the line it is the sheet of paper the drawing lies on
+      if (t.by.userData.kind === 'terrain') { (mesh.material as THREE.Material).userData.sheet = true; return; }
+      // furniture, fittings and plants rise out of the floor as the line goes by; what is part of the building, or comes in thousands, is cut at it
+      const by = t.by, whole = /furniture|fitout|planting/.test(String(by.userData.kind ?? '')) && !/tree ferns/.test(String(by.userData.name ?? '')) && !((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 60);
+      if (whole) { seen.add(by); return; }
+      cut.push(mesh);
+    });
+    for (const by of seen) for (let t: THREE.Object3D | null = by.parent; t; t = t.parent) if (seen.has(t)) { seen.delete(by); break; }
+    const things = [...seen].flatMap((o) => { const m = o as THREE.InstancedMesh; if (!m.isInstancedMesh || m.count < 2) return apart(o, cut, this.drawn.length > 0); let all = this.split.get(m); if (!all) this.split.set(m, (all = each(m))); else { m.visible = false; for (const one of all) one.visible = true; } return all; });
+    for (const by of things) {
+      box.setFromObject(by); if (box.isEmpty()) continue; box.getCenter(v);
+      // what runs the length of the house, a skirting say, is cut at the line
+      if (Math.abs((box.max.x - box.min.x) * n.x) + Math.abs((box.max.z - box.min.z) * n.z) > 6) { by.traverse((o) => { if ((o as THREE.Mesh).isMesh) cut.push(o as THREE.Mesh); }); continue; }
+      const up = box.min.y > 1.9 && box.max.y - box.min.y < 1.2; const set = told(by)?.by; this.pieces.push({ name: set && set !== by ? called(String(set.userData.name ?? ''), box.getSize(new THREE.Vector3())) : '', o: by, at: v.dot(n), foot: up ? box.max.y : box.min.y, y: by.position.y, tall: by.scale.y, shown: 1 });
+    }
+    for (const m of cut) put(m, true); for (const q of this.pieces.slice(fresh)) q.o.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Line).isLine) put(o as THREE.Mesh, false); });
+    this.count = this.pieces.length; return cut;
   }
   /** what is left when ours is taken away, all of it white, and the light in that: followed afresh, in a worker of its own */
   private async follow(cut: THREE.Mesh[]) {
@@ -213,6 +221,8 @@ export class OnRecord {
     const v = this.lit ? this.white!.level(at) : null, k = v ? Math.max(0.2, Math.min(2.4, (eyeFor(v)[0] * 2.1) / open)) : 1;
     for (const [u, c] of [[line.card, CARD], [line.haze, AIR]] as const) u.value.setRGB((c[0] * k) / tint.r, (c[1] * k) / tint.g, (c[2] * k) / tint.b);
   }
+  /** everything has arrived: takes in whatever came late (the garden does), and draws the edges of what was drawn, as it stands now */
+  settle() { this.collect(); if (this.ink) { this.ink.removeFromParent(); this.ink.geometry.dispose(); } this.app.scene.updateMatrixWorld(true); this.ink = edges(this.app.scene, this.gone, this.app.built.traced!.groundAt); this.app.scene.add(this.ink); this.app.wake(0.3); }
   /** `p` from 0, only what is on record, to 1, everything */
   show(p: number) {
     if (!this.on) return; this.p = p; const wide = this.to - this.from, at = this.from - 9 + (wide + 18) * p; line.at.value = this.at(p); line.air.value = p >= 1 ? 2 : p <= 0 ? -2 : -1.03 + 2.06 * Math.max(0, Math.min(1, (at - this.from + 1) / (wide + 2)));
@@ -224,5 +234,5 @@ export class OnRecord {
     this.app.awake = Math.max(this.app.awake, 0.5); this.beat = !this.beat; if (this.beat) this.app.wake(0.01); clearTimeout(this.rest); this.rest = setTimeout(() => this.app.wake(0.2), 120) as unknown as number;
   }
   private beat = false; private rest = 0;
-  stop() { if (!this.on) return; this.mark(null); this.show(1); this.on = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = []; for (const b of this.drawn) b.visible = false; if (this.ink) this.ink.visible = false; for (const [m, all] of this.split) { m.visible = true; for (const o of all) o.visible = false; } line.used = false; this.ready = this.lit = false; this.app.traced?.beside(null); this.app.relit(); }
+  stop() { if (!this.on) return; this.mark(null); this.show(1); this.on = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = []; this.masked.clear(); this.kept.clear(); for (const b of this.drawn) b.visible = false; if (this.ink) this.ink.visible = false; for (const [m, all] of this.split) { m.visible = true; for (const o of all) o.visible = false; } line.used = false; this.ready = this.lit = false; this.app.traced?.beside(null); this.app.relit(); }
 }

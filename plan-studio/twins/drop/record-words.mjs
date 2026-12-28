@@ -3,11 +3,12 @@
 const one=(s,re)=>String(s??'').match(re)
 const mm=s=>s.replace(/ × /g,' by ')
 const PLANT=/harakeke|kōuka|ponga|hebe|kawakawa|tussock|plant/i
-/** `t`: {is, name, cls, kind, source, note, material, past, gone, sky} → {name, tag: 'record' | 'ours' | 'out', why} */
+/** `t`: {is, name, cls, kind, source, note, material, past, gone, sky, own} → {name, tag: 'record' | 'ours' | 'out' | 'none', why}. `own`: somebody's own plan, not the example */
 export function words(t){
  const n=String(t.name??''),cls=t.cls??'',src=t.source??'',note=t.note??'',mat=t.material??'',rec=(name,why)=>({name,tag:'record',why}),ours=(name,why)=>({name,tag:'ours',why})
- if(t.sky)return t.past?rec('No sky','Nobody measured the weather, so there isn’t any.'):ours('The sky','A photograph of another sky. The sun is where it would be at this hour.')
- if(t.gone)return{name:'A tree we left out',tag:'out',why:`The survey has one standing here, ${Math.round(t.gone[2])} metres tall. We took it out to make room for the house and its view.`}
+ if(t.sky)return t.past?{name:'No sky',tag:'none',why:'Nobody measured the weather, so there isn’t any.'}:ours('The sky','A photograph of another sky. The sun is where it would be at this hour.')
+ if(t.gone)return{name:'A tree we left out',tag:'out',why:`The survey has one standing here, ${Math.round(t.gone[2])} metres tall. We took it out for open ground, a view and morning sun on the deck.`}
+ if(t.own){const w=yours(t,n,cls,src,mat);if(w)return w}
  if(t.is==='record'){
   if(t.kind==='terrain')return rec('The ground',t.past?'Measured from the air, with a height for every metre. Each line is a metre further up the hill.':'Measured from the air, with a height for every metre. The grass on it is ours.')
   if(t.kind==='boundary')return rec('The boundary','The legal edge of the section, from Land Information New Zealand.')
@@ -19,7 +20,7 @@ export function words(t){
   if(/landing/i.test(n)&&cls==='IfcSlab')return rec('A landing','Where it goes is scaled from the site sheet. How high it sits is assumed.')
   if(cls==='IfcStair'){const m=one(note,/(\d+) risers of (\d+) mm/);return rec('The stairs',`${m?`${m[1]} steps of ${m[2]} mm, placed`:'Placed'} from the layout plan. The flights are simplified.`)}
   if(cls==='IfcWindow')return rec('A window',`Where it goes and its size are scaled from the drawings.${/to confirm/.test(src)?' It reads as fixed glass, which is still to confirm.':''}`)
-  if(cls==='IfcDoor')return/cedar/.test(src)?rec('The front door','Cedar, as the owner asked, at the size on the drawings. Its boards and its handle are ours.'):rec('A door',`Where it goes and its size are scaled from the drawings.${/to confirm/.test(src)?' How it opens is still to confirm.':''}`)
+  if(cls==='IfcDoor')return/cedar/.test(src)?rec('The front door','Cedar, as asked for, at the size on the drawings. Its boards and its handle are assumed.'):rec('A door',`Where it goes and its size are scaled from the drawings.${/to confirm/.test(src)?' How it opens is still to confirm.':''}`)
   if(cls==='IfcPile')return rec('The piles','The drawings stand the house on timber piles.')
   if(/roof/.test(n))return rec('The roof','Its pitch and its overhangs are scaled from the elevations. The shape of the sheet is ours.')
   if(/ceiling/.test(n))return rec('The ceiling','It follows the roof, scaled from the drawings.'+(t.past?'':' The colour is ours.'))
@@ -43,9 +44,33 @@ export function words(t){
  if(/^floor_/.test(n))return ours('The floor',`${cap(mat.split(/ on | tile/)[0]||'This finish')}${/tile/.test(mat)?' tile':''}, our suggestion.`)
  if(/skirtings|square stops/i.test(n))return ours(/skirt/i.test(n)?'Skirting':'Ceiling trim','Our suggestion.')
  if(PLANT.test(n)&&(t.kind==='planting'||/plant/i.test(n)))return ours(n==='Potted plant'?'A pot plant':n,/indoor|styling/i.test(note)||n==='Potted plant'?'Our suggestion.':'We planted it. It isn’t on the plan or in the survey.')
- return ours(tidy(n),/assumed/.test(src)?'Assumed.':'Our suggestion. It isn’t on the plan.')
+ if(n==='kitchen joinery')return ours('Kitchen cupboards','The bench is on the drawings. Its doors, its top and everything in it are our suggestion.')
+ if(/^Island/.test(n))return ours('The island','It’s on the drawings as a plain bench. The oak and the stone are our suggestion.')
+ if(n==='wardrobe')return ours('A wardrobe','The plan has a wardrobe here. Its doors and shelves are our suggestion.')
+ if(/^(shower|toilet|vanity)$/.test(n))return ours(tidy(n),'The plan gives the bathroom. What goes in it is our suggestion.')
+ return ours(tidy(n),/assumed/.test(src)?'Assumed.':/not from the plan/i.test(note)?'Our suggestion. It isn’t on the plan.':'Our suggestion.')
+}
+/** a plan somebody dropped here: a floor plan, read by its lines or by AI. It has the walls and the openings. It has no heights, no roof and no ground */
+function yours(t,n,cls,src,mat){
+ const rec=(name,why)=>({name,tag:'record',why}),ours=(name,why)=>({name,tag:'ours',why}),how=/^traced/.test(src)?'Traced from your drawing':/^ai\b/.test(src)?'Read from your drawing by AI, to about 150 mm either way':/^written/.test(src)?'Written on your drawing':''
+ if(t.kind==='terrain'&&t.is==='ours')return t.past?{name:'Blank paper',tag:'none',why:'Your plan doesn’t say how the land lies, so there isn’t any.'}:ours('The ground','Flat grass, assumed. Your plan doesn’t say how the land lies.')
+ if(how){
+  if(cls==='IfcWall')return rec(/^partition/.test(n)?'A wall between rooms':'An outside wall',how+'. How high it goes is assumed.')
+  if(cls==='IfcWindow')return rec('A window',how+': where it goes and how wide it is. How high it sits is assumed.')
+  if(cls==='IfcDoor')return rec('A door',how+': where it goes and how wide it is. How it opens is still to confirm.')
+  if(/boards$/.test(n))return rec('The deck',how+'. What it’s made of is assumed.')
+  if(/roof/.test(n))return rec('The roof',how+'. The sheet on it is ours.')
+ }
+ if(t.is==='record')return null
+ if(/roof|soffit|fascia|gutter|flashing/.test(n))return ours('The roof','A floor plan doesn’t show the roof, so this one is ours.')
+ if(/ceiling/.test(n))return ours('The ceiling','A floor plan doesn’t show how high the ceiling is, so this one is ours.')
+ if(/piles$/.test(n))return ours('The piles','Assumed. Your plan doesn’t say what the house stands on.')
+ if(/cladding/.test(n))return ours('The cladding','Our suggestion. Your plan doesn’t say.')
+ if(n==='kitchen joinery')return ours('The kitchen','Your plan gives the room. Everything in it is our suggestion.')
+ if(t.kind==='planting')return ours(tidy(n==='Native planting'||n==='Bush'?'Trees':n==='Ground cover'?'Grass and ferns':n),'Planted by us. It’s not on your plan.')
+ return null
 }
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s
-const NAMES={'kitchen joinery':'Kitchen cupboards',wardrobe:'A wardrobe',desk:'A desk',shower:'A shower',vanity:'A vanity',toilet:'A toilet'}
+const NAMES={desk:'A desk',shower:'A shower',vanity:'A vanity',toilet:'A toilet'}
 /** a part's own name as a person would say it */
 export const tidy=n=>NAMES[n]??cap(n.replace(/_/g,' ').split(/: |, /)[0].trim())

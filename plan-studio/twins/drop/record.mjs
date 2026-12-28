@@ -57,17 +57,19 @@ const HERE=[['The house',[-9,6.5,17],[5.4,.2,5],[-9.4,9.6,23.4],[3.7,-.5,4.6],.5
 const wide=()=>app.camera.aspect>=1
 function stand(i){const s=places[i],c=app.camera,k=!wide()&&s.tall?s.tall:s;here=i;c.position.copy(k.eye);app.controls.target.copy(k.look);app.controls.update();for(const[j,b]of[...$('recPlaces').children].entries()){b.classList.toggle('here',j===i);b.setAttribute('aria-pressed',String(j===i))}}
 async function go(i){const me=++busy;stop();leave();if(!calm.matches){root.classList.add('blink');await wait(190);if(me!==busy||!on)return}stand(i);set(half());await wait(110);root.classList.remove('blink')}
+/** what a view is called when nobody has named it */
+const plainly=(s,all)=>s==='Hero'?'The house':s==='Aerial'?'From above':/ (outside|inside)$/.test(s)&&all.filter(k=>k.label.endsWith(s.split(' ').pop())).length===1?s.endsWith('outside')?'Outside':'Inside':s
 function lay(){
  const V=app.camera.position,at=q=>V.clone().set(...q),sample=root.classList.contains('sample')&&app.built.path.length===9
- places=sample?HERE.map(([label,e,l,te,tl,at_])=>({label,eye:at(e),look:at(l),tall:{eye:at(te),look:at(tl)},p:at_})):(app.spots??app.built.path).slice(0,7).map(k=>({label:k.label,eye:k.eye,look:k.look}))
+ places=sample?HERE.map(([label,e,l,te,tl,at_])=>({label,eye:at(e),look:at(l),tall:{eye:at(te),look:at(tl)},p:at_})):(app.spots??app.built.path).slice(0,7).map((k,_,all)=>({label:plainly(k.label,all),eye:k.eye,look:k.look}))
  $('recPlaces').replaceChildren(...places.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;b.onclick=()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:calm.matches?'auto':'smooth'})};return b}))
 }
 
 // ---- what a touch finds
 function touch(e){
  const r=canvas.getBoundingClientRect(),f=R.touch((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);stop();if(!f){leave();return}
- const u=f.by?.userData??{},w=words({is:f.is,sky:f.sky,past:f.past,gone:f.gone,name:f.piece?.name||(u.name??f.by?.name),cls:u.ifcClass,kind:u.kind,source:f.source,note:u.note,material:u.material})
- $('recName').textContent=w.name;const t=$('recTag');t.textContent={record:'On record',ours:'Ours',out:'On record, left out'}[w.tag];t.className='tag '+w.tag;$('recWhy').textContent=w.why;$('recCard').hidden=false;body.classList.add('asked-of');R.mark(f)
+ const u=f.by?.userData??{},w=words({is:f.is,sky:f.sky,past:f.past,gone:f.gone,name:f.piece?.name||(u.name??f.by?.name),cls:u.ifcClass,kind:u.kind,source:f.source,note:u.note,material:u.material,own:!root.classList.contains('sample')})
+ $('recName').textContent=w.name;const t=$('recTag');t.textContent={record:'On record',ours:'Ours',out:'On record, left out',none:'Not on record'}[w.tag];t.className='tag '+w.tag;$('recWhy').textContent=w.why;$('recCard').hidden=false;body.classList.add('asked-of');R.mark(f)
 }
 function leave(){if($('recCard').hidden)return;$('recCard').hidden=true;body.classList.remove('asked-of');R.mark(null)}
 $('recShut').onclick=()=>{leave();canvas.focus?.({preventScroll:true})}
@@ -94,9 +96,9 @@ export async function open(straight=false){
  R=app?.onRecord?.();if(!R)return false
  on=true;back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=e=>{touch(e);return true};app.orbitOn=false;body.classList.add('measured','measure-busy');panel.hidden=false;grip.hidden=false
  if(!straight){root.classList.add('blink');await wait(220)}
- lay();stand(0);R.start();set(half());app.paused=false
- // the white side has a light of its own, followed from the start; the picture waits for it, though not for ever
- for(let i=0;i<120&&!R.lit;i++)await wait(50);const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));for(let i=0;i<4;i++)await n()
+ // nothing is drawn until the white side has its own light: it was sent for as the page opened (app.ts), and the picture waits for it, though not for ever
+ app.paused=true;R.start();lay();stand(0);R.settle();set(half());for(let i=0;i<240&&!R.lit;i++)await wait(50)
+ const n=()=>new Promise(r=>requestAnimationFrame(()=>r()));app.paused=false;app.wake(2);for(let i=0;i<4;i++)await n()
  if(!on)return false;last=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');body.classList.remove('measure-busy');if(!calm.matches)tour();return true
 }
 export function shut(){

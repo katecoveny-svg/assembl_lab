@@ -284,6 +284,8 @@ export class App {
     if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone); await this.readRooms(); }
     this.initSunUI();
     if (this.traced && this.lit) {
+      // the white side of nothing made up has a light of its own: followed at the same time as this one, not after it
+      if (/[?&]record\b/.test(location.search)) this.onRecord()?.start();
       this.log('Following the light through the rooms…'); const t = this.traced, ok = await Promise.race([this.settled(), new Promise<null>((r) => setTimeout(() => r(null), this.built.traced!.opened ? 6000 : 20000))]);
       if (ok) t.amount.value = 1;
       // a large building is shown by plain sky light first, and its own comes up in it when it is ready
@@ -434,7 +436,7 @@ export class App {
   private kept: Light.OnRecord | null = null;
   /** the sun, sky and lamps as they were last asked for; and how finely their light is followed */
   lights: Light.Lights | null = null; rays: Light.Reach = {}; extent: Light.Gathered['house'] | null = null;
-  onRecord(): Light.OnRecord | null { return this.traced?.plan ? (this.kept ??= new this.L.OnRecord(this as never, this.L.gather, () => new this.L.TracedLight())) : null; }
+  onRecord(): Light.OnRecord | null { return this.traced && !this.built.traced?.opened ? (this.kept ??= new this.L.OnRecord(this as never, this.L.gather, () => new this.L.TracedLight())) : null; }
   /** every surface is put together afresh */
   /** everything a touch can find */
   roots() { return [this.modelRoot, this.plain].filter((o) => o.visible); }

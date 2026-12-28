@@ -678,7 +678,7 @@ export async function nativeBush(trees: Tree[], groundAt: (x: number, z: number)
     const mesh = new THREE.Mesh(wood.geo(true), woodM);
     mesh.position.set(x, gy, z); mesh.castShadow = mesh.receiveShadow = true; mesh.name = `${kind}_specimen_wood`;
     const label = kind === 'kanuka' ? 'Kānuka' : 'Pōhutukawa';
-    mesh.userData = { kind: 'planting', name: `${label}, kept`, source: 'survey', note: `${name ? `${name}. ` : ''}A surveyed tree kept in the proposed clearing: position, ${h} m height and ${r} m spread from the LiDAR canopy. The species is assumed; the form is modelled in code.` };
+    mesh.userData = /proposed/.test(name ?? '') ? { kind: 'planting', name: label, source: 'proposed', note: `Planted here to frame the building. Not from the plan. Modelled in code.` } : { kind: 'planting', name: `${label}, kept`, source: 'survey', note: `${name ? `${name}. ` : ''}A surveyed tree kept in the proposed clearing: position, ${h} m height and ${r} m spread from the LiDAR canopy. The species is assumed; the form is modelled in code.` };
     g.add(mesh); kept.push(`${label} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     tintOf(hex, s, c);
     for (const tp of tips) {

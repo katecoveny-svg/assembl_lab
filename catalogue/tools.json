@@ -52,6 +52,46 @@
  ],
  "tools": [
   {
+   "slug": "nothing-made-up",
+   "title": "Nothing made up",
+   "promise": "Pull a line across a house and everything we added goes. What’s left was drawn, measured or surveyed.",
+   "group": "architecture",
+   "url": "/nothing-made-up/",
+   "also": [
+    {
+     "label": "On your own plan",
+     "url": "/plan-studio/twins/drop/?drop=1&record=1"
+    }
+   ],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "house",
+    "plan",
+    "drawings",
+    "record",
+    "survey",
+    "source",
+    "truth",
+    "provenance",
+    "invented",
+    "assumed",
+    "evidence",
+    "architect",
+    "render",
+    "lidar",
+    "trees",
+    "model",
+    "check",
+    "who says"
+   ],
+   "poster": "/lab/ui/work/nothing-made-up.webp",
+   "compact": "/lab/ui/small/nothing-made-up-864.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "A house in the bush: one half finished, with a table on the deck, the other half plain white with every edge drawn"
+  },
+  {
    "slug": "slow-light",
    "title": "Slow light",
    "promise": "Raise the blinds and watch the morning cross a room at walking pace. Touch a wall to see what lit it.",
