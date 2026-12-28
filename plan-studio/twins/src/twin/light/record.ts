@@ -65,6 +65,7 @@ export function told(o: THREE.Object3D): { is: Told; by: THREE.Object3D; source:
  *  Joinery the drawings show is not a thing put in: it goes to `cut`, and changes to what was drawn as the line crosses it */
 function apart(by: THREE.Object3D, cut: THREE.Mesh[]): THREE.Object3D[] {
   const joinery = /^Island|^kitchen joinery/.test(String(by.userData.name ?? ''));
+  const size = new THREE.Box3().setFromObject(by).getSize(new THREE.Vector3()); if (Math.max(size.x, size.z) < 1.5 && !joinery) return [by];
   let set = by; while (set.children.length === 1 && !(set.children[0] as THREE.Mesh).isMesh) set = set.children[0];
   const groups = set.children.filter((c) => !(c as THREE.Mesh).isMesh && c.children.length), loose = set.children.filter((c) => (c as THREE.Mesh).isMesh); if (joinery) for (const c of loose) cut.push(c as THREE.Mesh); if (!loose.length || (!groups.length && !joinery)) return [by];
   const wrap = (all: THREE.Object3D[]) => { const g = new THREE.Group(); g.name = 'set_piece'; set.add(g); for (const c of all) g.add(c); return g; }, rest = new Set(loose), box = new THREE.Box3(), flat = new THREE.Box3(), mid = new THREE.Vector3();
@@ -75,14 +76,27 @@ function apart(by: THREE.Object3D, cut: THREE.Mesh[]): THREE.Object3D[] {
   });
   if (rest.size && !joinery) out.push(wrap([...rest])); return out;
 }
+/** what one thing out of a set is, by its size: the set itself only has the one name */
+function called(set: string, s: THREE.Vector3): string {
+  const w = Math.max(s.x, s.z), h = s.y; if (h < 0.06) return 'A rug';
+  if (/sofa/i.test(set)) return h > 1.5 ? 'The lamp' : w < 1.7 ? 'The coffee table' : 'The sofa'; if (/\bbed\b/i.test(set)) return 'The bed';
+  if (/^Island/.test(set)) return h > 0.5 ? 'A bar stool' : 'Something for the bench'; if (/table and chairs/.test(set)) return w < 0.8 && h > 0.6 ? 'A chair' : w < 0.8 ? 'Something for the table' : 'The table'; return '';
+}
 /** plants of a kind come as one mesh with a copy in each place: a copy apiece, so each can go on its own */
 function each(m: THREE.InstancedMesh): THREE.Object3D[] {
   const at = new THREE.Matrix4(), ink = new THREE.Color(); m.visible = false;
   return Array.from({ length: m.count }, (_, i) => { const one = new THREE.InstancedMesh(m.geometry, m.material, 1); m.getMatrixAt(i, at); one.setMatrixAt(0, at); if (m.instanceColor) { m.getColorAt(i, ink); one.setColorAt(0, ink); } one.castShadow = m.castShadow; one.receiveShadow = m.receiveShadow; one.position.copy(m.position); one.quaternion.copy(m.quaternion); one.scale.copy(m.scale); one.userData = { ...m.userData }; one.name = m.name; one.customDepthMaterial = m.customDepthMaterial; m.parent!.add(one); one.computeBoundingSphere(); return one; });
 }
-/** the edges of what was drawn, in ink: white on white, a house is hard to make out */
-function edges(house: THREE.Object3D): THREE.LineSegments {
+/** a tree the survey has and the model leaves out: across, along, height, spread */
+export type Gone = [number, number, number, number];
+/** the edges of what was drawn, in ink: white on white, a house is hard to make out. And a broken ring on the ground for every surveyed tree that was left out */
+function edges(house: THREE.Object3D, gone: Gone[], groundAt: (x: number, z: number) => number): THREE.LineSegments {
   const pos: number[] = [], v = new THREE.Vector3(), line2 = (a: THREE.Vector3, b: THREE.Vector3) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  for (const [x, z, , r] of gone) {
+    const on = (a: number, b: number) => new THREE.Vector3(a, groundAt(a, b) + 0.05, b), n = Math.max(14, Math.round(r * 10)), k = 0.16;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + 0.55) / n) * Math.PI * 2; line2(on(x + Math.cos(a) * r, z + Math.sin(a) * r), on(x + Math.cos(b) * r, z + Math.sin(b) * r)); }
+    line2(on(x - k, z - k), on(x + k, z + k)); line2(on(x - k, z + k), on(x + k, z - k));
+  }
   house.traverseVisible((o) => {
     const m = o as THREE.Mesh, t = m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh ? told(m) : null; if (!t || t.is !== 'record') return; const name = Array.isArray(m.material) ? '' : m.material.name, cls = `${t.by.userData.ifcClass ?? ''} ${t.by.userData.kind ?? ''} ${t.by.name}`;
     if (/shadow|glass|soffit/.test(name)) return; const p = m.geometry.getAttribute('position');
@@ -101,8 +115,8 @@ function edges(house: THREE.Object3D): THREE.LineSegments {
   const s = new THREE.LineSegments(g, m); s.name = 'drawn_edges'; s.frustumCulled = false; s.renderOrder = 4; s.raycast = () => {}; return s;
 }
 /** something we put in: how far along the building it stands, and what it stands on (or hangs from) */
-interface Piece { o: THREE.Object3D; at: number; foot: number; y: number; tall: number; shown: number }
-interface Host { scene: THREE.Scene; traced: TracedLight | null; wake(s?: number): void; built: { traced?: { house: THREE.Object3D; around(): THREE.Object3D[]; groundAt(x: number, z: number): number; floors: FloorRect[] } | null }; relit(): void; lights: Lights | null; rays: Reach; extent: Gathered['house'] | null }
+interface Piece { name: string; o: THREE.Object3D; at: number; foot: number; y: number; tall: number; shown: number }
+interface Host { scene: THREE.Scene; traced: TracedLight | null; wake(s?: number): void; awake: number; built: { traced?: { house: THREE.Object3D; around(): THREE.Object3D[]; groundAt(x: number, z: number): number; floors: FloorRect[] } | null }; relit(): void; lights: Lights | null; rays: Reach; extent: Gathered['house'] | null; camera: THREE.PerspectiveCamera; controls: { target: THREE.Vector3 }; roots(): THREE.Object3D[] }
 
 export class OnRecord {
   on = false; private pieces: Piece[] = []; private drawn: THREE.Mesh[] = []; private ink: THREE.LineSegments | null = null; private split = new Map<THREE.InstancedMesh, THREE.Object3D[]>(); private swapped: [THREE.Mesh, THREE.Material][] = []; private from = 0; private to = 1; p = 1;
@@ -113,12 +127,13 @@ export class OnRecord {
   start(along = new THREE.Vector3(1, 0, 0)) {
     if (this.on) return; this.on = true; line.used = true; fit(); line.n.value.copy(along).setY(0).normalize(); const n = line.n.value, v = new THREE.Vector3(), box = new THREE.Box3(), house = this.app.built.traced!.house; house.updateMatrixWorld(true);
     const span = new THREE.Box3().setFromObject(house); this.from = 1e9; this.to = -1e9; for (let i = 0; i < 8; i++) { v.set(i & 1 ? span.min.x : span.max.x, 0, i & 4 ? span.min.z : span.max.z); const d = v.dot(n); this.from = Math.min(this.from, d); this.to = Math.max(this.to, d); }
+    const m0 = new THREE.Vector3(-n.z, 0, n.x), rooms = this.app.built.traced!.floors, ends = rooms.flatMap((r) => [r.x0, r.x1].flatMap((x) => [r.z0, r.z1].map((z) => x * m0.x + z * m0.z))); this.walls = [Math.min(...ends), Math.max(...ends)]; this.floor = rooms[0].y;
     const masked = new Map<THREE.Material, THREE.Material>(), seen = new Set<THREE.Object3D>(), cut: THREE.Mesh[] = []; this.pieces = []; this.swapped = [];
     const kept = new Map<THREE.Material, THREE.Material>(), own = (m: THREE.Material, cut: boolean) => { const all = cut ? masked : kept; let c = all.get(m); if (!c) { c = m.clone(); c.userData = { ...m.userData, ours: true }; if (cut) (c as any).maskNode = (line.past() as any).lessThan(0); if (Object.prototype.hasOwnProperty.call(m, 'setupLightingModel')) (c as any).setupLightingModel = (m as any).setupLightingModel; all.set(m, c); } return c; }, put = (m: THREE.Mesh, cut: boolean) => { if (Array.isArray(m.material)) return; this.swapped.push([m, m.material]); m.material = own(m.material, cut); };
     this.app.scene.traverseVisible((o) => {
       const mesh = o as THREE.Mesh; if (!(mesh.isMesh || (o as THREE.Line).isLine)) return; const t = told(o); if (!t || t.is !== 'ours') return;
       // furniture, fittings and plants rise out of the floor as the line goes by; what is part of the building, or comes in thousands, is cut at it
-      const by = t.by, whole = /furniture|fitout|planting/.test(String(by.userData.kind ?? '')) && !((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 60);
+      const by = t.by, whole = /furniture|fitout|planting/.test(String(by.userData.kind ?? '')) && !/tree ferns/.test(String(by.userData.name ?? '')) && !((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 60);
       if (whole) { seen.add(by); return; }
       cut.push(mesh);
     });
@@ -128,7 +143,7 @@ export class OnRecord {
       box.setFromObject(by); if (box.isEmpty()) continue; box.getCenter(v);
       // what runs the length of the house, a skirting say, is cut at the line
       if (Math.abs((box.max.x - box.min.x) * n.x) + Math.abs((box.max.z - box.min.z) * n.z) > 6) { by.traverse((o) => { if ((o as THREE.Mesh).isMesh) cut.push(o as THREE.Mesh); }); continue; }
-      const up = box.min.y > 1.9 && box.max.y - box.min.y < 1.2; this.pieces.push({ o: by, at: v.dot(n), foot: up ? box.max.y : box.min.y, y: by.position.y, tall: by.scale.y, shown: 1 });
+      const up = box.min.y > 1.9 && box.max.y - box.min.y < 1.2; const set = told(by)?.by; this.pieces.push({ name: set && set !== by ? called(String(set.userData.name ?? ''), box.getSize(new THREE.Vector3())) : '', o: by, at: v.dot(n), foot: up ? box.max.y : box.min.y, y: by.position.y, tall: by.scale.y, shown: 1 });
     }
     // the bench and the island are on the drawings; their doors, tops and taps are not. Past the line what was drawn stands in their place
     const plain = new THREE.MeshStandardNodeMaterial({ roughness: 0.94 }); plain.name = 'drawn_fitting'; (plain as any).maskNode = (line.past() as any).greaterThan(0);
@@ -138,7 +153,7 @@ export class OnRecord {
       b.userData = { ifcClass: 'IfcFurnishingElement', kind: 'drawn', name: f.name, source: f.source ?? 'scaled' }; home.add(b); this.drawn.push(b);
     }
     for (const b of this.drawn) b.visible = true; house.updateMatrixWorld(true);
-    if (!this.ink) { this.ink = edges(house); this.app.scene.add(this.ink); } this.ink.visible = true;
+    if (!this.ink) { this.ink = edges(house, this.gone, this.app.built.traced!.groundAt); this.app.scene.add(this.ink); } this.ink.visible = true;
     for (const m of cut) put(m, true); for (const q of this.pieces) q.o.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Line).isLine) put(o as THREE.Mesh, false); });
     this.count = this.pieces.length; this.app.relit(); this.show(1); void this.follow(cut);
   }
@@ -149,6 +164,40 @@ export class OnRecord {
     for (let i = 0; i < g.soup.tris; i++) { const v = g.soup.kind[i] === 1 ? 120 : 205; g.soup.rgb[i * 3] = v; g.soup.rgb[i * 3 + 1] = v; g.soup.rgb[i * 3 + 2] = v; }
     if (g.crowns) w.cover(g.crowns.n, g.crowns.min, g.crowns.span, g.crowns.data);
     if (!(await w.start(g.soup, b.floors, this.app.extent ?? g.house, this.app.rays)) || !this.on) return; this.ready = true; await this.hour();
+  }
+  /** the surveyed trees the clearing leaves out */
+  get gone(): Gone[] { let all: Gone[] = []; this.app.scene.traverse((o) => { const c = o.userData.clearing as { gone?: Gone[] } | null | undefined; if (c?.gone) all = c.gone; }); return all; }
+  private at(p: number) { return p >= 1 ? 1e5 : p <= 0 ? -1e5 : this.from - 9 + (this.to - this.from + 18) * p; }
+  /** where in the picture the line crosses, level with what is being looked at: -1 to 1 across and up, and past either edge when it is out of sight or behind */
+  handle(p = this.p): [number, number] {
+    const c = this.app.camera, n = line.n.value, d = this.from - 9 + (this.to - this.from + 18) * p, m = this.across.set(-n.z, 0, n.x), at = c.position.dot(m), e = c.matrixWorld.elements, ahead = -(e[8] * m.x + e[10] * m.z), [lo, hi] = this.walls, inside = at > lo && at < hi, s = inside ? (ahead > 0 ? hi - 0.2 : lo + 0.2) : at > hi ? hi : lo;
+    const v = this.v4.set(n.x * d + m.x * s, this.floor + 1.15, n.z * d + m.z * s, 1);
+    v.applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix); return v.w > 0.05 ? [Math.max(-9, Math.min(9, v.x / v.w)), v.y / v.w] : [Math.sign(v.x) * 9, 0];
+  }
+  private v4 = new THREE.Vector4(); private across = new THREE.Vector3(); private walls: [number, number] = [0, 1]; private floor = 0;
+  /** how far along the line would have to be to cross the picture at `x` */
+  pull(x: number): number { let a = 0, b = 1; const up = this.handle(1)[0] > this.handle(0)[0]; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (this.handle(m)[0] < x === up) a = m; else b = m; } return (a + b) / 2; }
+  /** how many of the things we put in are in, just now */
+  get made() { let n = 0; for (const q of this.pieces) if (q.shown > 0.5) n++; return n; }
+  /** what is at a place in the picture, on whichever side of the line it is: across and down, 0 to 1 */
+  touch(x: number, y: number): { is: Told; by: THREE.Object3D; piece?: Piece; source: string; at: THREE.Vector3; past: boolean; gone?: Gone; sky?: undefined } | { sky: true; past: boolean } {
+    this.ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), this.app.camera); const n = line.n.value, d = line.at.value;
+    for (const h of this.ray.intersectObjects(this.app.roots(), true)) {
+      const m = h.object as THREE.Mesh; if (!m.isMesh) continue; let t: THREE.Object3D | null = m; while (t && t.visible) t = t.parent; if (t) continue;
+      const past = h.point.dot(n) > d, mat = Array.isArray(m.material) ? m.material[0] : m.material, name = mat?.name ?? ''; if (/shadow/.test(name) && !/wall_core/.test(name)) continue; if (name === 'drawn_fitting' ? !past : past && !!(mat as unknown as { maskNode?: unknown })?.maskNode) continue;
+      const from = told(m); if (!from) continue; const g = from.by.userData.kind === 'terrain' && past ? this.gone.find((q) => Math.hypot(q[0] - h.point.x, q[1] - h.point.z) < Math.max(0.6, q[3] * 0.6)) : undefined; const piece = from.is === 'ours' ? this.pieces.find((q) => { for (let o: THREE.Object3D | null = m; o; o = o.parent) if (o === q.o) return true; return false; }) : undefined; return { ...from, piece, at: h.point, past, ...(g ? { gone: g } : {}) };
+    }
+    return { sky: true, past: this.ray.ray.direction.dot(n) > line.air.value };
+  }
+  private ray = new THREE.Raycaster();
+  private frame: THREE.LineSegments | null = null;
+  /** marks the corners of what has been touched, if it is a thing with corners near enough to see */
+  mark(f: { by: THREE.Object3D; piece?: Piece; past: boolean } | null) {
+    if (this.frame) { this.frame.removeFromParent(); this.frame.geometry.dispose(); this.frame = null; } this.app.wake(0.3);
+    if (!f?.by || /terrain|boundary/.test(String(f.by.userData.kind ?? ''))) return; const b = new THREE.Box3().setFromObject(f.piece?.o ?? f.by), s = b.getSize(new THREE.Vector3()); if (b.isEmpty() || Math.max(s.x, s.y, s.z) > 9) return; b.expandByScalar(0.03);
+    const pos: number[] = [], k = [s.x, s.y, s.z].map((v) => Math.min(0.32, Math.max(0.05, v * 0.2))); for (let i = 0; i < 8; i++) { const c = [i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z]; for (let a = 0; a < 3; a++) { const e = [...c]; e[a] += (i & (1 << a) ? -1 : 1) * k[a]; pos.push(...c, ...e); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = new THREE.LineBasicNodeMaterial({ depthTest: false, transparent: true }); m.colorNode = vec3(...(f.past ? INK : AIR)); m.userData.ours = true;
+    this.frame = new THREE.LineSegments(g, m); this.frame.frustumCulled = false; this.frame.renderOrder = 9; this.frame.raycast = () => {}; this.app.scene.add(this.frame);
   }
   /** the light in the building with nothing of ours in it and every surface white, followed on its own */
   private white: TracedLight | null = null; private ready = false; private turn = 0;
@@ -166,12 +215,14 @@ export class OnRecord {
   }
   /** `p` from 0, only what is on record, to 1, everything */
   show(p: number) {
-    if (!this.on) return; this.p = p; const wide = this.to - this.from, at = this.from - 9 + (wide + 18) * p; line.at.value = p >= 1 ? 1e5 : p <= 0 ? -1e5 : at; line.air.value = p >= 1 ? 2 : p <= 0 ? -2 : -1.03 + 2.06 * Math.max(0, Math.min(1, (at - this.from + 1) / (wide + 2)));
+    if (!this.on) return; this.p = p; const wide = this.to - this.from, at = this.from - 9 + (wide + 18) * p; line.at.value = this.at(p); line.air.value = p >= 1 ? 2 : p <= 0 ? -2 : -1.03 + 2.06 * Math.max(0, Math.min(1, (at - this.from + 1) / (wide + 2)));
     for (const q of this.pieces) {
       const x = Math.max(0, Math.min(1, (at - q.at) / 1.1 + 0.4)), k = p >= 1 ? 1 : p <= 0 ? 0 : 1 - (1 - x) ** 3; if (k === q.shown) continue; q.shown = k; q.o.visible = k > 0.002;
       const par = q.o.parent!, s = par.getWorldScale(new THREE.Vector3()).y || 1, foot = (q.foot - par.getWorldPosition(new THREE.Vector3()).y) / s; q.o.scale.y = q.tall * Math.max(k, 0.002); q.o.position.y = foot + (q.y - foot) * k; q.o.updateMatrixWorld(true);
     }
-    this.app.wake(0.5);
+    // every frame is drawn while the line moves; the shadows of what comes and goes are drawn again every other one
+    this.app.awake = Math.max(this.app.awake, 0.5); this.beat = !this.beat; if (this.beat) this.app.wake(0.01); clearTimeout(this.rest); this.rest = setTimeout(() => this.app.wake(0.2), 120) as unknown as number;
   }
-  stop() { if (!this.on) return; this.show(1); this.on = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = []; for (const b of this.drawn) b.visible = false; if (this.ink) this.ink.visible = false; for (const [m, all] of this.split) { m.visible = true; for (const o of all) o.visible = false; } line.used = false; this.ready = this.lit = false; this.app.traced?.beside(null); this.app.relit(); }
+  private beat = false; private rest = 0;
+  stop() { if (!this.on) return; this.mark(null); this.show(1); this.on = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = []; for (const b of this.drawn) b.visible = false; if (this.ink) this.ink.visible = false; for (const [m, all] of this.split) { m.visible = true; for (const o of all) o.visible = false; } line.used = false; this.ready = this.lit = false; this.app.traced?.beside(null); this.app.relit(); }
 }

@@ -306,7 +306,7 @@ export class App {
       this.windowLights.push(l);
       this.scene.add(l);
     }
-    this.paused = new URLSearchParams(location.search).has('slow') && !!this.traced;   // slow light first: the page draws nothing until that is ready (drop/slow.mjs)
+    this.paused = /[?&](slow|record)\b/.test(location.search) && !!this.traced;   // slow light first: the page draws nothing until that is ready (drop/slow.mjs)
     this.renderer.setAnimationLoop(() => this.frame());
     this.log(this.webgpu ? 'Ready. Drag to orbit, scroll to zoom, click a part to inspect it.' : 'Ready on the WebGL 2 fallback. Drag to orbit, click a part to inspect it.');
     (window as unknown as { __twin: App }).__twin = this;
@@ -436,6 +436,8 @@ export class App {
   lights: Light.Lights | null = null; rays: Light.Reach = {}; extent: Light.Gathered['house'] | null = null;
   onRecord(): Light.OnRecord | null { return this.traced?.plan ? (this.kept ??= new this.L.OnRecord(this as never, this.L.gather, () => new this.L.TracedLight())) : null; }
   /** every surface is put together afresh */
+  /** everything a touch can find */
+  roots() { return [this.modelRoot, this.plain].filter((o) => o.visible); }
   relit() { const met = new Set<THREE.Material>(); this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) met.add(x); }); for (const m of met) m.needsUpdate = true; this.L.wake(this.scene); this.wake(2); }
   slowly(): Light.SlowLight | null { return this.traced?.plan ? (this.slow ??= new this.L.SlowLight(this)) : null; }
   /** every light is off, whatever the hour */
@@ -994,7 +996,7 @@ export class App {
       const r = this.canvas.getBoundingClientRect();
       ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, this.camera);
-      const roots = [this.modelRoot, this.plain].filter((o) => o.visible);
+      const roots = this.roots();
       const hits = ray.intersectObjects(roots, true).filter((h) => {
         if (!(h.object as THREE.Mesh).isMesh || (h.object as unknown as { isGaussianSplat?: boolean }).isGaussianSplat) return false;
         let o: THREE.Object3D | null = h.object;
@@ -1013,7 +1015,7 @@ export class App {
       return t ?? o;
     };
     this.canvas.addEventListener('pointermove', (ev) => {
-      if (this.walk.on || ev.buttons) {
+      if (this.walk.on || ev.buttons || this.pickHook) {
         tip.hidden = true;
         return;
       }

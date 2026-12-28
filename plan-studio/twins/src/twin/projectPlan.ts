@@ -826,7 +826,7 @@ export const projectPlan: Project = {
         }
         const pl: Placement = { origin: [b.origin[0], -b.origin[1]], u: [1, 0], v: [0, -1], ffl: b.floorLevel ?? 0, bearing: 90 };
         app.log(`Generating ${b.name ?? b.id}…`);
-        const h = buildHome({ key: b.id, spec: b, placement: pl, limits: [], ground: groundAt, quality: q, finishes: fin });
+        const h = buildHome({ key: b.id, spec: b, placement: pl, limits: [], ground: groundAt, quality: q, finishes: fin, claddingSaid: (b as unknown as { finish?: { claddingSaid?: string } }).finish?.claddingSaid });
         model.add(h);
         h.updateMatrixWorld(true);
         box.expandByObject(h);

@@ -203,6 +203,8 @@ export interface HomeOptions {
   quality: Quality;
   /** furnish the rooms and apply this finishes palette */
   finishes?: Finishes;
+  /** what the drawings themselves say the cladding is, where they say */
+  claddingSaid?: string;
 }
 
 const claddingCache = new Map<string, THREE.MeshPhysicalMaterial>();
@@ -272,13 +274,13 @@ export function buildHome(o: HomeOptions) {
     const cladT = kind === 'metal' ? 0.6 : kind === 'white' ? 1.0 : (kind === 'blackstain' ? M.sets.blackstain : M.sets.cedar).tile;
     const th = w.thickness;
     const outer = mesh('cladding', skin(w.axis === 'x' ? outline.map(([s, y]) => [s < 1e-6 ? 0.002 : s > len - 1e-6 ? len - 0.002 : s, y] as Pt) : outline, holes, 0, 0.022, cladT), cladM);
-    tag(outer, asset, 'IfcCovering', { predefinedType: 'CLADDING', material: kind === 'metal' ? 'dark ribbed metal cladding, vertical' : kind === 'white' ? 'white painted cladding' : kind === 'blackstain' ? 'cedar shiplap, black stain' : 'cedar shiplap, natural stain', source: o.finishes?.cladding ? 'proposed' : w.source ?? 'written' });
+    tag(outer, asset, 'IfcCovering', { predefinedType: 'CLADDING', material: o.claddingSaid ? o.claddingSaid : kind === 'metal' ? 'dark ribbed metal cladding, vertical' : kind === 'white' ? 'white painted cladding' : kind === 'blackstain' ? 'cedar shiplap, black stain' : 'cedar shiplap, natural stain', source: o.claddingSaid ? 'written' : o.finishes?.cladding ? 'proposed' : w.source ?? 'written', ...(o.claddingSaid ? { note: 'As the drawings say. The exact profile and the name of the colour are to confirm.' } : {}) });
     // the layers behind the cladding stop just short of the corners: ending flush with the next wall's face they would show through it
     const shy = ([s, y]: Pt): Pt => [s < 1e-6 ? 0.005 : s > len - 1e-6 ? len - 0.005 : s, y];
     const core = mesh('framing_core', skin(outline.map(([s, y]) => shy([s, Math.min(y, gable ? y : ceilV(w.at))] as Pt)), holes, 0.022, th - 0.035, t('lining')), M.lining);
     const lin = mesh('lining', skin(inner.map(shy), holes, th - 0.013, 0.013, inTile), inMat);
     g.add(outer, core, lin);
-    tag(g, asset, 'IfcWall', { predefinedType: 'SOLIDWALL', name: w.name, thickness: th, cladding: w.cladding, source: w.source ?? 'written', material: '90 × 45 timber frame, building wrap, cavity battens, cedar shiplap; 10 mm plasterboard' });
+    tag(g, asset, 'IfcWall', { predefinedType: 'SOLIDWALL', name: w.name, thickness: th, cladding: w.cladding, source: w.source ?? 'written', material: `90 × 45 timber frame, building wrap, cavity battens, ${o.claddingSaid ?? 'cedar shiplap'}; 10 mm plasterboard` });
     // place: wall-local (s, y, z) → home (u, y, v)
     if (w.axis === 'x') {
       if (!mirror) g.position.set(w.from, 0, w.at);
