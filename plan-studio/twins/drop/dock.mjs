@@ -192,6 +192,8 @@ function gauge(shown){
 }
 async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
+  // an opened Revit file doesn't say where each of its parts came from
+  $('goRecord').hidden=!!opened()
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
   let missed=false;if(recordFirst){lift();const m=await record();if(await m.open(true)){heard();return}app.paused=false}
