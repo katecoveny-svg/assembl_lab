@@ -26,5 +26,5 @@ html{scroll-behavior:auto}
 }
 @media(max-height:520px){.say p:not(.tag){display:none}.say{padding:12px 16px}.say h2{font-size:21px}.say .tag{margin-top:7px;padding-top:7px}}
 /* where the live drawing can't run, the same steps are a plain list with a picture each */
-.flat .trip{height:auto}.flat .stage{position:relative;height:auto;background:none;padding:max(84px,calc(env(safe-area-inset-top) + 74px)) var(--gut) 10px}.flat #scene,.flat .across{display:none}
+.flat .trip{height:auto}.flat .stage{position:relative;height:auto;background:none;padding:max(84px,calc(env(safe-area-inset-top) + 74px)) var(--gut) 10px}.flat #scene,.flat .across,.flat .ride{display:none}
 .flat .steps{max-width:1180px;margin:0 auto;display:grid;gap:clamp(34px,5vw,64px)}.flat .steps li{position:static;width:auto;opacity:1;transform:none;pointer-events:auto}.flat .steps img{display:block;width:100%;height:auto;border-radius:20px;background:#d9d3c9}.flat .say{padding:16px 2px 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;max-width:56ch}

@@ -47,12 +47,13 @@ async function start () {
   if (test) window.__rain = { THREE, r, post, trip, kit, H, D, U, st, scenes, resize, frame, words, get fit () { return fit }, shot (o = {}, n = 8) { if (o.t != null) U.time.value = o.t; Object.assign(st, o); resize(o.k); post.n = 0; for (let i = 0; i < n; i++) frame(true, 999); words(false); return [post.w, post.h, r.info.render.triangles, trip.wide] }, peek: async (tex, w = 1024, h = 1024, k = 1.75) => { const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(texture(tex, uv()).rgb.mul(k * .62).pow(1 / 2.2), 1); const p = new THREE.QuadMesh(m); r.setSize(w, h, false); r.setRenderTarget(null); p.render(r); post.w = 0 } }
   // ---- the rest of it, a part at a time
   const idle = () => new Promise(f => (window.requestIdleCallback || setTimeout)(f, { timeout: 200 })),
-  // get a scene's shaders built before it is needed. nothing is drawn meanwhile, but the page can still be scrolled
-    tiny = new THREE.RenderTarget(64, 40, { type: THREE.HalfFloatType, samples: 4 }); let busy = false
-  const ready = async (name, s) => {
-    if (q.has('hold')) return; busy = true; const cam = trip.cams[name === 'room' ? 'cloth' : name], seen = []; try { trip.set(s, 64, 40, 0); scenes[name].traverse(o => { seen.push([o, o.visible]); o.visible = true }); r.setRenderTarget(tiny); await r.compileAsync(scenes[name], cam); r.setRenderTarget(tiny); r.render(scenes[name], cam) } catch (e) { console.warn(e) } for (const [o, v] of seen) o.visible = v; r.setRenderTarget(null); busy = false }
+  // get what is new in a scene built and on the graphics card before it is needed. the page goes on drawing meanwhile, without it
+    ready = async (name, s) => {
+      if (q.has('hold')) return; const seen = []; let made
+      try { trip.set(s, 64, 40, U.time.value); scenes[name].traverse(o => { seen.push([o, o.visible]); o.visible = true }); r.setRenderTarget(post.now); made = r.compileAsync(scenes[name], trip.cams[name === 'room' ? 'cloth' : name]) } catch (e) { console.warn(e) }
+      r.setRenderTarget(null); for (const [o, v] of seen) o.visible = v; await made }
   const rest = async () => {
-    const M = await flock(H, { small }); scenes.hill.add(M.group); M.group.visible = false; kit.M = trip.M = M; await idle(); await ready('hill', .2); st.limit = .30
+    const M = await flock(H, { small }); scenes.hill.add(M.group); M.group.visible = false; await idle(); await ready('hill', .2); kit.M = trip.M = M; st.limit = .30
     const F = trip.F = fleece({ across: small ? 900 : 1900 }); F.V.sun.value.set(.836, .214, .505).normalize(); scenes.wool.add(F.mesh)
     scenes.wool.backgroundNode = Fn(() => { const p = screenUV, n = noise(p.mul(vec2(5, 3)).add(3)).mul(.6).add(noise(p.mul(vec2(11, 7))).mul(.4)), grass = mix(vec3(.17, .118, .056), vec3(.31, .235, .125), n).mul(mix(1.35, .75, p.y)); return mix(grass, VEIL(), kit.near) })()
     const sheet = F.sheet(r, small ? 1536 : 3072), T = trip.T = top(M.tips, M.clumps, sheet, { small }), P = trip.P = diary({ small }), one = trip.one = await fibre({ round: small ? 48 : 72 }), two = trip.two = await fibre({ round: small ? 48 : 72 }); scenes.wool.add(T.group, P.mesh, one.mesh); await idle(); await ready('wool', .41); st.limit = .65
@@ -63,7 +64,6 @@ async function start () {
   // ---- running
   let last = 0, shown = true, jump = 0, quiet = 0, slow = 0, count = 0, since = 0; const px = { x: 0, y: 0 }
   const loop = t => {
-    if (busy) { last = t; read(); words(st.goal > st.limit + .004); return }
     const dt = Math.min(.05, (t - last) / 1000 || .016), gap = t - last; last = t; read(); const to = Math.min(st.goal, st.limit), was = st.s
     if (jump) { jump += dt / .34; if (jump >= 1.5) st.s = to; if (jump < 1.5) post.fade.value = clamp((jump - 1) * 2.4); else post.fade.value = clamp((2 - jump) * 2.4); if (jump >= 2) { jump = 0; post.fade.value = 0 } }
     else if (Math.abs(to - st.s) > .2 || calm.matches && Math.abs(to - st.s) > .001) jump = 1

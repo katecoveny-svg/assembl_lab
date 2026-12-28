@@ -19,7 +19,7 @@ function leaves (n, seg, seed, culms) { // one tussock: fine leaves out of a cro
   return { P, T, K, I }
 }
 export async function flock (H, { small = false } = {}) {
-  const [tips, mob, tus, mat, g26, g60] = await Promise.all([picture('tips', { srgb: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), pack('mob', Uint8Array), pack('tussock', Uint8Array), picture('mat' + (small ? '-s' : ''), { srgb: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, aniso: 8 }), picture('ground26', { srgb: false }), picture('ground60', { srgb: false })])
+  const [tips, mob, tus, mat, g26, g60] = await Promise.all([picture('tips' + (small ? '-s' : ''), { srgb: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), pack('mob', Uint8Array), pack('tussock', Uint8Array), picture('mat' + (small ? '-s' : ''), { srgb: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, aniso: 8 }), picture('ground26', { srgb: false }), picture('ground60', { srgb: false })])
   const V = { grow: uniform(1), px: uniform(.001), gain: uniform(1), wool: uniform(1), nap: uniform(0) }, group = new THREE.Group()
   // ---- the ground close to: the photograph gives the colour of each patch, the tile what a camera nearer the ground would see
   const ground = Fn(([pos, uvAt]) => {
