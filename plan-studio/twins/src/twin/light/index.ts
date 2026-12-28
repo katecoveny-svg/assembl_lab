@@ -6,5 +6,7 @@ export { around, downlights, finishSurfaces, glow, unlit } from './surfaces';
 export { undergrowth } from './undergrowth';
 export { softened, sunEdge } from './soft';
 export { SlowLight } from './slow';
-export type { Fitting } from './gather';
+export { OnRecord, told } from './record';
+export type { Fitting, Gathered } from './gather';
 export type { PartName } from './slowtrace';
+export type { Lights, Reach } from './trace';

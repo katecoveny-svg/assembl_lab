@@ -1,14 +1,14 @@
-/* Slow light on the plan page: the board changes hands. The same paper and plum, with the rooms' names, how far the light has come, and a strip to
+/* Slow light and Nothing made up on the plan page: the board changes hands. The same paper and plum, with the rooms' names, how far the light has come, and a strip to
    drag it along. What a touch finds opens on a card of its own over the board, or in it on a phone. */
-#slow,#rings,#ways,#slowLeave,#slowOpen{display:none}
-.slow .stage,.lamplit [data-project=plan] .stage{background:#cfc6bb!important}.slow .stage{touch-action:none}
+#slow,#recPanel,#recHandle,#rings,#ways,#slowLeave,#slowOpen{display:none}
+.slow .stage,.lamplit [data-project=plan] .stage{background:#cfc6bb!important}.slow .stage{touch-action:none}.onrecord [data-project=plan] .stage{background:#e9e5df!important}
 html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background:url(media/slow-wide.webp?v=5) 50% 40%/cover no-repeat!important}
 @media (max-aspect-ratio:1/1){html.lamplit body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/slow-tall.webp?v=5)!important}}
 html.lamplit:not(.live) body:not(:has(.dropzone)) :is(#dropYourOwnHdr,#panelToggle,.compass){display:none}html.lamplit:not(.live) body:not(:has(.dropzone)) #slowOpen{display:inline-flex}
-.slow .stage canvas#c{cursor:grab;touch-action:none}.slow .stage canvas#c:active{cursor:grabbing}
-.slow :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge){display:none!important}
-.slow .stage>.status{display:none!important}
-.slow #slowLeave,.slow #slowOpen{display:inline-flex}
+:is(.slow,.measured) .stage canvas#c{cursor:grab;touch-action:none}:is(.slow,.measured) .stage canvas#c:active{cursor:grabbing}
+:is(.slow,.measured) :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge){display:none!important}
+:is(.slow,.measured) .stage>.status{display:none!important}
+:is(.slow,.measured) #slowLeave,.slow #slowOpen{display:inline-flex}
 html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{display:none!important}.inpage .stage,.inpage .stage canvas#c{touch-action:pan-y!important}
 
 #ways{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}.slow #ways,.slow #rings{display:block}
@@ -20,9 +20,9 @@ html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{
 #rings.busy button::before,#rings.busy button::after,#rings button.lit::before,#rings button.lit::after{opacity:0;animation:none}
 
 /* ---- the board ---- */
-.slow #slow:not([hidden]){display:grid}#slow [hidden]{display:none!important}
-#slow{position:absolute;z-index:12;left:var(--gut);right:var(--gut);bottom:max(18px,env(safe-area-inset-bottom));max-width:1236px;margin:auto;grid-template-columns:minmax(236px,300px) minmax(0,1fr);grid-template-areas:'tell rooms' 'tell strip' 'tell hows';grid-template-rows:auto 1fr auto;column-gap:26px;padding:15px 20px 14px 26px;border-radius:24px;background:rgba(255,253,251,.92);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 44px rgba(36,11,33,.16);color:var(--ink)}
-#slow button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+.slow #slow:not([hidden]),.measured #recPanel:not([hidden]){display:grid}:is(#slow,#recPanel) [hidden]{display:none!important}
+:is(#slow,#recPanel){position:absolute;z-index:12;left:var(--gut);right:var(--gut);bottom:max(18px,env(safe-area-inset-bottom));max-width:1236px;margin:auto;grid-template-columns:minmax(236px,300px) minmax(0,1fr);grid-template-areas:'tell rooms' 'tell strip' 'tell hows';grid-template-rows:auto 1fr auto;column-gap:26px;padding:15px 20px 14px 26px;border-radius:24px;background:rgba(255,253,251,.92);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 44px rgba(36,11,33,.16);color:var(--ink)}
+:is(#slow,#recPanel) button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 .tell{grid-area:tell;display:flex;flex-direction:column;min-width:0;min-height:172px;padding:5px 0 3px}
 .tell h2{margin:0;font-size:15px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
 /* the hour and the time of year: the words themselves are what is pressed */
@@ -32,7 +32,7 @@ html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{
 .reading{margin:auto 0 2px;font-variant-numeric:tabular-nums}.reading p{margin:0;font-size:15px;line-height:1.35;letter-spacing:-.005em;text-wrap:balance}
 .reading p:first-child{display:flex;align-items:baseline;gap:9px;margin-bottom:3px;font-size:17px;color:var(--soft)}.reading b{font-weight:500;font-size:58px;line-height:1;letter-spacing:-.055em;color:var(--ink)}
 .lamps{grid-area:rooms;display:flex;min-height:48px;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:2px 8px;-webkit-mask:linear-gradient(90deg,transparent,#000 8px calc(100% - 22px),transparent);mask:linear-gradient(90deg,transparent,#000 8px calc(100% - 22px),transparent)}.lamps::-webkit-scrollbar{display:none}
-#slow .lamps button{flex:none;min-height:44px;padding:0 14px;border-radius:99px;font-size:15px;white-space:nowrap;transition:background .3s,color .3s}#slow .lamps button:hover{background:rgba(36,11,33,.06)}#slow .lamps button.here{background:var(--ink);color:var(--paper)}
+:is(#slow,#recPanel) .lamps button{flex:none;min-height:44px;padding:0 14px;border-radius:99px;font-size:15px;white-space:nowrap;transition:background .3s,color .3s}:is(#slow,#recPanel) .lamps button:hover{background:rgba(36,11,33,.06)}:is(#slow,#recPanel) .lamps button.here{background:var(--ink);color:var(--paper)}
 .strip{grid-area:strip;display:flex;align-items:center;gap:14px;padding:4px 6px 0 0}
 #slow .play{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--paper)}.play svg{width:12px;height:13px;fill:currentColor}.play .go{display:none;transform:translateX(.6px)}.slow-still .play .go{display:block}.slow-still .play .stop{display:none}
 .run{position:relative;flex:1;height:62px;touch-action:none;cursor:ew-resize}
@@ -44,13 +44,13 @@ html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{
 .hows{grid-area:hows;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:8px;padding-top:9px;border-top:1px solid var(--line)}
 .slow-day .by-lamp,body:not(.slow-day) .by-day{display:none}
 .how{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:rgba(36,11,33,.07)}
-#slow .how button{min-height:38px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:500;transition:background .3s,color .3s}#slow .how button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+:is(#slow,#recPanel) .how button{min-height:38px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:500;transition:background .3s,color .3s}:is(#slow,#recPanel) .how button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .slow-busy #slow :is(.lamps,.hows,.strip,.pick){opacity:.45;pointer-events:none}
 
 /* ---- what a touch finds; a row opens, to try that surface in another shade ---- */
 .found{position:absolute;left:0;bottom:calc(100% + 10px);width:min(390px,100%);padding:14px 22px 17px;border-radius:22px;background:rgba(255,253,251,.95);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 12px 44px rgba(36,11,33,.18)}
 .found__top{display:flex;justify-content:space-between;align-items:center}.found h2{margin:0;font-weight:500;font-size:28px;line-height:1.1;letter-spacing:-.045em}
-#slow .shut{width:44px;height:44px;margin-right:-12px;font-size:25px;line-height:1}
+:is(#slow,#recPanel) .shut{width:44px;height:44px;margin-right:-12px;font-size:25px;line-height:1}
 .found ol{list-style:none;margin:6px 0 0;padding:0}.found li{border-top:1px solid var(--line);font-size:16px;opacity:calc(.55 + .45*var(--in,1));transition:opacity .4s}
 .found li>:is(button,div:first-child){position:relative;display:grid;grid-template-columns:3em 1fr;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 0!important;text-align:left}
 .found li b{font-weight:600;font-variant-numeric:tabular-nums}.found li span{display:flex;align-items:center;gap:9px}.found li span::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(36,11,33,.22)}
@@ -61,17 +61,36 @@ html.inpage,html.inpage body[data-project=plan]{background:#cfc6bb}.inpage .top{
 .paint input::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:linear-gradient(90deg,#120e0d,#8c8580 45%,#f4efe9);box-shadow:inset 0 0 0 1px rgba(36,11,33,.2)}.paint input::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,#120e0d,#8c8580 45%,#f4efe9)}
 .paint input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;border:3px solid #fff;background:var(--paint,#999);box-shadow:0 1px 8px rgba(36,11,33,.45)}.paint input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:var(--paint,#999)}
 
-@media (max-width:900px){#slow{grid-template-columns:minmax(200px,230px) minmax(0,1fr);column-gap:20px}.reading b{font-size:48px}.reading p:first-child{font-size:15px}}
+@media (max-width:900px){:is(#slow,#recPanel){grid-template-columns:minmax(200px,230px) minmax(0,1fr);column-gap:20px}.reading b{font-size:48px}.reading p:first-child{font-size:15px}}
 @media (max-width:760px){
- #slow{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-areas:'tell' 'rooms' 'strip' 'hows';grid-template-rows:none;padding:12px 16px 10px;border-radius:22px}
- .tell{min-height:82px;padding:0}.tell>h2,body:not(.slow-day) .pick{display:none}
+ :is(#slow,#recPanel){left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-areas:'tell' 'rooms' 'strip' 'hows';grid-template-rows:none;padding:12px 16px 10px;border-radius:22px}
+ .tell{min-height:82px;padding:0}.tell>h2,body:not(.slow-day) #slow .pick{display:none}
  .slow-day .pick{position:absolute;left:0;bottom:calc(100% + 8px);min-height:42px;margin:0;padding-left:15px;background-color:rgba(255,253,251,.92);color:var(--ink);box-shadow:0 6px 24px rgba(36,11,33,.14)}.slow-asked .pick{display:none!important}
 .words,.reading{margin:auto 0}.words p{font-size:17.5px}.reading b{font-size:46px}.reading p{font-size:14.5px}.reading p:first-child{font-size:16px;margin-bottom:1px}
- .lamps{margin:2px -16px 0;padding:2px 14px}.strip{padding:0}.hows{margin-top:6px;padding-top:8px;gap:6px}#slow .how button{padding:0 12.5px}
+ .lamps{margin:2px -16px 0;padding:2px 14px}.strip{padding:0}.hows{margin-top:6px;padding-top:8px;gap:6px}:is(#slow,#recPanel) .how button{padding:0 12.5px}
  /* on a phone the card is the board */
  .found{position:static;width:auto;padding:0;background:none;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;grid-area:tell}.slow-asked :is(.tell,.lamps,.hows){display:none!important}.found h2{font-size:25px}.found li>:is(button,div:first-child){min-height:36px}
- .slow .mark span{display:none}
+ :is(.slow,.measured) .mark span{display:none}
 }
-@media (max-width:374px){#slow .how button{padding:0 10px;font-size:14.5px}}
-@media (max-height:560px) and (min-width:560px){#slow{padding-block:10px 9px}.tell{min-height:120px}.reading b{font-size:40px}.words p{font-size:16px}.hows{margin-top:2px;padding-top:6px}}
+@media (max-width:374px){:is(#slow,#recPanel) .how button{padding:0 10px;font-size:14.5px}}
+@media (max-height:560px) and (min-width:560px){:is(#slow,#recPanel){padding-block:10px 9px}.tell{min-height:120px}.reading b{font-size:40px}.words p{font-size:16px}.hows{margin-top:2px;padding-top:6px}}
 @media (prefers-reduced-motion:reduce){#rings button::after{animation:none}}
+
+/* ---- nothing made up: a line across the house, a handle on it, and a strip that is the same house in small ---- */
+.made{display:flex;align-items:baseline;gap:9px;margin:auto 0 2px;font-size:17px;color:var(--soft);font-variant-numeric:tabular-nums}.made b{min-width:1.12em;font-weight:500;font-size:58px;line-height:1;letter-spacing:-.055em;color:var(--ink)}
+#recPanel .tell>p:last-child{margin:3px 0 2px;min-height:2.7em;font-size:15.5px;line-height:1.35;letter-spacing:-.005em;text-wrap:balance}
+#recPanel .run{height:64px;margin:3px 0 1px;border-radius:14px;overflow:hidden;background:#fbf9f6;box-shadow:inset 0 0 0 1px rgba(36,11,33,.16)}
+.pic{position:absolute;inset:0;background:50% 46%/100% auto no-repeat}.pic.now{background-image:linear-gradient(90deg,#66743f,#7d4a33 34%,#43464a 62%,#5e6d3b);clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}.sample .pic.was{background-image:url(media/strip-record.webp?v=1)}.sample .pic.now{background-image:url(media/strip-ours.webp?v=1)}
+#recPanel .run::after{content:'';position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(36,11,33,.2);pointer-events:none}
+#recPanel .thumb{left:var(--p,50%);top:0;height:100%;z-index:1;box-shadow:0 0 0 1px rgba(255,253,251,.6)}#recPanel .thumb::after{left:50%;top:50%;bottom:auto;width:14px;height:14px;margin:-11px 0 0 -11px}
+.ends{display:flex;justify-content:space-between;margin:5px 2px 0;font-size:12.5px;line-height:1.3;color:var(--soft)}#recPanel .strip{display:block;padding:4px 0 0}
+#recHandle{position:absolute;left:0;top:0;z-index:11;width:60px;height:60px;margin:-30px 0 0 -30px;padding:0;border:0;border-radius:50%;background:none;cursor:ew-resize;touch-action:pan-y;will-change:transform}
+.measured #recHandle:not([hidden]){display:block}
+#recHandle::before{content:'';position:absolute;inset:7px;border-radius:50%;background:rgba(255,253,251,.96);box-shadow:0 3px 18px rgba(36,11,33,.34),inset 0 0 0 1px rgba(36,11,33,.1);transition:transform .3s cubic-bezier(.2,.7,.2,1)}#recHandle:hover::before,#recHandle.held::before{transform:scale(1.1)}
+#recHandle svg{position:absolute;inset:19px 15px;width:30px;height:22px;fill:none;stroke:#240b21;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#recHandle::after{content:'';position:absolute;inset:7px;border-radius:50%;border:1.5px solid #fffdfb;opacity:0}.inviting #recHandle::after{animation:ring-out 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+#recPanel .tag{display:inline-flex;align-items:center;gap:8px;margin:5px 0 0;font-size:15px;font-weight:600}#recPanel .tag::before{content:'';width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #240b21}#recPanel .tag.ours::before{background:#a65f46;box-shadow:none}#recPanel .tag.out::before{background:none;box-shadow:none;border:1.5px dashed #240b21}
+#recPanel .found>p:last-child{margin-top:5px;font-size:16px;color:var(--ink);text-wrap:pretty}
+.measure-busy #recPanel :is(.lamps,.hows,.strip){opacity:.45;pointer-events:none}
+@media (max-width:760px){#recPanel .tell{min-height:0}#recPanel .tell>h2{display:none}.made{margin:0;font-size:16px}.made b{font-size:46px}#recPanel .tell>p:last-child{min-height:0;margin:0 0 3px;font-size:14.5px}#recPanel .run{height:54px}.asked-of #recPanel :is(.tell,.lamps){display:none!important}.ends{display:none}#recHandle{width:56px;height:56px;margin:-28px 0 0 -28px}}
+@media (prefers-reduced-motion:reduce){.inviting #recHandle::after{animation:none}}

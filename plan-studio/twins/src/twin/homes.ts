@@ -203,6 +203,8 @@ export interface HomeOptions {
   quality: Quality;
   /** furnish the rooms and apply this finishes palette */
   finishes?: Finishes;
+  /** what the drawings themselves say the cladding is, where they say */
+  claddingSaid?: string;
 }
 
 const claddingCache = new Map<string, THREE.MeshPhysicalMaterial>();
@@ -272,13 +274,13 @@ export function buildHome(o: HomeOptions) {
     const cladT = kind === 'metal' ? 0.6 : kind === 'white' ? 1.0 : (kind === 'blackstain' ? M.sets.blackstain : M.sets.cedar).tile;
     const th = w.thickness;
     const outer = mesh('cladding', skin(w.axis === 'x' ? outline.map(([s, y]) => [s < 1e-6 ? 0.002 : s > len - 1e-6 ? len - 0.002 : s, y] as Pt) : outline, holes, 0, 0.022, cladT), cladM);
-    tag(outer, asset, 'IfcCovering', { predefinedType: 'CLADDING', material: kind === 'metal' ? 'dark ribbed metal cladding, vertical' : kind === 'white' ? 'white painted cladding' : kind === 'blackstain' ? 'cedar shiplap, black stain' : 'cedar shiplap, natural stain', source: o.finishes?.cladding ? 'proposed' : w.source ?? 'written' });
+    tag(outer, asset, 'IfcCovering', { predefinedType: 'CLADDING', material: o.claddingSaid ? o.claddingSaid : kind === 'metal' ? 'dark ribbed metal cladding, vertical' : kind === 'white' ? 'white painted cladding' : kind === 'blackstain' ? 'cedar shiplap, black stain' : 'cedar shiplap, natural stain', source: o.claddingSaid ? 'written' : o.finishes?.cladding ? 'proposed' : w.source ?? 'written', ...(o.claddingSaid ? { note: 'As the drawings say. The exact profile and the name of the colour are to confirm.' } : {}) });
     // the layers behind the cladding stop just short of the corners: ending flush with the next wall's face they would show through it
     const shy = ([s, y]: Pt): Pt => [s < 1e-6 ? 0.005 : s > len - 1e-6 ? len - 0.005 : s, y];
     const core = mesh('framing_core', skin(outline.map(([s, y]) => shy([s, Math.min(y, gable ? y : ceilV(w.at))] as Pt)), holes, 0.022, th - 0.035, t('lining')), M.lining);
     const lin = mesh('lining', skin(inner.map(shy), holes, th - 0.013, 0.013, inTile), inMat);
     g.add(outer, core, lin);
-    tag(g, asset, 'IfcWall', { predefinedType: 'SOLIDWALL', name: w.name, thickness: th, cladding: w.cladding, source: w.source ?? 'written', material: '90 × 45 timber frame, building wrap, cavity battens, cedar shiplap; 10 mm plasterboard' });
+    tag(g, asset, 'IfcWall', { predefinedType: 'SOLIDWALL', name: w.name, thickness: th, cladding: w.cladding, source: w.source ?? 'written', material: `90 × 45 timber frame, building wrap, cavity battens, ${o.claddingSaid ?? 'cedar shiplap'}; 10 mm plasterboard` });
     // place: wall-local (s, y, z) → home (u, y, v)
     if (w.axis === 'x') {
       if (!mirror) g.position.set(w.from, 0, w.at);
@@ -360,6 +362,8 @@ export function buildHome(o: HomeOptions) {
     sp.userData = { kind: 'space', name: r.name, area: r.labelledArea ?? +(r.w * r.d).toFixed(2), labelled: r.labelledArea != null, source: r.source ?? 'written', ...(r.nameSrc ? { nameSrc: r.nameSrc, note: r.nameSrc === 'drawn' ? `Name: named from what is drawn: check (the drawing prints "${r.printed ?? '?'}")` : r.nameSrc === 'person' ? 'Name: named by a person' : 'Name: as printed on the drawing' } : {}) };
     roomsG.add(sp);
   }
+  // furnished, the joinery stands in their place; what the drawings themselves show is kept for light/record.ts
+  if (o.finishes && L.fitout?.length) root.userData.drawn = L.fitout;
   for (const f of o.finishes ? [] : L.fitout ?? []) {
     const mat = f.finish === 'stone' ? M.bench : M.oak;
     const b = mesh(`fitout_${f.id}`, boxAt(f.u1 - f.u0, f.y1 - f.y0, f.v1 - f.v0, (f.u0 + f.u1) / 2, (f.y0 + f.y1) / 2, (f.v0 + f.v1) / 2, t('bench'), 'x'), mat);
@@ -442,6 +446,19 @@ export function buildHome(o: HomeOptions) {
     root.add(fitOut(o.spec, o.quality, o.finishes, ceilAt));
   }
   root.userData.decks = { north: nd, south: sd };
+  // a floor plan on its own says nothing of the roof, of what holds the floor up or of how high it stands: what goes there is ours, and says so
+  if (/^(assumed|proposed)\b/.test(String(o.spec.roof.source ?? ''))) {
+    const plain = o.spec.levels[0] as unknown as { floorType?: string; decks?: { id: string; source?: Src }[] };
+    root.traverse((c) => {
+      const u = c.userData; if (!u.ifcClass) return; let deckOf: string | undefined; for (let t: THREE.Object3D | null = c; t && t !== root; t = t.parent) { const m = /^deck_/.test(t.name) ? t.name : ''; if (m) deckOf = m; }
+      if (u.ifcClass === 'IfcCovering' && u.predefinedType === 'ROOFING') Object.assign(u, { source: 'assumed', material: 'profiled metal roofing, assumed' });
+      else if (u.ifcClass === 'IfcCovering' && u.predefinedType === 'CEILING') u.source = 'assumed';
+      else if (u.ifcClass === 'IfcPile' && !plain.floorType) Object.assign(u, { source: 'assumed', material: 'timber piles, assumed' });
+      else if (u.ifcClass === 'IfcCovering' && u.predefinedType === 'FLOORING' && deckOf && u.source === 'written') Object.assign(u, { source: 'traced', material: 'timber decking, assumed' });
+      else if (u.ifcClass === 'IfcRailing' && u.source === 'scaled') u.source = 'assumed';
+      else if (u.ifcClass === 'IfcBuilding' && !plain.floorType) Object.assign(u, { source: 'assumed', note: 'how high the floor stands is assumed: the drawing does not say' });
+    });
+  }
   return root;
 }
 

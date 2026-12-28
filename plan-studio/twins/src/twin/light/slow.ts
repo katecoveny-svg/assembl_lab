@@ -107,7 +107,10 @@ export class SlowLight {
     if (this.on) return; const a = this.app, c = a.controls; this.on = true; if (!this.lamps.length) this.find();
     this.kept = { fov: a.camera.fov, enabled: c.enabled, max: c.maxPolarAngle, min: c.minPolarAngle, near: c.minDistance, far: c.maxDistance, damp: c.enableDamping, orbit: a.orbitOn }; c.enabled = false; c.enableDamping = false; c.maxPolarAngle = Math.PI - 0.02; c.minPolarAngle = 0.02; c.minDistance = 0.1; c.maxDistance = 1e4; a.orbitOn = false; a.controls.update();
     this.fit(); this.light.visible = true; this.group.visible = true; this.nodes.went.value = -1; this.nodes.gone.value = -9; await a.dusk(true);
+    // every surface now has the lamp to learn about: they are made ready while its light is followed
+    this.primed = a.prime(true);
   }
+  private primed: Promise<void> | null = null;
   leave() {
     if (!this.on) return; const a = this.app, c = a.controls, k = this.kept; this.on = false; this.now = -1; this.found = null; this.light0 = null; this.light.visible = false; this.day = false; this.close(false); a.traced!.stray.value = a.traced!.glare.value = 1; sunGate.on.value = 0; this.bare(); this.group.visible = false; for (const [m, was] of this.swapped) m.material = was; this.swapped = [];
     for (const [m, was] of this.undo) if (was instanceof THREE.Vector2) (m as THREE.MeshStandardMaterial).normalScale.copy(was); else { (m as unknown as { lightsNode: unknown }).lightsNode = was; m.needsUpdate = true; } this.undo = [];
@@ -235,6 +238,6 @@ export class SlowLight {
   async ask(x: number, y: number): Promise<Found | null> {
     const a = this.app, p = a.camera.position, v = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(a.camera).sub(p).normalize(), n = a.built.north ? [a.north.x, a.north.y] : null, m = await this.send(this.day ? 'askDay' : 'ask', { ray: [p.x, p.y, p.z, v.x, v.y, v.z], names: a.partNames as PartName[], north: n }); return (this.found = m.found ?? null);
   }
-  /** the first picture of it takes a while, as every surface learns about the lamp: it is drawn before it is shown */
-  async ready() { const a = this.app, next = () => new Promise((r) => requestAnimationFrame(r)); this.light.shadow.needsUpdate = true; a.paused = false; a.wake(1); for (let i = 0; i < 3; i++) await next(); }
+  /** it is drawn before it is shown */
+  async ready() { const a = this.app; await this.primed; this.primed = null; this.light.shadow.needsUpdate = true; a.paused = false; a.wake(1); await a.drawn(); }
 }

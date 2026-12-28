@@ -628,10 +628,10 @@ export async function nativeBush(trees: Tree[], groundAt: (x: number, z: number)
   // used well beyond walking range, or it reads as giant paper triangles when the camera comes close
   const A = lite ? 12 : 22, Bd = lite ? 60 : 46;
   const heroes: { t: Tree; kind: Kind; name?: string }[] = [], groups = new Map<string, { kind: Kind; band: number; v: number; list: Tree[] }>();
-  let removed = 0;
+  let removed = 0; const gone: [number, number, number, number][] = [];
   trees.forEach((t, i) => {
     const spec = specAt.get(i);
-    if (!spec && cleared(t, i)) { removed++; return; }
+    if (!spec && cleared(t, i)) { removed++; gone.push([t[0], t[1], t[2], t[3]]); return; }
     const kind = spec?.as ?? kindOf(t);
     if (spec) { heroes.push({ t, kind, name: spec.name }); return; }
     const band = distHouse(t[0], t[1]) < A ? 1 : grade(t[0], t[1]) < Bd ? 2 : 3, v = Math.floor(rnd(i + 0.5) * 3), key = `${kind}/${band}/${v}`;
@@ -678,7 +678,7 @@ export async function nativeBush(trees: Tree[], groundAt: (x: number, z: number)
     const mesh = new THREE.Mesh(wood.geo(true), woodM);
     mesh.position.set(x, gy, z); mesh.castShadow = mesh.receiveShadow = true; mesh.name = `${kind}_specimen_wood`;
     const label = kind === 'kanuka' ? 'Kānuka' : 'Pōhutukawa';
-    mesh.userData = { kind: 'planting', name: `${label}, kept`, source: 'survey', note: `${name ? `${name}. ` : ''}A surveyed tree kept in the proposed clearing: position, ${h} m height and ${r} m spread from the LiDAR canopy. The species is assumed; the form is modelled in code.` };
+    mesh.userData = /proposed/.test(name ?? '') ? { kind: 'planting', name: label, source: 'proposed', note: `Planted here to frame the building. Not from the plan. Modelled in code.` } : { kind: 'planting', name: `${label}, kept`, source: 'survey', note: `${name ? `${name}. ` : ''}A surveyed tree kept in the proposed clearing: position, ${h} m height and ${r} m spread from the LiDAR canopy. The species is assumed; the form is modelled in code.` };
     g.add(mesh); kept.push(`${label} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     tintOf(hex, s, c);
     for (const tp of tips) {
@@ -739,6 +739,8 @@ export async function nativeBush(trees: Tree[], groundAt: (x: number, z: number)
       if (!ms.length) return;
       const im = new THREE.InstancedMesh(geo, mat, ms.length);
       ms.forEach((mm, i) => im.setMatrixAt(i, mm)); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.name = name;
+      // no survey from the air sees what grows under the trees
+      im.userData = { kind: 'planting', name: 'Ponga (tree ferns)', source: 'proposed', note: 'Tree ferns under the bush, as is usual here. The survey sees the tops of the trees and nothing beneath them.' };
       g.add(im);
     };
     lists.forEach((l, i) => add(fr[i].geo(), frondM, l.m, `ponga_fronds_${i}`));
@@ -771,7 +773,7 @@ export async function nativeBush(trees: Tree[], groundAt: (x: number, z: number)
   g.userData = {
     kind: 'planting', name: 'Bush', source: 'survey',
     note: `One tree per tree top in the LiDAR canopy: position, height and spread from the survey, hue from the aerial photo. Species are not identified by the survey. The trees are modelled in code as kānuka and pōhutukawa in December flower, with ponga beneath, which is typical of regenerating coastal bush here; species and understorey are proposed.${clearNote}`,
-    clearing: C ? { source: 'proposed', note: C.note ?? '', zones: zones.map((z) => z.name ?? 'zone'), removed, kept } : null,
+    clearing: C ? { source: 'proposed', note: C.note ?? '', zones: zones.map((z) => z.name ?? 'zone'), removed, kept, gone } : null,
   };
   return g;
 }

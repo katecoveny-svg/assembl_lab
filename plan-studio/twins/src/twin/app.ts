@@ -108,6 +108,9 @@ export interface Project {
 }
 
 type Saver = (name: string, blob: Blob) => Promise<void>;
+/** as much of three.js's renderer, and of a pass over the scene, as `prime` has to do with */
+interface Drawer { compileAsync(o: THREE.Object3D, c: THREE.Camera, s?: THREE.Scene): Promise<void>; getRenderTarget(): unknown; setRenderTarget(t: unknown, face?: number): void; getMRT(): unknown; setMRT(m: unknown): void; contextNode: unknown; lighting: unknown; samples: number; getDrawingBufferSize(v: THREE.Vector2): THREE.Vector2 }
+interface Pass { renderTarget: { samples: number }; options: { samples?: number }; _mrt: unknown; contextNode: unknown; lighting: unknown; setSize(w: number, h: number): void; _getContextNode(r: unknown): unknown }
 
 const fmt = (n: number, d = 2) => n.toFixed(d);
 
@@ -283,12 +286,29 @@ export class App {
     this.sun.castShadow = true;
     if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone); await this.readRooms(); }
     this.initSunUI();
+    this.resize();
+    if (!new URLSearchParams(location.search).has('nopost')) this.setupPipeline();
+    // two daylight panels that follow you into a room and sit in its two nearest glazed openings; a home whose light is followed has the real thing
+    if (!this.traced) {
+      THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
+      for (let i = 0; i < 2; i++) {
+        const l = new THREE.RectAreaLight(0xfbf8f2, 0, 1, 1);
+        l.name = `window_daylight_${i}`;
+        this.windowLights.push(l);
+        this.scene.add(l);
+      }
+    }
     if (this.traced && this.lit) {
+      // the white side of nothing made up has a light of its own: followed at the same time as this one, not after it
+      if (/[?&]record\b/.test(location.search)) this.onRecord()?.start();
+      // the surfaces are made ready in the meantime, except for a page that goes straight to one lamp: that gives them all another light first
+      // (not before the sky is in, which is what lights them)
+      const ready = /[?&]slow\b/.test(location.search) ? null : Promise.race([this.skyIn, new Promise((r) => setTimeout(r, 6000))]).then(() => this.prime());
       this.log('Following the light through the rooms…'); const t = this.traced, ok = await Promise.race([this.settled(), new Promise<null>((r) => setTimeout(() => r(null), this.built.traced!.opened ? 6000 : 20000))]);
       if (ok) t.amount.value = 1;
       // a large building is shown by plain sky light first, and its own comes up in it when it is ready
       else if (ok === null) void this.settled().then((late) => { if (!late) return; const from = performance.now(), up = () => { const k = Math.min(1, (performance.now() - from) / 1400); t.amount.value = k * k * (3 - 2 * k); this.wake(0.5); if (k < 1) requestAnimationFrame(up); else this.look = true; }; up(); });
-      this.lookRound(); this.look = false;
+      if (ready) await ready; this.lookRound(); this.look = false;
     }
     this.buildUI();
     this.resize();
@@ -297,16 +317,8 @@ export class App {
     this.initInspector();
     this.initWalk();
     this.initShare();
-    if (!new URLSearchParams(location.search).has('nopost')) this.setupPipeline();
-    // two daylight panels that follow you into a room and sit in its two nearest glazed openings
-    THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
-    for (let i = 0; i < 2; i++) {
-      const l = new THREE.RectAreaLight(0xfbf8f2, 0, 1, 1);
-      l.name = `window_daylight_${i}`;
-      this.windowLights.push(l);
-      this.scene.add(l);
-    }
-    this.paused = new URLSearchParams(location.search).has('slow') && !!this.traced;   // slow light first: the page draws nothing until that is ready (drop/slow.mjs)
+    if (this.traced && !/[?&](slow|record)\b/.test(location.search)) await this.prime();   // whatever has come in the meantime: the garden does
+    this.paused = /[?&](slow|record)\b/.test(location.search) && !!this.traced;   // slow light first: the page draws nothing until that is ready (drop/slow.mjs)
     this.renderer.setAnimationLoop(() => this.frame());
     this.log(this.webgpu ? 'Ready. Drag to orbit, scroll to zoom, click a part to inspect it.' : 'Ready on the WebGL 2 fallback. Drag to orbit, click a part to inspect it.');
     (window as unknown as { __twin: App }).__twin = this;
@@ -430,6 +442,15 @@ export class App {
   fittings: Light.Fitting[] = []; partNames: Light.PartName[] = [];
   /** one lamp with its light slowed down (light/slow.ts), made when it is first asked for */
   slow: Light.SlowLight | null = null;
+  /** what is on record, and what was added (light/record.ts), made when it is first asked for */
+  private kept: Light.OnRecord | null = null;
+  /** the sun, sky and lamps as they were last asked for; and how finely their light is followed */
+  lights: Light.Lights | null = null; rays: Light.Reach = {}; extent: Light.Gathered['house'] | null = null;
+  onRecord(): Light.OnRecord | null { return this.traced && !this.built.traced?.opened ? (this.kept ??= new this.L.OnRecord(this as never, this.L.gather, () => new this.L.TracedLight())) : null; }
+  /** every surface is put together afresh */
+  /** everything a touch can find */
+  roots() { return [this.modelRoot, this.plain].filter((o) => o.visible); }
+  relit() { this.known = new WeakMap(); const met = new Set<THREE.Material>(); this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) met.add(x); }); for (const m of met) m.needsUpdate = true; this.L.wake(this.scene); this.wake(2); }
   slowly(): Light.SlowLight | null { return this.traced?.plan ? (this.slow ??= new this.L.SlowLight(this)) : null; }
   /** every light is off, whatever the hour */
   private dark = false;
@@ -458,18 +479,16 @@ export class App {
   private tint = uniform(new THREE.Color(1, 1, 1));
   /** blacks are lifted a trace; in a dim room, with the eye wide open, by no more than that */
   private veil = uniform(1);
-  /** pictures of the light that have been replaced: let go once a few frames have been drawn without them */
-  private spent: { t: { dispose(): void }; n: number }[] = [];
   /** shadows are drawn again only when something may have moved */
   private stir = 2;
   /** takes the building and its ground into the tracer, which works on by itself: resolves once the finishes and the ground cover are in */
   private async takeIn() {
     const b = this.built.traced!, t = this.traced!, o = b.opened, small = this.phone;
     this.scene.updateMatrixWorld(true);
-    const L = this.L, g = L.gather(b.house, b.around(), b.groundAt, o ? { box: o.box, reach: Math.max(60, this.built.radius * 1.7), most: small ? 260000 : 700000 } : {}); this.lamps = o ? [] : g.lamps; this.fittings = g.fittings; this.partNames = g.names; t.stats.gather = g.ms;
+    const L = this.L, g = L.gather(b.house, b.around(), b.groundAt, o ? { box: o.box, reach: Math.max(60, this.built.radius * 1.7), most: small ? 260000 : 700000 } : {}); this.lamps = o ? [] : g.lamps; this.extent = g.house; this.fittings = g.fittings; this.partNames = g.names; t.stats.gather = g.ms;
     if (g.crowns) t.cover(g.crowns.n, g.crowns.min, g.crowns.span, g.crowns.data);
     // a building of several storeys gets more points to hold its light, and fewer rays from each
-    void t.start(g.soup, b.floors, g.house, { inner: small ? 0.95 : 0.8, outer: small ? 2 : 1.6, margin: small ? 4 : 5, raysIn: small ? 256 : o ? 288 : 384, raysOut: small ? 128 : 192, most: small ? 2600 : o ? 7000 : 5200 }).then((ok) => { if (ok && o) { L.downlights(o.lights, t.hang); this.wake(1); } });
+    void t.start(g.soup, b.floors, g.house, this.rays = { inner: small ? 0.95 : 0.8, outer: small ? 2 : 1.6, margin: small ? 4 : 5, raysIn: small ? 256 : o ? 288 : 384, raysOut: small ? 128 : 192, most: small ? 2600 : o ? 7000 : 5200 }).then((ok) => { if (ok && o) { L.downlights(o.lights, t.hang); this.wake(1); } });
     await L.finishSurfaces(b.house, b.around(), t, this.built.focus);
     if (g.crowns) {
       const K = g.crowns, un = THREE.DataUtils.fromHalfFloat, cover = (x: number, z: number) => { const i = Math.floor(((x - K.min[0]) / K.span) * K.n), j = Math.floor(((z - K.min[1]) / K.span) * K.n); return i < 0 || j < 0 || i >= K.n || j >= K.n ? 1 : un(K.data[(j * K.n + i) * 4]); };
@@ -516,28 +535,38 @@ export class App {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (j * W + i) * 3, o = ((H - 1 - j) * W + ((i + W / 2) % W)) * 4; for (let c = 0; c < 3; c++) eq[o + c] = hf(globe[a + c]); eq[o + 3] = 15360; }
     const tex = new THREE.DataTexture(eq, W, H, THREE.RGBAFormat, THREE.HalfFloatType); tex.mapping = THREE.EquirectangularReflectionMapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
     // (until a picture has been taken all round, the glass mirrors the sky)
-    try { const was = this.skyEnv; this.skyEnv = this.pmrem!.fromEquirectangular(tex); this.scene.environment = this.skyEnv.texture; if (!this.cubeEnv) this.L.around.value = this.skyEnv.texture; if (was) this.spent.push({ t: was, n: 4 }); } catch (e) { console.warn('sky light failed', e); }
+    // (into the same picture every time, and the same haze below: a new one of either has every surface in the scene put together again, at every step along the day)
+    try { this.skyEnv = this.pmrem!.fromEquirectangular(tex, this.skyEnv ?? null); this.scene.environment = this.skyEnv.texture; if (!this.cubeEnv) this.L.around.value = this.skyEnv.texture; } catch (e) { console.warn('sky light failed', e); }
     tex.dispose();
     this.photoOn = true; this.sky.visible = false; this.scene.background = null; this.envBase = 1; this.scene.environmentIntensity = 1;
-    this.scene.fog = new THREE.FogExp2(sky.haze(), 0.007 * Math.min(0.4, this.built.fogScale ?? 1));
+    const haze = 0.007 * Math.min(0.4, this.built.fogScale ?? 1); if (this.scene.fog instanceof THREE.FogExp2) { this.scene.fog.color.set(sky.haze()); this.scene.fog.density = haze; } else this.scene.fog = new THREE.FogExp2(sky.haze(), haze);
     this.exposureBase = h.eye; this.day = 1 - h.low; this.stir = 1; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); const hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : h.lamps; this.L.glow(hung);
-    this.lit = t.light({ sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 });
+    this.lit = t.light(this.lights = { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: globe, skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * h.lamps })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 }); void this.kept?.hour(); this.skyCame();
   }
+  private skyCame!: () => void;
+  /** there is a sky, and the plain lights that stood in for it are out */
+  private skyIn = new Promise<void>((r) => { this.skyCame = r; });
 
   private look = false;
   private cube: THREE.CubeCamera | null = null;
   private cubeEnv: THREE.RenderTarget | null = null;
+  /** a camera that looks every way at once, stood in front of the building */
+  private mirror() {
+    const b = this.built.traced!, f = b.floors[0], n = this.built.sunFace ?? new THREE.Vector3(0, 0, 1);
+    const cube = (this.cube ??= new THREE.CubeCamera(0.4, 500, new THREE.CubeRenderTarget(this.phone ? 128 : b.opened ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: false })));
+    if (cube.coordinateSystem !== this.renderer.coordinateSystem) { cube.coordinateSystem = this.renderer.coordinateSystem; cube.updateCoordinateSystem(); }
+    cube.position.set((f.x0 + f.x1) / 2 + n.x * ((f.x1 - f.x0) / 2 + 3), f.y + 1.7, (f.z0 + f.z1) / 2 + n.z * ((f.z1 - f.z0) / 2 + 3)); cube.updateMatrixWorld(); return cube;
+  }
   /** takes a picture all round from in front of the building, without it, for its windows to mirror */
   private lookRound() {
     if (!this.pmrem) return;
-    const b = this.built.traced!, f = b.floors[0], n = this.built.sunFace ?? new THREE.Vector3(0, 0, 1), was = this.scene.fog, hide: THREE.Object3D[] = [];
+    const was = this.scene.fog, hide: THREE.Object3D[] = [];
     try {
-      if (!this.cube) { const rt = new THREE.CubeRenderTarget(this.phone ? 128 : b.opened ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: false }); this.cube = new THREE.CubeCamera(0.4, 500, rt); }
-      this.cube.position.set((f.x0 + f.x1) / 2 + n.x * ((f.x1 - f.x0) / 2 + 3), f.y + 1.7, (f.z0 + f.z1) / 2 + n.z * ((f.z1 - f.z0) / 2 + 3)); this.cube.updateMatrixWorld();
+      const cube = this.mirror();
       for (const o of [this.modelRoot, this.highlight]) if (o.visible) { o.visible = false; hide.push(o); }
       const tone = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping;
-      this.cube.update(this.renderer as never, this.scene); this.renderer.toneMapping = tone;
-      const old = this.cubeEnv; this.cubeEnv = this.pmrem.fromCubemap((this.cube.renderTarget as THREE.CubeRenderTarget).texture as THREE.CubeTexture); this.L.around.value = this.cubeEnv.texture; if (old) this.spent.push({ t: old, n: 4 });
+      cube.update(this.renderer as never, this.scene); this.renderer.toneMapping = tone;
+      this.cubeEnv = this.pmrem.fromCubemap((cube.renderTarget as THREE.CubeRenderTarget).texture as THREE.CubeTexture, this.cubeEnv ?? null); this.L.around.value = this.cubeEnv.texture;
     } catch (e) { console.warn('no picture for the glass to mirror', e); } finally { for (const o of hide) o.visible = true; this.scene.fog = was; }
   }
 
@@ -740,16 +769,70 @@ export class App {
     }
   }
 
+  /** what the picture is put together from, in the order it is drawn */
+  private passes: Pass[] = [];
+  /** what the last of those has drawn for it first: contact shading, and the depths that is worked out from */
+  private before: { updateBefore?: unknown }[] = [];
+  /** the things already made ready, each with the surface it had */
+  private known = new WeakMap<THREE.Object3D, unknown>();
+  /** Has everything in the building made ready to draw, several surfaces at once and off the page's own thread. Left to the first frame, somebody's first
+   *  visit stands still for seconds while a graphics card goes through them one by one; and it does again at the first step into another room.
+   *  What has been made ready before is passed over, unless `again`: when a lamp is added, every surface has it to learn about */
+  async prime(again = false) {
+    const r = this.renderer as unknown as Drawer, fresh: THREE.Object3D[] = [], was: THREE.Object3D[] = [], from = performance.now(), big = !!this.built.traced?.opened; if (again) this.known = new WeakMap();
+    this.scene.updateMatrixWorld(); this.scene.traverseVisible((o) => {
+      const m = o as THREE.Mesh; if (!(m.isMesh || (o as THREE.Line).isLine)) return; if (this.known.get(o) !== m.material) { fresh.push(o); this.known.set(o, m.material); } // (an opened building can have thousands: only what is in view)
+      if (o.frustumCulled && !big) { was.push(o); o.frustumCulled = false; }
+    });
+    const few = fresh.length < 90 && fresh.length < was.length / 2, make = async () => { if (few) for (const o of fresh) await r.compileAsync(o, this.camera, this.scene); else await r.compileAsync(this.scene, this.camera); };
+    if (fresh.length) try {
+      // nothing is to be drawn yet: left alone, the whole scene's depths would be drawn afresh every few surfaces
+      for (const n of this.before) n.updateBefore = () => undefined;
+      if (!this.pipeline || !this.passes.length) await make();
+      // as three.js has it in PassNode.compileAsync, for a few things as well as for all of them. The last pass asks for the ones before it from inside itself, so they are drawn in its context
+      else for (const p of this.passes) {
+        const inside = this.passes[this.passes.length - 1];
+        const to = r.getRenderTarget(), m = r.getMRT(), c = r.contextNode, l = r.lighting, size = r.getDrawingBufferSize(new THREE.Vector2()); p.renderTarget.samples = p.options.samples === undefined ? r.samples : p.options.samples; p.setSize(size.width, size.height);
+        r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (p.lighting) r.lighting = p.lighting; if (inside.contextNode !== null) r.contextNode = inside._getContextNode(r); try { await make(); } finally { r.setRenderTarget(to); r.setMRT(m); r.contextNode = c; r.lighting = l; }
+      }
+    } catch (e) { console.warn('surfaces are made ready as they are met instead', e); } finally { for (const n of this.before) delete n.updateBefore; }
+    // and what stands round it once more, for the windows to mirror: that is drawn on its own, without the building
+    if (this.traced && this.pmrem && !this.around) try {
+      const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), on = r.getRenderTarget();
+      this.around = true; for (const o of hide) o.visible = false; r.setRenderTarget(cube.renderTarget, 0); const job = r.compileAsync(this.scene, cube.children[0] as THREE.PerspectiveCamera); for (const o of hide) o.visible = true;
+      try { await job; } finally { r.setRenderTarget(on); }
+    } catch (e) { console.warn('what the windows mirror is made ready as it is met', e); }
+    for (const o of was) o.frustumCulled = true; this.primed = { things: fresh.length, ms: Math.round(performance.now() - from) };
+  }
+  private around = false;
+  /** how many things that was the last time, and how long it took */
+  primed = { things: 0, ms: 0 };
+  /** the picture as it now stands is on the screen: asked for, drawn, and finished by the graphics card */
+  async drawn(frames = 3) {
+    const next = () => new Promise<unknown>((r) => requestAnimationFrame(r)), late = new Promise((r) => setTimeout(r, 2e4)), b = this.renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<void> } }; gl?: WebGL2RenderingContext };
+    for (let i = 0; i < frames; i++) await next();
+    // no more are asked for until those are done: a slow card would only fall further behind
+    this.held = true;
+    if (b.device) await Promise.race([b.device.queue.onSubmittedWorkDone(), late]);
+    else if (b.gl) { const gl = b.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let i = 0; s && i < 900 && gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED; i++) await next(); if (s) gl.deleteSync(s); }
+    this.held = false; await next();
+  }
+  private held = false;
+
   /** scene pass with ground-truth ambient occlusion and bloom from emissive surfaces (lamps, LEDs) */
   setupPipeline() {
+    this.passes = []; this.before = [];
     if (this.lowTier && !this.traced) { this.pipeline = null; const c = document.getElementById('renderer'); if (c) c.textContent += ' · low tier'; return; }
     try {
       const rp = new THREE.RenderPipeline(this.renderer);
       if (this.lowTier) {
-        rp.outputColorTransform = false; rp.outputNode = this.graded(pass(this.scene, this.camera).getTextureNode('output').rgb);
+        const only = pass(this.scene, this.camera); this.passes = [only as never];
+        rp.outputColorTransform = false; rp.outputNode = this.graded(only.getTextureNode('output').rgb);
         this.pipeline = rp; const c = document.getElementById('renderer'); if (c && !c.textContent!.includes('low tier')) c.textContent += ' · low tier'; return;
       }
       const pre = pass(this.scene, this.camera, this.phone && this.traced ? { samples: 0 } : {});
+      // which way things face is all that is asked of this one, so nothing in it is lit
+      const unlit = new THREE.Lighting(); (unlit as unknown as { enabled: boolean }).enabled = false; (pre as unknown as { lighting: unknown }).lighting = unlit;
       pre.setMRT(mrt({ output: normalView })); if (this.traced) (pre as unknown as { transparent: boolean }).transparent = false;
       const preN = pre.getTextureNode();
       const preD = pre.getTextureNode('depth');
@@ -766,7 +849,7 @@ export class App {
       if (this.traced) {
         rp.outputColorTransform = false; rp.outputNode = this.graded(col.add(glow.mul(0.6)).rgb);
       }
-      this.pipeline = rp;
+      this.pipeline = rp; this.passes = [pre as never, scenePass as never]; this.before = [pre, aoPass, aoTex] as never;
       const c = document.getElementById('renderer');
       if (c) c.textContent += ' · AO + bloom';
     } catch (e) {
@@ -987,7 +1070,7 @@ export class App {
       const r = this.canvas.getBoundingClientRect();
       ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, this.camera);
-      const roots = [this.modelRoot, this.plain].filter((o) => o.visible);
+      const roots = this.roots();
       const hits = ray.intersectObjects(roots, true).filter((h) => {
         if (!(h.object as THREE.Mesh).isMesh || (h.object as unknown as { isGaussianSplat?: boolean }).isGaussianSplat) return false;
         let o: THREE.Object3D | null = h.object;
@@ -1006,7 +1089,7 @@ export class App {
       return t ?? o;
     };
     this.canvas.addEventListener('pointermove', (ev) => {
-      if (this.walk.on || ev.buttons) {
+      if (this.walk.on || ev.buttons || this.pickHook) {
         tip.hidden = true;
         return;
       }
@@ -1387,7 +1470,7 @@ export class App {
     const dt = Math.min(0.1, (now - this.lastT) / 1000);
     if (!this.paused && this.seen.wait === 0) this.pace(now - this.lastT);
     this.lastT = now;
-    if (this.paused) return;
+    if (this.paused || this.held) return;
     if (this.playing) this.stepPlay();
     else if (this.walk.on) this.stepWalk(dt);
     else { if (this.traced) this.drift(dt); else this.controls.autoRotate = this.orbitOn && this.inside < 0.01; this.controls.update(); }
@@ -1405,7 +1488,6 @@ export class App {
         this.renderer.render(this.scene, this.camera);
       }
     } else this.renderer.render(this.scene, this.camera);
-    if (this.spent.length) this.spent = this.spent.filter((s) => --s.n > 0 || (s.t.dispose(), false));
     this.drawLabels();
     // north arrow
     const d = new THREE.Vector3();
@@ -1472,7 +1554,7 @@ export class App {
       });
       const g = this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;
-      this.renderer.toneMappingExposure = this.exposureBase * this.adapt; this.labelsEl.style.opacity = String(1 - f);
+      this.renderer.toneMappingExposure = this.exposureBase * this.adapt; this.labelsEl.style.opacity = String(1 - f); if (this.kept?.on) this.kept.see(c, this.renderer.toneMappingExposure, p, (v) => this.eyeFor(v));
       return;
     }
     this.renderer.toneMappingExposure = this.exposureBase * (1 + (this.editorial ? 0.22 : 1.3) * f);
