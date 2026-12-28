@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
  .stage{min-height:520px}
  .board{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'read play' 'note note' 'scrub scrub' 'row row';padding:13px 16px 8px;border-radius:22px}
  .read{min-width:0;gap:10px}.read b{font-size:42px}.play{min-height:42px;min-width:78px;padding:0 20px}
- .note{min-height:102px;align-content:start;margin-top:8px}.note h2{font-size:21px;white-space:normal}.note p{font-size:15.5px}.note .tag{margin-top:5px;font-size:13px}
+ .note{min-height:96px;align-content:start;margin-top:8px}.note h2{font-size:21px;white-space:normal}.note p{font-size:15.5px}.note .tag{margin-top:5px;font-size:13px}
  .scrub{margin-top:2px}.row{margin-top:4px;padding-top:6px;flex-wrap:nowrap;gap:6px}.pick span{padding:0 13px}.what{padding-right:0}
  .trio{grid-template-columns:minmax(0,1fr);gap:30px}.trio img{aspect-ratio:4/3;object-fit:cover;border-radius:16px}
 }

@@ -1,7 +1,7 @@
 // The house, board by board, and what thirty years of this sun and this rain do to it. How much of each reaches every board was worked out from the
 // shape of the house and the trees round it; the wood does the rest: it browns, goes grey, wears between its hard rings, and where it stays damp it greens.
 import * as THREE from 'three/webgpu'
-import { Fn, attribute, texture, uniform, vertexIndex, vec2, vec3, vec4, float, int, ivec2, textureLoad, mix, smoothstep, max, min, clamp, pow, abs, dot, normalize, length, exp, fract, floor, sin, cos, varying, vertexStage, positionGeometry, normalGeometry, cameraPosition, reflect, step, select, dFdx, dFdy, cross, positionWorld, atan, asin } from 'three/tsl'
+import { Fn, attribute, texture, uniform, vertexIndex, vec2, vec3, vec4, float, int, ivec2, textureLoad, mix, smoothstep, max, min, clamp, pow, abs, dot, normalize, length, exp, fract, floor, sin, cos, varying, vertexStage, positionGeometry, normalGeometry, cameraPosition, reflect, step, select, dFdx, dFdy, cross, positionWorld, atan, asin, frontFacing } from 'three/tsl'
 import { load, picture, noise, fbm, hash, U, SUN, SUNLIGHT, haze } from './kit.js'
 export async function house (sun, air, sky, { small = false } = {}) {
   const [f, cedar, silver, oak, moss, mirror_] = await Promise.all([load('house'), picture('cedar'), picture('silver', { mirror: true }), picture('oak'), picture('moss'), picture('mirror', { srgb: false, mips: false, aniso: 1 })]), M = f.meta, id = M.mats, n = M.n, group = new THREE.Group(), S = vec3(...SUN.toArray()), L = vec3(...SUNLIGHT.toArray()), V = { k: uniform(0), a: uniform(0, 'int'), b: uniform(0, 'int'), lamp: uniform(0), eye: uniform(1) }
@@ -14,8 +14,10 @@ export async function house (sun, air, sky, { small = false } = {}) {
   const lt = f.light && grid(f.light, ages.length * 3, ages.length), wt = f.wear && grid(f.wear, 6, 2), get = (t, a) => { const i = int(vertexIndex); return textureLoad(t, ivec2(i.mod(W), i.div(W).add(a.mul(rows)))).rgb }
   const pos = positionGeometry.mul(vec3(...M.size)).add(vec3(...M.lo)), nor = normalize(normalGeometry), place = attribute('uv', 'vec2').mul(vec2(M.uv[2], M.uv[3])).add(vec2(M.uv[0], M.uv[1]))
   const base = side => { const m = new THREE.MeshBasicNodeMaterial(); m.fog = false; m.positionNode = pos; if (side) m.side = side; return m }
-  const from = () => { const p = varying(pos), nn = varying(nor), q = varying(place), rn = varying(mark.y.mul(256).add(mark.z).div(65535)), kind = varying(mark.x), tint = varying(attribute('col', 'vec4').rgb), amb = lt ? varying(mix(get(lt, V.a), get(lt, V.b), V.k).toVar().mul(1)) : null
-    const am = amb && clamp(amb, 0, 1), E = lt ? am.mul(am).mul(M.light) : varying(air.at(pos.add(nor.mul(.3)), nor)), w0 = wt ? varying(get(wt, int(0))) : vec3(.7, .6, .4), w1 = wt ? varying(get(wt, int(1))) : vec3(.5, .5, .5); return { p, n: normalize(nn), q, rn, kind, tint: tint.mul(tint), E, w0, w1 } }
+  // read inside the edge of each piece: read outside it, a thin edge picks up light from the air in front of the wall
+  const within = v => varying(v).setInterpolation(THREE.InterpolationSamplingType.PERSPECTIVE, THREE.InterpolationSamplingMode.CENTROID)
+  const from = () => { const p = within(pos), nn = within(nor), q = within(place), rn = within(mark.y.mul(256).add(mark.z).div(65535)), kind = within(mark.x), tint = within(attribute('col', 'vec4').rgb), amb = lt ? within(mix(get(lt, V.a), get(lt, V.b), V.k).toVar().mul(1)) : null
+    const am = amb && clamp(amb, 0, 1), E = lt ? am.mul(am).mul(M.light) : varying(air.at(pos.add(nor.mul(.3)), nor)), w0 = wt ? within(get(wt, int(0))) : vec3(.7, .6, .4), w1 = wt ? within(get(wt, int(1))) : vec3(.5, .5, .5); return { p, n: normalize(nn), q, rn, kind, tint: tint.mul(tint), E, w0, w1 } }
   const is = (k, name) => abs(k.sub(id[name])).lessThan(.5), either = (k, ...a) => a.map(x => is(k, x)).reduce((x, y) => x.or(y)), mirror = uniform(0)
   const around = d => sky.soft(d)
   // what stands round the deck, traced at each age, as the glass sees it from where it is
@@ -25,7 +27,7 @@ export async function house (sun, air, sky, { small = false } = {}) {
     return haze(alb.mul(o.E.add(L.mul(nl).mul(sh))).add(L.mul(nl).mul(sh).mul(spec).mul(f0.mul(2.2))).add(around(r).mul(fr).mul(occ).mul(rough.mul(.55).oneMinus())), o.p) }
   // ---- cedar, or paint, on the walls
   const years = (o, i) => { const y = U.year, a = o.w0[i], b = o.w1[i]; return a.mul(y).add(b.sub(a).mul(y.mul(y)).div(60)) }
-  const m1 = base(); m1.colorNode = Fn(() => {
+  const m1 = base(THREE.DoubleSide); m1.colorNode = Fn(() => {
     const o = from(), y = U.year, board = floor(o.rn.mul(977)).toVar(), r1 = fract(o.rn.mul(7.31)), r2 = fract(o.rn.mul(23.7)), r3 = fract(o.rn.mul(61.9)), x = clamp(o.q.x.div(.135), 0, 1), h = o.q.y
     const col = floor(r2.mul(6.99)), cu = vec2(col.add(x.mul(.94).add(.03)).mul(146 / 1024), h.div(1.9).add(r3.mul(3))), grain = texture(cedar, cu).rgb.div(.40), so = floor(fract(o.rn.mul(37.1)).mul(3.99)), su = vec2(so.add(x.mul(.96).add(.02)).div(4), h.div(.81).add(r1.mul(5))), old = texture(silver, su).rgb.div(.36)
     const door = is(o.kind, 'door')
@@ -45,7 +47,7 @@ export async function house (sun, air, sky, { small = false } = {}) {
     const alb = mix(wood, mix(vec3(.028, .036, .034), vec3(.034, .040, .038), grain.r), door.select(float(1), float(0))), c = mix(alb, door.select(alb, paint), smoothstep(.5, 1.5, U.clad).mul(smoothstep(2.5, 1.5, U.clad)))
     // worn: the soft wood goes first and leaves the hard rings standing
     const lum = dot(old, vec3(.33)).sub(dot(grain, vec3(.33)).mul(.6)), dx = dFdx(lum), dy = dFdy(lum), px = dFdx(o.p), py = dFdy(o.p), bump = grey.mul(.0011).mul(kept.oneMinus()), r1_ = cross(py, o.n), r2_ = cross(o.n, px), det = dot(px, r1_), gr = r1_.mul(dx).add(r2_.mul(dy)).mul(det.sign()).mul(bump), nn = normalize(o.n.mul(abs(det)).sub(gr.mul(smoothstep(.004, .0012, length(px)))))
-    return lit(o, c, { rough: mix(float(.62), float(.9), grey), n: nn }) })()
+    return frontFacing.select(lit(o, c, { rough: mix(float(.62), float(.9), grey), n: nn }), vec3(.006, .005, .004)) })()
   // ---- wood underfoot and under the house
   const m2 = base(); m2.colorNode = Fn(() => {
     const o = from(), y = U.year, k = o.kind, r1 = fract(o.rn.mul(7.31)), r2 = fract(o.rn.mul(23.7)), r3 = fract(o.rn.mul(61.9)), along = o.q.x, across = o.q.y, round = is(k, 'pile'), soff = is(k, 'soffit')
@@ -67,7 +69,7 @@ export async function house (sun, air, sky, { small = false } = {}) {
   for (const [k, c] of Object.entries(M.groups)) { const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, A[a]); g.setIndex(new THREE.BufferAttribute(f.idx.slice(at, at + c * 3), 1)); at += c * 3; const o = new THREE.Mesh(g, mats[k]); o.frustumCulled = false; group.add(o); meshes[k] = [o]; for (const s of k === 'inside' ? [sun.scene] : [sun.scene, sun.wide]) { const q = new THREE.Mesh(g, dark); q.frustumCulled = false; s.add(q); meshes[k].push(q) } }
   // ---- glass
   const pane = (p, rail) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeVertexNormals(); const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.fog = false; const vp = positionWorld, v = normalize(cameraPosition.sub(vp)), n0 = normalize(varying(attribute('normal', 'vec3'))), n = dot(n0, v).greaterThan(0).select(n0, n0.negate()), c = max(dot(n, v), 0), fr = float(.05).add(float(.95).mul(pow(c.oneMinus(), 5))).mul(rail ? 1.15 : 1.7).min(rail ? .62 : .9), r = reflect(v.negate(), n), dust = noise(vp.xy.add(vp.z).mul(7)).mul(.5).add(.5).mul(smoothstep(0, 9, U.year)).mul(U.kept.oneMinus())
-    const film = dust.mul(rail ? .075 : .05), back = seenIn(vp, r); m.colorNode = Fn(() => { const a = clamp(fr.add(film), 0, 1); return back.mul(fr).add(vec3(.62, .64, .58).mul(film).mul(sun.at(vp, n, { taps: 1 }).mul(.9).add(.5))).div(a) })(); m.opacityNode = clamp(fr.add(film), 0, 1); const o = new THREE.Mesh(g, m); o.renderOrder = rail ? 6 : 5; o.frustumCulled = false; group.add(o); return o }
+    const film = dust.mul(rail ? .042 : .04), back = seenIn(vp, r); m.colorNode = Fn(() => { const a = clamp(fr.add(film), 0, 1); return back.mul(fr).add(vec3(.62, .64, .58).mul(film).mul(sun.at(vp, n, { taps: 1 }).mul(.9).add(.5))).div(a) })(); m.opacityNode = clamp(fr.add(film), 0, 1); const o = new THREE.Mesh(g, m); o.renderOrder = rail ? 6 : 5; o.frustumCulled = false; group.add(o); return o }
   const panes = () => { pane(f.gwall, false); pane(f.grail, true) }
   // what a board has had: which one a ray meets, and the sun, rain and damp that reach it
   const proxy = new THREE.Mesh(); proxy.matrixAutoUpdate = false; proxy.matrixWorld.makeScale(...M.size).setPosition(...M.lo); proxy.material.side = THREE.DoubleSide
