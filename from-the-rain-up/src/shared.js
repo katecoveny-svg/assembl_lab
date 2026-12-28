@@ -5,13 +5,14 @@ const HERE = new URL('../light/', document.currentScript?.src || import.meta.url
 export const BASE = { url: HERE }
 export const at = n => new URL(n, BASE.url).href + '?v=' + ISSUE
 export const ISSUE = '1'
-const bad = n => { throw new Error('Could not load ' + n) }
+// asks again if a file does not come: a phone between towers, or the minute after a release when a copy of it has not arrived yet
+export async function get (url) { for (let i = 0; ; i++) { try { const r = await fetch(url, i ? { cache: 'reload' } : undefined); if (r.ok) return r; throw new Error(r.status + ' ' + url) } catch (e) { if (i > 2) throw e } await new Promise(d => setTimeout(d, 600 + i * 1400)) } }
 export async function pack (name, Kind) {
-  const r = await fetch(at(name + '.pack')); if (!r.ok) bad(name)
+  const r = await get(at(name + '.pack'))
   const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return new Kind(b)
 }
 export async function picture (name, { srgb = true, mips = true, wrapS, wrapT, aniso = 8, flip = false } = {}) {
-  const r = await fetch(at(name + '.webp')); if (!r.ok) bad(name)
+  const r = await get(at(name + '.webp'))
   const im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: flip ? 'flipY' : 'none' })
   const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter
   t.wrapS = wrapS || THREE.ClampToEdgeWrapping; t.wrapT = wrapT || THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t

@@ -43,6 +43,25 @@ test('home is one journey: the yacht, four places to stop with a tool at each, t
   }
 });
 
+test('the newest four come before the list, each a film over its own first picture', () => {
+  const part = html.match(/<section class="new"[\s\S]*?<\/section>/)[0], list = html.match(/<section class="more"[\s\S]*?<\/section>/)[0];
+  assert.ok(html.indexOf(part) < html.indexOf(list));
+  assert.match(html, /<a class="go" href="#new">/);
+  assert.deepEqual(hrefs(part).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/nothing-made-up/', '/year-thirty/']);
+  for (const url of hrefs(part)) assert.ok(!hrefs(list).includes(url), url);
+  const films = [...part.matchAll(/data-film="([a-z]+)"/g)].map(m => m[1]);
+  assert.equal(films.length, 4);
+  for (const f of films) for (const [end, most] of [['.webp', 3e5], ['-small.webp', 1.2e5], ['.hevc.mp4', 2.6e6], ['.mp4', 2.8e6], ['-small.mp4', 1.6e6]]) {
+    const size = fs.statSync(new URL('lab/ui/new/' + f + end, root)).size;
+    assert.ok(size > 2000 && size < most, f + end + ' ' + size);
+  }
+  // They play only while they are seen, never by themselves with reduced motion or on a data saver, and the pause button stops them.
+  assert.doesNotMatch(html, /<video|autoplay/);
+  assert.match(js, /if\(paused\|\|!f\.seen\)return f\.video\?\.pause\(\)/);
+  assert.match(js, /!navigator\.connection\?\.saveData/);
+  assert.match(read('lab/ui/home.css'), /\.on-paper:not\(\.films\) \.motion\{visibility:hidden\}/);
+});
+
 test('standalone flight, old bookmarks and direct links survive', () => {
   assert.match(html, /'#flight'[\s\S]*'#lidar-about'[\s\S]*location\.replace\('\/tamaki-from-the-air\/'/);
   assert.match(html, /location\.replace\('\/catalogue\/' \+ location\.search \+ location\.hash/);

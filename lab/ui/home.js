@@ -4,7 +4,7 @@
 import {views} from '/agency-home/showcase/views.js?v=2'
 import {closer} from '/agency-home/showcase/closer.js?v=1'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
-const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),more=document.querySelector('.more')
+const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),fresh=document.querySelector('.new')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
@@ -33,7 +33,7 @@ function measure(){
   if(i===3){const gone=laid+sheet.offsetHeight;marks.push([laid-h,3.20],[laid,OVER+.02],[gone-h,OVER+.05],[gone,3.63],[gone+(y-gone)*.33,3.765])}
   marks.push([y,i+1-(i===3?.028:.12)],[y+Math.max(1,long),i+1+.12])
  }
- marks.push([top(more),4.6])
+ marks.push([top(fresh),4.6])
 }
 function where(y){
  let i=0;while(i<marks.length-2&&y>marks[i+1][0])i++
@@ -41,7 +41,7 @@ function where(y){
 }
 function frame(t){
  job=0
- const h=hold.clientHeight,cover=sheet.getBoundingClientRect(),list=more.getBoundingClientRect()
+ const h=hold.clientHeight,cover=sheet.getBoundingClientRect(),list=fresh.getBoundingClientRect()
  const past=!paused&&list.top<=0
  hold.classList.toggle('past',past)
  if(document.hidden)return
@@ -54,6 +54,7 @@ function frame(t){
  if(!paused){if(scrollY<laid-1)at=Math.min(at,OVER-.01);else at=Math.max(at,OVER+.01)}
  paper.style.visibility=cover.bottom<0||cover.top>h?'hidden':''
  body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40||list.top<40)
+ body.classList.toggle('films',list.top<40&&list.bottom>h*.6)
  // Whether there is sky behind the header, or a ceiling.
  const seen=!!scene&&able(scene,paused?0:at),place=paused?where(scrollY):at,under=(a,b)=>place>a&&place<b
  body.classList.toggle('indoors',seen?under(.85,1.38)||under(2.35,3.735):under(.48,1.48)||under(2.48,3.79))
@@ -102,9 +103,14 @@ function setMotion(value){
  paused=value;body.classList.toggle('resting',value);body.classList.toggle('moving',!value)
  motion.textContent=value?'Play motion':'Pause motion';motion.setAttribute('aria-pressed',value);last=0
  if(!value&&!scene)open()
- measure();wake()
+ measure();wake();for(const f of films)f.roll()
 }
-motion.onclick=()=>setMotion(!paused)
+// Pausing sets the journey out as pictures, which makes the page shorter. Whoever is past it stays where they were.
+motion.onclick=()=>{
+ const was=fresh.getBoundingClientRect().top,root=document.documentElement.style;root.overflowAnchor='none';setMotion(!paused)
+ if(was<innerHeight)scrollBy({top:fresh.getBoundingClientRect().top-was,behavior:'instant'})
+ setTimeout(()=>root.overflowAnchor='',300)
+}
 calm.addEventListener('change',()=>setMotion(calm.matches))
 addEventListener('pointermove',e=>{
  if(paused||e.pointerType==='touch')return
@@ -128,6 +134,28 @@ for(const group of document.querySelectorAll('.try'))group.addEventListener('cli
  scene?.dress(group.dataset.room,pick.dataset.rgb.split(',').map(Number));wake()
  if(!pick.dataset.palette)return
  const link=group.parentElement.querySelector('.open'),url=new URL(link.href);url.searchParams.set('palette',pick.dataset.palette);link.href=url.href
+})
+
+// The newest tools, each at work in a film of itself. It is fetched as it comes near and plays while you can see it. The still under it is
+// its own first picture, so nothing shows if a film is slow, or not wanted, or never comes.
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+const films=[...document.querySelectorAll('.film')].map(box=>{
+ const f={near:false,seen:false,video:null,roll(){
+  if(paused||!f.seen)return f.video?.pause()
+  if(f.near&&!f.video&&!navigator.connection?.saveData)f.load()
+  f.video?.play()?.catch(()=>{})
+ },async load(){
+  const v=f.video=document.createElement('video'),tight=innerWidth<700,hevc=!tight&&v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"')
+  v.muted=v.loop=v.playsInline=true;v.disableRemotePlayback=true;v.setAttribute('aria-hidden','true')
+  v.addEventListener('playing',()=>box.classList.add('on'),{once:true})
+  let kind=tight?'-small':hevc?'.hevc':''
+  v.addEventListener('error',()=>{box.classList.remove('on');if(kind==='.hevc'){kind='';get()}})
+  const get=async()=>{for(let i=0;i<3;i++)try{const r=await fetch(`/lab/ui/new/${box.dataset.film}${kind}.mp4?v=1`,i?{cache:'reload'}:{});if(!r.ok)throw r.status;v.src=URL.createObjectURL(await r.blob());return f.roll()}catch{await wait(900*(i+1))}}
+  box.append(v);get()
+ }}
+ new IntersectionObserver(([e])=>{f.near=e.isIntersecting;if(f.near&&!f.video&&!paused&&!navigator.connection?.saveData)f.load()},{rootMargin:'70% 0px'}).observe(box)
+ new IntersectionObserver(([e])=>{f.seen=e.intersectionRatio>.28;f.roll()},{threshold:[0,.3]}).observe(box)
+ return f
 })
 
 // In the list, the picture of a tool follows the pointer.
