@@ -1280,6 +1280,8 @@ export const projectPlan: Project = {
       groundAt: (x, z) => (onModelGround ? onModelGround.yAt(x, z) : groundAt(x, -z)),
       onChange: () => brandSuiteRef?.refresh(),
       opened: input.kind !== 'plan',
+      // profiled metal on the drawings: the panel's nearest is ribbed steel in charcoal
+      drawn: input.kind === 'plan' && (input.plan.buildings[0] as unknown as { finish?: { claddingProfile?: string } } | undefined)?.finish?.claddingProfile === 'metal' ? { cladding: 'colorsteel-marine' } : undefined,
     });
     const brandSuite = mountPracticeBrandAndAgents({
       app,
