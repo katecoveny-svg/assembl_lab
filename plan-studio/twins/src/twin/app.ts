@@ -316,6 +316,7 @@ export class App {
     this.initInspector();
     this.initWalk();
     this.initShare();
+    if (this.traced && !/[?&](slow|record)\b/.test(location.search)) await this.prime();   // whatever has come in the meantime: the garden does
     this.paused = /[?&](slow|record)\b/.test(location.search) && !!this.traced;   // slow light first: the page draws nothing until that is ready (drop/slow.mjs)
     this.renderer.setAnimationLoop(() => this.frame());
     this.log(this.webgpu ? 'Ready. Drag to orbit, scroll to zoom, click a part to inspect it.' : 'Ready on the WebGL 2 fallback. Drag to orbit, click a part to inspect it.');
@@ -784,10 +785,11 @@ export class App {
       // nothing is to be drawn yet: left alone, the whole scene's depths would be drawn afresh every few surfaces
       for (const n of this.before) n.updateBefore = () => undefined;
       if (!this.pipeline || !this.passes.length) await make();
-      // as three.js has it in PassNode.compileAsync, for a few things as well as for all of them
+      // as three.js has it in PassNode.compileAsync, for a few things as well as for all of them. The last pass asks for the ones before it from inside itself, so they are drawn in its context
       else for (const p of this.passes) {
+        const inside = this.passes[this.passes.length - 1];
         const to = r.getRenderTarget(), m = r.getMRT(), c = r.contextNode, size = r.getDrawingBufferSize(new THREE.Vector2()); p.renderTarget.samples = p.options.samples === undefined ? r.samples : p.options.samples; p.setSize(size.width, size.height);
-        r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (p.contextNode !== null) r.contextNode = p._getContextNode(r); try { await make(); } finally { r.setRenderTarget(to); r.setMRT(m); r.contextNode = c; }
+        r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (inside.contextNode !== null) r.contextNode = inside._getContextNode(r); try { await make(); } finally { r.setRenderTarget(to); r.setMRT(m); r.contextNode = c; }
       }
     } catch (e) { console.warn('surfaces are made ready as they are met instead', e); } finally { for (const n of this.before) delete n.updateBefore; }
     // and what stands round it once more, for the windows to mirror: that is drawn on its own, without the building
