@@ -85,23 +85,16 @@ body.resting .choose,body.resting #trim{display:none}
 body.resting .stop{--bars:0px}
 body.resting *{transition:none!important;animation:none!important}
 
-/* Sound and pause. */
+/* Clicks and pause. */
 #playback{position:fixed;right:var(--edge);top:calc(100svh - var(--base) - 46px);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:var(--ink)}
 #playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:var(--paper);transition:background .35s,color .35s}
-#audio{padding:0 16px!important}
-.waves{display:flex;gap:2px;align-items:center;height:18px}
-.waves i{width:1.5px;height:6px;background:currentColor}
-.waves i:nth-child(2){height:13px;animation-delay:-.5s}
-.waves i:nth-child(3){height:9px;animation-delay:-.2s}
-.waves i:nth-child(4){height:15px;animation-delay:-.66s}
-.waves i:nth-child(5){height:5px;animation-delay:-.32s}
-[aria-pressed=true] .waves i{animation:wave .85s infinite alternate}
-@keyframes wave{from{transform:scaleY(.28)}to{transform:scaleY(1.45)}}
+#hush svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#hush[aria-pressed=true] .off,#hush[aria-pressed=false] .arc{display:none}
 #motion span{width:10px;height:13px;border-inline:3px solid}
 .resting #motion span{width:0;height:0;margin-left:3px;border:7px solid transparent;border-left:11px solid;border-right:0}
 .contacting #playback{visibility:hidden}
 
-/* The evening ends on paper: how we can help, as a list you can read. A picture follows the pointer. */
+/* The evening ends on paper: what we make, each with a picture of it on the line. The picture opens out beside the pointer (peek.js). */
 .useful{position:relative;z-index:4;overflow:clip;background:var(--paper);padding:clamp(96px,18svh,200px) var(--edge) clamp(70px,14svh,160px)}
 .useful-head{display:grid;grid-template-columns:1.2fr 1fr 22px;gap:18px 30px;align-items:end;margin-bottom:clamp(40px,8svh,92px)}
 .useful h2{font-size:clamp(46px,min(6.6vw,12.6svh),122px);letter-spacing:-.056em;line-height:.98;max-width:7ch}
@@ -112,7 +105,12 @@ body.resting *{transition:none!important;animation:none!important}
 .tools strong{font-weight:400;font-size:clamp(25px,2.9vw,50px);line-height:1.06;letter-spacing:-.045em;text-wrap:balance}
 .tools span{color:var(--mute);font-size:clamp(15px,1.2vw,19px);line-height:1.4}
 .tools svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.3}
-.tools img{position:fixed;left:0;top:0;width:min(27vw,430px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px;pointer-events:none;opacity:0;visibility:hidden;translate:var(--x,0) var(--y,0);scale:.94;transition:opacity .3s,scale .5s cubic-bezier(.2,.8,.2,1),visibility .3s;z-index:5}
+.tools img{object-fit:cover;border-radius:10px}
+.peek{position:fixed;left:0;top:0;z-index:7;width:min(38vw,660px);aspect-ratio:16/10;border-radius:14px;overflow:hidden;pointer-events:none;opacity:0;scale:.93;background:var(--blush);box-shadow:0 30px 70px -22px rgb(51 33 47/.42);transition:opacity .22s,scale .5s cubic-bezier(.2,.85,.25,1)}
+.peek.on{opacity:1;scale:1}
+.peek img{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:0;transition:opacity .3s}
+.peek img.on{opacity:1}
+.peek p{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);padding:.62em 1.05em;border-radius:22px;background:var(--paper);color:var(--ink);font-size:clamp(14px,1.05vw,17px);line-height:1.3;letter-spacing:-.012em}
 .useful>.pill{margin-top:clamp(30px,6svh,60px);background:none;border:1px solid #33212f66}
 
 /* The enquiry, on pale rose. */
@@ -163,14 +161,26 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  nav .pill:hover{background:#fff;color:var(--ink);border-color:#fff}
  .contacting nav .pill:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 }
-@media(hover:hover) and (min-width:900px){.tools a:hover{padding-left:22px}.tools:hover a:not(:hover){opacity:.45}.tools a:hover img{opacity:1;visibility:visible;scale:1}}
+/* With a pointer: big names, each with its picture set into the line like a word. The sentence about it comes up with the picture. */
+@media(hover:hover) and (pointer:fine) and (min-width:900px){
+ .tools{--t:clamp(38px,min(5.2vw,9.4svh),104px)}
+ .tools a{grid-template-columns:auto 1fr auto;column-gap:clamp(20px,1.9vw,38px);padding:clamp(14px,2.2svh,26px) 0}
+ .tools strong{font-size:var(--t);line-height:1.08;letter-spacing:-.052em}
+ .tools img{order:0;width:calc(var(--t)*2.7);height:calc(var(--t)*.88);border-radius:calc(var(--t)*.15);transition:opacity .25s,scale .45s cubic-bezier(.2,.85,.25,1)}
+ .tools svg{order:1;width:28px}
+ .tools span:not([lang]){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .tools a.peeked{padding-left:22px}
+ .tools a.peeked img{opacity:0;scale:.86}
+ .tools:has(.peeked) a:not(.peeked){opacity:.4}
+}
 @media(max-width:899px){.useful-head{grid-template-columns:1fr}.useful h2{max-width:9ch}}
 /* No pointer to follow, so each picture sits above its name and the whole of it is the link. */
-@media(hover:none),(max-width:899px){
+@media(hover:none),(pointer:coarse),(max-width:899px){
+ .peek{display:none}
  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:52px 28px;border:0}
  .tools li{border:0}
  .tools a{grid-template-columns:1fr;gap:7px;padding:0}
- .tools img{order:-1;position:static;width:100%;margin-bottom:11px;opacity:1;visibility:visible;translate:none;scale:none;transition:none;background:var(--blush);outline:1px solid #33212f1a;outline-offset:-1px}
+ .tools img{order:-1;width:100%;height:auto;aspect-ratio:16/10;margin-bottom:11px;background:var(--blush);outline:1px solid #33212f1a;outline-offset:-1px}
  .tools strong{font-size:clamp(28px,7.4vw,34px)}
  .tools span{font-size:17px;line-height:1.42;max-width:34ch;color:var(--soft);text-wrap:pretty}
  .tools svg{display:none}
@@ -208,8 +218,6 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  #buyer,#offer,#draft{inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0 var(--edge) max(28px,env(safe-area-inset-bottom));border-radius:0}
  .dialog-head{padding:max(12px,env(safe-area-inset-top),2.4svh) 0 14px;z-index:1}
  .work-grid{grid-template-columns:1fr;gap:34px}
- #audio{padding:0!important}
- #audio-state{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
 @media(max-width:350px){
  .say{bottom:calc(var(--bars) + var(--base) + 56px)}
@@ -222,5 +230,5 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  .arrival p,.say p:not(.note),.note{display:none}
  .say{bottom:calc(var(--bars) + 20px)}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.waves i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(forced-colors:active){.pill,.try button,.go{border:1px solid}}
