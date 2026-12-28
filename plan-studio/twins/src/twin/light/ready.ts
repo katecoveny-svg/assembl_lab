@@ -8,7 +8,7 @@
 // is one. So its own list is made with it, and gone through here. This reaches into the insides of r187; `can` says whether they are as expected, and
 // where they are not compileAsync is used as it comes.
 import * as THREE from 'three/webgpu';
-import { ahead } from '../../objects/tex';
+import { ahead, patient } from '../../objects/tex';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Inside = any;
@@ -16,11 +16,11 @@ type Inside = any;
 const WORN = ['side', 'vertexNode', 'colorNode', 'depthNode', 'positionNode', 'alphaMap', '_alphaTest', 'transparent', 'displacementMap', 'displacementScale', 'displacementBias'];
 /** and what it changes on itself */
 const SET = ['_renderTarget', '_activeCubeFace', '_activeMipmapLevel', '_mrt', 'contextNode', 'lighting', 'toneMapping', 'outputColorSpace', 'opaque', 'transparent', 'depth', 'stencil', '_callDepth', '_currentRenderContext', '_currentSourceMaterial'];
-interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[]; /** what it is covered with is still being drawn */ wait?: Promise<unknown> }
+interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[]; /** what it is covered with is still being drawn, and there is no putting a blank in its place */ wait?: Promise<Item> }
 export interface How { /** something is on the screen already: a little at a time, between one frame and the next */ calm?: boolean; /** its shadows are drawn from somewhere else */ bare?: boolean; /** everything in this scene, and not only what is in view */ wide?: THREE.Scene }
 
-/** what a surface is covered with, if that is still to be drawn: it is sent for */
-const covering = (m: Inside) => { const all = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'emissiveMap'].map((k) => ahead(m[k])).filter((p) => p); return all.length ? Promise.all(all) : undefined; };
+/** What a surface is covered with, if that is still to be drawn: it is sent for. A blank can stand in for one until then, except for a copy, which three.js takes to be there already */
+const covering = (m: Inside) => { const soft: Promise<unknown>[] = [], hard: Promise<unknown>[] = []; for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'emissiveMap']) { const p = ahead(m[k]); if (p) (m[k].version ? hard : soft).push(p); } return { soft, hard }; };
 
 export class Ready {
   readonly can: boolean; private r: Inside; private since = 0; private turn = 1e9;
@@ -54,7 +54,7 @@ export class Ready {
   }
   /** goes through `act`, which draws something, without drawing it. Resolves to how many surfaces were new, once the graphics card has every one of them */
   async go(act: () => void, how: How = {}): Promise<number> {
-    const r = this.r, calm = !!how.calm, items: Item[] = [], asked = new Set<string>(), flying = new Set<Promise<unknown>>(), N = r._nodes, P = r._pipelines, id = (q: Inside) => q?.uuid ?? q?.id ?? '-'; let fresh = 0;
+    const r = this.r, calm = !!how.calm, items: Item[] = [], asked = new Set<string>(), flying = new Set<Promise<unknown>>(), late: Item[] = [], blanks: { i: Item; ro: Inside; p: Promise<unknown> }[] = [], N = r._nodes, P = r._pipelines, id = (q: Inside) => q?.uuid ?? q?.id ?? '-'; let fresh = 0;
     // a picture inside a picture is only listed the first time it comes up. What is made once and kept, such as a softened sky, really is made
     const draw = (scene: Inside, camera: Inside) => {
       if (!scene.isScene && !scene.isQuadMesh) return Object.getPrototypeOf(r).render.call(r, scene, camera); const t = r._renderTarget, key = [id(scene), id(scene.material), id(camera), t ? id(t.texture) : 'screen', r._activeCubeFace, r._activeMipmapLevel].join();
@@ -62,26 +62,28 @@ export class Ready {
     };
     const without = (f: () => void) => { r.render = draw; try { f(); } finally { delete r.render; } };
     without(act); this.since = performance.now();
-    for (let k = 0; k < items.length; k++) {
-      const i = items[k];
-      // (one whose covering is still being drawn, by somebody else, goes to the end of the line)
-      if (i.wait) await i.wait; else if ((i.wait = covering(i.m))) { items.push(i); continue; }
-      let undo = this.as(i);
+    for (let k = 0; k < items.length || late.length; ) {
+      let i: Item, soft: Promise<unknown>[] = [];
+      if (k < items.length) { const next = (i = items[k++]), c = covering(i.m); soft = c.soft; if (c.hard.length) { i.wait = Promise.all(c.hard).then(() => next); late.push(i); continue; } }
+      else { i = await Promise.race(late.map((q) => q.wait!)); late.splice(late.indexOf(i), 1); }
+      let undo = this.as(i); patient.on = true;
       try {
         const ro = r._objects.get(i.o, i.m, i.scene, i.camera, i.lights, i.set[SET.indexOf('_currentRenderContext')], i.clip, i.pass);
         if (i.scene.isQuadMesh || i.o.isQuadMesh || !(N.get(ro).nodeBuilderState && P.get(ro).pipeline)) {
           ro.drawRange = i.o.geometry.drawRange; ro.group = i.group; fresh++;
-          if (calm) await N.getForRenderAsync(ro, async () => { if (performance.now() - this.since < 6) return; undo(); await this.rest(true); undo = this.as(i); }); else N.getForRender(ro);
+          if (calm) await N.getForRenderAsync(ro, async () => { if (performance.now() - this.since < 6) return; undo(); patient.on = false; await this.rest(true); undo = this.as(i); patient.on = true; }); else N.getForRender(ro);
           // the pictures it needs first are listed after it: its shadows too, which three.js keeps out of this. A shadow that was waiting to be drawn still is
           const lit: Inside[] = []; for (const l of i.lights?._lights ?? []) if (l.castShadow && l.shadow) { lit.push([l.shadow, l.shadow.needsUpdate, l.shadow.autoUpdate]); l.shadow.needsUpdate = !how.bare; l.shadow.autoUpdate = false; }
           r._precompilationState = null; try { without(() => N.updateBefore(ro)); } finally { r._precompilationState = i; for (const [s, v, a] of lit) { s.needsUpdate = v; s.autoUpdate = a; } }
-          r._geometries.updateForRender(ro); N.updateForRender(ro); r._bindings.updateForRender(ro); const made: Promise<unknown>[] = []; P.getForRender(ro, made); N.updateAfter(ro);
+          r._geometries.updateForRender(ro); N.updateForRender(ro); r._bindings.updateForRender(ro); const made: Promise<unknown>[] = []; P.getForRender(ro, made); N.updateAfter(ro); if (soft.length) blanks.push({ i, ro, p: Promise.all(soft) });
           if (made.length) { const all: Promise<unknown> = Promise.all(made).catch(() => undefined).then(() => flying.delete(all)); flying.add(all); }
         }
-      } catch (e) { console.warn('one surface is got ready when it is met instead', i.m?.name, e); } finally { undo(); }
+      } catch (e) { console.warn('one surface is got ready when it is met instead', i.m?.name, e); } finally { undo(); patient.on = false; }
       while (calm && flying.size >= 12) await Promise.race(flying);
       if (performance.now() - this.since > (calm ? 6 : 45)) await this.rest(calm);
     }
+    // and what was blank is put in as it comes
+    for (const { i, ro, p } of blanks) { await p; const undo = this.as(i); try { r._bindings.updateForRender(ro); } catch (e) { console.warn('a covering is put on when it is met instead', e); } finally { undo(); } if (performance.now() - this.since > (calm ? 6 : 45)) await this.rest(calm); }
     await Promise.all(flying); return fresh;
   }
 }

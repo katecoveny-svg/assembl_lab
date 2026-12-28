@@ -21,6 +21,8 @@ export interface PBRSet {
 // wanted soon can be sent for (`ahead`): it is drawn by a worker while the page gets on. If it is looked at before that, it is drawn here and then.
 
 interface Sheet { draw(): HTMLCanvasElement[]; ahead(): Promise<void> | null; mean(): RGB }
+/** while this is on, one that is still to be drawn looks empty to whoever looks at it, and is not drawn there and then: three.js puts a blank in its place until it comes (light/ready.ts) */
+export const patient = { on: false };
 /** by what holds the picture, which a copy of a texture shares with it */
 const sheets = new WeakMap<object, Sheet>();
 const canvases = (size: number, all: Uint8ClampedArray<ArrayBuffer>[]) => all.map((data) => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d')!.putImageData(new ImageData(data, size, size), 0, 0); return c; });
@@ -45,10 +47,11 @@ function send(key: Key, args: unknown[]): Promise<Uint8ClampedArray<ArrayBuffer>
 
 /** Runs a surface's arithmetic over a size×size tile, once it is wanted: see recipes.ts for what that gives. `from`: where a worker can find the same */
 function bake(size: number, tile: number, fn: Recipe['fn'], strength: number, name: string, from?: [Key, unknown[]]): PBRSet {
-  let drawn: HTMLCanvasElement[] | null = null, coming: Promise<void> | null = null, whole: RGB | null = null;
+  let drawn: HTMLCanvasElement[] | null = null, coming: Promise<void> | null = null, whole: RGB | null = null; const mine: THREE.Texture[] = [];
+  const done = (all: Uint8ClampedArray<ArrayBuffer>[]) => { drawn = canvases(size, all); for (const t of mine) t.needsUpdate = true; return drawn; };
   const sheet: Sheet = {
-    draw: () => (drawn ??= canvases(size, pixels({ size, fn, strength }))),
-    ahead: () => (drawn || !from ? null : (coming ??= send(...from).then((all) => { if (all) drawn ??= canvases(size, all); else sheet.draw(); }))),
+    draw: () => drawn ?? done(pixels({ size, fn, strength })),
+    ahead: () => (drawn || !from ? null : (coming ??= send(...from).then((all) => { if (!drawn) done(all ?? pixels({ size, fn, strength })); }))),
     // its colour as a whole, in linear light, from a sprinkling of its texels: what the light solver asks after, which is no reason to draw it
     mean: () => {
       if (whole) return whole;
@@ -58,8 +61,8 @@ function bake(size: number, tile: number, fn: Recipe['fn'], strength: number, na
     },
   };
   const tex = (which: number, srgb: boolean, suffix: string) => {
-    const t = new THREE.CanvasTexture(null as unknown as HTMLCanvasElement), source = t.source; sheets.set(source, sheet);
-    Object.defineProperty(source, 'data', { configurable: true, enumerable: true, get: () => sheet.draw()[which], set: (value) => Object.defineProperty(source, 'data', { configurable: true, enumerable: true, writable: true, value }) });
+    const t = new THREE.CanvasTexture(null as unknown as HTMLCanvasElement), source = t.source; sheets.set(source, sheet); mine.push(t); t.version = 0;   // (nothing to show yet, as three.js has it for a picture that is still loading)
+    Object.defineProperty(source, 'data', { configurable: true, enumerable: true, get: () => (patient.on && !drawn ? null : sheet.draw()[which]), set: (value) => Object.defineProperty(source, 'data', { configurable: true, enumerable: true, writable: true, value }) });
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;

@@ -165,7 +165,7 @@ function length(q,P){const l=document.createElement('label');l.className='long';
 const busy=v=>body.classList.toggle('ask-busy',v)
 /** asks it. `known`: what was meant, where a thing that was pressed says so already */
 async function ask(text,known){
- if(!on||!String(text).trim())return;const me=++turn;typing++;E.stop();E.land();const q=known?{...known,kind:known.kind??'fit',said:W.tidyUp(text)}:W.meant(text,{rooms:names,here:E.room,last});box.value='';$('askQ').textContent=W.cap(String(text).trim());if(document.activeElement===box&&matchMedia('(pointer: coarse)').matches)box.blur();busy(true);body.classList.add('asked','ask-wait');next(q)
+ if(!on||!String(text).trim())return;const me=++turn;typing++;E.stop();E.land();const q=known?{...known,kind:known.kind??'fit',said:W.tidyUp(text)}:W.meant(text,{rooms:names,here:E.room,last});box.value='';$('askQ').textContent=W.cap(String(text).trim());if(document.activeElement===box&&matchMedia('(pointer: coarse)').matches)box.blur();busy(true);body.classList.add('asked','ask-wait');next(q);if(warming){await warming;if(me!==turn)return;E.ready(false)}
  try{await(DO[q.kind]??DO.no)(q,me)}catch(e){console.warn('that could not be answered',e);if(me===turn)say('Something went wrong working that out. Try asking it another way.')}
  if(me!==turn||!on)return;busy(false);body.classList.remove('ask-wait');if(q.kind!=='no')last=q;next(q)
 }
@@ -192,7 +192,7 @@ function tick(t){
 new IntersectionObserver(([e])=>{away=!e.isIntersecting;was=0},{threshold:.12}).observe(stage)
 addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(document.activeElement===box&&box.value)box.value='';else if(!inpage)shut()})
 
-let opening=false,queued=null
+let opening=false,queued=null,warming=null
 // shown inside another page of ours (/ask-the-house/), that page may ask something too
 if(inpage)addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||typeof e.data?.ask!=='string')return;const t=e.data.ask.slice(0,140);e.source.postMessage({asked:e.data.ask},location.origin);if(on&&root.classList.contains('live'))ask(t);else queued=t})
 /** `straight`: the page came here first, so nothing has been drawn yet */
@@ -201,10 +201,13 @@ export async function open(straight=false){
  if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
  if(!straight){root.classList.add('blink');await wait(200)}app.paused=true
  // the light is followed and the surfaces in view are got ready at the same time; and then whatever has come in the meantime
- const light=E.enter(9.25,md),v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await Promise.all([app.prime(),light])
- if(!app.traced.plan){E.ready(false);shut();return false}
- await app.prime();E.ready(false);app.updateInterior(9)
- if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
+ const light=E.enter(9.25,md),v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();await Promise.all([app.prime(),light])
+ if(!app.traced.plan){shut();return false}
+ await app.prime();app.updateInterior(9)
+ if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick)
+ // what the answers are drawn with is got ready with the other rooms, now that there is a picture, and the first of them waits for it
+ const me=turn;E.ready(true);warming=Promise.race([app.rest(),wait(4e3)]).then(()=>{warming=null;if(me===turn)E.ready(false)})
+ root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }
 export function shut(){
  if(!on)return;turn++;typing++;on=false;worn.clear();body.classList.remove('asking','ask-busy','ask-wait','asked');panel.hidden=true;tags.hidden=true;tags.replaceChildren();marks.clear();offer('');app.pickHook=null;placed=false;day=null;void E.leave();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
