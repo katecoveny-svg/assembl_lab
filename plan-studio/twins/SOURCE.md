@@ -164,6 +164,10 @@ drawn, measured or surveyed. Everything we put in ourselves is gone from that si
   the same atlas (`TracedLight.beside`), so a surface past the line only looks further in and costs no more to draw.
 - **The words** a touch says are in `drop/record-words.mjs`, and never say more than the part's own `source` and `note`.
   `tests/live/nothing-made-up.test.mjs` checks them against every part of the example (`fixtures/on-record-parts.json`).
+- **A plan somebody drops in.** A floor plan has walls and openings, and nothing else is on record: `traced` and `ai` count as the drawing, while
+  the roof, the ceiling, the piles, the floor level and the planting are marked `assumed` or `proposed` in `homes.ts` and `nativeTrees.ts`, so
+  they go. The ground nobody measured turns to blank paper (`userData.sheet`, no contour lines). The words for it are `yours()` in
+  `record-words.mjs`, checked against `fixtures/on-record-own-plan.json`.
 - **The number** counts furniture, fittings and plants one by one (`OnRecord.count`). Finishes, lights, framing and ground cover are not in it.
 
 The stair rails stand on posts now: clear glass alone left them hanging in the air from any distance. The barrier is still marked as assumed.
