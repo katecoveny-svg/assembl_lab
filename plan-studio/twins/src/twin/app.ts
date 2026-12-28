@@ -108,6 +108,9 @@ export interface Project {
 }
 
 type Saver = (name: string, blob: Blob) => Promise<void>;
+/** as much of three.js's renderer, and of a pass over the scene, as `prime` has to do with */
+interface Drawer { compileAsync(o: THREE.Object3D, c: THREE.Camera, s?: THREE.Scene): Promise<void>; getRenderTarget(): unknown; setRenderTarget(t: unknown, face?: number): void; getMRT(): unknown; setMRT(m: unknown): void; contextNode: unknown; samples: number; getDrawingBufferSize(v: THREE.Vector2): THREE.Vector2 }
+interface Pass { renderTarget: { samples: number }; options: { samples?: number }; _mrt: unknown; contextNode: unknown; setSize(w: number, h: number): void; _getContextNode(r: unknown): unknown }
 
 const fmt = (n: number, d = 2) => n.toFixed(d);
 
@@ -445,7 +448,7 @@ export class App {
   /** every surface is put together afresh */
   /** everything a touch can find */
   roots() { return [this.modelRoot, this.plain].filter((o) => o.visible); }
-  relit() { const met = new Set<THREE.Material>(); this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) met.add(x); }); for (const m of met) m.needsUpdate = true; this.L.wake(this.scene); this.wake(2); }
+  relit() { this.known = new WeakMap(); const met = new Set<THREE.Material>(); this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) met.add(x); }); for (const m of met) m.needsUpdate = true; this.L.wake(this.scene); this.wake(2); }
   slowly(): Light.SlowLight | null { return this.traced?.plan ? (this.slow ??= new this.L.SlowLight(this)) : null; }
   /** every light is off, whatever the hour */
   private dark = false;
@@ -763,22 +766,34 @@ export class App {
   }
 
   /** what the picture is put together from, in the order it is drawn */
-  private passes: { compileAsync(r: unknown): Promise<void> }[] = [];
+  private passes: Pass[] = [];
   /** what the last of those has drawn for it first: contact shading, and the depths that is worked out from */
   private before: { updateBefore?: unknown }[] = [];
+  /** the things already made ready, each with the surface it had */
+  private known = new WeakMap<THREE.Object3D, unknown>();
   /** Has everything in the building made ready to draw, several surfaces at once and off the page's own thread. Left to the first frame, somebody's first
-   *  visit stands still for seconds while a graphics card goes through them one by one; and it does again at the first step into another room */
-  async prime() {
-    const r = this.renderer, was: THREE.Object3D[] = [], from = performance.now();
-    this.scene.updateMatrixWorld(); this.scene.traverseVisible((o) => { if (o.frustumCulled && ((o as THREE.Mesh).isMesh || (o as THREE.Line).isLine)) { was.push(o); o.frustumCulled = false; } });
-    // nothing is to be drawn yet: left alone, the whole scene's depths would be drawn afresh every few surfaces
-    for (const n of this.before) n.updateBefore = () => undefined;
-    try { if (this.pipeline && this.passes.length) for (const p of this.passes) await p.compileAsync(r); else await r.compileAsync(this.scene, this.camera); } catch (e) { console.warn('surfaces are made ready as they are met instead', e); }
-    for (const n of this.before) delete n.updateBefore;
+   *  visit stands still for seconds while a graphics card goes through them one by one; and it does again at the first step into another room.
+   *  What has been made ready before is passed over, unless `again`: when a lamp is added, every surface has it to learn about */
+  async prime(again = false) {
+    const r = this.renderer as unknown as Drawer, fresh: THREE.Object3D[] = [], was: THREE.Object3D[] = [], from = performance.now(); if (again) this.known = new WeakMap();
+    this.scene.updateMatrixWorld(); this.scene.traverseVisible((o) => {
+      const m = o as THREE.Mesh; if (!(m.isMesh || (o as THREE.Line).isLine)) return; if (this.known.get(o) !== m.material) { fresh.push(o); this.known.set(o, m.material); } if (o.frustumCulled) { was.push(o); o.frustumCulled = false; }
+    });
+    const few = fresh.length < 90 && fresh.length < was.length / 2, make = async () => { if (few) for (const o of fresh) await r.compileAsync(o, this.camera, this.scene); else await r.compileAsync(this.scene, this.camera); };
+    if (fresh.length) try {
+      // nothing is to be drawn yet: left alone, the whole scene's depths would be drawn afresh every few surfaces
+      for (const n of this.before) n.updateBefore = () => undefined;
+      if (!this.pipeline || !this.passes.length) await make();
+      // as three.js has it in PassNode.compileAsync, for a few things as well as for all of them
+      else for (const p of this.passes) {
+        const to = r.getRenderTarget(), m = r.getMRT(), c = r.contextNode, size = r.getDrawingBufferSize(new THREE.Vector2()); p.renderTarget.samples = p.options.samples === undefined ? r.samples : p.options.samples; p.setSize(size.width, size.height);
+        r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (p.contextNode !== null) r.contextNode = p._getContextNode(r); try { await make(); } finally { r.setRenderTarget(to); r.setMRT(m); r.contextNode = c; }
+      }
+    } catch (e) { console.warn('surfaces are made ready as they are met instead', e); } finally { for (const n of this.before) delete n.updateBefore; }
     // and what stands round it once more, for the windows to mirror: that is drawn on its own, without the building
     if (this.traced && this.pmrem && !this.around) try {
-      const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), to = cube.renderTarget as THREE.CubeRenderTarget, on = r.getRenderTarget();
-      this.around = true; for (const o of hide) o.visible = false; r.setRenderTarget(to as never, 0); const job = r.compileAsync(this.scene, cube.children[0] as THREE.PerspectiveCamera); for (const o of hide) o.visible = true;
+      const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), on = r.getRenderTarget();
+      this.around = true; for (const o of hide) o.visible = false; r.setRenderTarget(cube.renderTarget, 0); const job = r.compileAsync(this.scene, cube.children[0] as THREE.PerspectiveCamera); for (const o of hide) o.visible = true;
       try { await job; } finally { r.setRenderTarget(on); }
     } catch (e) { console.warn('what the windows mirror is made ready as it is met', e); }
     for (const o of was) o.frustumCulled = true; this.primed = performance.now() - from;

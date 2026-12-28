@@ -108,7 +108,7 @@ export class SlowLight {
     this.kept = { fov: a.camera.fov, enabled: c.enabled, max: c.maxPolarAngle, min: c.minPolarAngle, near: c.minDistance, far: c.maxDistance, damp: c.enableDamping, orbit: a.orbitOn }; c.enabled = false; c.enableDamping = false; c.maxPolarAngle = Math.PI - 0.02; c.minPolarAngle = 0.02; c.minDistance = 0.1; c.maxDistance = 1e4; a.orbitOn = false; a.controls.update();
     this.fit(); this.light.visible = true; this.group.visible = true; this.nodes.went.value = -1; this.nodes.gone.value = -9; await a.dusk(true);
     // every surface now has the lamp to learn about: they are made ready while its light is followed
-    this.primed = a.prime();
+    this.primed = a.prime(true);
   }
   private primed: Promise<void> | null = null;
   leave() {
