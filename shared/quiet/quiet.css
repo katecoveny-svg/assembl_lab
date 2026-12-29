@@ -15,7 +15,7 @@ html.quiet,html.quiet body{height:100%!important;margin:0!important;padding:0!im
 .q-mark,.q-pill,.q-dock,.q-line{background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42)}
 .q-mark{display:flex;align-items:center;gap:11px;height:56px;padding:0 22px;border-radius:28px;white-space:nowrap}
 .q-mark a{display:grid;align-content:center;height:100%;font-size:23px;font-weight:600;letter-spacing:-.045em;color:var(--ink);text-decoration:none}
-.q-mark h1{font:500 17px/1.2 Instrument,system-ui,sans-serif;letter-spacing:-.012em;margin:3px 0 0;padding:0;color:var(--ink)}
+.q-mark h1{max-width:none!important;width:auto!important;flex:none;font:500 17px/1.2 Instrument,system-ui,sans-serif;letter-spacing:-.012em;margin:3px 0 0;padding:0;color:var(--ink)}
 .q-right{margin-left:auto;display:flex;gap:8px;align-items:center}
 .q-pill,.q button.q-pill{background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42)}
 .q button.q-pill{padding:0 22px}
