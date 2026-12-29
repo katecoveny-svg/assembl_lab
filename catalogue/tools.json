@@ -52,6 +52,42 @@
  ],
  "tools": [
   {
+   "slug": "fireworks",
+   "title": "Auckland fireworks",
+   "promise": "Tap the sky. Or write a name in it.",
+   "group": "showpieces",
+   "url": "/auckland/fireworks/",
+   "also": [],
+   "place": "bl",
+   "ink": "light",
+   "keywords": [
+    "fireworks",
+    "New Year",
+    "New Year’s Eve",
+    "midnight",
+    "countdown",
+    "Sky Tower",
+    "Auckland",
+    "Waitematā",
+    "Waitemata",
+    "harbour",
+    "night",
+    "name",
+    "message",
+    "card",
+    "greeting",
+    "pōhutukawa",
+    "pohutukawa",
+    "sound",
+    "2027"
+   ],
+   "poster": "/lab/ui/tiles/fireworks.webp",
+   "compact": "/lab/ui/tiles/fireworks-s.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "Aotearoa written in gold stars over the Auckland waterfront at night, with a red firework open on each side and all of it mirrored in the harbour"
+  },
+  {
    "slug": "buttons",
    "title": "Satisfying buttons",
    "promise": "Press everything.",
@@ -688,10 +724,6 @@
     {
      "label": "Tāmaki Makaurau from the air",
      "url": "/tamaki-from-the-air/"
-    },
-    {
-     "label": "Fireworks simulation",
-     "url": "/auckland/fireworks/"
     }
    ],
    "place": "bl",
@@ -703,7 +735,6 @@
     "ferry",
     "transport",
     "LiDAR",
-    "fireworks",
     "Sky Tower"
    ],
    "poster": "/lab/ui/tiles/auckland-live.webp",

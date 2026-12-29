@@ -198,7 +198,7 @@ const goTo = (y) => window.scrollTo({ top: Math.round(y), behavior: reduced ? 'a
       { href: '/architecture/yacht-configurator.html', shot: 'architecture__yacht-configurator.webp', tag: 'Marine · 4 NZ vessels + iPhone AR', title: 'NZ Motor Yacht Fleet', desc: 'Swap vessels, hull paints, teak decking, cutaway interiors and live Waitematā swell telemetry.', go: 'Configure fleet ↗' },
       { href: '/nz-planting-studio/assembl-pbr-material-lab.html', shot: 'nz-planting-studio__assembl-pbr-material-lab.webp', tag: 'Materials · Colorsteel, Abodo & basalt', title: 'NZ PBR Material Lab', desc: 'Inspect real New Zealand cladding, charred timber and stone finishes under live coastal sun angles.', go: 'Inspect materials ↗' },
       { href: '/plan-studio/twins/drop/', shot: 'plan-studio__twins__drop.webp', tag: 'Local-first · PDF, IFC & GLB stay in browser', title: 'Plan-to-3D Studio', desc: 'Drop a floor plan and walk a furnished 3D home placed on real New Zealand ground.', go: 'Drop a plan ↗' },
-      { href: '/auckland/fireworks/', shot: 'auckland__fireworks.webp', tag: 'Live NZ city · 10 Waitematā vantage points', title: 'Auckland Fireworks: Where to Watch', desc: 'Simulated Sky Tower New Year show over the 3D city from ten real harbour viewpoints.', go: 'Explore viewpoints ↗' },
+      { href: '/auckland/fireworks/', shot: 'auckland__fireworks.webp', tag: 'Surveyed Auckland', title: 'Auckland fireworks', desc: 'Tap the sky, or write a name in it.', go: 'Open ↗' },
       { href: '/auckland/live/', shot: 'auckland__live.webp', tag: 'Live telemetry · AT buses, trains & ferries', title: 'Auckland Live', desc: 'Tāmaki Makaurau’s harbour and public transport moving from live feeds in your browser.', go: 'Watch live ↗' }
     ];
     gal.innerHTML = `

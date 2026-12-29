@@ -42,7 +42,7 @@ export function water(scene,sky,shade,noise,glass){
   const sun=shade.sunAt(vec3(positionWorld.x,SEA,positionWorld.z),.4).toVar(),day=sky.flat.add(sky.sunlight.mul(max(sky.sun.y,0)).mul(sun)),deep=texture(noise,p.div(900)).r.mul(.7).add(.65),body=scatter.mul(deep).mul(day)
   // the sun on the water: every facet that leans the right way
   const hv=normalize(v.add(sky.sun)),need=vec2(hv.x.div(hv.y).negate(),hv.z.div(hv.y)),off=need.sub(sl),v2=rough.mul(1.0).add(.0007),flash=exp(dot(off,off).div(v2.mul(-2))).div(v2.mul(6.283)).mul(F.mul(.25)).div(max(facing.mul(pow(hv.y,4)),.03)).min(18)
-  const c=mix(body,above,F).add(sky.sunlight.mul(flash).mul(sun).mul(smoothstep(0,.03,sky.sun.y)))
+  let c=mix(body,above,F).add(sky.sunlight.mul(flash).mul(sun).mul(smoothstep(0,.03,sky.sun.y)));if(sky.glints)c=c.add(sky.glints({v,slope:sl,rough,facing}))
   const haze=sky.air(vec3(v.x.negate(),.02,v.z.negate()));return mix(c,haze,float(1).sub(exp(far.mul(sky.clear.mul(1.15)).negate())))
  })()
  const rings=56,spokes=128,pos=[0,0,0],index=[];for(let i=1;i<=rings;i++){const r=20*(70000/20)**((i-1)/(rings-1));for(let j=0;j<spokes;j++){const a=j/spokes*2*Math.PI;pos.push(Math.sin(a)*r,0,-Math.cos(a)*r)}}

@@ -189,14 +189,12 @@ same pose but keeps the wind.
 
 # Auckland fireworks: hero embed contract
 
-Page: `/auckland/fireworks/?embed=hero`. Shows the night city and the simulated show only, looping and silent: no
-panels, timeline or buttons. The LINZ CC BY 4.0 credit line stays bottom left (licence; don't cover or crop it). It is
-a simulation, not the official show programme: say so beside the frame if you add words. No Google tiles, no keys.
+Page: `/auckland/fireworks/?embed=hero`. The city at midnight with a shell now and then, silent: no name, buttons or
+notes. It is ours, not the official show programme: say so beside the frame if you add words, and credit LINZ and
+Auckland Council (CC BY 4.0) and OpenStreetMap there, because the notes sheet that carries them is hidden.
 
-Loading: `poster-wide.webp` / `poster-tall.webp` paints first; the 3D picture fades in after three frames. If WebGL 2
-fails the poster stays.
+Loading: `img/open.webp` / `img/open-tall.webp` paints first and the live picture fades in over it. If neither WebGPU nor
+WebGL 2 can be had, the picture stays.
 
-Parent → iframe: `{ type: 'assembl-hero-scroll', t }`, `t` from 0 to 1 (clamped), same allowed origins as the other
-embeds. Iframe → parent: `{ type: 'assembl-hero-ready' }` once it has drawn (sent once, target `'*'`).
-`t` 0 is wide across the Waitematā, 0.5 low over the water, 1 close on the tower. Checks: `&t=0.5` holds the camera;
-`&show=<seconds>` holds the show.
+Iframe → parent: `{ type: 'assembl-hero-ready' }` once it has drawn (sent once, target `'*'`). It takes no messages: the
+older page's `assembl-hero-scroll` is ignored.

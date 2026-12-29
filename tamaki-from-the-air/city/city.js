@@ -23,7 +23,8 @@ const ISSUE='?r=city1',clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)
 // `home` is where data/ and sky/ are, for a page elsewhere that puts this city in its own bundle (auckland/buses). That page also sets
 // `air` (how thick the haze is, 1 as here), `bright` (how far the picture is opened up, 1 as here) and `trees` (0 to 1: they sink away as you pull
 // right out, where the photograph has them already), and leaves out the `trunks` unless it is down among them.
-export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,along=0,rise=1,tick=null,home=null}={}){
+// `paint` may change the sky before anything is coloured by it, and add boats (auckland/fireworks).
+export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,along=0,rise=1,tick=null,home=null,paint=null}={}){
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
  const began=performance.now(),said=[],PARTS=17;let parts=0;const got=()=>tick?.(Math.min(1,++parts/PARTS)),note=x=>{said.push(x);if(said.length>8)said.shift()},after=()=>((performance.now()-began)/1000).toFixed(1)+' s'
  const ask={time,along,rise,yaw:0,pitch:0,still:false,quality:1,chosen:-1,more:0,air:1,bright:1,trees:1,trunks:true}
@@ -31,7 +32,7 @@ export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,al
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;api.canvas=next}
    used=true;let s=null
-   try{s=await stage(canvas,{low,webgl:plain,ask,fell,got,home,note:x=>{got();note(x+' '+after())}});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   try{s=await stage(canvas,{low,webgl:plain,ask,fell,got,home,paint,note:x=>{got();note(x+' '+after())}});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
    catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
   }
  }
@@ -49,7 +50,10 @@ export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,al
  scene=await start();return api
 }
 
-async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
+// more boats than the survey found, for a page that wants them
+const more=(B,add)=>{if(!add?.length)return B;const o={};for(const k in B)o[k]=[...B[k],...add.map(b=>b[k])];return o}
+
+async function stage(canvas,{low,webgl,ask,fell,note,got,home,paint}){
  const here=home??new URL('./',import.meta.url).href,vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches,s_=low?'-s':''
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  const get=async n=>{const r=await fetch(here+'data/'+n+ISSUE);if(!r.ok)throw new Error(n+' '+r.status);return unzip(r)}
@@ -68,7 +72,7 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
  const release=real&&apple?hasten(renderer.backend.device,3):()=>{}
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,1)
  const [,town,light,leaves,edge,far,models,stems,cityMap,suburbs,hills,openMap]=await arriving;note('here')
- const noise=grain(),scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,3,90000),under=new T.PerspectiveCamera(40,1,3,90000),sky=heaven(skies[need[0]]),night=uniform(0),rise=uniform(1)
+ const noise=grain(),scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,3,90000),under=new T.PerspectiveCamera(40,1,3,90000),sky=heaven(skies[need[0]]),night=uniform(0),rise=uniform(1),own=paint?.({sky,noise,scene,renderer,low})??null
  const open_=openMap??new T.DataTexture(new Uint8Array([200,200,200,255]),1,1);open_.colorSpace=T.NoColorSpace;open_.flipY=false;open_.needsUpdate=true
  const dome=new T.Mesh(new T.SphereGeometry(80000,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}));dome.material.fog=false;dome.material.colorNode=sky.look(normalize(positionWorld.sub(cameraPosition)),0);dome.frustumCulled=false;dome.renderOrder=5;scene.add(dome)
  const shade=makeShade(renderer,sky,low?4:2),q=quay(edge),R=round(far,low),look=land(scene,sky,shade,noise,{edge:q,round:R,city:cityMap,open:open_,suburbs,hills,night});note('ground')
@@ -78,7 +82,7 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
  const B=build(openTown(town),{vis,when:(x,z,b)=>clamp(.80*clamp(Math.hypot(x+120,z+900)/2900)**.8+((b*7919)%97)/97*.10)}),tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(B.position,3));tg.setAttribute('wall',new T.BufferAttribute(B.wall,4,true));tg.setAttribute('mark',new T.BufferAttribute(B.mark,4,true));tg.setIndex(new T.BufferAttribute(B.index,1));note('buildings')
  await breathe()
  const front=facade({sky,shade,photo:look.photo,lamp:look.lamp,noise,night,rise,low}),houses=B.runs.map(r=>{const g=new T.BufferGeometry();for(const a of['position','wall','mark'])g.setAttribute(a,tg.attributes[a]);g.setIndex(new T.BufferAttribute(B.index.subarray(r.first,r.first+r.count),1));const [a,b,c,d,e,f]=r.box;g.boundingSphere=new T.Sphere(new T.Vector3((a+d)/2,(b+e)/2,(c+f)/2),Math.hypot(d-a,e-b,f-c)/2+2);const m=new T.Mesh(g,front.look);m.north=c;scene.add(m);return m});const flat=new T.Mesh(tg,front.flat);flat.frustumCulled=false;shade.scene.add(flat)
- const wood=makeTrees(scene,sky,shade,look,noise,leaves,low);wood.build(attribute('leaf','vec4'));const one=wood.trunks(stems);const landmarks=marks(scene,sky,shade,look,models,{night,rise}),fleet=boats(scene,sky,shade,look,noise,q.boats,low)
+ const wood=makeTrees(scene,sky,shade,look,noise,leaves,low);wood.build(attribute('leaf','vec4'));const one=wood.trunks(stems);const landmarks=marks(scene,sky,shade,look,models,{night,rise}),fleet=boats(scene,sky,shade,look,noise,more(q.boats,own?.boats),low)
  const glass=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),sea=water(scene,sky,shade,noise,glass)
  const frame=pass(scene,cam,{samples:4}),lit_=frame.getTextureNode('output'),halo=bloom(lit_,.05,.45,1.5),expose=uniform(1.08),room=uniform(vivid?1.22:1)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
@@ -149,5 +153,5 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
   if(p.y<.3||ground===null)return {kind:'water',i:-1,x:p.x,y:-.55,z:p.z,tall:0};if(p.y-ground<2.6)return {kind:'ground',i:-1,eye,x:p.x,y:ground,z:p.z,ground,tall:0};const c=crown(g,p.x,p.z),low_=q.level(c.x,c.z)??ground;return {kind:'tree',i:-1,x:c.x,y:c.y,z:c.z,ground:low_,top:c.y,tall:c.y-low_}
  }
  function dispose(){closed=true;release();shade.dispose();wood.dispose();glass.dispose();scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});for(const s of Object.values(skies))s.dispose();for(const t of[cityMap,suburbs,hills,open_,...finer])t.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,project,one,pick,level:q.level,hours:(p,a,b)=>known().then(g=>hours(g,p,a,b,sunPosition)),get buildings(){return B.buildings},dispose,real,renderer,cam,scene,shade,sky,parts:{houses,wood,landmarks,fleet,sea,look,dome,front},expose,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,project,one,pick,level:q.level,hours:(p,a,b)=>known().then(g=>hours(g,p,a,b,sunPosition)),get buildings(){return B.buildings},dispose,real,renderer,cam,scene,shade,sky,own,boats:q.boats,parts:{houses,wood,landmarks,fleet,sea,look,dome,front,halo,night},expose,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
