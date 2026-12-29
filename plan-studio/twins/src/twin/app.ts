@@ -241,7 +241,7 @@ export class App {
     if (this.built.traced && !new URLSearchParams(location.search).has('plainlight')) {
       const L = this.L = await import('./light');
       this.traced = new L.TracedLight(this.built.traced.opened?.deep); L.useTraced(this.traced); this.traced.prepare(); this.ready = new L.Ready(this.renderer); this.heaven = new L.PlanSky(`${import.meta.env.BASE_URL}../tex/sky/`);
-      this.scene.backgroundNode = this.heaven.node as never;
+      this.scene.backgroundNode = this.heaven.node.mul(this.traced.held as never) as never;
     }
     if (this.built.look === 'editorial') {
       this.editorial = true; this.renderer.toneMapping = this.built.agx ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; this.exposureBase = 0.98;
@@ -489,6 +489,8 @@ export class App {
   private skyEnv: THREE.RenderTarget | null = null;
   /** how bright it is where the camera stands, beside open ground: the eye opens for the difference */
   private adapt = 1;
+  /** the view is being held back (updateInterior) */
+  private heldBack = false;
   /** the eye also takes some of the colour out of a room's own light */
   private tint = uniform(new THREE.Color(1, 1, 1));
   /** blacks are lifted a trace; in a dim room, with the eye wide open, by no more than that */
@@ -590,8 +592,8 @@ export class App {
   }
   /** a picture all round from in front of the building, without it */
   private shoot() {
-    const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), tone = this.renderer.toneMapping; for (const o of hide) o.visible = false; this.renderer.toneMapping = THREE.NoToneMapping;
-    try { cube.update(this.renderer as never, this.scene); } finally { this.renderer.toneMapping = tone; for (const o of hide) o.visible = true; }
+    const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), tone = this.renderer.toneMapping, view = this.traced!.held, held = view.value; for (const o of hide) o.visible = false; this.renderer.toneMapping = THREE.NoToneMapping; view.value = 1;
+    try { cube.update(this.renderer as never, this.scene); } finally { this.renderer.toneMapping = tone; view.value = held; for (const o of hide) o.visible = true; }
   }
   /** the windows have that to mirror, and take it up over a second or so (frame) */ private clear = false;
   /** takes one for its windows to mirror */
@@ -1580,9 +1582,11 @@ export class App {
         if (!v) return [asked ? 2.3 : 1, 1, 1, 1];   // (a deck under trees is asked after to be seen, and is shown as if one had stood on it a while)
         const e = this.eyeFor(v, asked ? 11 : undefined); e[0] *= (asked ? 1.22 : 1) / this.exposureBase; const q = asked?.grade?.[asked.lit ? 'lamps' : 'day']; if (q) { e[0] *= q[0]; for (let i = 1; i < 4; i++) e[i] = (1 + (e[i] - 1) * q[1]) * (1 + q[2] * [1, 0, -1.7][i - 1]); } return e;
       });
-      const g = this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
+      const g = asked && this.traced.fading ? 1 - Math.exp(-dt / 0.06) /* (lamps coming on: the eye goes with them, or the room would flash) */ : this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;
       this.renderer.toneMappingExposure = this.exposureBase * this.adapt; this.labelsEl.style.opacity = String(1 - f);
+      // the wider the eye is open for a room, the more what is outside its windows would burn out: a photographer holds the view back
+      const view = asked?.grade?.view, held = view ? Math.max(0.16, Math.min(1, Math.pow(view / Math.max(this.adapt, 0.01), 1.7))) : 1; if (view || this.heldBack) { this.traced.held.value = this.traced.glare.value = held; this.L.heldLines(held); this.heldBack = !!view; }
       return;
     }
     this.renderer.toneMappingExposure = this.exposureBase * (1 + (this.editorial ? 0.22 : 1.3) * f);

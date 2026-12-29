@@ -108,23 +108,23 @@ export class Asked {
     const o = new Float32Array(parts[0][0].length); for (const [v, w] of parts) { const k = w / sum; for (let q = 0; q < o.length; q++) o[q] += v[q] * k; } return o;
   }
   /** shows the sun at an hour of a day: itself and its shadows at once, and what light there is for it. False while a sky is still on its way */
-  sky(h: number, md: string, day: number, along: number): boolean { if (md !== this.md) this.date(md); this.h = h; const t = this.app.traced!; if (!this.app.sunAt(h)) return false; if (!this.lit) { const v = this.mixed(day, along); if (v) { t.halt(); t.put(v); } } this.dirty = true; this.app.wake(0.4); return true; }
+  sky(h: number, md: string, day: number, along: number): boolean { if (md !== this.md) this.date(md); this.h = h; const t = this.app.traced!; if (!this.app.sunAt(h)) return false; if (!this.lit) { const v = this.mixed(day, along); if (v) { if (this.dawn) { this.dawn = false; t.soft = 0.7; t.toward(v); } else t.lead(v); } } this.dirty = true; this.app.wake(0.4); return true; }
   /** what is under a place in the picture (0 to 1 across and down), and how much of the sun gets to it from each of these places in the sky, three numbers each */
   async reach(x: number, y: number, suns: Float32Array): Promise<Reach | null> { const a = this.app, p = a.camera.position, v = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(a.camera).sub(p).normalize(), m = await this.send('reach', { ray: [p.x, p.y, p.z, v.x, v.y, v.z], suns, names: a.partNames, north: a.built.north ? [a.north.x, a.north.y] : null }); return m.reach ?? null; }
   private going: { a: number; b: number; t: number; secs: number; done: () => void } | null = null;
   /** the day goes by, from one hour to another, over so many seconds */
   run(a: number, b: number, secs: number): Promise<void> { this.going?.done(); return new Promise((done) => { this.going = { a, b, t: 0, secs, done }; }); }
   stop() { this.going?.done(); this.going = null; }
-  private turn = 0; /** the lamps are on */ lit = false; /** how a page wants the eye set, by day and by lamplight: how wide open; how much of a room's own colour it is let off (1 all, 0 none); and how warm the print is */ grade: Record<'day' | 'lamps', [open: number, used: number, warm: number]> | null = null;
+  private turn = 0; /** the lamps are on */ lit = false; /** they were until just now: the day comes up through their light */ private dawn = false; /** how a page wants the eye set, by day and by lamplight: how wide open; how much of a room's own colour it is let off (1 all, 0 none); and how warm the print is; and by day how much wider than outdoors the eye may open before the view is held back */ grade: (Record<'day' | 'lamps', [open: number, used: number, warm: number]> & { view?: number }) | null = null;
   /** stays at an hour: its light is followed all the way, and eased in over what there was */
-  async rest(h = this.h) { const me = ++this.turn; this.h = h; this.lit = false; this.app.traced!.soft = 0.7; await this.app.dusk(true, h); return me === this.turn; }
+  async rest(h = this.h) { const me = ++this.turn; this.h = h; this.dawn = this.lit; this.lit = false; this.app.traced!.soft = 0.7; await this.app.dusk(true, h); return me === this.turn; }
   /** the evening, or any hour with the lamps on: `least` of them, whatever the hour */
   async lamps(h: number, least = 0) { const me = ++this.turn; this.h = h; this.lit = true; this.app.traced!.soft = 0.9; await this.app.lampsAt(h, least); return me === this.turn; }
   /** whether a room is one where people turn a light on in the middle of the day */
   async dim(i: number): Promise<boolean> { const r = this.floor(i), v = (await this.send('level', { at: r.at, y: r.y })).level as V3 | null; return !!v && grey(v) < 0.009; }
   /** how much light there is in the room a place is in, one part of it with another, for the eye to be set by: standing by a window or turning round does not change it */
   level(p: { x: number; z: number }): V3 | null {
-    const i = roomAt(this.layout.rooms, p.x, p.z, 0.25); if (i < 0) return null; if (i === this.eyed.i && ++this.eyed.n % 8) return this.eyed.v; const r = this.layout.rooms[i], [x0, z0, x1, z1] = r.at, c: V3 = [0, 0, 0]; let n = 0;
+    const i = roomAt(this.layout.rooms, p.x, p.z, 0.25); if (i < 0) return null; if (i === this.eyed.i && ++this.eyed.n % 8 && !this.app.traced!.fading) return this.eyed.v; const r = this.layout.rooms[i], [x0, z0, x1, z1] = r.at, c: V3 = [0, 0, 0]; let n = 0;
     for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (const y of [0.6, 1.2, 1.8]) { const v = this.app.traced!.level({ x: x0 + ((x1 - x0) * (a + 0.5)) / 6, y: r.y + y, z: z0 + ((z1 - z0) * (b + 0.5)) / 6 }); if (v) { n++; for (let e = 0; e < 3; e++) c[e] += v[e]; } }
     this.eyed = { i, n: this.eyed.n, v: n ? (c.map((v) => v / n) as V3) : null }; return this.eyed.v;
   }
