@@ -232,7 +232,7 @@
   {
    "slug": "ridge-house",
    "title": "Waiheke Ridge House",
-   "promise": "Walk through a timber house above a real Waiheke bay, by day or at dusk. Change the finishes and see the price move.",
+   "promise": "Walk through a timber house above a real Waiheke bay.",
    "group": "architecture",
    "url": "/showrooms/ridge/",
    "also": [
@@ -279,7 +279,7 @@
   {
    "slug": "coastal-showroom",
    "title": "Room finishes",
-   "promise": "Compare two schemes in one room, with prices where there are any.",
+   "promise": "Tap a wall, change its colour, see the price.",
    "group": "architecture",
    "url": "/showrooms/coastal-house/specification/",
    "also": [
@@ -317,7 +317,7 @@
   {
    "slug": "house",
    "title": "Waiheke Tent House",
-   "promise": "Explore an illustrative model of the rooms, change the deck and try a site layout.",
+   "promise": "Tap the house to walk in. Tap a lamp to turn it on.",
    "group": "architecture",
    "url": "/architecture/house/?house=tent&view=exterior",
    "also": [
@@ -360,18 +360,14 @@
   },
   {
    "slug": "bloom",
-   "title": "Garden Bloom",
-   "promise": "Walk beside the falls, shape a pond and paint a wildflower garden to share.",
+   "title": "Wildflower painter",
+   "promise": "Paint flowers, ferns and a pond, and watch them grow.",
    "group": "landscape",
    "url": "/bloom/",
    "also": [
     {
-     "label": "Plan a garden",
-     "url": "/bloom/?view=plan"
-    },
-    {
-     "label": "Paint flowers",
-     "url": "/bloom/?view=paint"
+     "label": "Walk beside the falls",
+     "url": "/bloom/?view=explore"
     },
     {
      "label": "Birds and bees",
@@ -423,7 +419,7 @@
   {
    "slug": "yacht",
    "title": "Boat designer",
-   "promise": "Choose the hull and the fabrics, then step aboard.",
+   "promise": "Pick a colour, then step aboard.",
    "group": "water",
    "url": "/architecture/yacht/?hero=1",
    "also": [
@@ -455,8 +451,8 @@
   },
   {
    "slug": "ocean",
-   "title": "Ocean Studio",
-   "promise": "Follow a moon jelly or one of three NZ fish on a simulated reef. Inspect the markings in the field guide.",
+   "title": "Hauraki Gulf reef",
+   "promise": "Tap a fish and swim with it.",
    "group": "water",
    "url": "/ocean/",
    "also": [
@@ -545,7 +541,7 @@
   {
    "slug": "garden",
    "title": "Garden designer",
-   "promise": "Paint on a lawn and a real New Zealand garden grows, with today’s shop prices adding up as you go.",
+   "promise": "Paint on the lawn. A real garden grows, priced as you go.",
    "group": "landscape",
    "url": "/garden/",
    "also": [],
@@ -587,7 +583,7 @@
   {
    "slug": "plan-drop",
    "title": "Floor plan walkthrough",
-   "promise": "Drop in a plan or 3D model, review the assumptions and walk through the result.",
+   "promise": "Drop in a floor plan and walk through the door.",
    "group": "architecture",
    "url": "/plan-studio/twins/drop/",
    "also": [
@@ -614,7 +610,7 @@
   {
    "slug": "roof-solar",
    "title": "Solar roof",
-   "promise": "Type your address, see your own roof and drag the sun across it. One number: the power it would make in a year.",
+   "promise": "Type your address, drag the sun across your own roof.",
    "group": "architecture",
    "url": "/roof-solar/",
    "also": [],
@@ -644,8 +640,8 @@
   },
   {
    "slug": "auckland-live",
-   "title": "Live buses, trains and ferries",
-   "promise": "Watch Auckland’s public transport move, from Auckland Transport’s own feed.",
+   "title": "Buses, trains and ferries",
+   "promise": "A dot for every one, over the real city.",
    "group": "live-data",
    "url": "/auckland/live/",
    "also": [
@@ -679,7 +675,7 @@
   {
    "slug": "waitemata-tides",
    "title": "Waitematā tides",
-   "promise": "Watch Auckland’s tide cross Cheltenham Beach. Drag the day, tap the sand and see when a spot goes under.",
+   "promise": "Drag the day and the sea crosses a real beach.",
    "group": "live-data",
    "url": "/waitemata-tides/",
    "also": [
@@ -738,7 +734,7 @@
   {
    "slug": "manu",
    "title": "New Zealand birds",
-   "promise": "Eight native birds at the same scale. Turn one to see its bill, feet and tail.",
+   "promise": "Eight native birds. Turn one to see it from every side.",
    "group": "showpieces",
    "url": "/manu/",
    "also": [
@@ -779,7 +775,7 @@
   {
    "slug": "aquarium",
    "title": "Aquarium",
-   "promise": "Change the light or feed a school of rummy-nose tetras in a planted aquarium.",
+   "promise": "Tap the water to feed them.",
    "group": "showpieces",
    "url": "/aquarium/",
    "also": [],
@@ -868,8 +864,8 @@
   },
   {
    "slug": "fiordland",
-   "title": "Fiordland after dark",
-   "promise": "Draw a trail of bioluminescence on the water at Piopiotahi.",
+   "title": "Fiordland at night",
+   "promise": "Stroke the water at Piopiotahi and it lights up.",
    "group": "showpieces",
    "url": "/worlds/milford-bioluminescence.html",
    "also": [],
@@ -892,7 +888,7 @@
   {
    "slug": "tamaki",
    "title": "Auckland from the air",
-   "promise": "Drag the day across the central city, measure any building, and add floors to see whose sun they take.",
+   "promise": "Drag the sun, tap a building, add ten floors.",
    "group": "live-data",
    "url": "/tamaki-from-the-air/",
    "also": [],

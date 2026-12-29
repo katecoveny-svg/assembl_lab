@@ -104,3 +104,10 @@ section[id]{scroll-margin-top:54px}
   .hero .hero-sub{margin-top:12px;font-size:16px}.hero .hero-chip{margin-top:14px;font-size:12px}
   .stage3d .hg-legend{top:auto!important;bottom:118px!important;left:20px!important}
   .chap:last-child{padding-bottom:230px!important}.sc-con:not(.off) .sc-year{display:none}.sc-free .sc-con .sc-year.big{display:block}}
+
+/* the words about the scan wait behind one small button; "Not a diagnosis" stays in the bar at the top */
+.hero details.hero-chip{pointer-events:auto}
+.hero details.hero-chip summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:14px;color:#F6DCE4;text-decoration:underline;text-decoration-color:rgba(246,220,228,.4);text-underline-offset:4px}
+.hero details.hero-chip summary::-webkit-details-marker{display:none}
+.hero details.hero-chip summary:focus-visible{outline:2px solid #FF8FB8;outline-offset:4px;border-radius:6px}
+.hero details.hero-chip p{margin:2px 0 0;font-size:14px;line-height:1.5}

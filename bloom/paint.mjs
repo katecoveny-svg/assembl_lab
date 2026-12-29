@@ -335,7 +335,7 @@ $('share').onclick=()=>{
 }
 $('native').hidden=!navigator.share
 $('native').onclick=async()=>{
- try{await navigator.share({title:'Garden Bloom',text:'I grew you a garden. Open it and plant something of your own.',url:link()})}
+ try{await navigator.share({title:'Wildflower painter',text:'I grew you a garden. Open it and plant something of your own.',url:link()})}
  catch(e){if(e.name!=='AbortError')text('message','Use Copy garden link instead.')}
 }
 $('copy').onclick=async()=>{

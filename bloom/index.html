@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Garden Bloom · assembl.</title>
+<title>Wildflower painter | assembl lab</title>
 <meta name="theme-color" content="#253730">
 <meta name="description" content="Paint an Aotearoa garden. Grow wildflowers, draw a pond and send a friend a living garden they can grow too.">
-<meta property="og:title" content="A garden for you · Garden Bloom">
+<meta property="og:title" content="Wildflower painter | assembl lab">
 <meta property="og:description" content="Open the garden, watch it grow and add a flower of your own.">
 <meta property="og:image" content="https://lab.assembl.co.nz/bloom/walk-open.webp">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
@@ -40,7 +40,7 @@
      warm('./meadow.mjs?v=bed1')
      warm('./habitat.mjs?v=brook3')
      warm('./animals.mjs?v=brook3')
-     warm('./paint.mjs?v=alpine2')
+     warm('./paint.mjs?v=alpine3')
      warm('./bed.mjs?v=alpine2')
      warm('../shared/design/frame-study.mjs')
      warm('./bank-detail.mjs?v=brook3')
@@ -96,10 +96,17 @@ body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{
  #arrival.ready:not(.frames) #walkTip{visibility:hidden}
 }
 </style>
-<script type="module" src="./portal.mjs?v=inlet1"></script>
+<script type="module" src="./portal.mjs?v=inlet2"></script>
 <link rel="stylesheet" href="./bed.css?v=bed1">
 <link rel="stylesheet" href="./palette.css?v=brook3">
 <script type="module" src="./palette.mjs?v=brook3"></script>
+<script>{const v=new URLSearchParams(location.search);if(v.has('view')&&v.get('view')!=='paint'||v.has('mode')||v.has('render')||v.has('embed'))document.documentElement.classList.remove('quiet')}</script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>
+html.quiet :is(#bar,#editor>header,#bedTools,#tip,#shelf){display:none!important}
+html.quiet #deck{visibility:hidden!important;pointer-events:none!important}
+html.quiet #garden,html.quiet #view{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:0!important}
+</style>
 </head>
 <body class="loading" data-page="explore">
 <div id="bar">
@@ -171,7 +178,7 @@ body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{
     <div id="planHint" role="status"></div>
   </div>
   <div class="schedule">
-    <div class="folio">Garden Bloom &nbsp; / &nbsp; Plan</div>
+    <div class="folio">Wildflower painter &nbsp; / &nbsp; Plan</div>
     <h2>Your garden</h2>
     <div class="totals"></div>
     <div id="palette" role="group" aria-label="Plant palette"></div>
@@ -191,9 +198,9 @@ body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{
 <canvas id="view"></canvas>
 <div id="ring" hidden></div>
 </main>
-<div id="load" role="status">assembling <i>Garden Bloom</i></div>
-<section id="study" hidden aria-label="Garden Bloom lighting preview">
-  <h2>Garden Bloom</h2>
+<div id="load" role="status">Growing the garden</div>
+<section id="study" hidden aria-label="Wildflower painter lighting preview">
+  <h2>Wildflower painter</h2>
   <p id="reason" role="status"></p>
   <div class="hours" role="group" aria-label="Preview the light">
     <button type="button">Daylight</button><button type="button">Sunset</button><button type="button">Moonlight</button>
@@ -246,4 +253,15 @@ body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{
 <p id="message" role="status"></p></dialog>
 </div>
 <noscript>Enable JavaScript to paint in this garden.</noscript>
+<script type="module">
+if(document.documentElement.classList.contains('quiet')){
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
+const $=s=>document.querySelector(s),acts=document.createElement('div');acts.className='q-acts'
+for(const [id,t] of [['watch','Watch it grow'],['plantList','The plant list'],['shuffle','Replant it'],['clear','Start with a bare meadow'],['redo','Redo'],['share','Share it']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}
+const real=document.createElement('a');real.href='/garden/';real.textContent='Design a real garden, with costs';acts.append(real)
+const up=new Promise((ok,no)=>{const t=setInterval(()=>{if(document.querySelector('#brushes [data-kind]')&&!$('#editor').hidden&&document.body.classList.contains('bed')&&!($('#load')&&getComputedStyle($('#load')).display!=='none'&&getComputedStyle($('#load')).opacity!=='0')){clearInterval(t);ok()}else if($('#study')&&!$('#study').hidden){clearInterval(t);no()}},200)})
+const pics={mix:'mix',daisy:'daisy',poppy:'poppy',lupin:'lupin',hebe:'hebe',flax:'flax',chatham:'chatham',fern:'fern',grass:'grass'},brush=k=>$('#brushes [data-kind="'+k+'"]'),paint=(k,label)=>({label,go:()=>brush(k).click(),is:()=>brush(k).getAttribute('aria-pressed')==='true'})
+const q=quiet({name:'Wildflower painter',line:'Paint the grass.',about:'An imagined valley, drawn live in your browser.',wait:up.then(()=>({more:[acts],dock:[...Object.entries({mix:'A bit of everything',daisy:'Daisies',poppy:'Poppies',lupin:'Lupins',hebe:'Hebe',flax:'Harakeke',chatham:'Chatham Island forget-me-not',fern:'Ferns',grass:'Grasses'}).filter(([k])=>brush(k)).map(([k,l])=>({...paint(k,l),pic:'/bloom/dock-'+pics[k]+'.webp?v=1'})),{...paint('pond','A pond'),swatch:'radial-gradient(circle at 42% 34%,#9fdcd6,#2f8a92 48%,#12505c)'},'|',...[['tui','tui','A tūī'],['fantail','piwakawaka','A pīwakawaka']].filter(([k])=>brush(k)).map(([k,f,l])=>({...paint(k,l),pic:'/manu/stills/'+f+'-tab.webp'})),'|',{label:'Undo',icon:'<path d="M4 10h10a5 5 0 0 1 0 10H9M9 5l-5 5 5 5"/>',go:()=>$('#undo').click()},{label:'Change the light',icon:'sun',go:()=>$('#time').click()}]}))})
+}
+</script>
 </body></html>

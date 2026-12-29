@@ -56,7 +56,7 @@ function viewLink(view) {
 document.body.classList.toggle('list-only', listOnly);
 if (!listOnly && !aerial) try {
   const [city, mesh, intro] = await Promise.all([
-    import('./scene.js?v=dusk3'),
+    import('./scene.js?v=dots1'),
     import('./photomesh-tiles.mjs?v=20261209a'),
     // A motion-reduced city starts fully photographic. It never uses
     // the intro point grids unless the visitor requested an explicit mix.
@@ -591,9 +591,9 @@ function drawPins() {
   if (!pins) { pins = document.createElement('canvas'); pins.className = 'pins'; pins.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none'; canvas.after(pins); }
   if (pins.width !== Math.round(w * d) || pins.height !== Math.round(h * d)) { pins.width = Math.round(w * d); pins.height = Math.round(h * d); }
   const g = pins.getContext('2d'), seen = []; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
-  for (const v of S.positions?.vehicles || []) { const { r, mode } = vehicleInfo(v); if (S.mode !== 'all' && S.mode !== mode) continue; const p = S.world.screenOf(v.id, 12); if (p && p[0] > -20 && p[0] < w + 20 && p[1] > 60 && p[1] < h + 20) seen.push([p[0], p[1], mode, r?.short || '', v.id]); }
-  seen.sort((a, b) => a[1] - b[1]); const named = seen.length < 46, size = named ? 13 : seen.length < 160 ? 7 : 5; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px Instrument,system-ui,sans-serif';
-  for (const [x, y, mode, name, id] of seen) { const me = S.sel?.id === id, text = named && name && name.length < 6, half = text ? Math.max(13, g.measureText(name).width / 2 + 8) : size; g.beginPath(); g.roundRect(x - half, y - size, half * 2, size * 2, size); g.fillStyle = PINS[mode] || PINS.bus; g.fill(); g.lineWidth = me ? 4 : named ? 2 : 1.5; g.strokeStyle = me ? '#ffd9a0' : '#f9f6f2'; g.stroke(); if (text) { g.fillStyle = '#fffdfb'; g.fillText(name, x, y + .5); } }
+  for (const v of S.positions?.vehicles || []) { const { r, mode } = vehicleInfo(v); if (S.mode !== 'all' && S.mode !== mode) continue; const p = S.world.screenOf(v.id, 12); if (p && p[0] > -20 && p[0] < w + 20 && p[1] > 60 && p[1] < h + 20) seen.push([p[0], p[1], mode, r?.short || '', v.id, p[2]]); }
+  seen.sort((a, b) => b[5] - a[5]); const near = seen.length ? seen[seen.length - 1][5] : 1; const named = seen.length < 46; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px Instrument,system-ui,sans-serif';
+  for (const [x, y, mode, name, id, far] of seen) { const me = S.sel?.id === id, text = named && name && name.length < 6, size = named ? 13 : Math.max(2.4, Math.min(9, 9 * Math.pow(near / far, .42))) * (me ? 1.4 : 1), half = text ? Math.max(13, g.measureText(name).width / 2 + 8) : size; g.beginPath(); g.roundRect(x - half, y - size, half * 2, size * 2, size); g.fillStyle = PINS[mode] || PINS.bus; g.fill(); g.lineWidth = me ? 4 : named ? 2 : Math.max(.7, size * .2); g.strokeStyle = me ? '#ffd9a0' : '#f9f6f2'; g.stroke(); if (text) { g.fillStyle = '#fffdfb'; g.fillText(name, x, y + .5); } }
 }
 
 // The established open-data scene supplies the camera positions; the tour never relocates AT fixes.

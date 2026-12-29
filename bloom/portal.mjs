@@ -133,7 +133,7 @@ function poster(){
 // A fresh walk needs only the garden seed. Import the editor once a
 // shared garden needs decoding or the user asks to plan or paint.
 async function edit(){
- editor??=await import('./paint.mjs?v=alpine2')
+ editor??=await import('./paint.mjs?v=alpine3')
  return editor
 }
 async function stream(version){

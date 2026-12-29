@@ -60,6 +60,7 @@ html.quiet,html.quiet body{height:100%!important;margin:0!important;padding:0!im
 .q-sheet button.q-shut{position:sticky;float:right;top:0;width:44px;height:44px;margin:-8px -10px 0 0;font-size:27px;font-weight:400;line-height:1;z-index:2}
 .q-sheet>p{margin:0 0 12px;font-size:16px;font-weight:400;color:#5f4f5b}
 .q-sheet a{color:inherit;text-underline-offset:3px}
+.q-sheet :is(p,li,dd){white-space:normal;overflow-wrap:break-word}
 @media (max-width:760px){
  .q-bar{padding:max(12px,env(safe-area-inset-top)) 10px 0;gap:8px}.q-mark{height:48px;padding:0 15px 0 14px;gap:7px}.q-mark a{font-size:19px}.q-mark h1{font-size:14px;margin-top:2px}
  .q-pill{min-height:48px;padding:0 15px;gap:6px}.q-pill b{font-size:21px;line-height:48px}.q-pill>span{font-size:13px}.q button.q-i{width:48px;height:48px}
