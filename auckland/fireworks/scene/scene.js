@@ -56,7 +56,7 @@ export async function open(canvas,{low=false,webgl=false,tick=null,home=null,sta
   /** Send one up to break where you touched. u and v run 0 to 1 across and down the picture. */
   tap(u,v,name=null,{big=1}={}){attach();const f=place.far,p=reach(clamp(u,.02,.98),clamp(v,.03,.62),f[0]+Math.random()*(f[1]-f[0]));return send(name??KINDS[turn++%KINDS.length],p,{big})},
   /** The first two, a little way into opening, always alike. */
-  begin(at=now){attach();let n=20270101;any=()=>(n=n*48271%2147483647)/2147483647;const tall=size[0]<=size[1],f=place.far[0]+110;send('pohutukawa',reach(tall?.40:.345,tall?.262:.285,f),{at:at-BEGUN,quiet:true,big:tall?.9:1});send('willow',reach(tall?.66:.665,tall?.150:.235,f+60),{at:at-BEGUN-.12,quiet:true,big:tall?.9:1});any=Math.random},
+  begin(at=now){attach();let n=20270101;any=()=>(n=n*48271%2147483647)/2147483647;const tall=size[0]<=size[1],f=place.far[0]+110;send('pohutukawa',reach(tall?.40:.345,tall?.318:.285,f),{at:at-BEGUN,quiet:true,big:tall?.9:1});send('willow',reach(tall?.655:.665,tall?.208:.235,f+60),{at:at-BEGUN-.12,quiet:true,big:tall?.9:1});any=Math.random},
   /** Twelve o'clock. */
   midnight(at=now){due.length=0;for(const x of programme())due.push({...x,at:at+x.t});api.until=at+LENGTH;return api.until},
   stop(){due.length=0;api.until=-1},

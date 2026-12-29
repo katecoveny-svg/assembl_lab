@@ -17,6 +17,13 @@ export async function onRequest({ request, next, env }) {
     if (url.pathname === '/') return Response.redirect(new URL('/study/', url), 302);
     for (const [re, to] of STUDY) if (re.test(url.pathname)) return Response.redirect(new URL(url.pathname.replace(re, to) + url.search, url), 302);
   }
+  // a fireworks link with a name in it: the card it makes in a message keeps the name back for the sky (nothing from the link is written into the page)
+  if (request.method === 'GET' && url.pathname === '/auckland/fireworks/' && url.searchParams.get('say') && typeof HTMLRewriter !== 'undefined') {
+    const res = await next();
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('text/html')) return res;
+    const say = (content) => ({ element(e) { e.setAttribute('content', content); } });
+    return new HTMLRewriter().on('meta[property="og:title"]', say('Look up. This one’s for you.')).on('meta[property="og:description"]', say('Fireworks over Auckland.')).transform(res);
+  }
   // Auckland Live computes nearby stops locally, only after the visitor presses Nearby stops.
   // Permit the device prompt on that document alone; leave the rest of the Lab unchanged.
   if (request.method === 'GET' && /^\/auckland\/live(?:\/|\/index\.html)?$/.test(url.pathname)) {

@@ -29,11 +29,15 @@ function lay(where,{age,back,size,res,lens,dot_}){
  const s=attribute('position','vec3'),pv=cameraProjectionMatrix.mul(cameraViewMatrix),clip=p=>pv.mul(vec4(p,1)),scr=c=>c.xy.div(c.w).mul(res).mul(.5)
  const cH=clip(where(age)).toVar(),cT=clip(where(age.sub(back))).toVar(),sH=scr(cH).toVar(),sT=scr(cT).toVar(),len=max(length(sH.sub(sT)),.001).toVar()
  const u=clamp(s.x,0,1),ts=age.sub(back.mul(u.oneMinus())).toVar(),dt=max(back.div(12),.004),c0=clip(where(ts)).toVar(),fore=step(.5,u),c1=clip(where(ts.add(mix(dt,dt.negate(),fore)))).toVar()
- const p0=scr(c0).toVar(),p1=scr(c1).toVar(),d0=mix(p1.sub(p0),p0.sub(p1),fore).toVar(),dl=length(d0),dir=select(dl.greaterThan(.0005),d0.div(max(dl,.0005)),normalize(sH.sub(sT).add(vec2(0,.0001)))).toVar(),nrm=vec2(dir.y.negate(),dir.x)
+ const p0=scr(c0).toVar(),p1=scr(c1).toVar(),d0=mix(p1.sub(p0),p0.sub(p1),fore).toVar()
  const raw=size.mul(lens).div(max(cH.w,1)).mul(.5).toVar(),lo=dot_.mul(.8),w=clamp(raw,lo,dot_.mul(3)).toVar(),small=min(float(1),pow(clamp(raw.div(lo),0,1),1.2)).toVar()
- const taper=w.mul(u.mul(u).mul(.74).add(.26)).toVar(),hw=select(s.z.greaterThan(.5).or(u.greaterThan(.999)),w.mul(2.6),max(taper.mul(1.7),w.mul(.9).mul(u))).toVar()
- const p=p0.add(nrm.mul(s.y).mul(hw)).add(dir.mul(s.z).mul(w).mul(2.6)),cw=mix(cT.w,cH.w,u).toVar(),z=c0.z.div(c0.w)
- return {ok:cH.w.greaterThan(2).and(cT.w.greaterThan(2)),place:vec4(p.div(res.mul(.5)).mul(cw),z.mul(cw),cw),at:vec4(u.oneMinus().mul(len).sub(s.z.mul(w).mul(2.6)),s.y.mul(hw),len,w.mul(.95)),taper,moving:clamp(len.sub(w).div(w.mul(3)),0,1),small,spread:float(.52).add(float(.95).div(len.div(w.mul(11)).add(1))),u}
+ // a star that is hardly moving has no trail, so its ribbon reaches back far enough to hold a whole round point
+ // (and one direction for all its corners: the path's own would be nothing but rounding)
+ const moving=clamp(len.sub(w).div(w.mul(3)),0,1).toVar(),dl=length(d0),dir=select(dl.greaterThan(.0005).and(moving.greaterThan(.98)),d0.div(max(dl,.0005)),normalize(sH.sub(sT).add(vec2(0,.0001)))).toVar(),nrm=vec2(dir.y.negate(),dir.x)
+ const tail=select(u.lessThan(.001),w.mul(2.6).mul(moving.oneMinus()),float(0)).toVar()
+ const taper=w.mul(u.mul(u).mul(.74).add(.26)).toVar(),hw=mix(w.mul(2.6),select(s.z.greaterThan(.5).or(u.greaterThan(.999)),w.mul(2.6),max(taper.mul(1.7),w.mul(.9).mul(u))),moving).toVar()
+ const p=p0.add(nrm.mul(s.y).mul(hw)).add(dir.mul(s.z.mul(w).mul(2.6).sub(tail))),cw=mix(cT.w,cH.w,u).toVar(),z=c0.z.div(c0.w)
+ return {ok:cH.w.greaterThan(2).and(cT.w.greaterThan(2)),place:vec4(p.div(res.mul(.5)).mul(cw),z.mul(cw),cw),at:vec4(u.oneMinus().mul(len).sub(s.z.mul(w).mul(2.6)).add(tail),s.y.mul(hw),len,w.mul(.95)),taper,moving,small,spread:float(.52).add(float(.95).div(len.div(w.mul(11)).add(1))),u}
 }
 
 export function shells(scene,{low=false}={}){
@@ -107,7 +111,7 @@ export function shells(scene,{low=false}={}){
 /** Letters, written in stars: every letter breaks from its own middle, hangs, and falls. */
 export function letters(scene,{low=false}={}){
  const MOST=low?1300:2600,SEG=low?5:7,to=new T.InstancedBufferAttribute(new Float32Array(MOST*4),4),mid=new T.InstancedBufferAttribute(new Float32Array(MOST*4),4);to.setUsage(T.DynamicDrawUsage);mid.setUsage(T.DynamicDrawUsage)
- const clock=uniform(0),begun=uniform(-1e6),hold=uniform(3),res=uniform(new T.Vector2(1,1)),lens=uniform(800),dot_=uniform(1),wind=uniform(new T.Vector3()),size=uniform(2),c1=uniform(new T.Vector3(8.4,5.9,3.1)),c2=uniform(new T.Vector3(7,1.9,.3)),gain=uniform(1)
+ const clock=uniform(0),begun=uniform(-1e6),hold=uniform(3),res=uniform(new T.Vector2(1,1)),lens=uniform(800),dot_=uniform(1),wind=uniform(new T.Vector3()),size=uniform(2),c1=uniform(new T.Vector3(5.0,3.05,1.10)),c2=uniform(new T.Vector3(7,1.9,.3)),gain=uniform(1)
  const ink=varyingProperty('vec3','fwInk'),at=varyingProperty('vec4','fwAt'),more=varyingProperty('vec4','fwMore'),m=added(),g=ribbon(SEG);g.setAttribute('to',to);g.setAttribute('mid',mid)
  m.vertexNode=Fn(()=>{
   const W=attribute('to','vec4'),M=attribute('mid','vec4'),out=vec4(2,2,2,1).toVar(),age=clock.sub(begun).sub(M.w).toVar(),seed=instanceIndex.mul(uint(16)).toVar(),r=k=>hash(seed.add(uint(k))),r1=r(1).toVar(),r2=r(2).toVar(),r3=r(3).toVar(),stay=hold.sub(M.w.mul(.5)).add(r1.mul(.7)).toVar(),life=stay.add(r2.mul(1.1).add(1.5)).toVar()
@@ -118,7 +122,7 @@ export function letters(scene,{low=false}={}){
    const falling=smoothstep(0,.6,age.sub(stay)),back=min(age.mul(.9),mix(float(.10),float(.75),falling)).toVar(),L=lay(where,{age,back,size:size.mul(r3.mul(.4).add(.8)),res,lens,dot_})
    If(L.ok,()=>{
     const x=clamp(age.sub(stay).div(life.sub(stay)),0,1),c=mix(c1,c2,smoothstep(0,.8,x)),fade=float(1).sub(x.mul(x)).mul(smoothstep(0,.06,age)).mul(exp(age.mul(-6)).mul(1.4).add(1)).toVar()
-    fade.mulAssign(pow(hash(seed.add(uint(floor(clock.mul(17).add(r1.mul(8)))))),1.6).mul(1.5).add(.42)).mulAssign(r2.mul(.7).add(.6)).mulAssign(W.w)
+    fade.mulAssign(pow(hash(seed.add(uint(floor(clock.mul(17).add(r1.mul(8)))))),3).mul(3.4).add(.26)).mulAssign(r2.mul(r2).mul(1.3).add(.5)).mulAssign(W.w)
     ink.assign(c.mul(fade).mul(L.small).mul(L.spread).mul(gain));at.assign(L.at);more.assign(vec4(L.taper,L.moving,falling.mul(.9),r2));out.assign(L.place)
    })
   })

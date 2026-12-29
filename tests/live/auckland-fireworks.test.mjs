@@ -96,3 +96,15 @@ test('every take lies inside the sound file, and none over another', () => {
   const js = read('auckland/fireworks/page.js').toString(), cuts = new Function('return ' + js.match(/CUTS=(\{.*\})/)[1])(), all = Object.values(cuts).flat().sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1][0] + all[i - 1][1] <= all[i][0] + 1e-6); assert.ok(all.at(-1)[0] + all.at(-1)[1] < fs.statSync(new URL('auckland/fireworks/sounds.mp3', root)).size * 8 / 96000 + 0.3);
 });
+
+test('a sent link: the card it makes keeps the name back, and nothing from the link is written into the page', async () => {
+  const { onRequest } = await import('../../functions/_middleware.js'), seen = [], page = String(read('auckland/fireworks/index.html'));
+  globalThis.HTMLRewriter = class { rules = []; on(sel, h) { this.rules.push([sel, h]); return this; } transform(res) { for (const [sel, h] of this.rules) h.element({ setAttribute: (k, v) => seen.push([sel, k, v]) }); return res; } };
+  try {
+    const ask = (q) => onRequest({ request: new Request('https://lab.assembl.co.nz/auckland/fireworks/' + q), next: async () => new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } }), env: {} });
+    assert.equal((await ask('')).status, 200); assert.equal(seen.length, 0, 'the plain page is left alone');
+    assert.equal((await ask('?say=' + encodeURIComponent('Mila"><script>'))).status, 200);
+    assert.deepEqual(seen.map((x) => x[0]), ['meta[property="og:title"]', 'meta[property="og:description"]']); assert.doesNotMatch(JSON.stringify(seen), /Mila|<script/);
+    for (const [sel] of seen) assert.ok(page.includes('<' + sel.replace('[', ' ').replace(']', '')), sel + ' is on the page');
+  } finally { delete globalThis.HTMLRewriter; }
+});

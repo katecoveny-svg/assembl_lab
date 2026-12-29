@@ -1,7 +1,7 @@
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=3'
+import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=4'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,bare=q.has('embed'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 const view=$('view'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 let scene=null,t0=0,now=0,seen=true,kind=null,used=-1e9,sharp=1
@@ -15,10 +15,10 @@ function wake(){
  try{if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}ctx=new Sound({latencyHint:'interactive'});const c=ctx.createDynamicsCompressor();c.threshold.value=-13;c.ratio.value=6;c.attack.value=.003;c.release.value=.22;out=ctx.createGain();out.gain.value=.95;out.connect(c).connect(ctx.destination)}if(ctx.state!=='running')ctx.resume().catch(()=>{})}catch{return false}
  fetchTape();return true
 }
-/** Something went off, `d` metres away, at `at` on the scene's clock. You hear it when the sound has crossed the water. */
+/** Something went off, `d` metres away, at `at` on the scene's clock. The bang comes a tenth as late as it really would: enough to feel the distance, near enough to belong to the flash. */
 function hear({kind:k,at,d,late,big=1,near=false,p}){
  if(!tape||!ctx||!sounding()||ctx.state!=='running'||playing.size>42)return
- const name=k==='boom'&&big>1.15?'big':k,takes=CUTS[name],wait=at-now+(near?.0:late);if(wait<-.25||wait>14)return
+ const name=k==='boom'&&big>1.15?'big':k,takes=CUTS[name],wait=at-now+(near?0:late*.1);if(wait<-.25||wait>14)return
  let n=Math.floor(Math.random()*takes.length);if(takes.length>1&&n===was[name])n=(n+1)%takes.length;was[name]=n
  const s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter(),far=near?260:d,when=ctx.currentTime+Math.max(0,wait)
  s.buffer=tape.b;s.playbackRate.value=(name==='boom'||name==='big'?1.12-.12*Math.min(2,big):1)*(.95+Math.random()*.10);f.type='lowpass';f.frequency.value=Math.min(16000,(name==='crackle'||name==='sizzle'?15000:10500)/(1+(far/900)**1.4));g.gain.value=LOUD[name]*clamp((620/Math.max(far,140))**.8,.10,1.25)*(.62+.38*Math.min(1.5,big))*(.88+Math.random()*.12)
@@ -73,7 +73,7 @@ ask.addEventListener('submit',e=>{e.preventDefault();const w=word.value.replace(
 word.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});ask.addEventListener('focusout',e=>{if(!ask.contains(e.relatedTarget))setTimeout(()=>{if(!ask.contains(document.activeElement)&&!word.value)shut()},220)})
 let away=0;function offer(){send.hidden=false;requestAnimationFrame(()=>send.classList.remove('off'));clearTimeout(away);away=setTimeout(done,14000)}
 function done(){clearTimeout(away);send.classList.add('off');away=setTimeout(()=>send.hidden=true,450)}
-send.addEventListener('click',async()=>{const u=new URL(location.pathname,location.href);u.searchParams.set('say',last);const s={title:last+', over Auckland',text:last+', in fireworks over Auckland',url:u.href};done();try{if(navigator.share&&coarse){await navigator.share(s);return}await navigator.clipboard.writeText(u.href);ui.say('Link copied')}catch(e){if(e?.name!=='AbortError')ui.say(u.href.replace(/^https?:\/\//,''),6000)}})
+send.addEventListener('click',async()=>{const u=new URL(location.pathname,location.href);u.searchParams.set('say',last);const s={title:'Auckland fireworks',text:'Look up. This one’s for you.',url:u.href};done();try{if(navigator.share&&coarse){await navigator.share(s);return}await navigator.clipboard.writeText(u.href);ui.say('Link copied')}catch(e){if(e?.name!=='AbortError')ui.say(u.href.replace(/^https?:\/\//,''),6000)}})
 
 // ---- what you can see from where, and tonight's wind ----
 const real=$('real');if(Date.now()<Date.parse('2027-01-01T01:00+13:00'))real.hidden=false
