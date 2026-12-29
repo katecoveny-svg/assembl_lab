@@ -33,8 +33,8 @@ export async function open(canvas,{table,low=false,webgl=false,time,at,tick,home
   fleet?.dispose();heights=null
   const body=k=>{
    const base={bus:busGeometry,train:trainGeometry,ferry:ferryGeometry}[k](),g=new T.InstancedBufferGeometry();for(const n of['position','normal','color','rough'])g.setAttribute(n,base.attributes[n]);if(base.index)g.setIndex(base.index)
-   const where=new T.InstancedBufferAttribute(new Float32Array(max_[k]*4),4),extra=new T.InstancedBufferAttribute(new Float32Array(max_[k]*4),4);where.setUsage(T.DynamicDrawUsage);extra.setUsage(T.DynamicDrawUsage);g.setAttribute('where',where);g.setAttribute('extra',extra);g.instanceCount=0
-   const m=new T.MeshBasicNodeMaterial();m.fog=false;const w=attribute('where','vec4'),e=attribute('extra','vec4'),c=cos(w.w),n=sin(w.w),q=positionLocal.mul(e.y),tip=e.z
+   const where=new T.InstancedBufferAttribute(new Float32Array(max_[k]*4),4),extra=new T.InstancedBufferAttribute(new Float32Array(max_[k]*4),4);where.setUsage(T.DynamicDrawUsage);extra.setUsage(T.DynamicDrawUsage);g.setAttribute('stand',where);g.setAttribute('extra',extra);g.instanceCount=0
+   const m=new T.MeshBasicNodeMaterial();m.fog=false;const w=attribute('stand','vec4'),e=attribute('extra','vec4'),c=cos(w.w),n=sin(w.w),q=positionLocal.mul(e.y),tip=e.z
    // it leans with the hill it is on
    const lean=q.z.negate().mul(tip),turn=v=>vec3(v.x.mul(c).sub(v.z.mul(n)),v.y,v.x.mul(n).add(v.z.mul(c)))
    m.positionNode=turn(q).add(vec3(w.x,w.y.add(lean),w.z));const N0=varying(turn(normalLocal)),paint=varying(attribute('color','vec3')),rough=varying(attribute('rough','float')),lit=varying(shade.sunAt(w.xyz.add(vec3(0,3,0)),.8)),on=varying(e.x)
