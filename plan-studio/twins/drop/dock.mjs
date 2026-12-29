@@ -175,19 +175,22 @@ new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['cl
 
 // ---- slow light: one lamp, and its light let across at a walk ----
 const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
+// ---- room sunlight: the sun itself to drag, for a home whose rooms are known (sun.mjs). Any other building has its light let in slowly instead ----
+const sun=()=>import('./sun.mjs?v=1'),sunFirst=new URLSearchParams(location.search).has('sun')
+if(sunFirst)void sun()   // (the sky is there with the first picture)
 // ---- ask the house: a question in, and the answer done in front of you ----
 const ask=()=>import('./ask.mjs?v=3'),askFirst=new URLSearchParams(location.search).has('ask')
 if(askFirst)void ask()   // (fetched while the house is being built)
 $('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
-$('goSlow').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await slow();lift();if(!await m.open())say(status,'This building’s light could not be followed on this device.');lift()})
-addEventListener('assembl:slowshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
+$('goSlow').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const u=await sun();if(await u.open()){lift();return}const m=await slow();lift();if(!await m.open())say(status,'This building’s light could not be followed on this device.');lift()})
+for(const n of['assembl:slowshut','assembl:sunshut'])addEventListener(n,()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>lift()).observe($('slow'),{attributes:true,attributeFilter:['hidden']})
 
 // ---- the picture sits above the board ----
 const rad=Math.PI/180,lens=r=>r>=1?(sample?50:42):Math.min(62,42+(1-r)*34),slowLens=r=>r>=1?52:Math.min(74,52+(1-r)*44),askLens=r=>r>=1?lens(r):Math.min(72,lens(1)+(1-r)*48),above=()=>Math.round(Math.max(0,Math.min(stage.clientHeight*.16,(board.offsetHeight-40)/2)))
-const slowed=()=>body.classList.contains('slow'),asking=()=>body.classList.contains('asking')
+const slowed=()=>body.classList.contains('slow')||body.classList.contains('sunny'),asking=()=>body.classList.contains('asking')
 function lift(){
   if(!app)return;const px=slowed()?Math.round(stage.clientHeight*(wide()?.1:.15)):asking()?Math.round(stage.clientHeight*(wide()?.1:.18)):body.classList.contains('touring')||!root.classList.contains('live')&&!sample?0:above(),x=open()&&innerWidth>1100?210:0;if(px===app.lift&&x===app.aside)return
   app.lift=px;app.aside=x;app.resize()
@@ -197,7 +200,7 @@ function frame(){if(slowed())return;const f=asking()?askLens(app.camera.aspect):
 const first=document.querySelector('.first img')
 function lay0(){
   if(!first||root.classList.contains('live'))return
-  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=askFirst?h*(r>=1?.1:.18):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
+  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst||sunFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=askFirst?h*(r>=1?.1:.18):!(slowFirst||sunFirst)?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
 new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)
@@ -230,7 +233,8 @@ async function begin(){
   // straight into a dark room: nothing else is drawn first
   let missed=false
   if(askFirst){lift();const m=await ask();if(await m.open(true)){heard();return}app.paused=false}
-  if(slowFirst){const m=await slow();if(await m.open(true)){heard();return}app.paused=false;missed=true}
+  if(sunFirst){lift();const m=await sun();if(await m.open(true)){lift();heard();return}app.paused=false}
+  if(slowFirst||sunFirst){const m=await slow();if(await m.open(true)){heard();return}app.paused=false;missed=true}
   // the first true frame is drawn before the still over it goes
   await app.drawn?.();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
   // the board is laid out by now, so an opened building can be stood exactly above it

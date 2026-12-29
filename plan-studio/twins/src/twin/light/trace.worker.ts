@@ -3,7 +3,7 @@ import { Crew } from './crew';
 import { Tracer, type Lights } from './trace';
 import { ask, bright, inSight, slow, stand, type SlowLamp } from './slowtrace';
 import { askDay, day, hour, lookDay, standDay, windows } from './slowday';
-import { floorDay, grid, viewOf } from './floorsun';
+import { floorDay, grid, reach, viewOf } from './floorsun';
 let t: Tracer | null = null, next: { id: number; lights: Lights } | null = null;
 /** how much light each room had, at the hour being shown, with nothing painted: what a new colour is set against. And what is painted just now */
 let bare: Map<string, [number, number, number] | null> | null = null; const coats = new Map<string, number[]>();
@@ -44,6 +44,7 @@ function slowly(m: any) {
     // a house that is asked things (asked.ts): the sun on a floor all day, or on several; the light at another hour; something in another colour; how high a room is, and what stands in it
     else if (m.what === 'floor') { const g = grid(t, m.at, m.y, m.cell, m.within), f = floorDay(t, g, m.suns); back({ floor: f }, [f.spans.buffer]); }
     else if (m.what === 'floors') back({ floors: m.list.map((r: any) => { const f = floorDay(t!, grid(t!, r.at, r.y, m.cell, r.within), m.suns); return { from: f.from, to: f.to, sum: f.sum, size: f.size, most: f.most, patches: f.patches }; }) });
+    else if (m.what === 'reach') { const r = reach(t, m.ray, m.suns, m.names, m.north); back({ reach: r }, r ? [r.lit.buffer] : []); }
     else if (m.what === 'quick') { const data = t.pack(t.quick(m.lights)); back({ data, h: m.h }, [data.buffer]); }
     else if (m.what === 'paint') {
       const key = (r: { at: number[]; y: number }) => `${r.at.join()} ${r.y}`;

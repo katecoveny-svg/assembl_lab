@@ -290,7 +290,7 @@ export class App {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     this.sun.castShadow = true;
-    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone, (this.renderer as unknown as { hasCompatibility(k: string): boolean }).hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE)); this.first = /[?&]ask\b/.test(location.search) && !this.built.traced!.opened && this.built.traced!.layout?.rooms.length ? 9.25 : null; await this.readRooms(); }
+    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone, (this.renderer as unknown as { hasCompatibility(k: string): boolean }).hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE)); this.first = /[?&](ask|sun)\b/.test(location.search) && !this.built.traced!.opened && this.built.traced!.layout?.rooms.length ? (/[?&]sun\b/.test(location.search) ? 8.25 : 9.25) : null; await this.readRooms(); }
     this.initSunUI();
     this.resize();
     if (!new URLSearchParams(location.search).has('nopost')) this.setupPipeline();
@@ -562,16 +562,18 @@ export class App {
     const h = this.L.hour(alt), look = this.heaven!.look(dir, alt), W = 128, H = 64, on = Math.max(h.lamps, this.lampsOn), hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : on; if (!look) return null;
     return { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: this.heaven!.globe(W, H, [0.1, 0.11, 0.055], h.sun, dir.y, look), skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * on })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 };
   }
-  /** the sun at an hour of the day being shown: where it is, and how high */
-  sunFor(hour: number) { const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number); return this.sunDir(App.nzToUTC(y, m, d, hour)); }
+  /** the sun at an hour of the day being shown, or of another in the same year (`md`, its month and day): where it is, and how high */
+  sunFor(hour: number, md?: string) { const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), [M, D] = md ? md.split('-').map(Number) : [m, d]; return this.sunDir(App.nzToUTC(y, M, D, hour)); }
   /** what the tracer would be told of an hour that is not the one being shown */
-  lightsAt(hour: number) { const s = this.sunFor(hour); return this.lightsOf(s.v, s.alt); }
+  lightsAt(hour: number, md?: string) { const s = this.sunFor(hour, md); return this.lightsOf(s.v, s.alt); }
   /** the sun moved along to an hour, for a day going by: itself, its shadows and the sky it is in. What bounces off things is somebody else's to see to (light/asked.ts), and what the glass mirrors is left until it stops */
   sunAt(hour: number): boolean {
     const { v, alt } = this.sunFor(hour), h = this.L.hour(alt), f = this.built.focus, top = Math.max(...h.sun, 1e-5); if (!this.heaven!.at(v, alt)) { void this.heaven!.ready(alt); return false; }
     this.sun.position.copy(f).addScaledVector(v, this.built.radius * 3); this.sun.target.position.copy(f); this.sun.color.setRGB(h.sun[0] / top, h.sun[1] / top, h.sun[2] / top); this.sun.intensity = top; this.lastSun = { v, alt };
     if (this.scene.fog) this.scene.fog.color.set(this.heaven!.haze()); this.exposureBase = h.eye; this.day = 1 - h.low; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); this.stir = Math.max(this.stir, 0.02); this.awake = Math.max(this.awake, 0.4); return true;
   }
+  /** every sky there is, for a sun that is about to be taken from one end of the day to the other */
+  skies() { return Promise.all([50, 14, -3].map((alt) => this.heaven!.ready(alt))); }
   private skyCame!: () => void;
   /** there is a sky, and the plain lights that stood in for it are out */
   private skyIn = new Promise<void>((r) => { this.skyCame = r; });

@@ -5,10 +5,10 @@
 <script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room sunlight | assembl lab</title>
-<meta name="description" content="Raise the blinds and watch the morning cross a room at walking pace. Touch a wall to see what lit it. Then open your own plan or 3D model and do the same.">
+<meta name="description" content="Drag the sun through the day and watch it cross the room. Touch the sofa and the sun comes to it. Then open your own plan and do the same.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Room sunlight | assembl lab">
-<meta property="og:description" content="Raise the blinds and watch the morning cross a room at walking pace. Touch a wall to see what lit it.">
+<meta property="og:description" content="Drag the sun through the day and watch it cross the room. Touch the sofa and the sun comes to it.">
 <meta property="og:image" content="https://lab.assembl.co.nz/slow-light/media/share.jpg?v=2">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A bright living room with a white kitchen, the morning sun part of the way across its oak floor">
@@ -27,84 +27,39 @@
 <style>html.quiet main,html.quiet .room{height:100%!important}html.quiet .room{position:fixed!important;inset:0;min-height:0!important}html.quiet .room>.top{display:none!important}.q-line{display:none}.q-sheet .own__see{display:none}</style>
 <script type="module">
 import {quiet,ICON} from '/shared/quiet/quiet.mjs?v=2'
-const acts=document.createElement('div');acts.className='q-acts'
-const q=quiet({name:'Room sunlight',about:'The sun, slowed down until you can watch it cross the room. Touch a surface to see where its light came from.',more:[acts,'.paper','.end']})
-{const b=document.createElement('button');b.type='button';b.className='q-i';b.setAttribute('aria-label','The same thing by lamplight');b.title='By lamplight';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON.moon+'</svg>';b.onclick=()=>{location.href='/slow-light/after-dark/'};q.right.prepend(b)}
-// the rooms, and lamps instead of daylight, are the picture's own buttons: these press them
-const house=document.querySelector('.room iframe');q.i.addEventListener('click',()=>{const d=house.contentDocument;if(!d)return;const own=document.createElement('a');own.href='/plan-studio/twins/drop/?drop=1&slow=1';own.textContent='Open your own plan';acts.replaceChildren(...[...d.querySelectorAll('#slowRooms button,#slowBy:not([hidden]) button')].map(b=>{const c=document.createElement('button');c.type='button';c.textContent=b.textContent;c.onclick=()=>{q.open(false);b.click()};return c}),own)})
+const acts=document.createElement('div'),link=(t,h)=>{const a=document.createElement('a');a.href=h;a.textContent=t;return a};acts.className='q-acts';acts.append(link('Open your own plan','/plan-studio/twins/drop/?drop=1&sun=1'),link('Slow the light down','/plan-studio/twins/drop/?example=1&slow=1'),link('A room by lamplight','/slow-light/after-dark/'))
+const q=quiet({name:'Room sunlight',about:'Drag the sun across for the hour, and up or down for the time of year. Touch anything and the sun comes to it.',more:[acts,'.paper','.end']})
+const house=document.querySelector('.room iframe'),room=()=>house.contentWindow?.__sun
+// the lamps: the sun goes under and they come on, or it comes back up
+{const b=document.createElement('button'),face=()=>{const n=!!room()?.state.night;b.setAttribute('aria-pressed',String(n));b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(n?ICON.sun:ICON.moon)+'</svg>';b.title=n?'Sun up':'Lamps on';b.setAttribute('aria-label',b.title)};b.type='button';b.className='q-i';b.onclick=()=>room()?.lampsOn();face();setInterval(()=>{if((b.getAttribute('aria-pressed')==='true')!==!!room()?.state.night)face()},300);q.right.prepend(b)}
+// a touch on the room puts the sheet away
+const near=()=>{try{house.contentWindow.addEventListener('pointerdown',()=>q.open(false),true)}catch{}};house.addEventListener('load',near);near()
 </script>
 </head>
 <body>
 <a class="skip" href="#why">Skip to what this shows</a>
 <main>
 <section class="room" aria-labelledby="title">
- <iframe src="/plan-studio/twins/drop/?example=1&amp;slow=1&amp;in=page" title="A living room in the morning sun, drawn live. Raise the blinds, drag to look round, or touch a surface to see what lit it."></iframe>
+ <iframe src="/plan-studio/twins/drop/?example=1&amp;sun=1&amp;in=page" title="A living room in the morning sun, drawn live. Drag the sun across its sky, drag the room to look round, or touch something to bring the sun to it."></iframe>
  <noscript><img src="/plan-studio/twins/drop/media/slow-wide.webp?v=5" width="2000" height="1080" alt="A bright living room with a white kitchen and an oak floor in the morning sun"></noscript>
  <header class="top">
   <div class="mark"><a href="/" aria-label="assembl lab, home">assembl.</a><h1 id="title">Room sunlight</h1></div>
-  <nav aria-label="This page"><a href="#why">What this shows</a><a class="solid" href="/plan-studio/twins/drop/?drop=1&amp;slow=1">Your own building</a></nav>
+  <nav aria-label="This page"><a class="solid" href="/plan-studio/twins/drop/?drop=1&amp;sun=1">Open your own plan</a></nav>
  </header>
 </section>
 
-<section class="paper" id="why" aria-labelledby="whyTitle">
+<section class="paper" id="why" aria-label="How it is worked out">
  <div class="in">
-  <h2 id="whyTitle">Your rug is a lamp too.</h2>
-  <p class="lede">Light doesn’t stop at the first thing it hits. The sun comes in by the glass, goes off the rug and up to the ceiling, round the corner and into the kitchen, and it is over before your hand has left the blind. Slow it down and you can see which surface is doing the work.</p>
-  <p class="lede">That is worth knowing before you choose a paint, a floor, or where a window goes.</p>
- </div>
-</section>
-
-<section class="paper" id="year" aria-labelledby="yearTitle">
- <div class="in">
-  <h2 id="yearTitle">Same sofa, six months apart.</h2>
-  <p class="lede">In midsummer the sun is on the rug by quarter past eight. In midwinter it comes in low through the trees and lands on the sofa. Pick any hour and any season, and stand in the room as it would be then.</p>
-  <div class="pair">
-   <figure><picture><source media="(max-width:760px)" srcset="media/summer-tall.webp?v=1" width="900" height="1125"><img src="media/summer-wide.webp?v=1" width="1440" height="900" loading="lazy" alt="The living room at 8:15 on a midsummer morning, with a broad patch of sun on the floor and the rug"></picture><figcaption>8:15 am, midsummer</figcaption></figure>
-   <figure><picture><source media="(max-width:760px)" srcset="media/winter-tall.webp?v=1" width="900" height="1125"><img src="media/winter-wide.webp?v=1" width="1440" height="900" loading="lazy" alt="The same room at 9 on a midwinter morning, with low sun through the trees dappling the sofa"></picture><figcaption>9 am, midwinter</figcaption></figure>
-  </div>
- </div>
-</section>
-
-<section class="paper" id="yours" aria-labelledby="yoursTitle">
- <div class="in own">
-  <a class="own__see" href="/plan-studio/twins/drop/?drop=1&amp;slow=1" tabindex="-1" aria-hidden="true"><picture><source media="(max-width:760px)" srcset="media/own-tall.webp?v=3" width="900" height="1125"><img src="media/own-wide.webp?v=3" width="1440" height="900" loading="lazy" alt=""></picture></a>
-  <div>
-   <h2 id="yoursTitle">Bring your own room.</h2>
-   <p class="lede">Open a floor plan or a 3D model. Every room with a window opens at the hour it gets the most sun. Touch a surface to see what lit it, then try that ceiling or that floor in another shade and read how much light you would gain or lose.</p>
-   <p class="own__go"><a class="solid" href="/plan-studio/twins/drop/?drop=1&amp;slow=1">Open your plan or model</a></p>
-  </div>
- </div>
-</section>
-
-<section class="paper" id="dark" aria-labelledby="darkTitle">
- <div class="in own own--turned">
-  <a class="own__see" href="/slow-light/after-dark/" tabindex="-1" aria-hidden="true"><img src="media/dark-wide.webp?v=1" width="1440" height="900" loading="lazy" alt=""></a>
-  <div>
-   <h2 id="darkTitle">Then draw the curtains.</h2>
-   <p class="lede">The same idea by the fire: four lamps, one at a time, in a timber room at night.</p>
-   <p class="own__go"><a href="/slow-light/after-dark/">See it after dark</a></p>
-  </div>
- </div>
-</section>
-
-<section class="paper" id="real" aria-labelledby="realTitle">
- <div class="in">
-  <h2 id="realTitle">Real speed, real order.</h2>
-  <p class="lede">How far the light has gone, what it reaches first and how much comes off each surface are worked out from the shapes and colours of the building, for the hour you are looking at. While it moves everything else stands still, because it would.</p>
-  <details class="more">
-   <summary>How it is worked out</summary>
    <dl class="facts">
-    <div><dt>Speed</dt><dd>Light covers 299,792 kilometres in a second. Here it covers one and a half metres, about 200 million times slower. By day, distances are measured from the glass.</dd></div>
-    <div><dt>The hour</dt><dd>The sun’s place in the sky comes from the date, the hour and which way the building faces. The page tries every quarter of an hour the sun is well up and picks the one that puts the most of it in the room.</dd></div>
-    <div><dt>What the light does</dt><dd>When the building opens, your browser follows hundreds of thousands of rays through and round it, and works out how much each surface sends on, what colour it is by then, and when it arrives.</dd></div>
-    <div><dt>When you touch something</dt><dd>That is worked out on the spot, by following about 2,600 paths of light back from the place you touched to the sun, the sky or a lamp. The lines are a few of them.</dd></div>
-    <div><dt>Not real</dt><dd>All the blinds go up in an instant, which no blind does. Shiny things only partly pass light on. You see the light where it is, not as it would reach your eye. The finishes and furniture in this house are proposed.</dd></div>
-    <div><dt>Made with</dt><dd>three.js on WebGPU, or WebGL 2 where a browser has no WebGPU yet. The sky and some of the surfaces are photographs from <a href="https://polyhaven.com/">Poly Haven</a>, CC0. Your files stay on your device.</dd></div>
+    <div><dt>The sun</dt><dd>At every hour of the year it is where it would really be over this house.</dd></div>
+    <div><dt>The gold</dt><dd>Everywhere in the sky that the sun can be and still reach the spot you touched. Walls, eaves and trees take the rest.</dd></div>
+    <div><dt>The light</dt><dd>Your browser follows it round the room, so what comes back off the floor and the walls is there too.</dd></div>
+    <div><dt>Not here</dt><dd>Clouds. And the furniture, finishes and planting in this house are proposed.</dd></div>
+    <div><dt>Made with</dt><dd>three.js on WebGPU, or WebGL 2 where a browser has no WebGPU yet. The skies and some of the surfaces are photographs from <a href="https://polyhaven.com/">Poly Haven</a>, CC0. Your files stay on your device.</dd></div>
    </dl>
-  </details>
  </div>
 </section>
 </main>
-<footer class="end"><div class="in"><a href="/">More from the lab</a><p>To see how light behaves in a room. It doesn’t replace a daylight or lighting designer’s calculations.</p></div></footer>
+<footer class="end"><div class="in"><a href="/">More from the lab</a><p>To see how the sun moves through a room. It doesn’t replace a daylight designer’s calculations.</p></div></footer>
 </body>
 </html>

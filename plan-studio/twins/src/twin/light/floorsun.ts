@@ -1,7 +1,8 @@
 // Where the sun lands, all day. A grid is laid over a room's floor, and for every square of it the minutes the sun arrives and leaves are found,
 // to within a minute or two: so the patch of sun at any time of the day, how long each spot has had, and how far in from the glass the sun gets
 // are all known exactly, and none of them has to be guessed between one hour and the next.
-import { GLASS, LEAF, type Tracer } from './trace.ts';
+import { GLASS, LAND, LEAF, type Tracer } from './trace.ts';
+import { basis, faces, type PartName } from './slowtrace.ts';
 
 export type Rect = [x0: number, z0: number, x1: number, z1: number];
 /** a grid over a floor: across, down and the size of a square; how thick what lies flat on each square is (a rug), and how much room there is over it before something is in the way */
@@ -92,4 +93,23 @@ export function viewOf(t: Tracer, r: Rect, y: number, aspect: number, fov: numbe
     }
   }
   return best;
+}
+
+/** a spot that was touched: what it is called, where it is, which way it faces, and how much of the sun gets to it from each of the places asked about, 0 to 1 */
+export interface Reach { on: string; spot: [number, number, number]; normal: [number, number, number]; lit: Float32Array }
+/** `ray`: from the eye through the place touched. `suns`: the way to the sun from each place it could be, three numbers each. A few points close together are tried, so that the edge of a shadow comes out soft and one leaf does not count for a tree */
+export function reach(t: Tracer, ray: number[], suns: Float32Array, names: PartName[], north: [number, number] | null, wide = 0.026): Reach | null {
+  const B = t.boxes, [x, y, z, dx, dy, dz] = ray, k = B.hit(x, y, z, dx, dy, dz, 90, false, false, 0); if (k < 0) return null;
+  const n = faces(t, k, dx, dy, dz) as [number, number, number], s = B.t, leaf = B.kind[k] === LEAF, spot: [number, number, number] = [x + dx * s + n[0] * 0.004, y + dy * s + n[1] * 0.004, z + dz * s + n[2] * 0.004], p = names[t.soup.part ? t.soup.part[B.order[k]] : 0];
+  let on = B.kind[k] === LAND ? 'the ground' : !p ? 'this spot' : n[1] > 0.7 ? p.up : n[1] < -0.6 ? p.down : p.side;
+  if (p?.wall && north && Math.abs(n[1]) < 0.5) { const a = -(n[0] * north[0] + n[2] * north[1]), b = -(n[0] * -north[1] + n[2] * north[0]); on = `the ${Math.abs(a) > Math.abs(b) ? (a > 0 ? 'north' : 'south') : b > 0 ? 'east' : 'west'} wall`; }
+  const [P, Q] = basis(n), M = 9, at: number[] = []; for (let i = 0; i < M; i++) { const r = 0.04 * Math.sqrt(i / (M - 1)), a = i * 2.399963, c = Math.cos(a) * r, d = Math.sin(a) * r; at.push(spot[0] + P[0] * c + Q[0] * d, spot[1] + P[1] * c + Q[1] * d, spot[2] + P[2] * c + Q[2] * d); }
+  // each of them looks a little to one side of the next, so that between them they see all of the piece of sky that a place in it stands for
+  const N = suns.length / 3, lit = new Float32Array(N), d = [0, 0, 0];
+  for (let j = 0; j < N; j++) {
+    const s3 = [suns[j * 3], suns[j * 3 + 1], suns[j * 3 + 2]]; if (s3[1] < 0.012 || (!leaf && s3[0] * n[0] + s3[1] * n[1] + s3[2] * n[2] < 0.015)) continue; const [U, V] = basis(s3); let got = 0;
+    for (let i = 0; i < M; i++) { const r = wide * Math.sqrt(i / (M - 1)), a = i * 2.399963 + j, c = Math.cos(a) * r, e3 = Math.sin(a) * r; let l = 0; for (let e = 0; e < 3; e++) { d[e] = s3[e] + U[e] * c + V[e] * e3; l += d[e] * d[e]; } l = Math.sqrt(l); if (B.hit(at[i * 3], at[i * 3 + 1], at[i * 3 + 2], d[0] / l, d[1] / l, d[2] / l, 300, true, false, (i * 7 + 3) % 61) < 0) got++; }
+    lit[j] = got / M;
+  }
+  return { on, spot, normal: n, lit };
 }
