@@ -225,7 +225,7 @@ async function begin(){
   // an opened Revit file doesn't say what each of its parts is for
   $('goAsk').hidden=!!opened()
   if(!sample){$('goPlay').innerHTML='Fly<span> round</span>';$('goPlay').setAttribute('aria-label','Fly round it')}
-  if(!sample)$('hint').textContent=opened()?'Drag to look round.':'Drag to look round. The roof, heights and garden are a guess.'
+  if(!sample)$('hint').textContent=opened()?'Drag to look round.':root.classList.contains('own-heights')?'Drag to look round. The garden is a guess.':'Drag to look round. The roof, heights and garden are a guess.'
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
   let missed=false

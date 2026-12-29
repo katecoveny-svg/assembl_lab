@@ -1,6 +1,7 @@
 // Where to stand in a home read from someone's own plan: the front across a corner, from above, and then its best rooms, each from the corner
 // that shows most of it and the most glass, clear of the furniture. And the land round it where nobody has said what it is: a line of hills.
 import * as THREE from 'three/webgpu';
+import { above, type Ground } from './standing.ts';
 
 interface Opening { kind?: string; a: number; b: number; sill?: number; head?: number }
 interface Wall { axis: 'x' | 'z'; at: number; from: number; to: number; out: number; openings?: Opening[] }
@@ -12,18 +13,19 @@ const said = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); return t 
 /** the rooms worth standing in: big ones and lived-in ones first; none that is a cupboard, a passage or a bathroom */
 const worth = (r: Room) => (/\b(wc|w\.c|toilet|bath|ensuite|shower|corridor|passage|store|storage|cupb|robe|wir|laundry|garage|carport|services?|plant|duct|lift|stairs?)/i.test(r.name) || Math.min(r.w, r.d) < 1.9 ? 0 : Math.min(60, r.w * r.d) + (/living|lounge|family|dining|hall\b/i.test(r.name) ? 30 : /kitchen/i.test(r.name) ? 26 : /bed|master/i.test(r.name) ? 12 : 0));
 
-/** the outside, across the corner nearest the glass, far enough back to have all of it on a wide screen and most of it on a tall one */
-export function outside(box: THREE.Box3, centre: THREE.Vector3, floor: number, nrm: THREE.Vector3, along: THREE.Vector3, side: 1 | -1, fov: number, aspect: number): Place[] {
-  const s = box.getSize(new THREE.Vector3()), A = (Math.abs(along.x) * s.x + Math.abs(along.z) * s.z) / 2, D = (Math.abs(nrm.x) * s.x + Math.abs(nrm.z) * s.z) / 2, half = Math.tan((fov * Math.PI) / 360) * aspect;
-  const from = (turn: number, up: number, fill: number, high: number) => {
+/** the outside, across the corner nearest the glass, far enough back to have all of it on a wide screen and most of it on a tall one; where there
+    is more than one home it stands in front of the first (`front`), with the rest behind it, and sees them all from above */
+export function outside(box: THREE.Box3, centre: THREE.Vector3, floor: number, nrm: THREE.Vector3, along: THREE.Vector3, side: 1 | -1, fov: number, aspect: number, ground: Ground = () => -Infinity, front: THREE.Box3 = box): Place[] {
+  const half = Math.tan((fov * Math.PI) / 360) * aspect, sized = (b: THREE.Box3) => { const s = b.getSize(new THREE.Vector3()); return { mid: b === box ? centre : b.getCenter(new THREE.Vector3()), A: (Math.abs(along.x) * s.x + Math.abs(along.z) * s.z) / 2, D: (Math.abs(nrm.x) * s.x + Math.abs(nrm.z) * s.z) / 2 }; }, all = sized(box), one = front === box ? all : sized(front);
+  const from = ({ mid, A, D }: typeof all, at: THREE.Vector3, turn: number, up: number, fill: number, high: number) => {
     const C = Math.cos(turn), S = Math.sin(turn), wide = A * C + D * S, back = A * S + D * C, far = Math.max(back + 4.5, back * 0.72 + wide / (half * fill));
-    const eye = centre.clone().addScaledVector(nrm, C * far).addScaledVector(along, side * S * far); eye.y = floor + up + far * high; return eye;
+    const eye = mid.clone().addScaledVector(nrm, C * far).addScaledVector(along, side * S * far); eye.y = floor + up + far * high; eye.y = above([eye.x, eye.y, eye.z], [at.x, at.y, at.z], ground, up); return eye;
   };
-  const wide = aspect >= 1, look = centre.clone().addScaledVector(nrm, D * 0.35).setY(floor + 1.5), low = centre.clone().setY(floor + 0.6);
+  const wide = aspect >= 1, look = one.mid.clone().addScaledVector(nrm, one.D * 0.35).setY(floor + 1.5), low = centre.clone().setY(floor + 0.6);
   // (a long house across a tall screen is a strip of house in a lot of lawn: there it is seen from higher up and nearer its end, so that it runs up the picture)
   return wide
-    ? [{ label: 'From the front', eye: from(0.62, 1.35, 0.86, 0.012), look }, { label: 'From above', eye: from(0.72, 3, 0.72, 0.62), look: low }]
-    : [{ label: 'From the front', eye: from(0.98, 2, 1.42, 0.46), look: low }, { label: 'From the lawn', eye: from(0.62, 1.35, 1.9, 0.012), look }];
+    ? [{ label: 'From the front', eye: from(one, look, 0.62, 1.35, 0.86, 0.012), look }, { label: 'From above', eye: from(all, low, 0.72, 3, 0.72, 0.62), look: low }]
+    : [{ label: 'From the front', eye: from(all, low, 0.98, 2, 1.42, 0.46), look: low }, { label: 'From the lawn', eye: from(one, look, 0.62, 1.35, 1.9, 0.012), look }];
 }
 
 /** up to `most` rooms of a home, best first */
@@ -58,17 +60,17 @@ export function rooms(home: Home, solid: THREE.Box3[], most = 3): Place[] {
   return out;
 }
 
-/** hills on the skyline, bush to the top of them: only somewhere for the land to go, and said to be made up */
-export function farHills(centre: THREE.Vector3): THREE.Mesh {
+/** hills on the skyline, bush to the top of them: only somewhere for the land to go, and said to be made up. They stand on the land, if it slopes. */
+export function farHills(centre: THREE.Vector3, ground: Ground = () => 0): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], N = 440, frac = (v: number) => ((Math.sin(v) * 43758.5453) % 1 + 1) % 1;
   [[112, 1, 9, 1.7, 1, 5], [162, 7, 21, 4.1, 0.9, 7], [232, 17, 38, 2.6, 0.8, 9]].forEach(([r, low, high, seed, tone, rows]) => {
     const base = pos.length / 3;
     for (let i = 0; i <= N; i++) {
-      const j = i % N, a = (j / N) * Math.PI * 2, w = Math.max(0, Math.min(1, 0.5 + 0.27 * Math.sin(2 * a + seed) + 0.16 * Math.sin(5 * a + seed * 2.3) + 0.09 * Math.sin(11 * a + seed * 3.1) + 0.045 * Math.sin(23 * a + seed))), top = low + (high - low) * w;
+      const j = i % N, a = (j / N) * Math.PI * 2, w = Math.max(0, Math.min(1, 0.5 + 0.27 * Math.sin(2 * a + seed) + 0.16 * Math.sin(5 * a + seed * 2.3) + 0.09 * Math.sin(11 * a + seed * 3.1) + 0.045 * Math.sin(23 * a + seed))), top = low + (high - low) * w, foot = ground(centre.x + Math.cos(a) * r, centre.z + Math.sin(a) * r) - 5;
       for (let k = 0; k <= rows; k++) {
         // each step up the hill is a rank of tree tops, so its skyline and its slopes are both uneven
         const t = k / rows, tree = frac(j * 12.9898 + k * 78.233 + seed), rr = r + t * r * 0.2 + (tree - 0.5) * 0.02 * r;
-        pos.push(centre.x + Math.cos(a) * rr, -5 + (top + 5) * Math.sin((t * Math.PI) / 2) + (k ? tree * 0.012 * r : 0), centre.z + Math.sin(a) * rr);
+        pos.push(centre.x + Math.cos(a) * rr, foot + (top + 5) * Math.sin((t * Math.PI) / 2) + (k ? tree * 0.012 * r : 0), centre.z + Math.sin(a) * rr);
         const g = tone * (0.62 + 0.3 * t + 0.34 * frac(j * 7.13 + k * 57.7 + seed) + 0.16 * Math.sin(9 * a + k)); col.push(0.05 * g, 0.074 * g, 0.03 * g);
         if (i < N && k < rows) { const q = base + i * (rows + 1) + k; idx.push(q, q + 1, q + rows + 1, q + 1, q + rows + 2, q + rows + 1); }
       }

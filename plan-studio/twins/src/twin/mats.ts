@@ -65,6 +65,7 @@ export function twinMatsFor(q: Quality, fin?: { joinery: number; joineryTimber?:
     joinery: pbr(joinery, fin.joineryTimber ? 'timber_joinery' : 'aluminium_joinery'),
     decking: pbr(decking, 'decking'),
   };
+  m.decking.userData.boards = fin.decking;   // the light and the dark of the choice made: light/surfaces.ts lays them over the picture of the boards
   finCache.set(k, m);
   return m;
 }
@@ -75,7 +76,7 @@ export function twinMats(q: Quality): TwinMats {
   // the browser tier still gets 1024 px maps on the large surfaces; hq bakes 2048
   const d = q === 'hq' ? detail('hq') : { ...detail('web'), tex: 1024, texS: 512 };
   const sets: Record<string, PBRSet> = {
-    cedar: shiplap(d.tex, { colour: 0x8a7462, dark: 0x5f5044, seed: 11, name: 'cedar_shiplap_stained' }),
+    cedar: shiplap(d.tex, { colour: 0xa47c58, dark: 0x74553b, seed: 11, name: 'cedar_shiplap_stained' }),
     blackstain: shiplap(d.tex, { colour: 0x302a26, dark: 0x1e1a18, seed: 23, name: 'cedar_shiplap_black_stain' }),
     oak: wood(d.tex, { light: 0xc9a97c, dark: 0x9c7a52, rings: 18, gloss: 0.35, tile: 0.9, seed: 41, name: 'oak_floor' }),
     decking: wood(d.tex, { light: 0xa4795a, dark: 0x6f4a33, rings: 14, gloss: 0.05, tile: 0.7, seed: 52, name: 'hardwood_decking' }),
