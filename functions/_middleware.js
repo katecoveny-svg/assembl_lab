@@ -14,6 +14,8 @@ export async function onRequest({ request, next, env }) {
   if (/^\/nothing-made-up(\/|$)/.test(url.pathname)) return Response.redirect(new URL('/plan-studio/twins/drop/', url), 302);
   // the first version of the coastal room, with its panels: its old links open the room you can touch
   if (/^\/showrooms\/coastal-house(\/|\/index\.html)?$/.test(url.pathname)) return Response.redirect(new URL('/showrooms/coastal-house/specification/', url), 302);
+  // an early scene of a tūī that nothing links to any more: it opens the tūī you can touch
+  if (/^\/manu\/hero(\/|\/index\.html)?$/.test(url.pathname)) return Response.redirect(new URL('/manu/tui/', url), 302);
   if (host === 'auto.assembl.co.nz' && url.pathname === '/') return Response.redirect(new URL('/cars/', url), 302);
   if (host === 'study.assembl.co.nz') {
     if (url.pathname === '/') return Response.redirect(new URL('/study/', url), 302);

@@ -87,7 +87,7 @@ async function stage(canvas,{low,webgl,ask,near,fell}){
   const byMoon=s.alt<-6?smooth((m.alt+1)/9)*m.frac*smooth((-6-s.alt)/5):0,way=byMoon>0?toward(m.alt,m.az):toward(s.alt,s.az),beam=byMoon>0?[.072,.088,.115].map(x=>x*byMoon):o.sun
   sky.sun.value.set(...way);sky.sunlight.value.setRGB(...beam);sky.glow.value.setRGB(...beam).multiplyScalar(byMoon>0?1.3:.55);dark.dark.value=o.night;dark.at(ask.time,STATION.lat,STATION.lon,toward(m.alt,m.az),toward(s.alt,s.az));dark.group.visible=o.night>.01||m.alt>0
   const flat=[0,1,2].map(i=>top[i]+beam[i]*Math.max(0,sky.sun.value.y));sky.bounce.value.setRGB(...flat.map((x,i)=>x*[.30,.26,.20][i]));sky.clear.value=1/lerp(27000,18000,o.low)
-  sea.scatter.value.setRGB(.020,.086,.126)
+  sea.scatter.value.setRGB(.020,.086,.126);sea.silver.value=byMoon>0?1:0
  }
  const height=()=>{const r=clamp(ask.rise),ground=sand.at(0,LOW.f)+1.65,y=ground*(HIGH.y/ground)**r;return {y,f:lerp(LOW.f,HIGH.f,r**1.3),line:lerp(LOW.line,HIGH.line,r)}}
  function pose(t){
