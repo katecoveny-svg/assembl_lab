@@ -10,6 +10,7 @@ import {
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
   pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture
 } from 'three/tsl';
+import { ball, boulder, stoneSkin, barkSkin, moss, noise } from './stone.js?v=1';
 
 // =========================================================================
 // 1. CONSTANTS, STATE & SHARED TSL UNIFORMS (ADA 120P: 1.20m x 0.50m x 0.50m)
@@ -63,18 +64,6 @@ function smoothNoise3(x, y, z) {
     uz
   );
 }
-function fbmRidged3D(x, y, z, octaves = 4) {
-  let sum = 0, amp = 0.5, freq = 1.0;
-  for (let i = 0; i < octaves; i++) {
-    const n = smoothNoise3(x * freq, y * freq, z * freq) * 2.0 - 1.0;
-    const r = 1.0 - Math.abs(n);
-    sum += r * r * amp;
-    freq *= 2.05;
-    amp *= 0.48;
-  }
-  return sum;
-}
-
 // =========================================================================
 // 2. DARK VOLCANIC AQUA SOIL HEIGHTFIELD
 // =========================================================================
@@ -115,123 +104,8 @@ const computeCaustics = Fn(([worldPos]) => {
 });
 
 // =========================================================================
-// 4. PROCEDURAL PBR CANVASTEXTURES (SEIRYU STONE, AQUA SOIL, LEAVES, FISH)
+// 4. PROCEDURAL PBR CANVASTEXTURES (AQUA SOIL, LEAVES, FISH). Stone, bark and moss: stone.js
 // =========================================================================
-
-// 4A. 1024x1024 Wet Seiryu Stone PBR Set (Albedo + Bump + Roughness)
-function createSeiryuPBRTextures() {
-  const S = 1024;
-  const albC = document.createElement('canvas'); albC.width = albC.height = S;
-  const bmpC = document.createElement('canvas'); bmpC.width = bmpC.height = S;
-  const rghC = document.createElement('canvas'); rghC.width = rghC.height = S;
-
-  const aCtx = albC.getContext('2d');
-  const bCtx = bmpC.getContext('2d');
-  const rCtx = rghC.getContext('2d');
-
-  const aImg = aCtx.createImageData(S, S);
-  const bImg = bCtx.createImageData(S, S);
-  const rImg = rCtx.createImageData(S, S);
-  const aD = aImg.data, bD = bImg.data, rD = rImg.data;
-
-  for (let y = 0; y < S; y++) {
-    const ny = y / S;
-    for (let x = 0; x < S; x++) {
-      const nx = x / S;
-      // Tileable periodic coordinates
-      const ax = nx * Math.PI * 2, ay = ny * Math.PI * 2;
-      const sx = Math.cos(ax) * 2.2, cx = Math.sin(ax) * 2.2;
-      const sy = Math.cos(ay) * 2.2, cy = Math.sin(ay) * 2.2;
-
-      // Multi-scale sedimentary layering & mineral pitting
-      const macro = smoothNoise3(sx * 1.1 + 3.1, sy * 1.8 + 1.4, cx * 1.1 + cy * 1.1);
-      const strata = smoothNoise3(sx * 0.9, ny * 18.0 + macro * 2.4, cx * 0.9);
-      const grain = smoothNoise3(nx * 46.0, ny * 46.0, 2.7);
-      const micro = hash3(x * 0.73, y * 0.91, 1.3);
-
-      // Base wet charcoal-slate (#1e2428 to #3b444b)
-      const tone = macro * 0.48 + strata * 0.32 + grain * 0.14 + micro * 0.06;
-      let r = 26 + tone * 38;
-      let g = 32 + tone * 44;
-      let b = 36 + tone * 48;
-
-      // Subtle dark crevice occlusion
-      const crevice = Math.max(0, 0.36 - strata) * 2.2;
-      r -= crevice * 18; g -= crevice * 20; b -= crevice * 22;
-
-      // Subtle dark olive moss in lower third of UV
-      const mossZone = Math.max(0, (ny - 0.66) / 0.34);
-      const mossNoise = smoothNoise3(nx * 14.0, ny * 14.0, 9.2);
-      const moss = mossZone * Math.max(0, mossNoise - 0.42) * 1.5;
-      if (moss > 0) {
-        const m = Math.min(0.65, moss);
-        r = r * (1 - m) + 28 * m;
-        g = g * (1 - m) + 56 * m;
-        b = b * (1 - m) + 24 * m;
-      }
-
-      const idx = (y * S + x) * 4;
-      aD[idx]     = clampVal(r, 12, 240);
-      aD[idx + 1] = clampVal(g, 14, 240);
-      aD[idx + 2] = clampVal(b, 16, 240);
-      aD[idx + 3] = 255;
-
-      const hVal = clampVal((strata * 0.55 + grain * 0.30 + micro * 0.15) * 255, 0, 255);
-      bD[idx] = bD[idx + 1] = bD[idx + 2] = hVal; bD[idx + 3] = 255;
-
-      // Wet stone roughness: 0.48..0.78
-      const rVal = clampVal((0.50 + (1.0 - strata) * 0.24 + micro * 0.08) * 255, 110, 225);
-      rD[idx] = rD[idx + 1] = rD[idx + 2] = rVal; rD[idx + 3] = 255;
-    }
-  }
-
-  aCtx.putImageData(aImg, 0, 0);
-  bCtx.putImageData(bImg, 0, 0);
-  rCtx.putImageData(rImg, 0, 0);
-
-  // Draw ultra-fine, hair-thin irregular diagonal calcite veins (1-2px wide, NEVER thick stripes)
-  const rand = mulberry32(4207);
-  for (let v = 0; v < 26; v++) {
-    let vx = rand() * S;
-    let vy = rand() * S;
-    const angle = (rand() > 0.35 ? 0.55 : -0.65) + (rand() - 0.5) * 0.45;
-    const steps = 45 + Math.floor(rand() * 80);
-    const width = 0.6 + rand() * 1.1;
-    const alpha = 0.22 + rand() * 0.38;
-
-    aCtx.beginPath();
-    aCtx.moveTo(vx, vy);
-    bCtx.beginPath();
-    bCtx.moveTo(vx, vy);
-    for (let s = 0; s < steps; s++) {
-      const jitter = (rand() - 0.5) * 0.55;
-      vx += Math.cos(angle + jitter) * 5.0;
-      vy += Math.sin(angle + jitter) * 5.0;
-      aCtx.lineTo(vx, vy);
-      bCtx.lineTo(vx, vy);
-    }
-    aCtx.strokeStyle = `rgba(218, 226, 230, ${alpha.toFixed(2)})`;
-    aCtx.lineWidth = width;
-    aCtx.stroke();
-
-    bCtx.strokeStyle = `rgba(245, 245, 245, ${(alpha * 0.8).toFixed(2)})`;
-    bCtx.lineWidth = width + 0.5;
-    bCtx.stroke();
-  }
-
-  const map = new THREE.CanvasTexture(albC);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.anisotropy = 8;
-
-  const bumpMap = new THREE.CanvasTexture(bmpC);
-  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-
-  const roughnessMap = new THREE.CanvasTexture(rghC);
-  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-
-  return { map, bumpMap, roughnessMap };
-}
 
 // 4B. 512x512 Granular Dark Volcanic ADA Aqua Soil Texture
 function createAquaSoilTextures() {
@@ -775,51 +649,36 @@ function buildSubstrate(scene) {
 }
 
 // One mesh for the twisted crown and all rootlets, with continuous grain around bends.
-function buildDriftwood(scene) {
-  const rand = mulberry32(9164), pos = [], colours = [], uv = [], indices = [];
-  const bark = document.createElement('canvas');
-  bark.width = 512; bark.height = 1024;
-  const c = bark.getContext('2d');
-  c.fillStyle = '#76523c'; c.fillRect(0, 0, 512, 1024);
-  for (let j = 0; j < 3500; j++) {
-    const x = rand() * 512, y = rand() * 1260 - 236, len = 8 + rand() ** 2 * 350;
-    c.lineWidth = .45 + 5 * rand() ** 5;
-    c.strokeStyle = rand() < .58 ? 'rgba(27,16,11,.28)' : 'rgba(209,156,102,.27)';
-    c.beginPath();
-    for (let i = 0; i <= 30; i++) {
-      const v = y + len * i / 30;
-      c.lineTo(x + 4 * Math.sin(.031 * v + .04 * x) + 11 * Math.sin(.008 * v) + rand(), v);
-    }
-    c.stroke();
-  }
-  const map = new THREE.CanvasTexture(bark);
-  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const bumpMap = new THREE.CanvasTexture(bark);
-  const material = new THREE.MeshStandardNodeMaterial({map, bumpMap, bumpScale:.0011, roughness:.85, vertexColors:true, side:THREE.DoubleSide});
+function buildDriftwood(scene, mobile = false) {
+  const rand = mulberry32(9164), pos = [], colours = [], fib = [], indices = [], fine = mobile ? 1 : 2;
+  const material = barkSkin(computeCaustics, uSunTint, mobile);
   const point = new THREE.Vector3(), tint = new THREE.Color(), algae = new THREE.Color(0x71824b);
   function root(path, radii, steps = 24, sides = 9) {
-    const spine = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)));
+    const big = steps > 50; steps *= fine; sides = Math.round(sides * (fine > 1 ? 2.2 : 1.3));
+    const spine = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p))), long = spine.getLength();
     const frames = spine.computeFrenetFrames(steps, false);
     const phase = rand() * 6.28;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps, centre = spine.getPointAt(t);
       const f = t * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(f));
       const r = THREE.MathUtils.lerp(radii[k], radii[k + 1], f - k);
-      if ((steps > 50 && i % 6 === 0) || (steps <= 50 && centre.y >= .235 && i % 4 === 0)) hardscapeColliders.push({center:centre, radius:r * 1.2, topY:centre.y+r, wood:true});
-      for (let j = 0; j <= sides; j++) {
+      if ((big && i % (6 * fine) === 0) || (!big && centre.y >= .235 && i % (4 * fine) === 0)) hardscapeColliders.push({center:centre, radius:r * 1.2, topY:centre.y+r, wood:true});
+      for (let j = 0; j < sides; j++) {
         const angle = j / sides * Math.PI * 2, a = angle + t * 1.6 + .1 * Math.sin(11 * t);
         const groove = Math.sin(angle * 6 + .55 * Math.sin(19 * t) + phase);
-        const radius = r * (1 + .17 * Math.cos(angle * 3 + 5 * t) + .12 * groove + .053 * Math.sin(11 * angle + 23 * t));
+        // twisted, grooved, and here and there a knot where a branch once was
+        const cx = Math.cos(angle), cy = Math.sin(angle), knot = big ? Math.max(0, noise(cx * 1.9 + phase * 3, cy * 1.9, t * long * 19) - .66) * 1.3 : 0;
+        const radius = r * (1 + .17 * Math.cos(angle * 3 + 5 * t) + .12 * groove + .053 * Math.sin(11 * angle + 23 * t) + .34 * (noise(cx * 3.1, cy * 3.1 + phase, t * long * 26) - .5) + knot);
         point.copy(centre).addScaledVector(frames.normals[i], Math.cos(a) * radius)
           .addScaledVector(frames.binormals[i], Math.sin(a) * radius * .77);
         pos.push(point.x,point.y,point.z);
-        uv.push(j / sides, t);
+        fib.push(cx * r, cy * r, t * long);
         tint.setHex(0xfff1df).lerp(algae, Math.max(0,point.y-centre.y)*12)
           .multiplyScalar((.75 + groove * .19 + .13 * Math.sin(31 * t + angle)) * Math.min(1,point.y * 8));
         colours.push(tint.r,tint.g,tint.b);
-        if (i && j) {
-          const d = pos.length / 3 - 1, b = d - sides - 1;
-          indices.push(b-1, b, d, b-1, d, d-1);
+        if (i) {
+          const d = pos.length / 3 - 1, b = d - sides, e = j ? d - 1 : d + sides - 1, f = e - sides;
+          indices.push(f, b, d, f, d, e);
         }
       }
     }
@@ -841,64 +700,23 @@ function buildDriftwood(scene) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colours,3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute('fib', new THREE.Float32BufferAttribute(fib,3));
   g.setIndex(indices); g.computeVertexNormals();
   const wood = new THREE.Mesh(g,material);
   wood.castShadow = wood.receiveShadow = true; scene.add(wood);
+  scene.add(moss(g, mobile ? 2600 : 9500, rand, (p, n) => clampVal((n.y - .12) * 1.7, 0, 1) * clampVal((noise(p.x * 21, p.y * 21, p.z * 21) - .43) * 9, 0, 1), computeCaustics, uSunTint));
 }
 
-function buildHardscape(scene) {
+function buildHardscape(scene, mobile = false) {
   hardscapeColliders.length = 0;
-  buildDriftwood(scene);
-  const seiryuPBR = createSeiryuPBRTextures();
-  const stoneMat = new THREE.MeshStandardNodeMaterial({
-    map: seiryuPBR.map,
-    bumpMap: seiryuPBR.bumpMap,
-    bumpScale: 0.018,
-    roughnessMap: seiryuPBR.roughnessMap,
-    roughness: 0.72,
-    metalness: 0.05
-  });
-  stoneMat.emissiveNode = Fn(() => {
-    const wn = normalize(normalWorld);
-    const caust = computeCaustics(positionWorld);
-    return uSunTint.mul(caust).mul(max(wn.y, float(0.0))).mul(0.42);
-  })();
-
+  buildDriftwood(scene, mobile);
+  // The stones are Kate's five, in her places; stone.js says what they are made of.
+  const unit = ball(mobile ? 46 : 96), stoneMat = stoneSkin(computeCaustics, uSunTint, mobile);
   function createSmoothSeiryuStone(rx, ry, rz, seed, pos, rot) {
-    // High-resolution SphereGeometry(1, 96, 72) with smooth vertex normals (ZERO flatShading)
-    const geo = new THREE.SphereGeometry(1.0, 96, 72);
-    const p = geo.attributes.position;
-    const v = new THREE.Vector3();
-
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const n1 = fbmRidged3D(v.x * 1.35 + seed, v.y * 1.05 + seed * 0.7, v.z * 1.35, 4);
-      const strata = Math.sin(v.y * 9.5 + v.x * 3.2 + seed) * 0.032;
-      const ridge = Math.abs(Math.sin(v.x * 3.1 - v.z * 2.4 + seed)) * 0.08;
-      const disp = 0.72 + n1 * 0.34 + strata + ridge;
-
-      // Asymmetric natural mountain peak taper
-      const up = Math.max(0, v.y + 0.35);
-      const taper = Math.pow(Math.max(0.16, 1.0 - up * 0.54), 0.80);
-
-      p.setXYZ(i, v.x * rx * disp * taper, v.y * ry * disp, v.z * rz * disp * taper);
-    }
-
-    geo.rotateX(rot.x);
-    geo.rotateY(rot.y);
-    geo.rotateZ(rot.z);
-    geo.translate(pos.x, pos.y, pos.z);
-    // Clamp bottom cleanly inside soil (y >= 0.008) so rock bases are deeply buried and never poke under tank
-    for (let i = 0; i < p.count; i++) {
-      if (p.getY(i) < 0.008) p.setY(i, 0.008);
-    }
-    geo.computeVertexNormals();
-
+    const geo = boulder(unit, [rx, ry, rz], seed, pos, rot, getSubstrateHeight, TANK.WATER_Y - .016), p = geo.attributes.position;
     const mesh = new THREE.Mesh(geo, stoneMat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-
     hardscapeColliders.push({
       // A low sphere alone misses the high, tilted peak at spawn.
       bounds: new THREE.Box3().setFromBufferAttribute(p),
@@ -941,6 +759,9 @@ function buildHardscape(scene) {
     new THREE.Euler(0.06, -0.58, -0.15)
   ));
   scene.add(g);
+  const rand = mulberry32(551);
+  for (const [i, stone] of g.children.slice().entries()) scene.add(moss(stone.geometry, Math.round((mobile ? 260 : 1100) * [1.2, 1, .7, .6, .8][i]), rand,
+    (p, n) => clampVal((n.y - .52) * 3, 0, 1) * clampVal((noise(p.x * 31, p.y * 31, p.z * 31) - .44) * 6, 0, 1) * clampVal(1.25 - (p.y - .06) * 4.4, 0, 1), computeCaustics, uSunTint));
 }
 
 // =========================================================================

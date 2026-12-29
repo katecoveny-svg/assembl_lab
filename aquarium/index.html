@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en-NZ" class="quiet" data-light="day" style="--still:url(/aquarium/open.webp?v=1);--tall:url(/aquarium/open-tall.webp?v=1)">
+<html lang="en-NZ" class="quiet" data-light="day" style="--still:url(/aquarium/open.webp?v=2);--tall:url(/aquarium/open-tall.webp?v=2)">
 <head>
 <meta charset="utf-8">
 <script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="preload" as="image" href="/aquarium/open.webp?v=1" media="(min-aspect-ratio:4/5)" fetchpriority="high">
-<link rel="preload" as="image" href="/aquarium/open-tall.webp?v=1" media="(max-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/aquarium/open.webp?v=2" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/aquarium/open-tall.webp?v=2" media="(max-aspect-ratio:4/5)" fetchpriority="high">
 <title>Aquarium | assembl lab</title>
 <meta name="description" content="A planted Iwagumi nature aquarium, 120 cm long, with a school of rummy-nose tetras. Change the light, feed the fish, or just watch. Drawn live in your browser. Not a photograph.">
 <meta name="theme-color" content="#0d1114">
@@ -14,15 +14,21 @@
 <link rel="stylesheet" href="/aquarium/aquarium.css?v=light3">
 <!-- three.js r180, vendored and pinned (the same build as the homepage); WebGL 2 by default, ?webgpu to try WebGPU -->
 <script type="importmap">{ "imports": { "three": "/aquarium/vendor/three.webgpu.min.js", "three/webgpu": "/aquarium/vendor/three.webgpu.min.js", "three/tsl": "/aquarium/vendor/three.tsl.min.js" } }</script>
+<link rel="modulepreload" href="/aquarium/vendor/three.webgpu.min.js">
+<link rel="modulepreload" href="/aquarium/vendor/three.core.min.js">
+<link rel="modulepreload" href="/aquarium/vendor/three.tsl.min.js">
+<link rel="modulepreload" href="/aquarium/vendor/OrbitControls.js">
+<link rel="modulepreload" href="/aquarium/tank.js?v=stone1">
+<link rel="modulepreload" href="/aquarium/stone.js?v=1">
 <link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>html.quiet :is(.brand,.bar,.hint,.credit,#loading){display:none!important}html.quiet body>.reef-entry,html.quiet main .reef-entry{display:none}html.quiet .stage canvas{opacity:0;transition:opacity .8s}html.quiet.live .stage canvas{opacity:1}.q-sheet .reef-entry{position:static;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:#efe6e4;box-shadow:none;font-size:15px;text-decoration:none;color:inherit}</style>
 <script>if(/[?&](rec|clean|embed)/.test(location.search))document.documentElement.classList.remove('quiet')</script>
-<script type="module" src="/aquarium/app.js?v=glass1"></script>
+<script type="module" src="/aquarium/app.js?v=stone1"></script>
 <script type="module">
 if(document.documentElement.classList.contains('quiet')){
 const {quiet}=await import('/shared/quiet/quiet.mjs?v=2')
 const $=s=>document.querySelector(s),root=document.documentElement,press=s=>$(s).click(),live=new Promise((ok,no)=>{const t=setInterval(()=>{if(root.classList.contains('live')){clearInterval(t);ok()}else if(!$('#note').hidden){clearInterval(t);ok()}},120)})
-const light=(label,id,swatch)=>({label,swatch,go:()=>press('button[data-light='+id+']'),is:()=>root.dataset.light===id}),view=(label,id,pic)=>({label,pic:'/aquarium/dock-'+pic+'.webp?v=1',go:()=>press('[data-view='+id+']'),is:()=>$('[data-view='+id+']').getAttribute('aria-pressed')==='true'})
+const light=(label,id,swatch)=>({label,swatch,go:()=>press('button[data-light='+id+']'),is:()=>root.dataset.light===id}),view=(label,id,pic)=>({label,pic:'/aquarium/dock-'+pic+'.webp?v=2',go:()=>press('[data-view='+id+']'),is:()=>$('[data-view='+id+']').getAttribute('aria-pressed')==='true'})
 quiet({name:'Aquarium',line:'Tap the water to feed them.',wait:live,about:'Drawn live in your browser. The stones, the plants and the fish are all modelled in code.',more:['.reef-entry'],dock:[light('Day','day','linear-gradient(160deg,#f3fbf6,#a9d3c4)'),light('Dusk','dusk','linear-gradient(160deg,#6fa5cf,#1d3a57)'),light('Moonlight','moon','linear-gradient(160deg,#31406f,#0a0f22)'),'|',view('At the glass','tank','glass'),view('Under the driftwood','arch','arch'),view('Follow a fish','shoal','fish')]})
 }
 </script>
@@ -32,8 +38,8 @@ quiet({name:'Aquarium',line:'Tap the water to feed them.',wait:live,about:'Drawn
 <main class="stage" id="stage" aria-label="A planted aquarium, drawn live">
   <template id="still-template">
   <picture class="still" id="still">
-    <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp">
-    <img src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
+    <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp?v=2">
+    <img src="/aquarium/still-wide.webp?v=2" width="1600" height="1000" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
   </picture>
   </template>
   <div id="loading" role="status">
@@ -60,8 +66,8 @@ quiet({name:'Aquarium',line:'Tap the water to feed them.',wait:live,about:'Drawn
   <noscript>
     <style>#loading{display:none}</style>
   <picture class="still" id="still">
-    <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp">
-    <img src="/aquarium/still-wide.webp" width="1600" height="1029" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
+    <source media="(max-aspect-ratio: 1/1)" srcset="/aquarium/still-tall.webp?v=2">
+    <img src="/aquarium/still-wide.webp?v=2" width="1600" height="1000" alt="A long planted aquarium: dark Seiryu stones rising from a carpet of plants, tall stem plants against a pale back screen, and a school of small silver tetras with red noses.">
   </picture>
     <p class="note glass glass-dense">This aquarium needs JavaScript and WebGL to move. The picture is a still from it.</p>
   </noscript>
