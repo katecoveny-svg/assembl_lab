@@ -93,7 +93,9 @@ export function mountModel(dialog){
   function position(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(h<5||w<5)return false
-    const dpr=Math.min(window.devicePixelRatio||1,Math.sqrt((clock.playing?395000:1560000)/(w*h)))
+    // A computer draws an imported model at the screen's own ratio, turning or still.
+    const small=matchMedia('(pointer:coarse)').matches
+    const dpr=Math.min(window.devicePixelRatio||1,2,Math.sqrt((small?(clock.playing?395000:1560000):5300000)/(w*h)))
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr))renderer.setSize(Math.round(w*dpr),Math.round(h*dpr),false)
     camera.aspect=w/h
     camera.zoom=zoom

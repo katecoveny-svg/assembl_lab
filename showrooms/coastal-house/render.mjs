@@ -1,3 +1,4 @@
+import {sharpness,cardWork,isPhone} from '../../shared/sharp/sharp.mjs?v=1'
 import * as T from 'three'
 import {buildRoom,points} from './room.mjs?v=depth5'
 import {clamp} from '../shared/decision.mjs'
@@ -31,7 +32,8 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  let raf=0,disposed=false,n=0,first=true,pixelCap=Math.min(2,devicePixelRatio||1)
+  let raf=0,disposed=false,first=true
+  const native=()=>Math.min(2,Math.max(embedded&&!software?1.2:1,devicePixelRatio||1))
   const camera=new T.PerspectiveCamera(50,1,.032,685)
   const pickRay=new T.Raycaster()
   const frustum=new T.Frustum(),clip=new T.Matrix4()
@@ -65,6 +67,8 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     clearTimeout(coalesce)
     if(waiting){waiting=false;request()}
   }
+  // A moving room is drawn at the screen's own ratio and steps down only if the card cannot keep up; see shared/sharp.
+  const pace=sharpness({full:native(),card:cardWork(renderer),onChange:()=>request()})
   let ambientTimer=0,fence=null,elapsed=0,last=0
   function idleTick(){
     if(disposed||recording||document.hidden||!get().ambient)return
@@ -144,15 +148,16 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     try{
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(w<4||h<4)return
-      // A paused or reduced-motion room may draw just one frame after
-      // movement. Restore resolution before sizing that final frame.
-      if(!s.moving)pixelCap=Math.min(2,Math.max(embedded&&!software?1.2:1,devicePixelRatio||1))
-      // Avoid the conspicuous jump to a soft buffer on every pan or
-      // tracking shot. Keep bounded targets on 4K and software renderers.
+      // A computer has room for 1440 x 900 at two to one, moving or still. Phones and
+      // software renderers keep their smaller budgets.
+      const computer=!software&&!isPhone()
       const travel=embedded&&!software?(w<710?1160000:2380000):(w<710?620000:1350000)
-      const pixels=s.presentation&&!s.moving?(w<710?2100000:6400000):
+      const pixels=s.presentation&&!s.moving?(w<710?2100000:6400000):computer?5300000:
         s.moving?travel:s.mode?1160000:embedded&&!software?(w<710?1800000:5400000):4200000
-      const ratio=Math.min(pixelCap,Math.sqrt(pixels/(w*h)))
+      pace.limit(native())
+      // Water moving under a stopped camera is not a moving picture: it stays at full.
+      if(!s.moving)pace.still()
+      const ratio=Math.min(s.moving?pace.ratio:pace.full,Math.sqrt(pixels/(w*h)))
       const rw=Math.round(w*ratio),rh=Math.round(h*ratio)
       if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)
       if(s.mode){
@@ -173,7 +178,10 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
         last=t
       }else last=0
       room.tide(elapsed)
+      pace.begin()
       renderer.render(room.scene,camera)
+      pace.end()
+      if(s.moving)pace.frame(t)
       // Interior stops face opaque walls. Draw an exact, sharp frame
       // on every change, then let the GPU sleep until water is in sight.
       // Input, lighting, texture loads and resize still request frames.
@@ -181,10 +189,6 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
         fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
         ambientTimer=setTimeout(idleTick,canvas.clientWidth<700?63:43)
       }
-      // Reduce the moving target only. A stopped camera should recover its
-      // sharpness even after a slow shader compilation.
-      if(n>1&&s.moving&&performance.now()-t>105)pixelCap=Math.max(1,pixelCap*.84)
-      n++
       const marks=locate(),metrics={first,software:!!software,moving:!!s.moving,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}
       // On slower GPUs don't queue up an entire walk in front of the
       // visitor. When the GPU catches up, draw the most recent pose.
@@ -308,7 +312,7 @@ export async function createRoom({canvas,get,onFrame,onError,atelier,opening=fal
     afterPresent=null
     document.removeEventListener('visibilitychange',resume)
     if(fence){gl.deleteSync(fence);fence=null}
-    resize.disconnect();renderer.dispose()
+    resize.disconnect();pace.dispose();renderer.dispose()
   }
   request()
   return {request,present,pick,capture,sequence,prepare:room.prepare,matched,close,locate,orbit,centre}
