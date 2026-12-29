@@ -95,7 +95,7 @@ function head({ title, description, path, image, stage = false, one = false }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="${BASE}manu.css?v=${cssHash}">${stage ? `\n<link rel="stylesheet" href="${BASE}stage.css?v=${stageHash}">` : ''}${one ? '\n<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">\n<link rel="stylesheet" href="/manu/one.css?v=1">' : ''}
+<link rel="stylesheet" href="${BASE}manu.css?v=${cssHash}">${stage ? `\n<link rel="stylesheet" href="${BASE}stage.css?v=${stageHash}">` : ''}${one ? '\n<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">\n<link rel="stylesheet" href="/manu/one.css?v=2">' : ''}
 </head>`;
 }
 
