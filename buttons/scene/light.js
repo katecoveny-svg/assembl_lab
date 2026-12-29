@@ -1,102 +1,122 @@
-// The light, worked out as it goes, for everything on the board. The whole board is drawn twice from straight above before each frame: once as
-// heights, once as the light leaving it. From those two pictures any point can ask three things: is the sun in view from here, how much sky is
-// there, and what is being thrown at me by whatever stands beside me. So a red jelly reddens the plaster next to it, shadows are sharp where
-// something touches and soft further off, and at night the things that glow light the rest. The sun comes through a window with a nīkau outside.
+// The light, worked out as it goes, for everything on the board.
+// The room is an artist's studio, path traced once (studio.py) and kept as one small picture: whatever shines mirrors it, and its window is the
+// soft light. The sun comes through that window. Before each frame the board is drawn from the sun, which says what stands in its way and how
+// far off, so a shadow is sharp where something touches and soft further out; then from straight above, as the light that leaves it and how high
+// it is, so any place can ask how much sky it sees and what its neighbours throw at it. What the clear things do to the light is traced through
+// them, ray by ray, and lands on the board as it would.
 import * as T from 'three/webgpu'
-import {Fn,Loop,vec2,vec3,vec4,float,uniform,texture,max,min,mix,smoothstep,dot,normalize,length,abs,pow,exp,log2,clamp,reflect,select,int,step,screenCoordinate,fract,uv} from 'three/tsl'
-import {U,TAU,at,RED,GREEN,capsule,GROOVE,board} from './kit.js'
-export const SPAN=uniform(new T.Vector2(5.2,4.2))
-const uvOf=p=>vec2(p.x.div(SPAN.x).add(.5),p.y.div(SPAN.y).add(.5))
+import {Fn,Loop,vec2,vec3,vec4,float,uniform,texture,textureBicubicLevel,max,min,mix,smoothstep,step,dot,normalize,length,abs,pow,exp2,log2,clamp,reflect,select,sqrt,sin,cos,atan,asin,uv,screenCoordinate,interleavedGradientNoise} from 'three/tsl'
+import {U,TAU,at} from './kit.js'
+export const SPAN=uniform(new T.Vector2(5.6,4.6)),PI=Math.PI
+const LOG=Math.log2(1+12.5*64)
 
-/** Nīkau fronds, drawn as they cut the light outside the window: white where it gets through. Long blades, each its own, in two ranks. */
+/** The studio, with its softer copies as the smaller sizes of the same picture. */
+export async function studio(low){
+ const im=new Image();im.src=new URL('./img/studio.webp?v=1',import.meta.url).href;await im.decode()
+ const W=im.naturalWidth,c=document.createElement('canvas');c.width=W;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0)
+ const maps=[];let x=0;for(let k=0,w=W,h=W/2;h>=6;k++,w/=2,h/=2){const d=k?g.getImageData(x,W/2,w,h):g.getImageData(0,0,w,h);if(k)x+=w;if(k||!low)maps.push({data:new Uint8Array(d.data.buffer),width:w,height:h})}
+ const t=new T.DataTexture(maps[0].data,maps[0].width,maps[0].height,T.RGBAFormat);t.mipmaps=maps;t.generateMipmaps=false;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;t.first=low?1:0;return t
+}
+
+/** Nīkau fronds outside the window, as they cut the light: white where it gets through. */
 function fronds(){
  const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,n,n);g.fillStyle='#000';let s=11;const R=()=>(s=s*16807%2147483647)/2147483647
  const blade=(x,y,a,l,w,sag)=>{const X=x+Math.cos(a)*l*.5,Y=y+Math.sin(a)*l*.5,ex=x+Math.cos(a+sag)*l,ey=y+Math.sin(a+sag)*l,nx=-Math.sin(a)*w/2,ny=Math.cos(a)*w/2;g.beginPath();g.moveTo(x-nx*.5,y-ny*.5);g.quadraticCurveTo(X-nx*1.6,Y-ny*1.6,ex,ey);g.quadraticCurveTo(X+nx*1.6,Y+ny*1.6,x+nx*.5,y+ny*.5);g.fill()}
- const frond=(x,y,a,long,wide,bow)=>{const N=26,P=[];for(let i=0;i<=N*2;i++){P.push([x,y,a]);x+=Math.cos(a)*long/N/2;y+=Math.sin(a)*long/N/2;a+=bow*(.4+i/N)/N}
-  for(let i=1;i<P.length;i++){g.lineWidth=11*(1-i/P.length)+2.5;g.beginPath();g.moveTo(P[i-1][0],P[i-1][1]);g.lineTo(P[i][0],P[i][1]);g.stroke()}
-  for(let i=5;i<=N;i++){const[X,Y,Q]=P[i*2],u=i/N,l=wide*Math.sin(Math.PI*(.16+.80*u))**.6*(.9+R()*.2);for(const k of[-1,1])blade(X,Y,Q+k*(1.02-.55*u)+(R()-.5)*.09,l,13-5*u,k*-.16+(R()-.5)*.05)}}
- // (drawn over the edges and round again, so that the picture repeats without a join)
- ;[[-90,90,.34,700,270,.30],[1120,420,2.66,560,225,-.26],[930,960,3.42,640,240,-.30]].forEach((f,i)=>{for(const X of[-n,0,n])for(const Y of[-n,0,n]){s=11+i*7;g.setTransform(1,0,0,1,X,Y);frond(...f)}})
- const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t
+ const frond=(x,y,a,long,wide,bow)=>{const N=15,P=[];for(let i=0;i<=N*4;i++){P.push([x,y,a]);x+=Math.cos(a)*long/N/4;y+=Math.sin(a)*long/N/4;a+=bow*(.4+i/N/2)/N/2}
+  for(let i=1;i<P.length;i++){g.lineWidth=11*(1-i/P.length)+3;g.beginPath();g.moveTo(P[i-1][0],P[i-1][1]);g.lineTo(P[i][0],P[i][1]);g.stroke()}
+  for(let i=1;i<=N;i++){const[X,Y,Q]=P[i*4],u=i/N,l=wide*Math.sin(Math.PI*(.20+.74*u))**.6*(.84+R()*.30);for(const k of[-1,1])blade(X,Y,Q+k*(.98-.56*u)+(R()-.5)*.14,l,26-10*u,k*-.24+(R()-.5)*.10)}}
+ ;[[1000,60,2.42,600,250,-.36],[60,960,-.66,470,215,.38]].forEach((f,i)=>{s=11+i*7;frond(...f)})
+ const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t
 }
 
-export function light(renderer,low){
- const N1=low?640:1024,N2=low?256:512,rt=n=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,samples:0}),heights=rt(N1),colours=rt(N2),leaves=fronds()
- const over=new T.OrthographicCamera(-1,1,1,-1,.1,20);over.position.set(0,10,0);over.rotation.set(-Math.PI/2,0,0)
- const tops=new T.Scene,shades=new T.Scene
- // heights: r, the top of whatever is there; g, the top of what light cannot get through
- const texel=SPAN.x.div(N1),texel2=SPAN.x.div(N2),flip=renderer.backend.isWebGPUBackend?1:-1,place=p=>{const u=uvOf(p);return u}
- const H=(p,l)=>texture(heights.texture,place(p)).level(l),K=(p,l)=>texture(colours.texture,place(p)).level(l)
+export function light(renderer,low,room){
+ const rt=(n,o={})=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:0,...o}),mips={generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}
+ const N1=low?1024:2048,N2=low?448:1024,N3=low?512:1024,N4=low?192:448,shadow=rt(N1),shades=rt(N2,mips),bare=rt(N2,mips),rays=rt(N3,{...mips,depthBuffer:false}),soft=rt(N4,{depthBuffer:false}),leaves=fronds()
+ const scenes={cast:new T.Scene,tops:new T.Scene,board:new T.Scene,rays:new T.Scene},over=new T.OrthographicCamera(-1,1,1,-1,.1,20),from=new T.OrthographicCamera(-1,1,1,-1,.1,30);over.position.set(0,10,0);over.rotation.set(-PI/2,0,0)
+ const texel=SPAN.x.div(N2),uvOf=p=>vec2(p.x.div(SPAN.x).add(.5),p.y.div(SPAN.y).add(.5))
+ /** Straight down at p (world x and z): the light leaving whatever is on top there, and how high it is. K with everything, B the board alone. */
+ const K=(p,l)=>texture(shades.texture,uvOf(p)).level(l),B=(p,l=0)=>texture(bare.texture,uvOf(p)).level(l)
+ const dither=()=>interleavedGradientNoise(screenCoordinate.xy.add(U.tick.mul(5.588238)))
 
- // ---- the sky outside, by direction, blurred for how rough a thing is. All of it is worked out, so a reflection is as sharp as it needs to be
- const wall=vec3(-.36,.79,-.50).normalize(),wx=vec3(.811,0,-.584).normalize(),wy=wall.cross(wx)
- const panes=Fn(([d,rough])=>{const f=dot(d,wall).toVar(),a=dot(d,wx).div(max(f,.02)).toVar(),b=dot(d,wy).div(max(f,.02)).toVar(),e=rough.mul(rough).mul(1.5).add(rough.mul(.26)).add(.012).toVar()
-  const bar=(x,h)=>smoothstep(e.negate(),e,h.sub(abs(x))),thin=exp(rough.mul(-9)),slot=(x,h)=>float(1).sub(smoothstep(h,e.mul(.5).add(h),abs(x))).mul(thin)
-  const leaf=texture(leaves,vec2(a.mul(.42).add(U.sway.mul(.010)).add(.5),b.mul(-.42).add(.42).add(U.sway.mul(.006)))).level(rough.mul(9).add(2)).r
-  return bar(a,float(.62)).mul(bar(b,float(.74))).mul(float(1).sub(max(slot(a,.02),slot(b.sub(.14),.016)))).mul(mix(leaf.mul(.34).add(.66),float(.85),smoothstep(.04,.07,rough))).mul(smoothstep(.02,.2,f)).div(e.mul(e).mul(1.4).add(1))})
- // a pale room with one big window: brighter towards it, and dim behind whoever is looking, which is what gives metal its darks
- const sky=(d,rough=float(0))=>{const to=dot(d,wall),spread=rough.mul(.55).add(.25),room=smoothstep(spread.negate().sub(.15),spread.add(.72),to),skirt=mix(smoothstep(-.02,.46,d.y).mul(.80).add(.20),float(1),rough),day=mix(vec3(.085,.075,.080),vec3(.98,.98,1.0),room).mul(skirt),night=mix(vec3(.012,.008,.010),vec3(.050,.037,.044),room)
-  return mix(night,day,U.day).add(mix(vec3(.34,.25,.27),vec3(5.2,4.9,4.5),U.day).mul(panes(d,rough)))}
+ // ---- the room, by direction. Rougher things see it softer
+ const soften=r=>pow(r,.56).mul(7).sub(room.first).max(0)
+ const sky=(d,l)=>exp2(texture(room,vec2(atan(d.x,d.z.negate()).div(TAU).add(.5).sub(U.turn),float(.5).sub(asin(clamp(d.y,-1,1)).div(PI)))).level(l).rgb.mul(LOG)).sub(1).div(64).mul(U.sky)
+ // (the window is two metres off, not at the end of the world, so it slides a little across the board)
+ const outside=(P,R,r)=>sky(normalize(R.add(P.mul(vec3(.045,.03,.045)))),soften(r))
+ /** All the light a surface facing N would get if nothing stood round it. */
+ const open=N=>sky(N,float(7-room.first)).mul(PI)
 
- // ---- is the sun in view: a cone followed towards it over the heights, widening as it goes. What is clear stains the light instead of stopping it
- const SPREAD=.068
- const dither=()=>fract(fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))).mul(52.9829189)),walk=steps=>Fn(([P,N,shift])=>{
-  const s=U.sun,flat=max(length(s.xz),.08).toVar(),up=s.y.div(flat).toVar(),way=s.xz.div(flat).toVar(),q0=P.xz.add(N.xz.mul(.012)).toVar(),y0=P.y.add(.007).add(max(N.y,0).mul(.004)).add(max(N.y,0).oneMinus().mul(.030)).toVar(),reach=float(.60).div(max(up,.42)).toVar(),open=float(1).toVar(),red=float(0).toVar(),green=float(0).toVar(),film=float(0).toVar(),last=float(0).toVar(),stretch=up.mul(up).add(1).sqrt().toVar()
-  Loop(steps,({i})=>{const f=float(i).add(shift).div(steps),t=f.mul(f).mul(reach).toVar(),w=t.mul(SPREAD).add(.0045),q=q0.add(way.mul(t)).toVar(),y=y0.add(up.mul(t)).toVar(),m=H(q,log2(w.div(texel)).max(0)).toVar()
-   open.assign(min(open,smoothstep(w.negate(),w,y.sub(m.g))))
-   const in_=smoothstep(-.012,.012,m.r.sub(y)).mul(smoothstep(.02,.05,m.r.sub(m.g))).mul(t.sub(last)).mul(stretch).toVar(),J=step(length(q.sub(at.jelly)),1.25),B=step(length(q.sub(at.bead)),.62);red.addAssign(in_.mul(J));green.addAssign(in_.mul(B));film.addAssign(in_.mul(float(1).sub(max(J,B))));last.assign(t)})
-  const r=red.toVar(),g=green.toVar(),stain=exp(RED.mul(r).mul(-1)).mul(smoothstep(.0,.62,r).mul(1.25).add(mix(float(1),float(.72),smoothstep(0,.06,r)))).mul(exp(GREEN.mul(g).mul(-.8))).mul(mix(mix(float(1),float(.42),smoothstep(0,.03,g)),float(3.6),smoothstep(.16,.25,g))).mul(float(1).sub(smoothstep(0,.05,film).mul(.16)))
-  return stain.mul(open).mul(smoothstep(-.02,.10,dot(N,s)))
+ // ---- the sun: how much of it can be seen from here
+ const SOFT=.050,sx=uniform(new T.Vector3(1,0,0)),sy=uniform(new T.Vector3(0,1,0)),box=uniform(new T.Vector4(-3,3,6,6)),stop=q=>texture(shadow.texture,vec2(q.x.sub(box.x).div(box.z),box.y.sub(q.y).div(box.w))).level(0).r
+ const sunny=Fn(([P,N])=>{
+  const X=P.add(N.mul(.007)).toVar(),c=vec2(dot(X,sx),dot(X,sy)).toVar(),a=dither().mul(TAU).toVar(),far=float(0).toVar(),many=float(0).toVar(),n1=low?5:9,n2=low?7:16
+  Loop(n1,({i})=>{const r=sqrt(float(i).add(.5).div(n1)).mul(SOFT*.75),t=float(i).mul(2.39996).add(a),h=stop(c.add(vec2(cos(t),sin(t)).mul(r))).sub(X.y).toVar(),on=step(.010,h).toVar();far.addAssign(h.mul(on));many.addAssign(on)})
+  const wide=clamp(far.div(many.max(1)).div(U.sun.y).mul(SOFT),.004,SOFT).toVar(),sum=float(0).toVar()
+  Loop(n2,({i})=>{const r=sqrt(float(i).add(.5).div(n2)).mul(wide),t=float(i).mul(2.39996).add(a);sum.addAssign(float(1).sub(smoothstep(.003,.014,stop(c.add(vec2(cos(t),sin(t)).mul(r))).sub(X.y))))})
+  return select(many.lessThan(.5),float(1),sum.div(n2))
  })
- const toSun=walk(low?16:30),toSunWell=walk(low?22:34)
- // (each point starts its walk a little differently, so that the strides never show as steps in an edge)
- const sunAt=(P,N,corner=false)=>toSun(P,N,corner?float(.6):dither().mul(.9).add(.15))
- // the nīkau between here and the sun: soft, since it is a long way off, and moving a little
- const leaf=P=>{const s=U.sun,q=P.xz.add(s.xz.div(max(s.y,.2)).mul(P.y.negate())).mul(.205).add(s.xz.mul(1.1));return texture(leaves,q.add(vec2(U.sway.mul(.012),U.sway.mul(.008))).add(vec2(.18,.12))).level(low?2.4:3.0).r.mul(.50).add(.50)}
+ /** The same from the corner of a shape, where nothing is known of the screen: five looks. `past` ignores whatever is only this much higher. */
+ const quick=(P,past=.02)=>{const c=vec2(dot(P,sx),dot(P,sy)).toVar(),k=SOFT*.45;let n=float(0);for(const[x,y]of[[0,0],[k,k*.4],[-k*.4,k],[-k,-k*.4],[k*.4,-k]])n=n.add(step(past,stop(c.add(vec2(x,y))).sub(P.y)));return float(1).sub(n.div(5))}
+ // the nīkau between here and the sun: soft, since it is a good way off
+ const under=P=>P.xz.sub(U.sun.xz.div(max(U.sun.y,.2)).mul(P.y))
+ const leaf=P=>{const q=under(P).div(U.slab).mul(.5).toVar(),v=vec2(q.x.mul(.62).add(.5).add(U.sway.mul(.0032)),q.y.mul(.62).add(.5).add(U.sway.mul(.0021))).toVar(),in_=smoothstep(.5,.42,max(abs(v.x.sub(.5)),abs(v.y.sub(.5))));return mix(float(1),textureBicubicLevel(texture(leaves,v),float(low?1.8:1.4)).r,in_.mul(.40))}
+ /** Sunlight that has been through something clear, where it lands. */
+ const thrown=(P,l=low?.5:1.2)=>texture(rays.texture,uvOf(under(P))).level(l).rgb
+ const beam=P=>U.beam.mul(leaf(P))
 
  // ---- the two lamps, once the day is out: light falling away from each
- const lamps=(P,N)=>{const one=(c,k,a)=>{const v=c.sub(P).toVar(),d2=dot(v,v).toVar();return max(dot(N,v.div(d2.sqrt().max(.001))).mul(.62).add(.38),0).mul(k).div(d2.add(a))};return U.jelly.mul(one(vec3(at.jelly.x,.42,at.jelly.y),.34,.42)).add(U.bead.mul(one(vec3(at.bead.x,.16,at.bead.y),.050,.05)))}
- // ---- how much sky, and what the neighbours throw: a look round, in eight directions, at the tops of things near and far
- const WAYS=low?6:8,FAR=low?[.07,.22,.6]:[.045,.12,.28,.62]
- const around=Fn(([P,N])=>{
-  const E=vec3(0).toVar(),y=P.y.add(max(N.y,0).mul(.004)).toVar(),base=P.xz.add(N.xz.mul(.02)).toVar()
-  for(let k=0;k<WAYS;k++){
-   const a=(k+.35)/WAYS*TAU,d=vec2(Math.cos(a),Math.sin(a)),face=dot(N.xz,d).toVar(),hor=float(0).toVar(),near=vec3(0).toVar()
-   FAR.forEach((r,j)=>{const m=K(base.add(d.mul(r)),log2(float(r*.62).div(texel2)).max(0)).toVar(),rise=m.a.sub(y).div(r).toVar(),s=clamp(rise.div(rise.mul(rise).add(1).sqrt()),0,1).toVar(),more=max(s.sub(hor),0);near.addAssign(m.rgb.mul(more));hor.assign(max(hor,s));if(j===1)near.addAssign(m.rgb.mul(max(face,0)).mul(.42))})
-   const mid=hor.mul(.5).add(.5).toVar(),flat=float(1).sub(mid.mul(mid)).max(0).sqrt(),up=vec3(flat.mul(d.x),mid,flat.mul(d.y)).toVar(),w=max(dot(N,up).mul(.82).add(.18),0)
-   E.addAssign(sky(up,float(1)).mul(float(1).sub(hor.mul(hor))).mul(w));E.addAssign(near.mul(max(face.mul(.6).add(.75),0)).mul(float(1).sub(U.day).mul(.8).add(1)))
-  }
-  return E.div(WAYS).mul(1.16).add(lamps(P,N))
+ const lamps=(P,N)=>{const one=(c,k,a)=>{const v=c.sub(P).toVar(),d2=dot(v,v).toVar();return max(dot(N,v.div(d2.sqrt().max(.001))).mul(.62).add(.38),0).mul(k).div(d2.add(a))};return U.jelly.mul(one(vec3(at.jelly.x,.42,at.jelly.y),1.0,.42)).add(U.bead.mul(one(vec3(U.beadAt.x,.10,U.beadAt.z),.16,.05)))}
+ // ---- how much sky, and what the neighbours throw: a look round, at the tops of things near and far
+ const look=(WAYS,FAR)=>Fn(([P,N,turn])=>{
+  const E=vec3(0).toVar(),base=P.xz.add(N.xz.mul(.016)).toVar()
+  Loop(WAYS,({i})=>{
+   const a=float(i).add(turn).mul(TAU/WAYS).toVar(),d=vec2(cos(a),sin(a)).toVar(),face=dot(N.xz,d).toVar(),hor=float(0).toVar(),near=vec3(0).toVar(),first=vec3(0).toVar()
+   FAR.forEach((r,j)=>{const m=K(base.add(d.mul(r)),log2(float(r*.5).div(texel)).max(0)).toVar(),rise=m.a.sub(P.y).sub(.004).div(r).toVar(),s=clamp(rise.div(rise.mul(rise).add(1).sqrt()),0,1).toVar(),more=max(s.sub(hor),0).toVar();near.addAssign(m.rgb.mul(more).mul(max(face.mul(.8).add(N.y.mul(hor.add(s)).mul(.5)),0)));hor.assign(max(hor,s));if(j===2)first.assign(m.rgb)})
+   const up=s=>{const c=float(1).sub(s.mul(s)).max(0).sqrt().toVar();return sky(vec3(d.x.mul(c),s,d.y.mul(c)),float(5-room.first)).mul(max(face.mul(c).add(N.y.mul(s)),0))}
+   near.addAssign(up(mix(hor,float(1),.22)).add(up(mix(hor,float(1),.72))).mul(float(1).sub(hor)).mul(.5));near.addAssign(first.mul(max(face.mul(.785).sub(N.y.mul(.5)),0)));E.addAssign(near)
+  })
+  return E.mul(TAU/WAYS).add(lamps(P,N))
  })
- // ---- what is seen in something shiny: the sky above, the board below, and whatever stands in the way
+ const around=look(low?5:8,low?[.05,.16,.5]:[.03,.08,.18,.38,.8]),wideLook=look(low?10:20,low?[.04,.12,.34,.8]:[.018,.045,.10,.20,.40,.80])
+ const see=(P,N)=>around(P,N,dither())
+
+ // ---- what is seen in something shiny: the room above, the board below, and whatever stands in the way
  const mirror=Fn(([P,R,rough])=>{
-  const t=select(R.y.lessThan(-.02),max(P.y.add(.02),.004).div(max(R.y.negate(),.02)),float(0)).toVar(),lod=rough.mul(7).add(log2(t.mul(rough).mul(2).add(texel2).div(texel2)).max(0)),floor_=K(P.xz.add(R.xz.mul(min(t,2.4))),lod.min(6)).rgb
-  const c=mix(sky(vec3(R.x,max(R.y,.02),R.z).normalize(),rough),floor_,smoothstep(.03,-.05,R.y)).toVar(),hit=float(0).toVar(),seen=vec3(0).toVar(),flat=max(length(R.xz),.001).toVar(),rise=R.y.div(flat).toVar(),way=R.xz.div(flat).toVar()
-  for(const r of low?[.10,.26,.55]:[.07,.14,.24,.40,.64]){const m=K(P.xz.add(way.mul(r)),log2(float(r*.16).add(rough.mul(r*.8)).div(texel2)).max(0)).toVar(),in_=smoothstep(-.03,.03,m.a.sub(P.y.add(rise.mul(r)))).mul(float(1).sub(hit)).mul(smoothstep(.015,.05,m.a)).mul(smoothstep(.93,.70,R.y)).toVar();seen.addAssign(m.rgb.mul(in_));hit.addAssign(in_)}
+  const flat=max(length(R.xz),.02).toVar(),way=R.xz.div(flat).toVar(),rise=R.y.div(flat).toVar(),hit=float(0).toVar(),seen=vec3(0).toVar()
+  for(const r of low?[.08,.2,.45,.9]:[.03,.07,.13,.22,.35,.55,.85]){const m=K(P.xz.add(way.mul(r)),log2(float(r*.10).add(rough.mul(r)).div(texel)).max(0)).toVar(),in_=smoothstep(-.02,.02,m.a.sub(P.y.add(rise.mul(r)))).mul(smoothstep(.02,.06,m.a)).mul(float(1).sub(hit)).toVar();seen.addAssign(m.rgb.mul(in_));hit.addAssign(in_)}
+  const t=max(P.y,.012).div(max(R.y.negate(),.03)).min(2.2).toVar(),low_=K(P.xz.add(R.xz.mul(t)),log2(t.mul(rough.add(.02)).div(texel)).clamp(0,6)).rgb,c=mix(outside(P,vec3(R.x,max(R.y,0),R.z),rough),low_,smoothstep(.015,-.015,R.y))
   return c.mul(float(1).sub(hit)).add(seen)
  })
- const beam=P=>U.beam.mul(leaf(P)),ggx=(N,V,L,r)=>{const h=normalize(V.add(L)).toVar(),a=r.mul(r).max(.0016).toVar(),d=max(dot(N,h),0),k=d.mul(d).mul(a.mul(a).sub(1)).add(1).toVar(),lh=dot(L,h);return a.mul(a).div(k.mul(k).mul(3.14159)).mul(.25).div(max(lh.mul(lh),.1).mul(r.mul(4).add(2)).mul(.25))}
- const fresnel=(N,V,f0=.04)=>float(f0).add(pow(float(1).sub(max(dot(N,V),0)),5).mul(1-f0))
+ /** The sun itself in a surface this rough (it is a disc, so never quite a point). */
+ const glint=(N,V,r)=>{const S=U.sun,h=normalize(V.add(S)).toVar(),a=r.mul(r).add(.022).toVar(),n=max(dot(N,h),0),d=n.mul(n).mul(a.mul(a).sub(1)).add(1).toVar(),l=max(dot(S,h),0);return a.mul(a).div(d.mul(d).mul(PI*4)).div(max(l.mul(l),.1).mul(r.add(.5))).mul(max(dot(N,S),0))}
+ const fresnel=(N,V,f0=.04)=>float(f0).add(pow(float(1).sub(clamp(dot(N,V),0,1)),5).mul(1-f0))
+ // how much of the room a rough surface gives back, all told
+ const share=(f0,r,nv)=>{const x=r.negate().add(1).toVar(),a=min(x.mul(x),exp2(nv.mul(-9.28))).mul(x).add(r.mul(-.0275).add(.0425)).toVar();return f0.mul(a.mul(-1.04).add(r.mul(-.572)).add(1.04)).add(a.mul(1.04).add(r.mul(.022)).sub(.04).max(0))}
  /** Light off one surface. colour, how rough, how much of a metal, a clear coat over it, light of its own; `ao` darkens what the maps are too coarse to see. */
- const lit=({P,N,V,colour,rough=float(.5),metal=float(0),coat=null,glow=null,ao=float(1),spec=1,soft=0})=>{
-  const sun=sunAt(P,N).mul(ao.mul(.5).add(.5)).toVar(),b=beam(P).mul(sun).toVar(),E=around(P,N).mul(ao).toVar(),nv=max(dot(N,V),.03).toVar(),nl=max(dot(N,U.sun),0).toVar(),f0=mix(vec3(.04*spec),colour,metal).toVar(),F=f0.add(max(vec3(float(1).sub(rough)),f0).sub(f0).mul(pow(float(1).sub(nv),5))).toVar(),R=reflect(V.negate(),N).toVar()
-  const c=colour.mul(float(1).sub(metal)).mul(b.mul(soft?nl.add(soft).div(1+soft):nl).add(E)).add(mirror(P,R,rough).mul(F).mul(ao.mul(.7).add(.3))).add(b.mul(ggx(N,V,U.sun,rough.max(.09))).mul(F).mul(nl).mul(3)).toVar();if(glow)c.addAssign(glow)
-  if(coat){const f=fresnel(N,V).mul(coat).toVar();c.assign(c.mul(float(1).sub(f)).add(mirror(P,R,float(.035)).mul(f)).add(b.mul(ggx(N,V,U.sun,float(.09))).mul(f).mul(2.2)))}
+ const lit=({P,N,V,colour,rough=float(.5),metal=float(0),coat=null,coatN=null,glow=null,ao=float(1),spec=1,mirrored=null})=>{
+  const b=beam(P).mul(sunny(P,N)).mul(ao.mul(.4).add(.6)).add(thrown(P).mul(U.beam)).toVar(),E=see(P,N).mul(ao).toVar(),nv=clamp(dot(N,V),.02,1).toVar(),nl=max(dot(N,U.sun),0).toVar(),f0=mix(vec3(.04*spec),colour,metal).toVar(),R=reflect(V.negate(),N).toVar(),so=clamp(ao.mul(ao).mul(.8).add(.2),0,1)
+  const c=colour.mul(float(1).sub(metal)).mul(b.mul(nl).add(E)).div(PI).add((mirrored??mirror(P,R,rough)).mul(share(f0,rough,nv)).mul(so)).add(b.mul(glint(N,V,rough)).mul(f0)).toVar();if(glow)c.addAssign(glow)
+  if(coat){const n=coatN??N,f=fresnel(n,V).mul(coat).toVar(),r=reflect(V.negate(),n);c.assign(c.mul(float(1).sub(f)).add(mirror(P,r,float(.03)).mul(f).mul(so)).add(b.mul(glint(n,V,float(.05))).mul(f)))}
   return c
  }
  /** The same, roughly, for the picture from above. */
- const thrown=(P,N,colour,glow=null)=>{const c=colour.mul(beam(P).mul(sunAt(P,N)).mul(max(dot(N,U.sun),0)).add(sky(vec3(0,1,0),float(1)).mul(.72)).add(lamps(P,N))).toVar();if(glow)c.addAssign(glow);return c}
- // The board fills most of the picture and is seen from above, so what falls on it is worked out once a frame from above, and read from there.
- const flatRT=n=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),N3=low?512:900,N4=low?192:320,sunny=flatRT(N3),soft=flatRT(N4),quad=new T.QuadMesh
- const sheet=f=>{const m=new T.NodeMaterial;m.depthTest=m.depthWrite=false;m.fragmentNode=Fn(()=>{const u=uv(),p=vec2(u.x.sub(.5).mul(SPAN.x),u.y.sub(.5).mul(SPAN.y)).toVar(),h=board(p),e=.004,N=normalize(vec3(board(p.sub(vec2(e,0))).sub(board(p.add(vec2(e,0)))),2*e,board(p.sub(vec2(0,e))).sub(board(p.add(vec2(0,e)))))).toVar();return f(vec3(p.x,h,p.y).toVar(),N)})();return m}
- const mSun=sheet((P,N)=>vec4(toSunWell(P,N,float(.6)),N.x)),mSky=sheet((P,N)=>vec4(around(P,N),N.z))
- /** On the board at p (world x and z): the sun that gets there, the sky and everything else, and which way it faces. Beyond the pictures, open sky. */
- const bare=Fn(()=>{const E=vec3(0).toVar();for(let k=0;k<WAYS;k++){const a=(k+.35)/WAYS*TAU;E.addAssign(sky(vec3(Math.cos(a)*.866,.5,Math.sin(a)*.866),float(1)).mul(.5*.82+.18))}return E.div(WAYS).mul(1.16)})
- const floorAt=(p,open_)=>{const u=uvOf(p).toVar(),in_=smoothstep(0,.03,min(min(u.x,float(1).sub(u.x)),min(u.y,float(1).sub(u.y)))).toVar(),a=texture(sunny.texture,u).level(0).toVar(),b=texture(soft.texture,u).level(0).toVar(),open=open_.add(lamps(vec3(p.x,0,p.y),vec3(0,1,0)))
-  return {sun:mix(vec3(1),a.rgb,in_),sky:mix(open,b.rgb,in_)}}
- const black=new T.Color(0,0,0),was=new T.Color
- return {tops,shades,heights,colours,sunny,soft,floorAt,bare,H,K,sunAt,leaf,around,mirror,sky,beam,lit,thrown,ggx,fresnel,texel,texel2,low,
+ const plain=(P,N,colour,glow=null)=>{const c=colour.mul(beam(P).mul(sunny(P,N)).mul(max(dot(N,U.sun),0)).add(open(N).mul(.8)).add(lamps(P,N))).div(PI).toVar();if(glow)c.addAssign(glow);return c}
+
+ // ---- what falls on the board, worked out once a frame from above, and read from there
+ const quad=new T.QuadMesh,mSoft=new T.NodeMaterial;mSoft.depthTest=mSoft.depthWrite=false
+ mSoft.fragmentNode=Fn(()=>{const u=uv(),p=vec2(u.x.sub(.5).mul(SPAN.x),u.y.sub(.5).mul(SPAN.y)).toVar(),h=B(p,1).a;const up=vec3(0,1,0),none=vec3(0).toVar(),n=low?10:20;Loop(n,({i})=>{const a=float(i).add(.5).mul(TAU/n).toVar();for(const s of[.22,.72]){const c=Math.sqrt(1-s*s);none.addAssign(sky(vec3(cos(a).mul(c),s,sin(a).mul(c)),float(5-room.first)).mul(s*.5*TAU/n))}});const P=vec3(p.x,h,p.y).toVar(),l=lamps(P,up);return vec4(wideLook(P,up,float(.5)).sub(l).mul(open(up).div(none)).add(l),1)})()
+ /** The sky and the neighbours at p on the board, for a surface that faces up; and past the edge of the picture, open sky. */
+ const shed=P=>{const u=uvOf(P.xz).toVar(),in_=smoothstep(0,.03,min(min(u.x,float(1).sub(u.x)),min(u.y,float(1).sub(u.y))));return mix(open(vec3(0,1,0)).add(lamps(P,vec3(0,1,0))),texture(soft.texture,u).level(0).rgb,in_)}
+
+ const black=new T.Color(0,0,0),was=new T.Color,v=new T.Vector3,S=new T.Vector3,e1=new T.Vector3,e2=new T.Vector3
+ const aim=()=>{from.position.copy(S).multiplyScalar(12);from.up.set(0,1,0);from.lookAt(0,0,0);from.updateMatrixWorld();e1.setFromMatrixColumn(from.matrixWorld,0);e2.setFromMatrixColumn(from.matrixWorld,1);let a=9,b=-9,c=9,d=-9;const w=U.slab.value.x+.16,h=U.slab.value.y+.16;for(const x of[-w,w])for(const z of[-h,h])for(const y of[-.30,.62]){v.set(x,y,z);const p=v.dot(e1),q=v.dot(e2);a=Math.min(a,p);b=Math.max(b,p);c=Math.min(c,q);d=Math.max(d,q)}from.left=a;from.right=b;from.bottom=c;from.top=d;from.updateProjectionMatrix();sx.value.copy(e1);sy.value.copy(e2);box.value.set(a,d,b-a,d-c)}
+ return {scenes,rt:{shadow,shades,bare,rays,soft},K,B,sky,outside,open,sunny,quick,leaf,beam,thrown,around:see,shed,mirror,glint,fresnel,share,lit,plain,lamps,dither,texel,uvOf,low,SOFT,sx,sy,rayTexel:vec2(SPAN.x.div(N3),SPAN.y.div(N3)),
   span(w,d){SPAN.value.set(w,d);over.left=-w/2;over.right=w/2;over.top=d/2;over.bottom=-d/2;over.updateProjectionMatrix();over.updateMatrixWorld()},
-  draw(){renderer.getClearColor(was);const a=renderer.getClearAlpha();renderer.setClearColor(black,0);renderer.setRenderTarget(heights);renderer.render(tops,over);renderer.setRenderTarget(colours);renderer.render(shades,over);for(const[m,t]of[[mSun,sunny],[mSky,soft]]){quad.material=m;renderer.setRenderTarget(t);quad.render(renderer)}renderer.setRenderTarget(null);renderer.setClearColor(was,a)},
-  dispose(){heights.dispose();colours.dispose();sunny.dispose();soft.dispose();leaves.dispose()}}
+  /** Everything the frame will ask for. `lean` moves the sun about inside its own disc, so that frames gathered together give the shadow of a disc. */
+  draw(lean=null){
+   const real=S.copy(U.sun.value).clone();if(lean){e1.set(0,1,0).cross(S).normalize();e2.copy(S).cross(e1);S.addScaledVector(e1,lean[0]*SOFT*.5).addScaledVector(e2,lean[1]*SOFT*.5).normalize()}U.sun.value.copy(S);aim()
+   renderer.getClearColor(was);const a=renderer.getClearAlpha(),go=(to,scene,cam)=>{renderer.setRenderTarget(to);renderer.render(scene,cam)}
+   renderer.setClearColor(black,0);go(shadow,scenes.cast,from);go(rays,scenes.rays,over);quad.material=mSoft;renderer.setRenderTarget(soft);quad.render(renderer);go(bare,scenes.board,over);go(shades,scenes.tops,over)
+   renderer.setRenderTarget(null);renderer.setClearColor(was,a);U.sun.value.copy(real)},
+  over,dispose(){for(const t of[shadow,shades,bare,rays,soft,leaves,room])t.dispose()}}
 }

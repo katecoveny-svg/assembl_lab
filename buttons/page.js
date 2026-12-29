@@ -1,7 +1,7 @@
 // Satisfying buttons: the page. The board and everything on it is drawn in scene.js; here are the fingers, the keyboard and the sounds.
 import {quiet} from '../shared/quiet/quiet.mjs?v=2'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open} from './scene.min.js?v=5'
+import {open} from './scene.min.js?v=6'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 
 // ---- the sounds: one small file, every take in its own slot (tools/sounds/make_board.py) ----
