@@ -14,6 +14,7 @@ import { top } from './top.js'
 import { diary } from './diary.js'
 import { Trip } from './trip.js'
 import { room } from './room.js'
+import { sharpness, cardWork } from '../../shared/sharp/sharp.mjs'
 const root = document.documentElement, $ = id => document.getElementById(id), q = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, small = q.has('small') || touch && Math.min(screen.width, screen.height) < 600, calm = matchMedia('(prefers-reduced-motion: reduce)'), test = q.has('hold') || q.has('debug')
 const canvas = $('scene'), stage = $('stage'), track = $('trip'), steps = [...document.querySelectorAll('#steps li')].map(li => ({ li, a: +li.dataset.from, b: +li.dataset.to })), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const flat = e => { if (e) console.error(e); root.classList.remove('live'); root.classList.add('flat', 'failed') }
@@ -35,16 +36,17 @@ async function start () {
     r.setRenderTarget(target); r.render(scenes[name], cam); cam.position.copy(keep); cam.updateMatrixWorld()
   }
   const draws = Object.fromEntries(Object.keys(scenes).map(n => [n, drawer(n)]))
-  // ---- how sharp: as fine as the screen, less if the machine can't keep up
-  const most = small ? 1.45e6 : 3.6e6, best = () => { const a = canvas.clientWidth * canvas.clientHeight || 1; return Math.min(devicePixelRatio || 1, small ? 2 : 2, Math.sqrt(most / a)) }; let k = 1, fit = best()
-  const resize = d => { fit = Math.min(fit, best()); const s = d || fit, w = Math.max(2, Math.round(canvas.clientWidth * s)), h = Math.max(2, Math.round(canvas.clientHeight * s)); if (post.w !== w || post.h !== h) { r.setSize(w, h, false); post.size(w, h) } }
+  // ---- how sharp: as fine as the screen (see shared/sharp); less only if the card shows it can't keep up
+  const most = small ? 1.45e6 : 5.3e6, best = () => { const a = canvas.clientWidth * canvas.clientHeight || 1; return Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / a)) }
+  const sharp = sharpness({ full: best(), card: cardWork(r), onChange: () => { post.n = 0 } })
+  const resize = d => { const s = d || sharp.ratio, w = Math.max(2, Math.round(canvas.clientWidth * s)), h = Math.max(2, Math.round(canvas.clientHeight * s)); if (post.w !== w || post.h !== h) { r.setSize(w, h, false); post.size(w, h) } }
   const frame = (still, n) => { const o = trip.set(st.s, post.w, post.h, U.time.value); if (!still || post.n === 0) around = outside = true; const a = o.a || o.b, b = o.a && o.b ? o.b : null; return post.frame(draws[a], still, n, b && draws[b], o.k) }
   // ---- the words
   const across = $('across'), num = across.querySelector('b'), what = across.querySelector('span'); let said = ''
   const words = wait => { for (const t of steps) { const on = st.s >= t.a && st.s < t.b; if (t.on !== on) { t.on = on; t.li.classList.toggle('on', on) } } const v = size(trip.wide), k = v + wait; if (k !== said) { said = k; num.textContent = wait ? 'One moment' : v; what.textContent = wait ? '' : 'across' } }
   const read = () => { const b = track.getBoundingClientRect(), n = b.height - stage.clientHeight; let g = clamp(-b.top / Math.max(1, n)); if (calm.matches) { let w = steps[0], m = 9; for (const t of steps) { const c = Math.min(1, (t.a + Math.min(1, t.b)) / 2), e = Math.abs(c - g); if (e < m) { m = e; w = t } } g = w === steps[0] ? 0 : Math.min(1, (w.a + Math.min(1, w.b)) / 2) } st.goal = g }
   resize(); read(); st.s = Math.min(st.goal, st.limit)
-  if (test) window.__rain = { THREE, r, post, trip, kit, H, D, U, st, scenes, resize, frame, words, get fit () { return fit }, shot (o = {}, n = 8) { if (o.t != null) U.time.value = o.t; Object.assign(st, o); resize(o.k); post.n = 0; for (let i = 0; i < n; i++) frame(true, 999); words(false); return [post.w, post.h, r.info.render.triangles, trip.wide] }, peek: async (tex, w = 1024, h = 1024, k = 1.75) => { const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(texture(tex, uv()).rgb.mul(k * .62).pow(1 / 2.2), 1); const p = new THREE.QuadMesh(m); r.setSize(w, h, false); r.setRenderTarget(null); p.render(r); post.w = 0 } }
+  if (test) window.__rain = { THREE, r, post, trip, kit, H, D, U, st, scenes, resize, frame, words, get fit () { return sharp.ratio }, shot (o = {}, n = 8) { if (o.t != null) U.time.value = o.t; Object.assign(st, o); resize(o.k); post.n = 0; for (let i = 0; i < n; i++) frame(true, 999); words(false); return [post.w, post.h, r.info.render.triangles, trip.wide] }, peek: async (tex, w = 1024, h = 1024, k = 1.75) => { const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(texture(tex, uv()).rgb.mul(k * .62).pow(1 / 2.2), 1); const p = new THREE.QuadMesh(m); r.setSize(w, h, false); r.setRenderTarget(null); p.render(r); post.w = 0 } }
   // ---- the rest of it, a part at a time
   const idle = () => new Promise(f => (window.requestIdleCallback || setTimeout)(f, { timeout: 200 })),
   // get what is new in a scene built and on the graphics card before it is needed. the page goes on drawing meanwhile, without it
@@ -62,7 +64,7 @@ async function start () {
   }
   if (q.has('hold')) { await rest(); Object.assign(window.__rain, { M: trip.M, F: trip.F, T: trip.T, P: trip.P, N: trip.N, R: trip.R, one: trip.one, two: trip.two }); root.classList.add('live'); return }
   // ---- running
-  let last = 0, shown = true, jump = 0, quiet = 0, slow = 0, count = 0, since = 0; const px = { x: 0, y: 0 }
+  let last = 0, shown = true, jump = 0, quiet = 0; const px = { x: 0, y: 0 }
   const loop = t => {
     const dt = Math.min(.05, (t - last) / 1000 || .016), gap = t - last; last = t; read(); const to = Math.min(st.goal, st.limit), was = st.s
     if (jump) { jump += dt / .34; if (jump >= 1.5) st.s = to; if (jump < 1.5) post.fade.value = clamp((jump - 1) * 2.4); else post.fade.value = clamp((2 - jump) * 2.4); if (jump >= 2) { jump = 0; post.fade.value = 0 } }
@@ -70,13 +72,13 @@ async function start () {
     else { st.s += (to - st.s) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(to - st.s) < 2e-5) st.s = to }
     const n = trip.nudge, nx = n.x, ny = n.y; n.x += (px.x - n.x) * (1 - Math.exp(-dt * 3.5)); n.y += (px.y - n.y) * (1 - Math.exp(-dt * 3.5)); if (Math.abs(px.x - n.x) + Math.abs(px.y - n.y) < .002) { n.x = px.x; n.y = px.y }
     const still = st.s === was && nx === n.x && ny === n.y && !jump, air = st.s < .325; quiet = still ? quiet + 1 : 0
-    if (!still || air) { U.time.value += dt; resize(); post.n = 0; frame(false); since += gap; if (++count === 45) { const ms = since / 45; if (ms > 27 && fit > (small ? .9 : .8) && document.hasFocus()) { fit *= .84 } count = since = 0 } } else { count = since = 0; if (quiet > 4) { if (post.n === 0) resize(); frame(true, small ? 24 : 48) } }
+    if (!still || air) { U.time.value += dt; resize(); post.n = 0; sharp.begin(); frame(false); sharp.end(); sharp.frame(t) } else { sharp.still(t); if (quiet > 4) { if (post.n === 0) resize(); frame(true, small ? 24 : 48) } }
     words(st.goal > st.limit + .004); if (note) note(gap, still && !air)
   }
   let note = null; if (q.has('debug')) { const d = document.createElement('pre'); d.style.cssText = 'position:absolute;z-index:9;left:10px;top:70px;margin:0;padding:8px 10px;font:12px/1.4 monospace;background:#fffc;border-radius:8px;color:#222'; stage.append(d); let a = 16; note = (g, s) => { a += (g - a) * .05; d.textContent = `${r.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'} ${post.w}x${post.h} ${s ? 'still ' + post.n : (1000 / a).toFixed(0) + ' a second'}\ns ${st.s.toFixed(4)} to ${st.limit}  ${(r.info.render.triangles / 1e6).toFixed(2)}M` } }
   if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', e => { px.x = e.clientX / innerWidth * 2 - 1; px.y = e.clientY / innerHeight * 2 - 1 }, { passive: true })
   const run = () => r.setAnimationLoop(shown && !document.hidden ? loop : null); new IntersectionObserver(e => { shown = e.at(-1).isIntersecting; run() }).observe(stage); document.addEventListener('visibilitychange', run)
-  addEventListener('resize', () => { fit = best(); post.n = 0 }); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); flat() })
+  addEventListener('resize', () => { sharp.limit(best()); post.n = 0 }); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); flat() })
   await ready('hill', 0); resize(); frame(false); root.classList.add('live'); run(); rest().catch(e => { console.error(e); if (st.limit < .2) flat() })
 }
 start().catch(flat)
