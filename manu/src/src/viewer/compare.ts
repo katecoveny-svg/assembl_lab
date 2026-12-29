@@ -37,7 +37,7 @@ function card(k: string, longest: number) {
   const b = data.birds[k];
   const w = ((b.len / longest) * 100).toFixed(1);
   return `<article class="mt-pair-card card" aria-labelledby="pc-${k}">
-<a class="mt-pair-img thumb" href="${data.base}${k}/" tabindex="-1" aria-hidden="true"><img src="${data.base}stills/${k}-640.webp" width="640" height="512" alt="" loading="lazy" decoding="async"></a>
+<a class="mt-pair-img thumb" href="${data.base}${k}/" tabindex="-1" aria-hidden="true"><img src="${data.base}stills/${k}-640.webp?v=2" width="640" height="512" alt="" loading="lazy" decoding="async"></a>
 <div class="mt-pair-body">
 <h2 id="pc-${k}" class="mt-pair-name"><a href="${data.base}${k}/" lang="mi">${esc(b.reo)}</a></h2>
 <p class="mt-pair-en">${esc(b.en)} · <i lang="la">${esc(b.sci)}</i></p>
@@ -76,8 +76,8 @@ function render() {
     t.querySelector('b')!.textContent = data.birds[k].reo;
     t.querySelector('span')!.textContent = `${data.birds[k].len} cm`;
   }
-  stillA.src = `${data.base}stills/${a}-640.webp`;
-  stillB.src = `${data.base}stills/${b}-640.webp`;
+  stillA.src = `${data.base}stills/${a}-640.webp?v=2`;
+  stillB.src = `${data.base}stills/${b}-640.webp?v=2`;
   // the stills (no 3D) follow the scale choice too: each drawn by its real length against the longer bird
   stillA.style.transform = real ? `scale(${(data.birds[a].len / longest).toFixed(3)})` : '';
   stillB.style.transform = real ? `scale(${(data.birds[b].len / longest).toFixed(3)})` : '';

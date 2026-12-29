@@ -184,7 +184,7 @@ export async function openPlate(canvas: HTMLCanvasElement, scaleMark: HTMLElemen
     width=Math.max(1,stage.clientWidth);height=Math.max(1,stage.clientHeight);
     // Keep small feathers resolved on phones while limiting retina buffers.
     const ratio=Math.min(devicePixelRatio||1,width<700?1.85:2,
-      Math.sqrt((width<700?1250000:3050000)/(width*height)));
+      Math.sqrt((width<700?1250000:5300000)/(width*height)));
     renderer.setDrawingBufferSize(width,height,ratio);wake();
   }
   function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);}

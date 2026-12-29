@@ -64,8 +64,9 @@ test('each bird fills the screen: four or five parts to touch, a line for each, 
 test('the sprig grows out of the twig, and every page that draws one loads the same mended file', () => {
   const at = f => readFileSync(join(root, 'manu/assets', f), 'utf8'), key = (f, of) => [...new Set([...at(f).matchAll(new RegExp(of.replace('.', '\\.') + '(\\?v=\\d+)?', 'g'))].map(m => m[1]))];
   // its foot is found in the wood itself, near the end, and the whole sprig is moved there
-  for (const src of [at('flora-D2Bqd2Co.js'), readFileSync(join(root, 'manu/src/src/engine/nz/flora.ts'), 'utf8')]) { assert.match(src, /getObjectByName\(["']perch["']\)/); assert.match(src, /addScaledVector\(\w+, ?0?\.9\)/); }
-  for (const f of ['viewer-CzNKa_1I.js', 'pair-KGLt8ecr.js', 'hero-DXXWGhV4.js', 'page-Dh2CKta4.js', 'compare-CBxaOYs2.js']) assert.deepEqual(key(f, 'flora-D2Bqd2Co.js'), ['?v=2'], f);
-  assert.deepEqual(key('page-Dh2CKta4.js', 'viewer-CzNKa_1I.js'), ['?v=2']); assert.deepEqual(key('compare-CBxaOYs2.js', 'pair-KGLt8ecr.js'), ['?v=2']);
-  for (const bird of BIRDS) { const html = readFileSync(join(root, 'manu', bird, 'index.html'), 'utf8'); assert.ok(html.includes('/manu/assets/page-Dh2CKta4.js?v=2'), bird); assert.ok(html.includes('/manu/stills/' + bird + '-1200.webp?v=2'), bird); }
+  for (const src of [at('flora-DaHjE4Vq.js'), readFileSync(join(root, 'manu/src/src/engine/nz/flora.ts'), 'utf8')]) { assert.match(src, /getObjectByName\(["']perch["']\)/); assert.match(src, /addScaledVector\(\w+, ?0?\.9\)/); }
+  // every chunk a page can reach is from the one build (their names carry their contents, so none needs a key)
+  for (const f of ['viewer-DxCM9Ztu.js', 'pair-DyAO4vLL.js', 'hero-BehdAbAe.js', 'page-DN9fQv1g.js', 'compare-CBghfazo.js']) assert.deepEqual(key(f, 'flora-DaHjE4Vq.js'), [undefined], f);
+  assert.deepEqual(key('page-DN9fQv1g.js', 'viewer-DxCM9Ztu.js'), [undefined]); assert.deepEqual(key('compare-CBghfazo.js', 'pair-DyAO4vLL.js'), [undefined]);
+  for (const bird of BIRDS) { const html = readFileSync(join(root, 'manu', bird, 'index.html'), 'utf8'); assert.ok(html.includes('/manu/assets/page-DN9fQv1g.js'), bird); assert.ok(html.includes('/manu/stills/' + bird + '-1200.webp?v=2'), bird); }
 });
