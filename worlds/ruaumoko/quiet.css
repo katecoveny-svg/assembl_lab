@@ -1,5 +1,6 @@
 /* The block of land on pale paper, and one line of words about the quake you tapped. */
-html.quiet{background:#f6efeb!important;color-scheme:light}
+html.quiet{background-color:#f6efeb!important;color-scheme:light}
+html.quiet.drawn{background-image:none!important}
 html.quiet body>header{display:none}
 html.quiet .intro{visibility:hidden;top:0!important;height:70px;overflow:hidden}
 html.quiet .views{visibility:hidden;top:0!important;height:70px;overflow:hidden}
