@@ -1586,7 +1586,7 @@ export class App {
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;
       this.renderer.toneMappingExposure = this.exposureBase * this.adapt; this.labelsEl.style.opacity = String(1 - f);
       // the wider the eye is open for a room, the more what is outside its windows would burn out: a photographer holds the view back
-      const view = asked?.grade?.view, held = view ? Math.max(0.16, Math.min(1, Math.pow(view / Math.max(this.adapt, 0.01), 1.7))) : 1; if (view || this.heldBack) { this.traced.held.value = this.traced.glare.value = held; this.L.heldLines(held); this.heldBack = !!view; }
+      const view = asked?.grade?.view, held = view ? Math.max(0.24, Math.min(1, Math.pow(view / Math.max(this.adapt, 0.01), 1.3))) : 1; if (view || this.heldBack) { this.traced.held.value = this.traced.glare.value = held; this.L.heldLines(held); this.heldBack = !!view; }
       return;
     }
     this.renderer.toneMappingExposure = this.exposureBase * (1 + (this.editorial ? 0.22 : 1.3) * f);

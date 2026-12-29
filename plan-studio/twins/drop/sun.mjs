@@ -30,7 +30,7 @@ function moved(s,how){
 /** how far the eye opens by day: a little less as the sun gets low, and further for a room that has none of it */
 function pupil(alt){const v=E.level(app.camera.position),l=v?v[0]*.25+v[1]*.6+v[2]*.15:.09;E.grade.day[0]=(.8-.1*(1-clamp((alt-4)/18)))*(1+(clamp((.09/Math.max(l,.01))**.25,1,1.25)-1)*clamp((alt-2)/14))}
 /** it stays where it is: its light is followed all the way */
-function settle(){if(!on)return;const s=S.now();if(night)void E.lamps(s.h);else void E.rest(s.h)}
+function settle(){if(!on)return;const s=S.now();if(night)void E.lamps(s.h);else{pupil(s.alt);void E.rest(s.h)}}
 function held(yes){if(yes){begun();stopDay()}else if(on){clearTimeout(later);later=setTimeout(settle,40)}}
 function begun(){if(touched)return;touched=true;body.classList.add('sunbegun')}
 
