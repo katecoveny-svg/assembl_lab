@@ -16,7 +16,7 @@ type Inside = any;
 const WORN = ['side', 'vertexNode', 'colorNode', 'depthNode', 'positionNode', 'alphaMap', '_alphaTest', 'transparent', 'displacementMap', 'displacementScale', 'displacementBias'];
 /** and what it changes on itself */
 const SET = ['_renderTarget', '_activeCubeFace', '_activeMipmapLevel', '_mrt', 'contextNode', 'lighting', 'toneMapping', 'outputColorSpace', 'opaque', 'transparent', 'depth', 'stencil', '_callDepth', '_currentRenderContext', '_currentSourceMaterial'];
-interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[]; /** what it is covered with is still being drawn, and there is no putting a blank in its place */ wait?: Promise<Item> }
+interface Item { o: Inside; m: Inside; scene: Inside; camera: Inside; lights: Inside; /** which lights those were, for this picture */ seen: Inside[] | null; group: Inside; clip: Inside; pass: Inside; turn: number; worn: unknown[]; set: unknown[]; /** what it is covered with is still being drawn, and there is no putting a blank in its place */ wait?: Promise<Item> }
 export interface How { /** something is on the screen already: a little at a time, between one frame and the next */ calm?: boolean; /** its shadows are drawn from somewhere else */ bare?: boolean; /** everything in this scene, and not only what is in view */ wide?: THREE.Scene }
 
 /** What a surface is covered with, if that is still to be drawn: it is sent for. A blank can stand in for one until then, except for a copy, which three.js takes to be there already */
@@ -25,25 +25,28 @@ const covering = (m: Inside) => { const soft: Promise<unknown>[] = [], hard: Pro
 export class Ready {
   readonly can: boolean; private r: Inside; private since = 0; private turn = 1e9;
   constructor(renderer: THREE.WebGPURenderer) {
-    const r = (this.r = renderer as Inside); this.can = ['_objects', '_nodes', '_geometries', '_bindings', '_pipelines', '_renderContexts', '_renderLists'].every((k) => r[k]) && ['_createObjectPipeline', 'compileAsync', 'renderObject'].every((k) => typeof r[k] === 'function') && typeof r._nodes.getForRenderAsync === 'function' && SET.every((k) => k in r);
+    const r = (this.r = renderer as Inside); this.can = ['_objects', '_nodes', '_geometries', '_bindings', '_pipelines', '_renderContexts', '_renderLists'].every((k) => r[k]) && ['_createObjectPipeline', 'compileAsync', 'renderObject'].every((k) => typeof r[k] === 'function') && typeof r._nodes.getForRenderAsync === 'function' && typeof r.lighting?.getNode === 'function' && 'calls' in r.info && SET.every((k) => k in r);
   }
   /** what one picture is made of, in the order it would be drawn */
   private list(scene: Inside, camera: Inside, out: Item[], wide: boolean) {
     const r = this.r, to = r._renderTarget, was = [...SET, '_handleObjectFunction', '_currentRenderObjectFunction', '_compilationPromises', '_precompilationState'].map((k) => [k, r[k]] as const), own = r._renderObjectFunction, off: THREE.Object3D[] = [], turn = ++this.turn;
     // (what is drawn over the whole picture has no lights, and three.js looks in one place for them when it draws and in another when it gets ready)
     const none = scene.isQuadMesh ? r._renderLists.get(scene, camera, r.lighting).lightsNode : null;
-    r._createObjectPipeline = (o: Inside, m: Inside, s: Inside, c: Inside, lights: Inside, group: Inside, clip: Inside, pass: Inside) => { out.push({ o, m, scene: s, camera: c, lights: none ?? lights, group, clip, pass, turn, worn: WORN.map((k) => m[k]), set: SET.map((k) => r[k]) }); };
+    // (and it keeps one set of lights for a scene, whoever is looking at it. A shadow is drawn by what its own lamp can see, which may be no light at all: so each
+    // picture's own are written down here and put back in `as`, or everything after a lamp's shadow is made ready for a room with the sun taken out of it)
+    const home = scene.isScene ? r.lighting.getNode(scene) : null, had = home?.getLights();
+    r._createObjectPipeline = (o: Inside, m: Inside, s: Inside, c: Inside, lights: Inside, group: Inside, clip: Inside, pass: Inside) => { const by = none ?? lights; out.push({ o, m, scene: s, camera: c, lights: by, seen: by?.getLights ? [...by.getLights()] : null, group, clip, pass, turn, worn: WORN.map((k) => m[k]), set: SET.map((k) => r[k]) }); };
     // (shadows are drawn by a function of their own, which passes over what throws none)
     if (own) { const plain = r.renderObject; let inside = false; r.renderObject = (...a: unknown[]) => { if (inside) return plain.apply(r, a); inside = true; try { return own.apply(null, a); } finally { inside = false; } }; }
     if (to) { r.depth = to.depthBuffer; r.stencil = to.stencilBuffer; }
     if (wide) scene.traverseVisible((o: THREE.Object3D) => { if (o.frustumCulled) { o.frustumCulled = false; off.push(o); } });
     // its own list stays empty, so there is nothing left for it to wait for
-    let bad: unknown = null; try { r.compileAsync(scene, camera).catch((e: unknown) => { bad = e; console.warn('a picture could not be got ready', e); }); } finally { delete r._createObjectPipeline; if (own) delete r.renderObject; for (const [k, v] of was) r[k] = v; for (const o of off) o.frustumCulled = true; } void bad;
+    let bad: unknown = null; try { r.compileAsync(scene, camera).catch((e: unknown) => { bad = e; console.warn('a picture could not be got ready', e); }); } finally { delete r._createObjectPipeline; home?.setLights(had); if (own) delete r.renderObject; for (const [k, v] of was) r[k] = v; for (const o of off) o.frustumCulled = true; } void bad;
   }
   /** as three.js will be when it draws this; gives back how to undo it */
   private as(i: Item) {
-    const r = this.r, set = SET.map((k) => r[k]), worn = WORN.map((k) => i.m[k]), mark = r._precompilationState, at = r._nodes.nodeFrame, was = at.renderId; at.renderId = i.turn; SET.forEach((k, n) => { r[k] = i.set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== i.worn[n]) i.m[k] = i.worn[n]; }); r._precompilationState = i;
-    return () => { at.renderId = was; SET.forEach((k, n) => { r[k] = set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== worn[n]) i.m[k] = worn[n]; }); r._precompilationState = mark; };
+    const r = this.r, set = SET.map((k) => r[k]), worn = WORN.map((k) => i.m[k]), mark = r._precompilationState, at = r._nodes.nodeFrame, was = at.renderId, had = i.seen && i.lights.getLights(), calls = r.info.calls; at.renderId = i.turn; r.info.calls = i.turn; if (i.seen) i.lights.setLights(i.seen); SET.forEach((k, n) => { r[k] = i.set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== i.worn[n]) i.m[k] = i.worn[n]; }); r._precompilationState = i;
+    return () => { at.renderId = was; r.info.calls = calls; if (i.seen) i.lights.setLights(had); SET.forEach((k, n) => { r[k] = set[n]; }); WORN.forEach((k, n) => { if (i.m[k] !== worn[n]) i.m[k] = worn[n]; }); r._precompilationState = mark; };
   }
   private rest(calm: boolean): Promise<void> {
     return new Promise((f) => {
