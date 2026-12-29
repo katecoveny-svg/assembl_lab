@@ -25,9 +25,10 @@
 <link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>html.quiet main,html.quiet .room{height:100%!important}html.quiet .room{position:fixed!important;inset:0;min-height:0!important}html.quiet .room>.top{display:none!important}.q-line{display:none}.q-sheet .own__see{display:none}</style>
 <script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=2'
+import {quiet,ICON} from '/shared/quiet/quiet.mjs?v=2'
 const acts=document.createElement('div');acts.className='q-acts'
 const q=quiet({name:'Room sunlight',about:'The sun, slowed down until you can watch it cross the room. Touch a surface to see where its light came from.',more:[acts,'.paper','.end']})
+{const b=document.createElement('button');b.type='button';b.className='q-i';b.setAttribute('aria-label','The same thing by lamplight');b.title='By lamplight';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON.moon+'</svg>';b.onclick=()=>{location.href='/slow-light/after-dark/'};q.right.prepend(b)}
 // the rooms, and lamps instead of daylight, are the picture's own buttons: these press them
 const house=document.querySelector('.room iframe');q.i.addEventListener('click',()=>{const d=house.contentDocument;if(!d)return;const own=document.createElement('a');own.href='/plan-studio/twins/drop/?drop=1&slow=1';own.textContent='Open your own plan';acts.replaceChildren(...[...d.querySelectorAll('#slowRooms button,#slowBy:not([hidden]) button')].map(b=>{const c=document.createElement('button');c.type='button';c.textContent=b.textContent;c.onclick=()=>{q.open(false);b.click()};return c}),own)})
 </script>
