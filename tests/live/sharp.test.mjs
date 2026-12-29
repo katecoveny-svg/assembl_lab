@@ -93,8 +93,10 @@ test('after two falls from the same level it stays one step below while moving',
 test('when the card time is known it is judged by that alone', () => {
   const a = rig(); a.run(30, 80, { work: 8 })
   assert.equal(a.s.ratio, 2)
-  const b = rig(); b.run(30, 16.7, { work: 45 })
+  const b = rig(); b.run(8, 16.7, { work: 5 }); b.run(30, 60, { work: 45 })
   assert.equal(b.s.ratio, 1.5)
+  const on = rig(); on.run(40, 16.7, { work: 129 })
+  assert.equal(on.s.ratio, 2, 'frames arriving on time are never slow, whatever the card measure says')
   const c = rig(); c.run(8, 16.7, { work: 5 })
   for (let i = 0; i < 600; i++) c.s.frame(c.now + i * 50, {})
   assert.equal(c.s.ratio, 2, 'frames with no time of their own do not fall back to the gaps')

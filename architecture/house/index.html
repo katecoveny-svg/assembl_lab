@@ -21,7 +21,7 @@
     const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=eb26189dfe58' : 'src/app.mjs?v=sharp1'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=ac79fe989592' : 'src/app.mjs?v=sharp1'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed

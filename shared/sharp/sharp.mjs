@@ -31,7 +31,9 @@ export function sharpness ({ full = Math.min(globalThis.devicePixelRatio || 1, 2
   const judge = span => {
     told.gap = gaps.length ? middle(gaps) : undefined; told.work = works.length ? middle(works) : undefined
     let bad, fine
-    if (timed) { if (works.length < 3) return; const w = middle(works); bad = w > 34; fine = w < 22 }
+    // The card's time, when known, decides; but a browser's measure of it can include the wait for the screen, so
+    // frames that are arriving on the screen's own beat are never slow, whatever the measure says.
+    if (timed) { if (works.length < 3) return; const w = middle(works), on = gaps.length && middle(gaps) <= Math.max(21, rhythm * 1.25); bad = w > 34 && !on; fine = w < 22 || on }
     else { if (gaps.length < 4) return; const g = middle(gaps); bad = g > Math.max(38, rhythm * 1.6); fine = !bad }
     if (bad) {
       good = 0
