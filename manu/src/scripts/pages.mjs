@@ -76,9 +76,9 @@ function pageSources(b) {
   return list;
 }
 
-function head({ title, description, path, image, stage = false }) {
+function head({ title, description, path, image, stage = false, one = false }) {
   return `<!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ"${one ? ' class="quiet"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -95,7 +95,7 @@ function head({ title, description, path, image, stage = false }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
-<link rel="stylesheet" href="${BASE}manu.css?v=${cssHash}">${stage ? `\n<link rel="stylesheet" href="${BASE}stage.css?v=${stageHash}">` : ''}
+<link rel="stylesheet" href="${BASE}manu.css?v=${cssHash}">${stage ? `\n<link rel="stylesheet" href="${BASE}stage.css?v=${stageHash}">` : ''}${one ? '\n<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">\n<link rel="stylesheet" href="/manu/one.css?v=1">' : ''}
 </head>`;
 }
 
@@ -172,6 +172,7 @@ function birdPage(k, i) {
     description: `Learn the ${b.reo} (${b.englishShort}, ${b.scientific}) up close: a 3D model with labelled anatomy, where it lives, what it eats, its adaptations and conservation status, with every fact cited.`,
     path: `${BASE}${k}/`,
     image: `${BASE}stills/${k}-1200.webp`,
+    one: true,
   })}
 <body class="mt mt-bird">
 <a class="skip" href="#main">Skip to the ${esc(b.reo)} page</a>
@@ -288,7 +289,7 @@ ${b.model.map((m) => `<li>${esc(m)}</li>`).join('\n')}
 </main>
 ${footer()}
 <script type="module" src="${PAGE_JS}"></script>
-<script src="/lab/navigation.js" defer></script>
+<script type="module" src="/manu/one.js?v=1"></script>
 </body>
 </html>
 `;
