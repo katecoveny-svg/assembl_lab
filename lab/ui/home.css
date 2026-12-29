@@ -96,6 +96,7 @@ body.roam .journey{touch-action:pan-y}
 .wall a:has(.film){position:relative;display:block;height:clamp(230px,27vw,580px);border-radius:clamp(14px,1.4vw,26px);overflow:hidden;background:#eadcdf;text-decoration:none}
 .film,.film :is(img,video){position:absolute;inset:0;width:100%;height:100%}
 .film :is(img,video){object-fit:cover}
+.film[data-film=garden] :is(img,video){object-position:100% 50%}/* its price is in the corner */
 .film video{opacity:0;transition:opacity .5s}
 .film.on video{opacity:1}
 .wall strong{position:absolute;left:clamp(10px,.9vw,18px);bottom:clamp(10px,.9vw,18px);max-width:calc(100% - 20px);display:flex;flex-direction:column;justify-content:center;min-height:clamp(48px,3.5vw,62px);padding:0 1.1em .06em;border-radius:31px;background:#f9f6f2;font-size:clamp(18px,1.45vw,27px);font-weight:500;line-height:1.15;letter-spacing:-.025em;transition:background .3s,color .3s}
@@ -103,15 +104,15 @@ body.roam .journey{touch-action:pan-y}
 .lib .wall a:focus-visible{outline:2px solid #33212f;outline-offset:3px}
 .films .motion{box-shadow:0 0 0 1px var(--lib-line)}
 @media(hover:hover){.film{transition:scale .9s cubic-bezier(.2,.75,.25,1)}.wall a:hover .film{scale:1.04}.wall a:hover strong{background:#33212f;color:#fff}}
-@media(min-width:1000px){.wall ul{grid-template-columns:repeat(12,minmax(0,1fr))}.wall li{grid-column:span var(--s,4)}.wall .big a{height:clamp(300px,41vw,860px)}}
+@media(min-width:1000px){.wall ul{grid-template-columns:repeat(12,minmax(0,1fr))}.wall li{grid-column:span var(--s,4)}.wall .big a{height:clamp(300px,41vw,860px)}.wall .small a{height:clamp(200px,20vw,430px)}}
 @media(min-width:700px) and (max-width:999px){.wall ul{grid-template-columns:1fr 1fr}.wall li:last-child:nth-child(odd){grid-column:span 2}.wall a:has(.film){height:44vw}}
-@media(max-width:699px){.wall a:has(.film){height:86vw}.wall strong{font-size:21px;min-height:50px}}
+@media(max-width:699px){.wall ul{grid-template-columns:1fr 1fr}.wall li{grid-column:span 2}.wall a:has(.film){height:86vw}.wall strong{font-size:21px;min-height:50px}.wall .small{grid-column:span 1}.wall .small a{height:54vw}.wall .small strong{left:8px;bottom:8px;max-width:calc(100% - 16px);min-height:42px;padding:.45em .95em .5em;border-radius:22px;font-size:16px}}
 .everything{display:inline-flex;align-items:center;min-height:52px;margin:clamp(26px,5svh,52px) 0 0 calc(var(--lib-gut) - var(--w));padding:0 1.6em;border:1px solid #33212f66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:background .35s,color .35s}
 @media(hover:hover){.lib .everything:hover{background:#33212f;color:#fff}}
 
 .wall .lib-fold{margin:clamp(26px,5svh,52px) calc(var(--lib-gut) - var(--w)) 0}
 /* The end, from the stern: the same evening, live again behind the last of the paper (home.js), or a picture of that view. */
-.lib-home .lib-close{position:relative;z-index:4;isolation:isolate;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;margin-top:-1px;/* no seam for the picture behind to show through */min-height:100lvh;padding:0 var(--lib-gut) max(18px,env(safe-area-inset-bottom));border:0;background:none;text-align:center}
+.lib-home .lib-close{position:relative;z-index:4;isolation:isolate;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;scroll-margin-top:-2px;min-height:100lvh;padding:0 var(--lib-gut) max(18px,env(safe-area-inset-bottom));border:0;background:none;text-align:center}
 .lib-close>.still{position:sticky;inset:0 auto auto;flex:none;width:100vw;height:100lvh;margin-bottom:-100lvh}
 .sea .lib-close>.still{opacity:0}
 .lab-contact{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:40px;padding:max(98px,13.4svh) 0 clamp(18px,4svh,40px)}
@@ -140,6 +141,7 @@ body.roam .journey{touch-action:pan-y}
  .stop[data-stop='4']{--shade:.28}
 }
 @media(max-width:620px){
+ .lib-foot>span{display:none}
  .lib-home .lib-foot{align-self:flex-start;gap:0 11px;max-width:calc(100% - 52px);padding:0 13px;font-size:13.5px}
  .lib-home .lib-nav,.lib-home .lib-nav__in{height:auto}
  .lib-home .lib-nav__in{padding-block:max(12px,env(safe-area-inset-top),2.4svh) 12px}/* where the homepage has it */

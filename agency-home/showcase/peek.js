@@ -4,8 +4,9 @@
 export function peek(list){
  if(!list)return
  const roomy=matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px)'),calm=matchMedia('(prefers-reduced-motion:reduce)')
- const box=document.createElement('div'),sheets=[new Image,new Image],line=document.createElement('p')
- box.className='peek';box.setAttribute('aria-hidden','true');for(const s of sheets){s.alt='';s.decoding='async';box.append(s)}box.append(line);document.body.append(box)
+ const box=document.createElement('div'),sheets=[new Image,new Image],reel=document.createElement('video'),line=document.createElement('p')
+ reel.muted=reel.loop=reel.playsInline=true;reel.preload='none';reel.tabIndex=-1
+ box.className='peek';box.setAttribute('aria-hidden','true');for(const s of sheets){s.alt='';s.decoding='async';box.append(s)}box.append(reel,line);document.body.append(box)
  let mx=-1,my=-1,x=0,y=0,tilt=0,row=null,front=0,side=1,job=0,last=0
  const found=()=>{if(mx<0||!roomy.matches)return null;const e=document.elementFromPoint(mx,my)?.closest?.('a');return e&&list.contains(e)&&e.querySelector('img')?e:null}
  function goal(){
@@ -14,14 +15,21 @@ export function peek(list){
   if(mx+44+w>W-20)side=-1;else if(mx+44+w<W-90)side=1
   return [Math.max(20,Math.min(W-w-20,side>0?mx+44:mx-44-w)),Math.max(20,Math.min(H-h-20,my-h*.5))]
  }
+ // A line that has a film of itself plays it here, over its picture, once there is something of it to see.
+ function roll(own){
+  const film=calm.matches||navigator.connection?.saveData?'':own?.dataset.film||'';reel.classList.remove('on')
+  if(!film)return reel.pause()
+  if(reel.dataset.film!==film){reel.dataset.film=film;reel.replaceChildren(...[['.hevc.mp4','video/mp4; codecs="hvc1"'],['.mp4','video/mp4']].map(([end,type])=>Object.assign(document.createElement('source'),{src:film+end,type})));reel.load()}
+  const mine=row;reel.currentTime=0;reel.style.objectPosition=getComputedStyle(own).objectPosition;reel.play().then(()=>{if(row===mine)reel.classList.add('on')},()=>{})
+ }
  function show(next){
   if(next===row)return
   row?.classList.remove('peeked');const from=row;row=next
-  if(!row){box.classList.remove('on');return}
+  if(!row){box.classList.remove('on');reel.pause();return}
   row.classList.add('peeked')
   const own=row.querySelector('img'),src=own.currentSrc||own.src;front=1-front
   const s=sheets[front];s.src=own.dataset.full||src;s.style.objectPosition=getComputedStyle(own).objectPosition;s.classList.add('on');sheets[1-front].classList.remove('on')
-  line.textContent=row.querySelector('span')?.textContent??''
+  line.textContent=row.querySelector('span')?.textContent??'';roll(own)
   // The first one opens out of the small picture on the line; after that it travels.
   if(!from){[x,y]=goal();tilt=0;const r=own.getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight
    if(!calm.matches&&r.width>4)box.animate([{translate:`${r.left+r.width/2-w/2}px ${r.top+r.height/2-h/2}px`,scale:r.width/w,opacity:.2},{}],{duration:420,easing:'cubic-bezier(.2,.85,.25,1)'})}
