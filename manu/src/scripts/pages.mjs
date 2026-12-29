@@ -125,7 +125,7 @@ function birdSwitcher(current) {
 }
 
 function stillImg(k, cls, sizes, alt, eager = false) {
-  return `<img class="${cls}" src="${BASE}stills/${k}-1200.webp" srcset="${BASE}stills/${k}-640.webp 640w, ${BASE}stills/${k}-1200.webp 1200w" sizes="${sizes}" width="1200" height="960" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
+  return `<img class="${cls}" src="${BASE}stills/${k}-1200.webp?v=2" srcset="${BASE}stills/${k}-640.webp?v=2 640w, ${BASE}stills/${k}-1200.webp?v=2 1200w" sizes="${sizes}" width="1200" height="960" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
 }
 
 const ALT_NAME = { tui: 'tūī', korimako: 'korimako (bellbird)', piwakawaka: 'pīwakawaka (fantail)', tauhou: 'tauhou (silvereye)', miromiro: 'miromiro (tomtit)', toutouwai: 'toutouwai (North Island robin)', hihi: 'hihi (stitchbird)', kereru: 'kererū (New Zealand pigeon)' };
@@ -289,7 +289,7 @@ ${b.model.map((m) => `<li>${esc(m)}</li>`).join('\n')}
 </main>
 ${footer()}
 <script type="module" src="${PAGE_JS}"></script>
-<script type="module" src="/manu/one.js?v=2"></script>
+<script type="module" src="/manu/one.js?v=3"></script>
 </body>
 </html>
 `;
@@ -416,7 +416,7 @@ function comparePage() {
 <main id="main">
 <section class="cmp-hero" aria-labelledby="cmp-title" data-real>
 <div class="fg-stage">
-<div class="cmp-stills" aria-hidden="true"><img id="cmp-still-a" src="${BASE}stills/tui-640.webp" width="640" height="512" alt="" fetchpriority="high"><img id="cmp-still-b" src="${BASE}stills/kereru-640.webp" width="640" height="512" alt=""></div>
+<div class="cmp-stills" aria-hidden="true"><img id="cmp-still-a" src="${BASE}stills/tui-640.webp?v=2" width="640" height="512" alt="" fetchpriority="high"><img id="cmp-still-b" src="${BASE}stills/kereru-640.webp?v=2" width="640" height="512" alt=""></div>
 <div class="fg-gl" id="cmp-stage" tabindex="0" role="img" aria-label="The two birds as 3D models, side by side. Drag to turn them. Arrow keys turn; zero resets."><canvas aria-hidden="true"></canvas></div>
 <div class="cmp-labels" aria-hidden="true"><span class="cmp-tag glass" data-side="0"><b lang="mi">Tūī</b><span class="mono">30 cm</span></span><span class="cmp-tag glass" data-side="1"><b lang="mi">Kererū</b><span class="mono">50 cm</span></span></div>
 <div class="cmp-ruler glass" aria-hidden="true"><i></i><span class="mono">10 cm</span></div>

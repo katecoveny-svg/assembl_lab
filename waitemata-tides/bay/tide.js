@@ -1,6 +1,6 @@
 // The water, lying at the height the tide tables give. Close in you look through it to the sand; further out it holds the sky and the island.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,max,min,pow,exp,dot,normalize,reflect,clamp,positionWorld,cameraPosition,length,abs,log2,sqrt,Discard} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,max,min,pow,exp,dot,normalize,reflect,clamp,positionWorld,cameraPosition,length,abs,log2,exp2,floor,sqrt,cos,sin,Discard} from 'three/tsl'
 import {FIELD} from './beach.js'
 
 // One octave of waves crossing at every angle a breeze allows, eight to a side, and it tiles. The slope of the surface is in the first two
@@ -19,7 +19,7 @@ function octave(N=128){
 const SIZES=[[12.4,2.35,.016],[6.3,1.5,.021],[3.1,2.8,.027],[1.52,1.9,.034],[.74,3.15,.040],[.36,1.2,.042],[.17,2.45,.036]]
 
 export function water(scene,sky,noise,sand,mirror){
- const pixel=uniform(.001),breeze=uniform(.42),scatter=uniform(new T.Color(.021,.078,.104)),deep=uniform(8),ripples=octave(),turns=SIZES.map(()=>uniform(new T.Vector2(1,0))),{level,clock}=sand
+ const pixel=uniform(.001),breeze=uniform(.42),scatter=uniform(new T.Color(.021,.078,.104)),deep=uniform(8),silver=uniform(0),ripples=octave(),turns=SIZES.map(()=>uniform(new T.Vector2(1,0))),{level,clock}=sand
  function slope(p,foot,calm){
   let s=vec2(0),lost=float(.0004)
   const gust=smoothstep(.36,.64,texture(noise,p.div(83)).level(2).r).mul(.9).add(.45)
@@ -51,7 +51,12 @@ export function water(scene,sky,noise,sand,mirror){
   const T_=exp(vec3(.43,.104,.074).mul(path).negate()),body=sunken.mul(day.add(sky.sunlight.mul(max(sky.sun.y,0)).mul(caustic))).mul(T_).add(scatter.mul(day).mul(T_.oneMinus())).toVar()
   // the sun on the water: every facet that leans the right way
   const hv=normalize(v.add(sky.sun)),need=vec2(hv.x.div(hv.y).negate(),hv.z.div(hv.y)),off=need.sub(sl),v2=rough.mul(1.0).add(.0007),flash=exp(dot(off,off).div(v2.mul(-2))).div(v2.mul(6.283)).mul(F.mul(.25)).div(max(facing.mul(pow(hv.y,4)),.03)).min(26)
-  const c=mix(body,above,F).add(sky.sunlight.mul(flash).mul(smoothstep(0,.03,sky.sun.y))).toVar()
+  // The ripples too small to see are drawn as wavelets a few pixels long, however far off, and each one shines only while it leans the right
+  // way: thick down the middle, thinning out to the sides. By the moon the eye is wide open, so there the path is silver and never solid white.
+  const tile=exp2(floor(log2(foot))).mul(46),C=cos(clock.mul(2.3)),S=sin(clock.mul(2.3)),wave=q=>{const t=texture(ripples,q).level(.2);return t.xy.mul(C).add(t.zw.mul(S))}
+  const a=wave(p.div(tile)),b=wave(vec2(p.y,p.x.negate()).div(tile.mul(1.37)).add(.31)),near=off.sub(vec2(a.x.sub(b.y),a.y.add(b.x)).mul(sqrt(v2)))
+  const lane=exp(dot(near,near).div(v2.mul(-.27))).mul(mix(float(16),float(5.8),silver)).add(exp(dot(off,off).div(v2.mul(-3))).mul(mix(flash.mul(.22),smoothstep(30,900,far).mul(2.1).add(.95),silver)))
+  const c=mix(body,above,F).add(sky.sunlight.mul(lane).mul(smoothstep(0,.03,sky.sun.y))).toVar()
   // where it runs out on the sand there is a thread of foam, and nothing else: it is a quiet beach
   const lace=texture(noise,p.mul(vec2(.9,1.7)).add(vec2(clock.mul(.02),0))).r,thread=smoothstep(max(float(.034),foot.mul(bank).mul(1.6)),.003,depth).mul(smoothstep(.36,.66,lace)).mul(smoothstep(.012,.05,bank)).mul(smoothstep(.5,.08,foot))
   c.assign(mix(c,vec3(.86,.88,.88).mul(day).mul(.9),thread.mul(.55).mul(smoothstep(140,20,far))))
@@ -63,5 +68,5 @@ export function water(scene,sky,noise,sand,mirror){
  for(let j=0;j<spokes;j++)index.push(0,1+(j+1)%spokes,1+j);for(let i=0;i<rings-1;i++)for(let j=0;j<spokes;j++){const a=1+i*spokes+j,b=1+i*spokes+(j+1)%spokes;index.push(a,b,a+spokes,a+spokes,b,b+spokes)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index)
  m.side=T.DoubleSide;const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=1;scene.add(mesh)
- return {mesh,pixel,breeze,scatter,deep,step(t){SIZES.forEach(([l],i)=>{const w=t*Math.sqrt(9.81*2*Math.PI/l);turns[i].value.set(Math.cos(w),Math.sin(w))})}}
+ return {mesh,pixel,breeze,scatter,deep,silver,step(t){SIZES.forEach(([l],i)=>{const w=t*Math.sqrt(9.81*2*Math.PI/l);turns[i].value.set(Math.cos(w),Math.sin(w))})}}
 }

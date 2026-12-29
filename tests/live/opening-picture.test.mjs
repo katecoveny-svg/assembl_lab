@@ -35,4 +35,5 @@ test('old addresses open what took their place, and everything under them still 
   for (const p of ['/showrooms/coastal-house', '/showrooms/coastal-house/', '/showrooms/coastal-house/index.html', '/showrooms/coastal-house/?item=2']) assert.equal(await ask(p), '302 /showrooms/coastal-house/specification/', p);
   for (const p of ['/showrooms/coastal-house/specification/', '/showrooms/coastal-house/day.webp', '/showrooms/ridge/']) assert.equal(await ask(p), '200 ', p);
   assert.equal(await ask('/nothing-made-up/'), '302 /plan-studio/twins/drop/');
+  assert.equal(await ask('/manu/hero/'), '302 /manu/tui/');
 });

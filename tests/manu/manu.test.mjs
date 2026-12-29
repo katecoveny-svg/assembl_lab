@@ -12,7 +12,7 @@ const BIRDS = ['tui', 'korimako', 'piwakawaka', 'tauhou', 'miromiro', 'toutouwai
 test('every manu page loads scripts, styles and stills that exist', () => {
   for (const page of ['', 'compare/', ...BIRDS.map((b) => `${b}/`)]) {
     const html = readFileSync(join(root, 'manu', page, 'index.html'), 'utf8');
-    const refs = [...html.matchAll(/(?:src|href)="(\/manu\/[^"#?]+)"/g)].map((m) => m[1]).filter((u) => /\.(js|css|webp|jpg|glb)$/.test(u));
+    const refs = [...html.matchAll(/(?:src|href)="(\/manu\/[^"#?]+)(?:\?v=[\w.-]+)?"/g)].map((m) => m[1]).filter((u) => /\.(js|css|webp|jpg|glb)$/.test(u));
     assert.ok(refs.length > 0, `no assets referenced on /manu/${page}`);
     for (const u of refs) assert.ok(existsSync(join(root, u)), `/manu/${page} references missing ${u}`);
   }
@@ -53,10 +53,19 @@ test('each bird fills the screen: four or five parts to touch, a line for each, 
   for (const bird of BIRDS) {
     const html = readFileSync(join(root, 'manu', bird, 'index.html'), 'utf8');
     assert.match(html, /<html [^>]*class="quiet"/);
-    for (const u of ['/shared/quiet/quiet.css?v=2', '/manu/one.css?v=2', '/manu/one.js?v=2']) { assert.ok(html.includes(u), bird + ' ' + u); assert.ok(built.includes(u), 'the page builder writes ' + u); }
+    for (const u of ['/shared/quiet/quiet.css?v=2', '/manu/one.css?v=2', '/manu/one.js?v=3']) { assert.ok(html.includes(u), bird + ' ' + u); assert.ok(built.includes(u), 'the page builder writes ' + u); }
     const parts = [...html.matchAll(/<li data-anchor="([a-z]+)"[^>]*><span class="mt-n"[^>]*>\d<\/span><div><b>([^<]+)<\/b>([^<]+)/g)];
     assert.ok(parts.length >= 4 && parts.length <= 5, bird + ' has ' + parts.length + ' parts');
     for (const [, at, title, line] of parts) assert.ok(title.length < 26 && line.trim().length > 3 && line.replace(/\([^()]*wing shape is shared[^()]*\)/i, '').trim().length < 130, bird + ' ' + at);
     for (const id of ['lives', 'eats', 'adaptations', 'status', 'quiz', 'sources']) assert.ok(html.includes('id="' + id + '"'), bird + ' ' + id);
   }
+});
+
+test('the sprig grows out of the twig, and every page that draws one loads the same mended file', () => {
+  const at = f => readFileSync(join(root, 'manu/assets', f), 'utf8'), key = (f, of) => [...new Set([...at(f).matchAll(new RegExp(of.replace('.', '\\.') + '(\\?v=\\d+)?', 'g'))].map(m => m[1]))];
+  // its foot is found in the wood itself, near the end, and the whole sprig is moved there
+  for (const src of [at('flora-D2Bqd2Co.js'), readFileSync(join(root, 'manu/src/src/engine/nz/flora.ts'), 'utf8')]) { assert.match(src, /getObjectByName\(["']perch["']\)/); assert.match(src, /addScaledVector\(\w+, ?0?\.9\)/); }
+  for (const f of ['viewer-CzNKa_1I.js', 'pair-KGLt8ecr.js', 'hero-DXXWGhV4.js', 'page-Dh2CKta4.js', 'compare-CBxaOYs2.js']) assert.deepEqual(key(f, 'flora-D2Bqd2Co.js'), ['?v=2'], f);
+  assert.deepEqual(key('page-Dh2CKta4.js', 'viewer-CzNKa_1I.js'), ['?v=2']); assert.deepEqual(key('compare-CBxaOYs2.js', 'pair-KGLt8ecr.js'), ['?v=2']);
+  for (const bird of BIRDS) { const html = readFileSync(join(root, 'manu', bird, 'index.html'), 'utf8'); assert.ok(html.includes('/manu/assets/page-Dh2CKta4.js?v=2'), bird); assert.ok(html.includes('/manu/stills/' + bird + '-1200.webp?v=2'), bird); }
 });

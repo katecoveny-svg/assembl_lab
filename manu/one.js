@@ -11,7 +11,7 @@ const told = el('div', 'one-told'), head = el('h2', '', name), sub = $('.mt-name
 for (const s of $$('.mt-body > .mt-sec')) { const h = $('h2', s), f = el('details'), m = el('summary', '', h.textContent); f.id = s.id + '-fold'; h.remove(); f.append(m, ...s.childNodes); if (s.id) f.id = s.id; s.remove(); told.append(f) }
 const ways = el('div', 'q-acts'); for (const [t, u] of [['All eight', '/manu/'], ['Beside another bird', '/manu/compare/?a=' + id + '&b=' + (id === 'kereru' ? 'tui' : 'kereru')], ['Other native animals', '/manu/taonga-atlas']]) { const a = el('a', '', t); a.href = u; ways.append(a) } told.append(ways)
 
-const ui = quiet({ name: name + ' up close', line: 'Touch a dot.', more: [told], home: '/', dock: birds.map(([b, n]) => ({ label: n, hush: 1, pic: '/manu/stills/' + b + '-tab.webp', is: () => b === id, go: () => { if (b === id) near(-1); else location.href = '/manu/' + b + '/' } })) })
+const ui = quiet({ name: name + ' up close', line: 'Touch a dot.', more: [told], home: '/', dock: birds.map(([b, n]) => ({ label: n, hush: 1, pic: '/manu/stills/' + b + '-tab.webp?v=2', is: () => b === id, go: () => { if (b === id) near(-1); else location.href = '/manu/' + b + '/' } })) })
 // a link to one of the facts opens it
 const jump = () => { const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!t || !told.contains(t)) return; ui.open(true); for (let p = t; p && p !== told; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; t.scrollIntoView({ block: 'start' }) }; addEventListener('hashchange', jump); jump()
 

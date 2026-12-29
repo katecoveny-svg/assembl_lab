@@ -307,7 +307,7 @@ function manuka(root: THREE.Vector3, tip: THREE.Vector3) {
   const rng = mulberry32(83);
   const stem = stemCurve(root, tip, rng);
   const bark = new THREE.Color(0x4a3428);
-  const stems: THREE.BufferGeometry[] = [tube(stem, (u) => 0.014 * (1 - u * 0.5), solid(bark), 40, 6)];
+  const stems: THREE.BufferGeometry[] = [tube(stem, (u) => 0.014 * (1 - u * 0.86), solid(bark), 40, 6)];
   const flowers: THREE.BufferGeometry[] = [];
   const leaves: THREE.BufferGeometry[] = [];
   const p = new THREE.Vector3();
@@ -418,6 +418,23 @@ export function dressBranch(branch: THREE.Object3D, kind: FloraKind) {
   }
   // a little taller than the old shoot, so the flowers stand clear of the tail
   tip.add(new THREE.Vector3(0.04, 0.08, -0.02));
+  // and it grows out of the twig: its foot is set in the middle of the wood, near the end, and it leans on from there
+  const perch = branch.getObjectByName('perch') as THREE.Mesh | undefined;
+  if (perch) {
+    const pos = perch.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const foot = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    let n = 0;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(perch.matrixWorld);
+      if (Math.abs(v.x - 1.4) < 0.04) (foot.add(v), n++);
+    }
+    if (n) {
+      const lean = tip.clone().sub(root);
+      root.copy(foot.divideScalar(n));
+      tip.copy(root).addScaledVector(lean, 0.9);
+    }
+  }
   const sprig = createFlora(kind, root, tip);
   branch.add(sprig);
   return sprig;
