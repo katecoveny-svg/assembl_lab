@@ -986,7 +986,7 @@ export const projectPlan: Project = {
           if (nowhere) {
             // across the corner that has more glass round it
             const end = (k: 1 | -1) => ws.filter((w) => w.axis !== best.axis && Math.sign((w.axis === 'x' ? along.z : along.x) * w.out) === k).reduce((t, w) => t + w.openings.reduce((n, o) => n + o.b - o.a, 0), 0), side = end(1) >= end(-1) ? 1 : -1;
-            const st = document.querySelector('.stage'), shape = (st?.clientWidth || innerWidth) / (st?.clientHeight || innerHeight), solid: THREE.Box3[] = []; for (const f of fitouts) for (const o of f.children) { const q = new THREE.Box3().setFromObject(o); if (!q.isEmpty() && q.max.x - q.min.x < 5 && q.max.z - q.min.z < 5) solid.push(q); }
+            const st = document.querySelector('.stage'), shape = (st?.clientWidth || innerWidth) / (st?.clientHeight || innerHeight), solid: THREE.Box3[] = []; for (const f of fitouts) f.traverse((o) => { if (!(o as THREE.Mesh).isMesh) return; const q = new THREE.Box3().setFromObject(o); if (!q.isEmpty() && q.max.x - q.min.x < 5 && q.max.z - q.min.z < 5) solid.push(q); });   // (piece by piece: a room's furniture as one box has a lamp's height all over)
             keys.length = 0; keys.push(...outside(box, centre, y0, nrm, along, side as 1 | -1, shape >= 1 ? 42 : Math.min(62, 42 + (1 - shape) * 34), shape, (x, z) => groundAt(x, -z), P.buildings.length > 1 ? new THREE.Box3(new THREE.Vector3(ox, y0, oz), new THREE.Vector3(ox + Math.max(...ws.filter((w) => w.axis === 'z').map((w) => w.at)), box.max.y, oz + Math.max(...ws.filter((w) => w.axis === 'x').map((w) => w.at)))) : undefined));
             for (const b of P.buildings) if (!isFreeform(b)) keys.push(...rooms(b as never, solid, P.buildings.length > 1 ? 1 : 3));
           }

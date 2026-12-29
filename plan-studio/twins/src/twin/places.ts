@@ -47,8 +47,11 @@ export function rooms(home: Home, solid: THREE.Box3[], most = 3): Place[] {
       for (const step of [0, 0.55, 1.1]) {
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dl = Math.hypot(cx - x, cz - z) || 1; if (step > dl * 0.55) continue;
         const ex = x + ((cx - x) / dl) * step, ez = z + ((cz - z) / dl) * step, lx = cx + (cx - ex) * 0.45, lz = cz + (cz - ez) * 0.45, dx = lx - ex, dz = lz - ez, far = Math.hypot(dx, dz) || 1;
-        // nothing tall within reach of the eye, or across the first stretch of what it looks at
-        let block = 0; for (const b of near) { if (b.max.y < y + 1.25) continue; for (const t of [0, 0.45, 0.9, 1.5, 2.2]) { const px = ex + (dx / far) * Math.min(t, far), pz = ez + (dz / far) * Math.min(t, far), pad = 0.32 + t * 0.08; if (px > b.min.x - pad && px < b.max.x + pad && pz > b.min.z - pad && pz < b.max.z + pad) { block += t < 0.5 ? 4 : t < 1 ? 2 : 0.7; break; } } }
+        // nothing at the height of the eye within its reach, or across the first stretch of what it looks at (a light on the ceiling is over it)
+        let block = 0; for (const t of [0, 0.45, 0.9, 1.5, 2.2]) {
+          const px = ex + (dx / far) * Math.min(t, far), pz = ez + (dz / far) * Math.min(t, far), pad = 0.32 + t * 0.08;
+          if (near.some((b) => b.max.y >= y + 1.25 && b.min.y <= y + 1.8 && px > b.min.x - pad && px < b.max.x + pad && pz > b.min.z - pad && pz < b.max.z + pad)) block += t < 0.5 ? 4 : t < 1 ? 2 : 0.7;   // (once, however many pieces it is made of)
+        }
         // glass in front of the eye, best a little to one side of straight ahead
         let seen = 0; for (const g of glass) { const gx = g.x - ex, gz = g.z - ez, gl = Math.hypot(gx, gz) || 1, c = (gx * dx + gz * dz) / (gl * far); if (c > 0.35) seen += g.area * (c > 0.985 ? 0.75 : 1) * Math.min(1, gl / 1.8); }
         const v = Math.min(9, seen) * 0.55 + Math.min(9, far) * 0.5 - block * 2.2 - (i > 3 ? 1.2 : 0) - step * 0.35;
