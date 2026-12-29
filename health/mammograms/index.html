@@ -1270,7 +1270,7 @@ const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* The hero: the real 3D scan (scan.js), one year at a time. Scroll tells the story; the year and depth controls are live throughout. */
 async function heroScan(){const c=$('#heroGL');if(!c)return;try{
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,small=matchMedia('(max-width:900px)').matches;
-  MGL.status('Reading the 3D scan');const {createScan}=await import('./scan.js?v=1');
+  MGL.status('Reading the 3D scan');const {createScan}=await import('./scan.js?v=sharp1');
   const sc=await createScan(c,{low:small,onError:()=>{document.documentElement.classList.add('noGL')}}),S=sc.S,YR=['2022','2023','2024','2025','2026'],vol={};
   const get=async y=>vol[y]??=await sc.load(y);S.a=await get('2025');HG.sc=sc;HG.year='2025';
   let want='2025',mixT=0,hold=-1e9,userCut=null,free=false,yaw=0,pitch=0,drag=null,t0=performance.now(),seen=-1;
@@ -1389,7 +1389,7 @@ async function vbScene(){
   c.addEventListener('pointermove',e=>{const d=VB.drag;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.moved+=Math.abs(dx)+Math.abs(dy);if(d.moved>6){if(!d.cap){try{c.setPointerCapture(e.pointerId)}catch(_){}d.cap=1}VB.yaw=ltCl(VB.yaw+dx*.006,-1.5,1.5);VB.pitch=ltCl(VB.pitch+dy*.004,-.5,.5);VB.idle=performance.now()}d.x=e.clientX;d.y=e.clientY});
   const end=()=>{VB.drag=null};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
   let ry=-.9,rx=.06;const beats=['Every sparkle is lit by your real scan','Brighter where the tissue is denser','The machine looks at it in thin layers, like this'];
-  const loop=()=>{const now=performance.now(),w=c.clientWidth,h=c.clientHeight,pr=Math.min(devicePixelRatio,1.75);if(!w||!h)return;
+  const loop=()=>{const now=performance.now(),w=c.clientWidth,h=c.clientHeight,pr=Math.min(devicePixelRatio,2);if(!w||!h)return;
     if(c.width!==Math.round(w*pr)||c.height!==Math.round(h*pr)){r.setPixelRatio(pr);r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     const calm=!motion.value,t=(now-VB.t0)/1000,a=cam.aspect,wide=a>1.15,idle=!VB.drag&&now-VB.idle>4000;
     const tyaw=-.9+VB.yaw+(calm||!idle?0:Math.sin(t*.2)*.4),tp=.06+VB.pitch;ry+=(tyaw-ry)*.05;rx+=(tp-rx)*.05;grp.rotation.set(rx,ry,0);
@@ -1548,7 +1548,7 @@ async function ltScene(){
   const end=e=>{const d=LTB.drag;LTB.drag=null;if(d&&d.moved<7&&e.type==='pointerup'){const h=pick(e);if(h>=0){ltStop();ltFocus(h===LTB.focus?-1:h)}}};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',()=>{if(LTB.hover>=0){LTB.hover=-1;c.style.cursor='grab'}});
   LTB.t0=performance.now();let last=performance.now();
-  const loop=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const w=c.clientWidth,h=c.clientHeight,pr=Math.min(devicePixelRatio,1.75);
+  const loop=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const w=c.clientWidth,h=c.clientHeight,pr=Math.min(devicePixelRatio,2);
     if(!w||!h)return;if(c.width!==Math.round(w*pr)||c.height!==Math.round(h*pr)){r.setPixelRatio(pr);r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();ltWant()}
     const calm=!motion.value,t=(now-LTB.t0)/1000;
     LTB.plates.forEach((p,i)=>{const a=calm?1:ltCl((t-.2-i*.13)/.9,0,1),e=1-Math.pow(1-a,3),foc=i===LTB.focus,hov=i===LTB.hover;p.lift+=((foc?.1:hov?.05:0)-p.lift)*Math.min(1,dt*6);
