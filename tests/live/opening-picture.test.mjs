@@ -29,3 +29,10 @@ test('a tool asks for itself again when one of its files goes missing on the way
   lost('LINK', here, 'icon'); lost('SCRIPT', 'https://elsewhere.example/a.js'); lost('SCRIPT', 'https://lab.assembl.co.nz/cdn-cgi/a.js'); lost('IMG', here); assert.equal(told.length, 0);
   for (let i = 0; i < 6; i++) lost(i % 2 ? 'LINK' : 'SCRIPT', here, i % 2 ? 'stylesheet' : undefined); assert.deepEqual(told, [900, 'again', 3000, 'again', 9000, 'again']); assert.equal(win.again(), false);
 });
+
+test('old addresses open what took their place, and everything under them still answers', async () => {
+  const { onRequest } = await import('../../functions/_middleware.js'), ask = async (p) => { const r = await onRequest({ request: new Request('https://lab.assembl.co.nz' + p), next: async () => new Response('here'), env: {} }); return r.status + ' ' + (r.headers.get('location')?.replace('https://lab.assembl.co.nz', '') ?? ''); };
+  for (const p of ['/showrooms/coastal-house', '/showrooms/coastal-house/', '/showrooms/coastal-house/index.html', '/showrooms/coastal-house/?item=2']) assert.equal(await ask(p), '302 /showrooms/coastal-house/specification/', p);
+  for (const p of ['/showrooms/coastal-house/specification/', '/showrooms/coastal-house/day.webp', '/showrooms/ridge/']) assert.equal(await ask(p), '200 ', p);
+  assert.equal(await ask('/nothing-made-up/'), '302 /plan-studio/twins/drop/');
+});

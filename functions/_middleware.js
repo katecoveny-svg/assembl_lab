@@ -12,6 +12,8 @@ export async function onRequest({ request, next, env }) {
   }
   // a tool that has been taken off: its old links open the plan it was a view of
   if (/^\/nothing-made-up(\/|$)/.test(url.pathname)) return Response.redirect(new URL('/plan-studio/twins/drop/', url), 302);
+  // the first version of the coastal room, with its panels: its old links open the room you can touch
+  if (/^\/showrooms\/coastal-house(\/|\/index\.html)?$/.test(url.pathname)) return Response.redirect(new URL('/showrooms/coastal-house/specification/', url), 302);
   if (host === 'auto.assembl.co.nz' && url.pathname === '/') return Response.redirect(new URL('/cars/', url), 302);
   if (host === 'study.assembl.co.nz') {
     if (url.pathname === '/') return Response.redirect(new URL('/study/', url), 302);
