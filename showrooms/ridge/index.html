@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-NZ" class="quiet" style="--still:url(/showrooms/ridge/house-landscape.webp?v=bay23);--tall:url(/showrooms/ridge/house-portrait.webp?v=bay23)">
+<html lang="en-NZ" class="quiet" style="--still:url(/showrooms/ridge/house-landscape.webp?v=day24);--tall:url(/showrooms/ridge/house-portrait.webp?v=day24)">
 <head>
 <script>if(location.search.length>1)document.documentElement.style.removeProperty('--still'),document.documentElement.style.removeProperty('--tall')</script>
 <meta charset="utf-8">
@@ -25,7 +25,7 @@
 <link rel="modulepreload" href="/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="/assets/vendor/three/addons/utils/BufferGeometryUtils.js">
 
-<link rel="modulepreload" href="./app.mjs?v=bay23">
+<link rel="modulepreload" href="./app.mjs?v=day24">
 <link rel="modulepreload" href="./takeoff-snapshot.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-panel.mjs?v=canopy16">
 <link rel="modulepreload" href="./finish-catalogue.mjs">
@@ -43,10 +43,10 @@
       document.head.append(link)
     }
     const entry=query.size===0||query.size===1&&query.has('stats')
-    const lounge=query.get('view')==='1'&&query.get('open')==='1'&&query.get('dusk')==='0'&&query.size===3
-    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=bay23','image','high')
+    const lounge=query.get('view')==='1'&&query.get('open')==='1'&&(query.get('dusk')==='0'&&query.size===3||query.size===2)
+    if(entry||lounge)warm((lounge?'living':'house')+'-'+(innerWidth<innerHeight?'portrait':'landscape')+'.webp?v=day24','image','high')
     // The hour it opens at: the light in the house, the sky, the land across the water, the air in the garden, and the leaves.
-    const hour=query.get('dusk')==='0'?'day':'dusk',small=matchMedia('(pointer:coarse)').matches||innerWidth<690?'-small':''
+    const hour=query.get('dusk')==='1'?'dusk':'day',small=matchMedia('(pointer:coarse)').matches||innerWidth<690?'-small':''
     for(const name of ['house.json','corners.pack','air.pack','coast.json','sky-'+hour+'.bin'])warm('./light/'+name+'?v=2','fetch')
     for(const name of [hour,'lamp','sky-'+hour,'coast-'+hour,'coast-shape'])warm('./light/'+name+'.avif?v=2','image')
     for(const name of ['leaves'+small,'leaves-faces','fronds'+small,'fronds-faces'])warm('./planting/'+name+'.webp?v=1','image')
@@ -59,7 +59,7 @@
 <link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
 <style>
 html.quiet #stage>:is(header,footer,#walkbar){display:none!important}
-html.quiet main,html.quiet #stage{height:100%!important}html.quiet main,html.quiet #loading{background:none!important}html.quiet #stage{background:#181b23 var(--still,none) center/cover no-repeat!important}@media (max-aspect-ratio:4/5){html.quiet #stage{background-image:var(--tall,none)!important}}
+html.quiet main,html.quiet #stage{height:100%!important}html.quiet main,html.quiet #loading{background:none!important}html.quiet #stage::after{display:none}html.quiet #stage{background:#cfd6da var(--still,none) center/cover no-repeat!important}@media (max-aspect-ratio:4/5){html.quiet #stage{background-image:var(--tall,none)!important}}
 .q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.q-sheet .q-acts button{min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500}
 </style>
 </head>
@@ -137,12 +137,12 @@ html.quiet main,html.quiet #stage{height:100%!important}html.quiet main,html.qui
  </aside>
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
-<script type="module" src="app.mjs?v=bay23"></script>
+<script type="module" src="app.mjs?v=day24"></script>
 <script type="module">
 import {quiet} from '/shared/quiet/quiet.mjs?v=1'
 const $=s=>document.querySelector(s),acts=document.createElement('div');acts.className='q-acts'
 for(const [id,t] of [['design','Change the finishes'],['doors','Open or close the doors'],['section','Cut it open'],['brief','The brief, and whose design it is']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}
-const room=(label,n,pic)=>({label,pic:'/showrooms/ridge/dock-'+pic+'.webp?v=1',go:()=>$('[data-stop="'+n+'"]').click(),is:()=>$('[data-stop="'+n+'"]').getAttribute('aria-pressed')==='true'})
+const room=(label,n,pic)=>({label,pic:'/showrooms/ridge/dock-'+pic+'.webp?v=2',go:()=>$('[data-stop="'+n+'"]').click(),is:()=>$('[data-stop="'+n+'"]').getAttribute('aria-pressed')==='true'})
 const q=quiet({name:'Waiheke Ridge House',line:'Tap a room to walk in.',credit:'Architecture reference: Tuarangi by TOA Architects. 3D interpretation by assembl.',about:'The ridge it stands on, the garden and the finishes are illustrative. The bay is real.',more:[acts],dock:[room('Outside',0,'out'),room('Living room',1,'living'),room('Kitchen',2,'kitchen'),room('Bedroom',3,'suite'),room('The bay',4,'bay'),room('Garden',5,'garden'),'|',{label:'Change the light',icon:'sun',hush:1,go:()=>$('#day').click()}]})
 </script>
 </body>
