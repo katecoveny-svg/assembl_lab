@@ -11,7 +11,7 @@ const js = read('lab/ui/home.js');
 const data = JSON.parse(read('catalogue/tools.json'));
 const hrefs = markup => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m => m[1]);
 
-test('home is one journey: the yacht, four places to stop with a tool at each, then the rest as a list', () => {
+test('home is one journey: the yacht, four places to stop with a tool at each, then the rest as pictures', () => {
   assert.equal(html, homePage(data));
   assert.deepEqual(check(root.pathname), []);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
@@ -43,14 +43,21 @@ test('home is one journey: the yacht, four places to stop with a tool at each, t
   }
 });
 
-test('the newest five come before the list, three of them films over their own first picture', () => {
-  const part = html.match(/<section class="new"[\s\S]*?<\/section>/)[0], list = html.match(/<section class="more"[\s\S]*?<\/section>/)[0];
-  assert.ok(html.indexOf(part) < html.indexOf(list));
+test('under the journey is one wall of pictures: the newest five, then more, each with its name on it and nothing else', () => {
+  const wall = html.match(/<section class="wall"[\s\S]*?<\/section>/)[0], [fresh, more] = wall.match(/<ul role="list">[\s\S]*?<\/ul>/g);
   assert.match(html, /<a class="go" href="#new">/);
-  assert.deepEqual(hrefs(part).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/garden/', '/roof-solar/', '/year-thirty/']);
-  for (const url of hrefs(part)) assert.ok(!hrefs(list).includes(url), url);
-  const films = [...part.matchAll(/data-film="([a-z]+)"/g)].map(m => m[1]);
-  assert.equal(films.length, 3);
+  assert.deepEqual(hrefs(fresh).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/garden/', '/roof-solar/', '/year-thirty/']);
+  for (const url of hrefs(fresh)) assert.ok(!hrefs(more).includes(url), url);
+  for (const li of (fresh + more).match(/<li\b[\s\S]*?<\/li>/g)) {
+    assert.match(li, /<span class="film"[^>]*><img\b/);
+    const words = li.match(/<strong>([\s\S]*?)<\/strong>/)[1].replace(/<small>[\s\S]*<\/small>/, '').replace(/<[^>]+>/g, '');
+    assert.ok(words.split(/\s+/).length <= 5, words);
+    assert.doesNotMatch(li, /<p\b/);
+  }
+  // Every row is full: the widths in each come to twelve.
+  for (const ul of [fresh, more]) assert.equal([...ul.matchAll(/--s:(\d+)/g)].reduce((n, m) => n + +m[1], 0) % 12, 0);
+  const films = [...wall.matchAll(/data-film="([a-z]+)"/g)].map(m => m[1]);
+  assert.ok(films.length >= 3);
   for (const f of films) for (const [end, most] of [['.webp', 3e5], ['-small.webp', 1.2e5], ['.hevc.mp4', 2.6e6], ['.mp4', 2.8e6], ['-small.mp4', 1.6e6]]) {
     const size = fs.statSync(new URL('lab/ui/new/' + f + end, root)).size;
     assert.ok(size > 2000 && size < most, f + end + ' ' + size);
@@ -60,6 +67,16 @@ test('the newest five come before the list, three of them films over their own f
   assert.match(js, /if\(paused\|\|!f\.seen\)return f\.video\?\.pause\(\)/);
   assert.match(js, /!navigator\.connection\?\.saveData/);
   assert.match(read('lab/ui/home.css'), /\.on-paper:not\(\.films\) \.motion\{visibility:hidden\}/);
+});
+
+test('it ends where it began: the evening again behind one question, with a picture of the same view for when it can not be drawn', () => {
+  const last = html.match(/<footer class="lib-close"[\s\S]*?<\/footer>/)[0];
+  assert.match(last, /What would you like to assembl\?/);
+  assert.ok(hrefs(last).includes('/brief/'));
+  assert.match(last, /<picture class="still">[\s\S]*last-tall\.webp[\s\S]*last-wide\.webp/);
+  assert.match(js, /sea\?0:at/);
+  // The licences are on the page still.
+  assert.match(html, /<summary>Data sources<\/summary>[\s\S]*CC BY 4\.0/);
 });
 
 test('standalone flight, old bookmarks and direct links survive', () => {
@@ -80,7 +97,7 @@ test('standalone flight, old bookmarks and direct links survive', () => {
 test('home and catalogue images have dimensions, alternatives and real assets', () => {
   const images = html.match(/<img\b[^>]*>/g);
   assert.match(images[0], /fetchpriority="high"/);
-  // Pictures in the list only repeat the name beside them, so their alternative text is empty.
+  // Pictures on the wall only repeat the name on them, so their alternative text is empty.
   for (const img of images.slice(0,5)) assert.match(img, /alt="[^"]+"/);
   for (const img of (html + catalogue).match(/<img\b[^>]*>/g)) {
     assert.match(img, /width="\d+"/);
