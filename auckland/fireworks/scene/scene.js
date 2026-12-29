@@ -90,7 +90,7 @@ export async function open(canvas,{low=false,webgl=false,tick=null,home=null,sta
   get report(){return city.report},get real(){return city.real},get pixels(){return city.pixels},set(x){city.set(x)},dispose(){city.dispose()}
  }
  // where one of the show's shells opens: across the picture at its own distance, or off the tower
- const abeam=x=>{const c=mine.stage.cam,far=x.far??(place.far[0]+place.far[1])/2*(.95+Math.random()*.2),w=size[0]/size[1],half=far*Math.tan(Math.atan(Math.tan(c.fov*Math.PI/360)*w)),yaw=c.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);return [c.position.x+fx*far+rx*half*x.s*.9,x.h*(w<1?1.25:1),c.position.z+fz*far+rz*half*x.s*.9]}
+ const abeam=x=>{const c=mine.stage.cam,far=x.far??(place.far[0]+place.far[1])/2*(.95+Math.random()*.2),w=size[0]/size[1],half=far*Math.tan(Math.atan(Math.tan(c.fov*Math.PI/360)*w)),yaw=c.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);return [c.position.x+fx*far+rx*half*x.s*.9,x.h*(w<1?1.25:.82),c.position.z+fz*far+rz*half*x.s*.9]}
  function tower(x){const c=mine.stage.cam,yaw=c.rotation.y,rx=Math.cos(yaw),rz=-Math.sin(yaw),d=x.s*84,p=[TOWER.x+rx*d+(Math.random()-.5)*12,TOWER.top+x.up,TOWER.z+rz*d+(Math.random()-.5)*12],lev=x.up<-20?TOWER.pod-20:x.up<40?TOWER.pod+24:TOWER.top-60;send(x.kind,p,{foot:[TOWER.x+Math.sign(d)*6,lev,TOWER.z],big:x.big*1.55})}
  function aim(t=now){const[w,h]=size,v=w<=h?place.tall:place.view,b=place.id==='above'?0:1,l=look??{x:0,y:0};city.set({at:{...v,y:v.y+Math.sin(t*.62)*.10*b,yaw:v.yaw-l.x*.07,pitch:v.pitch-l.y*.018+Math.sin(t*.47)*.0016*b}})}
  attach();aim(0);return api
