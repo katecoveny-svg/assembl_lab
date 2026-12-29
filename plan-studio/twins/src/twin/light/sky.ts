@@ -2,7 +2,6 @@
 // low sun and dusk, each held as light and cloud apart so nothing bands. The view is always between two of them, by how high the
 // sun stands, and each is turned so that its own sun is where the real one is.
 import * as THREE from 'three/webgpu';
-import { line } from './record';
 import { Fn, asin, atan, clamp, dot, exp2, float, max, mix, positionWorldDirection, pow, uniform, uniformTexture, vec2, vec3 } from 'three/tsl';
 
 const BW = 128, BH = 32, RAD = Math.PI / 180, half = THREE.DataUtils.toHalfFloat;
@@ -37,7 +36,7 @@ export class PlanSky {
       const at = vec2(atan(d.z, d.x).sub(bear).div(2 * Math.PI).add(0.5).fract(), float(1).sub(t)).toVar();
       const one = (p: typeof a, l: typeof la) => l.sample(at).level(0).rgb.mul(exp2(p.sample(at).level(0).rgb.sub(0.5).mul(4)));
       const c = max(dot(d, sun), 0);
-      return line.sky(mix(one(a, la), one(b, lb), k).mul(gain).add(glow.mul(pow(c, 9).mul(0.06).add(pow(c, 120).mul(0.35)).add(pow(c, 2600).mul(9)))) as never);
+      return mix(one(a, la), one(b, lb), k).mul(gain).add(glow.mul(pow(c, 9).mul(0.06).add(pow(c, 120).mul(0.35)).add(pow(c, 2600).mul(9))));
     })();
   }
   load(name: SkyName): Promise<void> {

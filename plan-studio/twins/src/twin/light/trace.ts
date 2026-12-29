@@ -36,6 +36,8 @@ export class Boxes {
   box: Float32Array; link: Int32Array; order: Uint32Array; e: Float32Array; nrm: Float32Array; kind: Uint8Array;
   t = 0;
   private stack = new Int32Array(96);
+  /** the same tree, from its numbers: for another worker, which has no use for the building it was made from */
+  static of(q: Pick<Boxes, 'box' | 'link' | 'e' | 'nrm' | 'kind'>): Boxes { const b = Object.create(Boxes.prototype) as Boxes; b.stack = new Int32Array(96); b.t = 0; return Object.assign(b, q); }
   constructor(soup: Soup) {
     const { pos, tris: n } = soup, lo = new Float32Array(n * 3), hi = new Float32Array(n * 3), mid = new Float32Array(n * 3), order = new Uint32Array(n);
     for (let i = 0; i < n; i++) {
@@ -141,6 +143,36 @@ const OPEN = 1e4, NONE = 9e3;
 /** the most a coordinate may be and the least, among points along one line, so that nothing reads through a wall */
 const first = (v: number, min: number, step: number) => Math.ceil((v - min) / step - 0.5 - 1e-3), last = (v: number, min: number, step: number) => Math.floor((v - min) / step - 0.5 + 1e-3);
 
+// --- rays, which can be cast in any order and so by several at once (crew.ts) ----------------------------------------
+/** where rays start: the points, which of them count, how many of those are indoors (they come first), and the ways the rays go from a point indoors and from one outdoors */
+export interface From { at: Float32Array; valid: Uint8Array; inner: number; dirs: Float32Array[] }
+/** for every ray of a share, in order: the triangle it meets, or -1, and how far off that is */
+export interface Met { k: Int32Array; d: Float64Array }
+/** the rays of every `of`th point, from the `i`th */
+export function cast(B: Boxes, f: From, i = 0, of = 1): Met {
+  const { at, valid, inner, dirs } = f, N = valid.length; let n = 0; for (let p = i; p < N; p += of) if (valid[p]) n += dirs[p < inner ? 0 : 1].length / 3; const k = new Int32Array(n), d = new Float64Array(n); let o = 0;
+  for (let p = i; p < N; p += of) { if (!valid[p]) continue; const D = dirs[p < inner ? 0 : 1], m = D.length / 3, x = at[p * 3], y = at[p * 3 + 1], z = at[p * 3 + 2]; for (let r = 0; r < m; r++, o++) { k[o] = B.hit(x, y, z, D[r * 3], D[r * 3 + 1], D[r * 3 + 2], 400, false, false, r); d[o] = B.t; } }
+  return { k, d };
+}
+/** what can be seen from the ends of those rays, a bit for each: the sun, if it is up, and then the lamps [x, y, z, how strong] */
+export function sees(B: Boxes, f: From, m: Met, sun: ArrayLike<number> | null, lamps: ArrayLike<number>[], i = 0, of = 1): Uint32Array {
+  const { at, valid, inner, dirs } = f, N = valid.length, out = new Uint32Array(m.k.length), { nrm, kind } = B, round = Math.fround; let o = 0, first = 0;
+  for (let p = 0; p < N; p++) {
+    if (!valid[p]) continue; const D = dirs[p < inner ? 0 : 1], n = D.length / 3, from = first; first += n; if (p % of !== i) continue; const x = at[p * 3], y = at[p * 3 + 1], z = at[p * 3 + 2];
+    for (let r = 0; r < n; r++, o++) {
+      const k = m.k[o]; if (k < 0) continue; const dx = D[r * 3], dy = D[r * 3 + 1], dz = D[r * 3 + 2], t = m.d[o], g = nrm[k * 3] * dx + nrm[k * 3 + 1] * dy + nrm[k * 3 + 2] * dz > 0 ? -1 : 1, nx = nrm[k * 3] * g, ny = nrm[k * 3 + 1] * g, nz = nrm[k * 3 + 2] * g;
+      const px = round(x + dx * t + nrm[k * 3] * g * 0.02), py = round(y + dy * t + nrm[k * 3 + 1] * g * 0.02), pz = round(z + dz * t + nrm[k * 3 + 2] * g * 0.02); let bits = 0;
+      // a leaf is lit whichever side the sun is on
+      if (sun) { const c0 = nx * sun[0] + ny * sun[1] + nz * sun[2], c = kind[k] === LEAF ? Math.abs(c0) * 0.75 : c0; if (c > 0 && B.hit(px, py, pz, sun[0], sun[1], sun[2], 400, true, false, (from + r) % 61) < 0) bits = 1; }
+      for (let l = 0; l < lamps.length; l++) { const L = lamps[l], ex = L[0] - px, ey = L[1] - py, ez = L[2] - pz, d2 = ex * ex + ey * ey + ez * ez; if (d2 > 40) continue; const d = Math.sqrt(d2), c = (nx * ex + ny * ey + nz * ez) / d; if (c <= 0 || (L[3] * c) / Math.max(0.09, d2) < 0.006) continue; if (B.hit(px, py, pz, ex / d, ey / d, ez / d, d - 0.3, true, false, 0) < 0) bits |= 2 << l; }
+      out[o] = bits;
+    }
+  }
+  return out;
+}
+/** others who will take a share of the rays (crew.ts): how many shares there are with this one's own, the first, and what each of the rest comes back with, or null if it did not */
+export interface Hands { of: number; cast(B: Boxes, f: From): Promise<Met | null>[]; sees(sun: ArrayLike<number> | null, lamps: ArrayLike<number>[]): Promise<Uint32Array | null>[] }
+
 export interface Box6 { min: [number, number, number]; max: [number, number, number] }
 
 export class Tracer {
@@ -162,14 +194,19 @@ export class Tracer {
   private out = 1; slack = 0.15;
   /** where a light would hang in each room found: x, ceiling, z and the floor below */
   hang: number[] = [];
-  constructor(soup: Soup, floors: FloorRect[], house: Box6, opt: Reach = {}) {
+  /** `later`: its rays are still to be cast, by `share` */
+  constructor(soup: Soup, floors: FloorRect[], house: Box6, opt: Reach = {}, later = false) {
     this.soup = soup; this.floors = floors; this.deep = opt.deep ?? 1;
     this.boxes = new Boxes(soup);
     if (this.deep > 1) this.spaces(house, opt.inner ?? 0.8, opt.outer ?? 1.6, opt.margin ?? 5, opt.most ?? 5200); else this.layout(house, opt.inner ?? 0.8, opt.outer ?? 1.6, opt.margin ?? 5, opt.most ?? 5200);
     this.rays = [opt.raysIn ?? 384, opt.raysOut ?? 192];
     this.dirs = this.rays.map((n) => { const d = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963229728653; d[i * 3] = Math.cos(a) * r; d[i * 3 + 1] = y; d[i * 3 + 2] = Math.sin(a) * r; } return d; });
-    this.cast();
+    this.start = { at: this.at, valid: this.valid.slice(), inner: this.inner, dirs: this.dirs }; if (!later) this.keep([cast(this.boxes, this.start)]);
   }
+  /** where its rays start, and what each share of them met, in the order they were shared out */
+  private start!: From; private met: Met[] = [];
+  /** its rays, cast by whoever there is to cast them */
+  async share(hands: Hands) { const out = hands.cast(this.boxes, this.start), of = out.length + 1, mine = cast(this.boxes, this.start, 0, of); this.keep([mine, ...(await Promise.all(out)).map((m, i) => m ?? cast(this.boxes, this.start, i + 1, of))]); }
   private floorAt(x: number, z: number): FloorRect | null { for (const f of this.floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) return f; return null; }
 
   private layout(house: { min: [number, number, number]; max: [number, number, number] }, si: number, so: number, margin: number, most: number) {
@@ -392,19 +429,19 @@ export class Tracer {
     }
   }
 
-  /** every ray from every point, once: what it meets does not change with the hour */
-  private cast() {
-    const B = this.boxes, N = this.count, [ri, ro] = this.rays, far = this.slack; let total = 0; for (let p = 0; p < N; p++) if (this.valid[p]) total += p < this.inner ? ri : ro;
+  /** what every ray from every point met, once: it does not change with the hour */
+  private keep(met: Met[]) {
+    const B = this.boxes, N = this.count, [ri, ro] = this.rays, far = this.slack, of = met.length, next = new Int32Array(of); this.met = met; let total = 0; for (let p = 0; p < N; p++) if (this.valid[p]) total += p < this.inner ? ri : ro;
     this.hitK = new Int32Array(total).fill(-1); this.near = new Int32Array(total).fill(-1); this.flip = new Uint8Array(total); this.hitP = new Float32Array(total * 3); this.from = new Int32Array(N + 1);
     let o = 0;
     for (let p = 0; p < N; p++) {
       this.from[p] = o; const n = p < this.inner ? ri : ro, D = this.dirs[p < this.inner ? 0 : 1];
       if (!this.valid[p]) continue;
-      const x = this.at[p * 3], y = this.at[p * 3 + 1], z = this.at[p * 3 + 2]; let back = 0, open = 0, close = 0;
-      for (let r = 0; r < n; r++) {
-        const dx = D[r * 3], dy = D[r * 3 + 1], dz = D[r * 3 + 2], k = B.hit(x, y, z, dx, dy, dz, 400, false, false, r), q = o + r;
+      const x = this.at[p * 3], y = this.at[p * 3 + 1], z = this.at[p * 3 + 2], M = met[p % of]; let back = 0, open = 0, close = 0, at = next[p % of]; next[p % of] += n;
+      for (let r = 0; r < n; r++, at++) {
+        const dx = D[r * 3], dy = D[r * 3 + 1], dz = D[r * 3 + 2], k = M.k[at], q = o + r;
         if (k < 0) { open++; continue; }
-        const t = B.t, s = B.nrm[k * 3] * dx + B.nrm[k * 3 + 1] * dy + B.nrm[k * 3 + 2] * dz;
+        const t = M.d[at], s = B.nrm[k * 3] * dx + B.nrm[k * 3 + 1] * dy + B.nrm[k * 3 + 2] * dz;
         if (s * this.out > 0 && B.kind[k] === SOLID) back++; if (t < 0.7) close++;
         this.hitK[q] = k; this.flip[q] = s > 0 ? 1 : 0;
         const g = s > 0 ? -1 : 1, hx = x + dx * t, hy = y + dy * t, hz = z + dz * t;
@@ -473,24 +510,31 @@ export class Tracer {
   }
 
   /** the light at every point, for a sun, a sky and lamps; `each` hears after every bounce */
-  light(L: Lights, each?: (bounce: number) => void) {
-    const B = this.boxes, N = this.count, total = this.from[N], rgb = this.soup.rgb, near = this.near, hitK = this.hitK, hitP = this.hitP, flip = this.flip, [sx, sy, sz] = L.sun, sunOn = L.sunE[0] + L.sunE[1] + L.sunE[2] > 1e-6 && sy > 0;
+  light(L: Lights, each?: (bounce: number) => void): Float32Array { const { sun, seen } = this.asks(L); return this.lay(L, this.met.map((m, i) => sees(this.boxes, this.start, m, sun, seen, i, this.met.length)), each); }
+  /** the same, with others to look along the rays */
+  async lightBy(hands: Hands, L: Lights): Promise<Float32Array> {
+    const { sun, seen } = this.asks(L), n = this.met.length; if (n < 2 || hands.of !== n) return this.light(L); const out = hands.sees(sun, seen), mine = sees(this.boxes, this.start, this.met[0], sun, seen, 0, n);
+    return this.lay(L, [mine, ...(await Promise.all(out)).map((m, i) => m ?? sees(this.boxes, this.start, this.met[i + 1], sun, seen, i + 1, n))]);
+  }
+  /** what has to be seen for a sun and lamps to be let in: the sun, if there is one, and the lamps that are on; as many as there are bits for, which is more than a house has */
+  private asks(L: Lights) {
+    const lamps = L.lamps.filter((l) => l.i > 0); if ((L.hung ?? 0) > 0) for (let i = 0; i < this.hang.length; i += 4) lamps.push({ p: [this.hang[i], this.hang[i + 1] - 0.14, this.hang[i + 2]], i: L.hung! });
+    return { lamps, sun: L.sunE[0] + L.sunE[1] + L.sunE[2] > 1e-6 && L.sun[1] > 0 ? L.sun : null, seen: lamps.slice(0, 31).map((l) => [...l.p, l.i]) };
+  }
+  private lay(L: Lights, seen: Uint32Array[], each?: (bounce: number) => void): Float32Array {
+    const B = this.boxes, N = this.count, total = this.from[N], hitK = this.hitK, hitP = this.hitP, flip = this.flip, [sx, sy, sz] = L.sun, { lamps } = this.asks(L);
     // what lands on each place straight from the sun and the lamps
-    const direct = new Float32Array(total * 3), mine = this.from[this.inner] * 3, glow = new Float32Array(mine), LR = L.lampColour, lamps = L.lamps.filter((l) => l.i > 0); if ((L.hung ?? 0) > 0) for (let i = 0; i < this.hang.length; i += 4) lamps.push({ p: [this.hang[i], this.hang[i + 1] - 0.14, this.hang[i + 2]], i: L.hung! });
-    for (let q = 0; q < total; q++) {
-      const k = hitK[q]; if (k < 0) continue;
+    const direct = new Float32Array(total * 3), mine = this.from[this.inner] * 3, glow = new Float32Array(mine), LR = L.lampColour, of = seen.length, next = new Int32Array(of);
+    for (let p = 0; p < N; p++) for (let q = this.from[p], to = this.from[p + 1], S = seen[p % of]; q < to; q++) {
+      const bits = S[next[p % of]++], k = hitK[q]; if (k < 0) continue;
       const g = flip[q] ? -1 : 1, nx = B.nrm[k * 3] * g, ny = B.nrm[k * 3 + 1] * g, nz = B.nrm[k * 3 + 2] * g, px = hitP[q * 3], py = hitP[q * 3 + 1], pz = hitP[q * 3 + 2];
       let r = 0, gr = 0, b = 0;
-      if (sunOn) {
-        // a leaf is lit whichever side the sun is on
-        const c0 = nx * sx + ny * sy + nz * sz, c = B.kind[k] === LEAF ? Math.abs(c0) * 0.75 : c0;
-        if (c > 0 && B.hit(px, py, pz, sx, sy, sz, 400, true, false, q % 61) < 0) { r = L.sunE[0] * c; gr = L.sunE[1] * c; b = L.sunE[2] * c; }
-      }
-      const r9 = r, g9 = gr, b9 = b; for (const l of lamps) {
+      if (bits & 1) { const c0 = nx * sx + ny * sy + nz * sz, c = B.kind[k] === LEAF ? Math.abs(c0) * 0.75 : c0; r = L.sunE[0] * c; gr = L.sunE[1] * c; b = L.sunE[2] * c; }
+      const r9 = r, g9 = gr, b9 = b; for (let j = 0; j < lamps.length; j++) { const l = lamps[j]; if (j < 31 && !(bits & (2 << j))) continue;
         const dx = l.p[0] - px, dy = l.p[1] - py, dz = l.p[2] - pz, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 40) continue;
         const d = Math.sqrt(d2), c = (nx * dx + ny * dy + nz * dz) / d; if (c <= 0) continue;
         const e = (l.i * c) / Math.max(0.09, d2); if (e < 0.006) continue;
-        if (B.hit(px, py, pz, dx / d, dy / d, dz / d, d - 0.3, true, false, 0) >= 0) continue;
+        if (j >= 31 && B.hit(px, py, pz, dx / d, dy / d, dz / d, d - 0.3, true, false, 0) >= 0) continue;
         r += e * LR[0]; gr += e * LR[1]; b += e * LR[2];
       }
       direct[q * 3] = r; direct[q * 3 + 1] = gr; direct[q * 3 + 2] = b; if (q * 3 < mine) { glow[q * 3] = r - r9; glow[q * 3 + 1] = gr - g9; glow[q * 3 + 2] = b - b9; }

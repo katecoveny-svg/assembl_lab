@@ -1,5 +1,5 @@
 // Unit tests for the Aotearoa NZ Architectural Studio Suite:
-//   - Multi-sheet PDF classification, Cultural Narrative extraction & Bilingual Te Reo Māori script generation
+//   - Multi-sheet PDF classification, Cultural Narrative extraction
 //   - 9-category NZ Architectural Specifier, Live Cost ($ NZD) & Critical-Path Programme Delay engine + URL codec
 //   - Working Plans & Drawings Agent (A101–L101 A3 SVG set incl. L101 landscape, CAD DXF export, universal NZBC pre-check)
 //   - /architecture/ Three.js stage live telemetry & Earlier Works addon registration
@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import {
   classifySheetPage,
   extractPdfSetNarrative,
-  buildBilingualNarrationScript,
   GOVERNANCE_NOTE,
 } from '../../plan-studio/twins/src/twin/culturalNarrative.ts';
 import {
@@ -71,16 +70,10 @@ test('multi-sheet PDF intake classifies sheets, extracts cultural motifs with pa
   assert.deepEqual(narrative.renderPages, [21]);
   assert.equal(narrative.layoutVariants.length, 2);
 
-  const script = buildBilingualNarrationScript({
-    narrative,
-    claddingLabel: 'Western Red Cedar Shiplap, Natural Oil',
-    joineryLabel: 'Dark Bronze Anodised, Low-E Double Glazed',
-    landscapingLabel: 'Tāmaki Bush & Ponga Sanctuary',
-    layoutMode: 'banquet',
-  });
-  assert.match(script, /Tēnā koutou, nau mai, haere mai/);
-  assert.match(script, /Kōmiromiro, Ngaru, Mangōpare, Aramoana/);
-  assert.match(script, /Mauri ora ki te whānau/);
+  // Nothing is written on anyone's behalf: a drawing set that names no motif and holds no narrative comes back with none.
+  const plain = extractPdfSetNarrative([{ page: 1, items: ['Ground floor plan 1:100', 'KITCHEN', 'LIVING'] }], 'Plain Plan.pdf').narrative;
+  assert.deepEqual([plain.source, plain.summary, plain.motifs], ['none', '', []]);
+  for (const m of narrative.motifs) assert.deepEqual(Object.keys(m).sort(), ['sourcePage', 'term']);
 });
 
 test('NZ architectural specifier calculates live NZD cost delta, critical-path programme delay, and round-trips URL tokens', () => {
