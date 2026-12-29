@@ -1,7 +1,7 @@
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=2'
+import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=3'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,bare=q.has('embed'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 const view=$('view'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 let scene=null,t0=0,now=0,seen=true,kind=null,used=-1e9,sharp=1

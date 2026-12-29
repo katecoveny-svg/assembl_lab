@@ -62,11 +62,11 @@ export async function open(canvas,{low=false,webgl=false,tick=null,home=null,sta
   stop(){due.length=0;api.until=-1},
   /** A word in the sky. */
   async spell(text,{at=null,stay=3.4,v=.30,rise=.9,big=1}={}){
-   attach();const words=[...text.trim()].slice(0,18).join(''),W=mine.W[turnW++%3];if(!words)return null;const d=await dots(words,{most:W.most*(low?.85:.56)});if(!d.stars.length)return null
+   attach();const words=[...text.trim()].slice(0,18).join(''),W=mine.W[turnW++%3];if(!words)return null;const d=await dots(words,{most:Math.min(W.most*(low?.92:.60),260*[...words].length+120)});if(!d.stars.length)return null
    const[w,h]=size,c=mine.stage.cam,D=(place.far[0]+place.far[1])/2,lens=mine.F.lens.value/ (mine.stage.pixels?.[2]||1),mpp=D/lens,span=Math.min(w*(w<h?.86:.62),h*(w<h?.15:.24)/Math.max(d.tall,.02))*mpp*big
    const mid=reach(.5,v,D),R=new T.Vector3(1,0,0).applyQuaternion(c.quaternion).setY(0).normalize(),when=(at??now)+rise,n=Math.max(1,d.letters),cx=Array.from({length:n},()=>[0,0,0]);for(const[x,y,l]of d.stars){cx[l][0]+=x;cx[l][1]+=y;cx[l][2]++}
    const stars=d.stars.map(([x,y,l])=>{const m=cx[l],q=m[0]/m[2],z=m[1]/m[2],jx=x+(Math.random()-.5)*.003,jy=y+(Math.random()-.5)*.003;return [mid[0]+R.x*jx*span,mid[1]+jy*span,mid[2]+R.z*jx*span,mid[0]+R.x*q*span,mid[1]+z*span,mid[2]+R.z*q*span,l*.15]})
-   W.size.value=clamp(span/Math.sqrt(d.stars.length)*.15,.7,2.6);W.write(stars,when,{stay});const each=[.62,.40,.17]
+   W.size.value=clamp(span/Math.sqrt(d.stars.length)*.135,.6,2.4);W.write(stars,when,{stay});const each=[.62,.40,.17]
    for(let l=0;l<n;l++)if(cx[l][2]){const p=[mid[0]+R.x*cx[l][0]/cx[l][2]*span,mid[1]+cx[l][1]/cx[l][2]*span,mid[2]+R.z*cx[l][0]/cx[l][2]*span],o=when+l*.15;mine.F.put({kind:CLIMB,p,at:o-rise,a:[6.4,4.2,1.9],b:[4.2,1.7,.3],reach:9,life:rise,k:1.6,g:.9,trail:.13,drift:[(Math.random()-.5)*30,SEA-p[1],(Math.random()-.5)*20],n:46,size:1.6,glitter:.8});flares.push({p,at:o,ink:each,last:1.5,hold:stay});said('lift',o-rise,[p[0],0,p[2]],{big:.5,near:true});said('pop',o,p,{big:.55})}
    api.until=Math.max(api.until,when+stay+3);return {at:when,letters:n}
   },
