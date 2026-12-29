@@ -1,6 +1,7 @@
 {
  "about": "What may stand on a front page: a tool goes on this list only after someone has looked at it full size, on a real screen, and it looked real, sharp and finished. Take it off again when it no longer does. tests/live/lab-home-tiles.test.mjs keeps the lab's wall and the homepage's list to it.",
  "seen": {
+  "/showrooms/summer/": "2026-12-30",
   "/showrooms/ridge/": "2026-12-30",
   "/showrooms/coastal-house/specification/": "2026-12-30",
   "/tamaki-from-the-air/": "2026-12-30",
