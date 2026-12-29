@@ -50,13 +50,18 @@ function stand(i){
   controls.update()
   for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
 }
-let going=0
-async function go(i){
-  const me=++going;app.orbitOn=false
-  if(quiet.matches){stand(i);return}
-  root.classList.add('blink');await wait(190);if(me!==going)return
-  stand(i);await wait(90);root.classList.remove('blink')
+// one picture gives way to the next: it is laid over the one that is coming, and fades once that has been drawn
+const was=document.createElement('canvas');was.className='was';was.setAttribute('aria-hidden','true');$('c').after(was)
+let going=0,dim=false
+function hold(){
+  going++;if(!app||app.paused||!root.classList.contains('live'))return
+  try{const c=$('c'),k=Math.min(1.5,devicePixelRatio);app.wake(.2);app.frame();was.width=Math.round(c.clientWidth*k);was.height=Math.round(c.clientHeight*k);was.getContext('2d').drawImage(c,0,0,was.width,was.height);was.classList.add('on')}catch{}
 }
+async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.classList.remove('on')}
+function melt(act){hold();root.classList.add('begun');act();return free()}
+function go(i){app.orbitOn=false;return melt(()=>stand(i))}
+// (the planner and the sunlight take the picture away while they get a new one ready: the last one stays up until then)
+new MutationObserver(()=>{const b=root.classList.contains('blink');if(b===dim)return;dim=b;if(b)hold();else void free()}).observe(root,{attributes:true,attributeFilter:['class']})
 function lay(){
   const V=app.camera.position,at=p=>V.clone().set(...p)
   spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:k.label==='Approach'?'Outside':k.label,eye:k.eye,look:k.look,out:i<2}))
@@ -141,7 +146,7 @@ function goWalk(){
   }
   walk.click()
 }
-$('goWalk').addEventListener('click',goWalk);$('goPlay').addEventListener('click',()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened())app.flight=round()}play.click()})
+$('goWalk').addEventListener('click',()=>melt(goWalk));$('goPlay').addEventListener('click',()=>melt(()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened())app.flight=round()}play.click()}))
 leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
@@ -183,7 +188,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&open()&&!walk.classList.cont
 // ---- ready ----
 let hush=0
 function heard(){
-  const t=status.textContent;status.classList.remove('said');status.classList.toggle('ready',t.startsWith('Ready'));clearTimeout(hush)
+  const t=status.textContent;status.classList.remove('said');status.classList.toggle('ready',!/could not|couldn|cannot|can.t|error|only works/i.test(t));clearTimeout(hush)
   if(t.startsWith('Ready')&&!app)begin()
   if(t&&!/could not|couldn|cannot|can.t|error/i.test(t)&&root.classList.contains('live'))hush=setTimeout(()=>status.classList.add('said'),t.startsWith('Ready')?6000:8000)
 }

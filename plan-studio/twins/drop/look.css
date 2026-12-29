@@ -3,7 +3,7 @@
 [data-project=plan]{--ink:#240b21;--soft:#654a4e;--rose:#916a70;--blush:#d9bacb;--chalk:#f5f1f2;--paper:#fffdfb;--ivory:#fffdfb;--mauve:#654a4e;--line:rgba(36,11,33,.12);--gut:clamp(12px,2.4vw,34px);--sans:'Instrument Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:#2c3a22;color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;display:block;height:100vh;height:100dvh;overflow:hidden;position:relative}
 [data-project=plan] :where(button){font:inherit;color:inherit;cursor:pointer}
 [data-project=plan] main,[data-project=plan].panel-closed main{display:block;position:absolute;inset:0;min-height:0;overflow:hidden}
-[data-project=plan] .stage{position:absolute;inset:0;height:auto;min-height:0;overflow:hidden;background:#2c3a22}
+[data-project=plan] .stage{position:absolute;inset:0;height:auto;min-height:0;overflow:hidden;background:#dcd8cf}
 [data-project=plan] .stage canvas#c{transition:opacity .22s ease}
 .first{position:absolute;inset:0;display:none;overflow:hidden;pointer-events:none;transition:opacity .7s ease}.first img{position:absolute;left:50%;top:-24%;width:auto;max-width:none;height:130%;transform:translateX(-50%);display:block}
 .sample .first{display:block}.live .first{opacity:0}

@@ -51,7 +51,9 @@
 /* one line of words over the pictures until the first touch; what the viewer has to say about being ready isn't needed as well */
 .hint{display:none}
 .plain .hint{display:block;position:absolute;z-index:12;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 84px);translate:-50% 0;margin:0;padding:.6em 1.25em .64em;border-radius:26px;background:#f9f6f2;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);font:500 18px/1.35 Instrument,system-ui,sans-serif;letter-spacing:-.012em;color:#33212f;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
-.plain.live:not(.begun) .hint{opacity:1}.plain .touring .hint{opacity:0}
+.plain.live:not(.begun) .hint{opacity:1}
+/* the picture as it was, over the one that is coming */
+.was{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .55s ease}.was.on{opacity:1;transition:none}
 .plain.live .stage>.status.ready{display:none}
 @media (max-width:760px){
  .plain .top>.mark{min-height:48px;padding:0 15px;font-size:19px}.plain .top>.mark span{display:none}.plain .top nav>:is(#dropYourOwnHdr,#panelToggle){min-height:48px;padding:0 18px;font-size:15px}
