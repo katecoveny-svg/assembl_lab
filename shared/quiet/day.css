@@ -17,18 +17,13 @@ html.quiet .q-day :is(span,i){display:none}
 html.quiet .q-day[aria-pressed=true]{background:#21121f!important;color:#f9f6f2}
 html.quiet .q-line{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 178px)}
 .quiet .q-pill .height{display:contents}.quiet .q-pill #way{color:inherit;font-size:16px}.quiet .q-pill .height b{font-size:29px;line-height:56px;font-weight:600;letter-spacing:-.045em}.quiet .q-pill .height b small{font-size:.62em;margin-left:.1em}
-/* the sheet keeps the tables and the sources, one narrow column */
-.q-sheet .paper{padding:20px 0 0;background:none;border-top:1px solid rgb(51 33 47/.14);margin-top:18px}
-.q-sheet .paper h2{font-size:23px;max-width:none;letter-spacing:-.03em}
-.q-sheet .paper .lede{font-size:15.5px;margin-top:8px}
-.q-sheet .facts,.q-sheet .measured,.q-sheet .split{display:block}
-.q-sheet .facts>div{padding:12px 0}.q-sheet .facts dt{font-size:16px}.q-sheet .facts dd{font-size:14.5px}
+/* the sheet keeps the week, the gauge and the sources */
+.q-sheet .measured{display:block;margin-top:18px}
 .q-sheet table.week{margin-top:12px}.q-sheet .week :is(th,td){padding:10px 6px 10px 0}.q-sheet .week b{font-size:15px}.q-sheet .week td span{display:block;margin:0;font-size:13px}.q-sheet .week th a{font-size:15px}.q-sheet .week i{font-size:12px}
 .q-sheet .go{margin-top:14px}.q-sheet .care{padding:14px 16px;font-size:14.5px;margin-top:14px!important}
 .q-sheet .row{display:flex;border:0;margin:0 0 4px;padding:0;gap:4px}.q-sheet .row :is(button,.date){background:#efe6e4;min-height:44px;border-radius:22px}.q-sheet .row .date{padding:0 18px}.q-sheet .row #now{padding:0 18px;text-decoration:none}
 .q-sheet .soon{min-height:0;font-size:16px;margin:0 0 12px}
-.q-sheet .end{background:none;color:inherit;padding:16px 0 0}.q-sheet .end p{color:#756771}
-.q-sheet .measured{margin-top:18px}.q-sheet #gauge{margin-top:12px}
+.q-sheet #gauge{margin-top:12px}
 @media (max-width:760px){
  html.quiet .board{max-width:none!important;margin:0 14px!important;grid-template:'scrub scrub' auto 'play lift' auto/1fr 1fr!important;row-gap:16px;bottom:max(16px,env(safe-area-inset-bottom))!important}
  html.quiet .q-day{width:52px;height:52px}html.quiet .q-day.lift{justify-self:end}

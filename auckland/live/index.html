@@ -31,7 +31,7 @@ html.quiet .panel[hidden]{display:none!important}html.quiet .panel .grip,html.qu
 .q-sheet .quick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.q-sheet .quick :is(button,a),.q-sheet .q-acts button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 16px;border:0;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;text-decoration:none;box-shadow:none}.q-sheet .quick svg{width:18px;height:18px}
 .q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .q-sheet .legend{border:0;padding:0;margin:0 0 14px;font-size:14px;color:#33212f}
-.q-sheet .bstack{display:block!important;position:static!important}.q-sheet .bstack>*{position:static!important;background:none!important;color:#5f4f5b!important;font:400 14px/1.45 Instrument,system-ui,sans-serif!important;padding:0!important;margin:0 0 10px!important;text-shadow:none!important;max-width:none!important;width:auto!important;text-align:left!important;white-space:normal!important}.q-sheet .bstack a{color:inherit}.q-sheet .bstack>[hidden]{display:none!important}
+.q-sheet .bstack{display:block!important;position:static!important}.q-sheet .bstack>*{position:static!important;background:none!important;color:#5f4f5b!important;font:400 14px/1.45 Instrument,system-ui,sans-serif!important;padding:0!important;margin:0 0 10px!important;text-shadow:none!important;max-width:none!important;width:auto!important;text-align:left!important;white-space:normal!important}.q-sheet .bstack :is(a,span,summary,div){color:inherit!important}.q-sheet .bstack>[hidden]{display:none!important}
 @media (max-width:760px){html.quiet .panel{left:10px!important;right:10px!important;width:auto!important;top:auto!important;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 78px)!important;max-height:46%!important}}
 </style>
 </head>
@@ -119,10 +119,10 @@ const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
 const $=s=>document.querySelector(s),acts=document.createElement('div');acts.className='q-acts'
 for(const [id,t] of [['light-mode','Change the light'],['akl-still','Save the picture']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>$('#'+id).click();acts.append(b)}
 const mode=(label,id,icon)=>({label,icon,go:()=>$('[data-mode='+(on(id)?'all':id)+']').click(),is:()=>on(id)}),on=id=>$('[data-mode='+id+']').getAttribute('aria-pressed')==='true',see=(label,id)=>({label,pic:'/auckland/live/img/dock-'+id+'.webp?v=1',go:()=>$('[data-view='+id+']').click()})
-const q=quiet({name:'Buses, trains and ferries',line:'Tap a bus.',more:['.search','.quick',acts,'#legend','.bstack'],dock:[
+const q=quiet({name:'Buses, trains and ferries',line:'Every dot is a bus, a train or a ferry. Tap one.',more:['.search','.quick',acts,'#legend','.bstack'],dock:[
  mode('Buses','bus','<rect x="4.500" y="4.500" width="15" height="12.500" rx="2.500"/><path d="M4.500 11h15M8 17v2.200M16 17v2.200M8 14v.01M16 14v.01"/>'),mode('Trains','train','<rect x="6" y="3.500" width="12" height="13" rx="3.500"/><path d="M6 10h12M9 13.300v.01M15 13.300v.01M9 16.500 6.500 20M15 16.500l2.500 3.500"/>'),mode('Ferries','ferry','<path d="M3.500 13.500h17L18 18H6zM7 13.500V9.500h10v4M10 9.500V6h4v3.500M3 21c1.500-1 3-1 4.500 0s3 1 4.500 0 3-1 4.500 0 3 1 4.500 0"/>'),'|',
  see('The harbour','harbour'),see('The city','city'),see('The Ferry Building','ferry-building'),see('All of Auckland','region'),'|',{label:'Arrive by sea',icon:'play',hush:1,go:()=>$('#harbour-tour').click()}]})
-const pill=document.createElement('div');pill.className='q-pill';pill.innerHTML='<span></span>';q.right.prepend(pill)
+const pill=document.createElement('div');pill.className='q-pill';pill.style.alignItems='center';pill.innerHTML='<span></span>';q.right.prepend(pill)
 const truth=()=>{const t=($('#truth-live')?.textContent||'').trim(),saved=t.match(/sample\W+(\d+ \w+)/i);pill.lastChild.textContent=/not live|sample|saved/i.test(t)?'Saved'+(saved?' '+saved[1]:'')+', not live':/loading|checking/i.test(t)?'Checking…':t?'Live':''};truth();new MutationObserver(truth).observe($('.q-sheet'),{subtree:true,childList:true,characterData:true})
 }
 </script>

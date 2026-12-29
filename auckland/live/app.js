@@ -566,6 +566,7 @@ function wireUi() {
   // label over the chosen vehicle
   const label = $('#label');
   if (S.world) S.world.onFrame = () => {
+    drawPins();
     const subject = flightSubject();
     const cameraLabel = S.world.flying ? 'Stop flight' : subject?.kind === 'ferry' ? 'Fly to ferry' : subject ? 'Fly to stop' : 'Fly in';
     if (flyIn.textContent !== cameraLabel) {
@@ -580,6 +581,19 @@ function wireUi() {
     const caption = `${esc(r?.short || v.routeId)}<small>${esc(st.status === 'unknown' ? (v.speedKmh != null ? v.speedKmh + ' km/h' : '') : st.label)}</small>`;
     if (label.innerHTML !== caption) label.innerHTML = caption;
   };
+}
+
+// In the calm frame every bus, train and ferry has a dot over the place it reported, so there is something to see and to tap from any height.
+const PINS = { bus: '#33212f', train: '#b04a3c', ferry: '#1f7f95' }; let pins = null;
+function drawPins() {
+  if (!document.documentElement.classList.contains('quiet') || EMBED) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (!pins) { pins = document.createElement('canvas'); pins.className = 'pins'; pins.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none'; canvas.after(pins); }
+  if (pins.width !== Math.round(w * d) || pins.height !== Math.round(h * d)) { pins.width = Math.round(w * d); pins.height = Math.round(h * d); }
+  const g = pins.getContext('2d'), seen = []; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  for (const v of S.positions?.vehicles || []) { const { r, mode } = vehicleInfo(v); if (S.mode !== 'all' && S.mode !== mode) continue; const p = S.world.screenOf(v.id, 12); if (p && p[0] > -20 && p[0] < w + 20 && p[1] > 60 && p[1] < h + 20) seen.push([p[0], p[1], mode, r?.short || '', v.id]); }
+  seen.sort((a, b) => a[1] - b[1]); const named = seen.length < 46, size = named ? 13 : seen.length < 160 ? 7 : 5; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 13px Instrument,system-ui,sans-serif';
+  for (const [x, y, mode, name, id] of seen) { const me = S.sel?.id === id, text = named && name && name.length < 6, half = text ? Math.max(13, g.measureText(name).width / 2 + 8) : size; g.beginPath(); g.roundRect(x - half, y - size, half * 2, size * 2, size); g.fillStyle = PINS[mode] || PINS.bus; g.fill(); g.lineWidth = me ? 4 : named ? 2 : 1.5; g.strokeStyle = me ? '#ffd9a0' : '#f9f6f2'; g.stroke(); if (text) { g.fillStyle = '#fffdfb'; g.fillText(name, x, y + .5); } }
 }
 
 // The established open-data scene supplies the camera positions; the tour never relocates AT fixes.

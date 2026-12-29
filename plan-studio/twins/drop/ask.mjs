@@ -60,7 +60,10 @@ const NEXT={
 const second=()=>{const b=names.filter(n=>/bed/i.test(n));return W.called(b[1]??b[0]??'bedroom')}
 /** whether this house has what a question is about */
 const able=(t,q0)=>{const s=t.toLowerCase();if(/bed/.test(s)&&!names.some(n=>/bed/i.test(n))||/deck/.test(s)&&E.deck===null||/kitchen/.test(s)&&!names.some(n=>/kitchen/i.test(n))||/living/.test(s)&&!names.some(n=>/living|lounge|family/i.test(n)))return false;const q=W.meant(t,{rooms:names,here:E.room,last:q0??last});return q.kind!=='paint'||E.find(q.thing).length>0}
-function next(q){const asked=(q?.said??'');$('askTry').replaceChildren(...(NEXT[q?.kind]??NEXT.no)(q??{}).filter(t=>W.tidyUp(t)!==asked&&able(t,q)).slice(0,4).map(t=>button(t,()=>ask(t))));$('askTry').scrollLeft=0}
+/** six things to press, each a picture of its own answer, and the one question that follows on from the last */
+const PICS=[['Where does the sun land?','sun',q=>['sun','most','ends'].includes(q.kind)],['Make the kitchen navy','navy',q=>q.kind==='paint'],['Would a three metre table fit?','table',q=>q.kind==='fit'&&q.put!=='piano'],['Would a piano fit?','piano',q=>q.put==='piano'],['How big is the living room?','size',q=>q.kind==='size'],['What’s it like at night?','night',q=>q.kind==='night']]
+const pic=([t,f,is],q)=>{const b=button('',()=>ask(t),'pic'),i=new Image(52,52);i.src=`media/ask-dock-${f}.webp?v=1`;i.alt='';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',String(!!q&&is(q)));b.append(i);return b}
+function next(q){const asked=(q?.said??''),then=q?(NEXT[q.kind]??NEXT.no)(q).filter(t=>W.tidyUp(t)!==asked&&able(t,q)&&!PICS.some(p=>p[0]===t))[0]:null;$('askTry').replaceChildren(...PICS.filter(([t])=>able(t,q)).map(p=>pic(p,q)),...(then?[button(then,()=>ask(then),'then')]:[]));$('askTry').scrollLeft=0}
 
 // ---- the strip: how much of the floor the sun is on, all day; drag along it and the day goes with you
 let day=null
@@ -198,7 +201,7 @@ if(inpage)addEventListener('message',e=>{if(e.source!==parent||e.origin!==locati
 /** `straight`: the page came here first, so nothing has been drawn yet */
 export async function open(straight=false){
  if(on||opening)return false;app=window.__twin;if(app?.traced&&!app.traced.plan){opening=true;await Promise.race([app.followed(),wait(6e4)]);opening=false}
- E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say(straight?'Ask about its light, its colours or its size.':'Ask about its light, its colours or its size.','');next(null)
+ E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say('Ask me anything about this room.','');next(null)
  if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;await E.enter(9.25,md);const v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await app.prime();E.ready(false);app.updateInterior(9)
  if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }

@@ -45,6 +45,7 @@
     <link rel="stylesheet" href="./look.css?v=4">
     <link rel="stylesheet" href="./slow.css?v=8b">
     <link rel="stylesheet" href="./ask.css?v=1">
+    <link rel="stylesheet" href="./calm.css?v=1">
     <script type="module" src="./src/review.mjs?v=light1"></script>
     <script type="module" src="./dock.mjs?v=7"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
@@ -236,6 +237,10 @@ body.panel-closed #panel {display:none}
       if (!open()) toggle.click()
     })
   </script>
-</body>
+  <script type="module">
+    // the two calm tools on this page click when they are pressed, like the rest of the lab
+    const q=new URLSearchParams(location.search);if(q.has('ask')||q.has('slow'))import('/agency-home/showcase/click.js').then(({listen})=>listen({ticks:'#askTry button,#askForm button,#slowPlay,#askBy button'}))
+    </script>
+  </body>
 </html>
 

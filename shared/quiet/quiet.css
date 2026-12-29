@@ -17,6 +17,8 @@ html.quiet,html.quiet body{height:100%!important;margin:0!important;padding:0!im
 .q-mark a{display:grid;align-content:center;height:100%;font-size:23px;font-weight:600;letter-spacing:-.045em;color:var(--ink);text-decoration:none}
 .q-mark h1{font:500 17px/1.2 Instrument,system-ui,sans-serif;letter-spacing:-.012em;margin:3px 0 0;padding:0;color:var(--ink)}
 .q-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.q-pill,.q button.q-pill{background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42)}
+.q button.q-pill{padding:0 22px}
 .q-pill{display:flex;align-items:baseline;gap:8px;min-height:56px;padding:0 22px;border-radius:28px;font-variant-numeric:tabular-nums}
 .q-pill b{font-size:29px;font-weight:600;letter-spacing:-.045em;line-height:56px}
 .q-pill>span{font-size:16px}
@@ -65,4 +67,12 @@ html.quiet,html.quiet body{height:100%!important;margin:0!important;padding:0!im
  .q-line{font-size:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 80px)}
  .q-sheet{left:0;right:0;top:auto;bottom:0;width:auto;max-height:82%;border-radius:26px 26px 0 0;padding-bottom:max(28px,env(safe-area-inset-bottom))}
 }
+/* a page's own sections, folded into the sheet as one narrow column */
+.q-sheet .paper{padding:20px 0 0;margin-top:18px;background:none;border-top:1px solid rgb(51 33 47/.14)}
+.q-sheet .paper h2{font-size:23px;line-height:1.12;max-width:none;letter-spacing:-.03em;margin:0}.q-sheet .paper .lede{font-size:15.5px;margin-top:8px}
+.q-sheet .in{display:block;max-width:none}.q-sheet :is(.needs,.pair,.trio,.facts,.split,.own){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.q-sheet :is(.needs,.facts)>div{padding:12px 0 0}.q-sheet :is(.needs,.facts) dt{font-size:16px}.q-sheet :is(.needs dd,.facts dd,figcaption){font-size:14.5px;line-height:1.45}
+.q-sheet figure{margin:0}.q-sheet img{display:block;max-width:100%;height:auto;border-radius:16px}.q-sheet .trio img{aspect-ratio:3/2;object-fit:cover}
+.q-sheet .own__go{margin-top:14px}.q-sheet .end{padding:16px 0 0;background:none;color:inherit}.q-sheet .end p{color:#756771;font-size:14px}
+.q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.q-sheet .q-acts :is(button,a){display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.q *{transition:none!important}}
