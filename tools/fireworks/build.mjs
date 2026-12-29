@@ -1,0 +1,4 @@
+// Puts /auckland/fireworks/ into one file: node tools/fireworks/build.mjs (needs esbuild, delaunator and three 0.188; NODE_PATH says where they are)
+import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';import path from 'node:path'
+const need=createRequire(process.env.NODE_PATH?path.join(process.env.NODE_PATH.split(':')[0],'x.js'):import.meta.url),{build}=need('esbuild'),root=fileURLToPath(new URL('../../',import.meta.url))
+await build({entryPoints:[root+'auckland/fireworks/scene/scene.js'],outfile:root+'auckland/fireworks/scene.min.js',bundle:true,minify:!process.argv.includes('plain'),format:'esm',target:'es2022',legalComments:'none',banner:{js:'/* three.js 0.188.0, MIT. Delaunator 5.1.0, ISC. Licences: /tamaki-from-the-air/city/LICENSES.txt */'},nodePaths:(process.env.NODE_PATH||'').split(':').filter(Boolean),logLevel:'warning'})

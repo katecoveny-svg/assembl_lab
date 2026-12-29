@@ -1,0 +1,7 @@
+{"about":"Six public places at the water's edge. seen: the lowest part of the Sky Tower in view, in metres above its foot (328 m tall); km: from your eyes to its pod; late: seconds for the sound. Worked out by spots.mjs from survey heights and mapped buildings, and checked by tests/live/auckland-fireworks.test.mjs.","places":[
+{"id":"te-wero","name":"Te Wero","seen":60,"km":0.83,"late":2.4},
+{"id":"queens-wharf","name":"Queens Wharf","seen":220,"km":1.11,"late":3.2},
+{"id":"silo-park","name":"Silo Park","seen":76,"km":1.19,"late":3.5},
+{"id":"northcote","name":"Northcote Point","seen":56,"km":2.53,"late":7.4},
+{"id":"bayswater","name":"Bayswater","seen":64,"km":3.02,"late":8.8},
+{"id":"okahu","name":"Ōkahu Bay","seen":88,"km":4.91,"late":14.3}]}
