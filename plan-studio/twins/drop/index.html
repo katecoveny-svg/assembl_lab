@@ -39,7 +39,7 @@
       document.documentElement.classList.toggle('plain',!['slow','ask','in'].some(k=>query.searchParams.has(k)))
     </script>
     <script type="module" src="../entry.mjs?v=light2"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-D2kXsxxk.js"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-4U-SxqZV.js"></script>
     <script type="module" src="../compact-entry.mjs?v=slow1"></script>
     <link rel="stylesheet" crossorigin href="./assets/twin-ajS82RYW.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
@@ -224,10 +224,10 @@ body.panel-closed #panel {display:none}
       const card = stage.querySelector('.drop-card'), title = card?.querySelector('h2')
       if (title?.textContent !== 'Drop a plan, photo or 3D model') return
       const dark = document.documentElement.classList.contains('lamplit'), asks = document.documentElement.classList.contains('askfirst')
-      title.textContent = dark ? 'See where your light comes from' : asks ? 'Ask your own house' : 'assembl your plan'
-      card.querySelector('p').textContent = dark ? 'Open your plan and watch the morning sun come across the floor, slowly enough to follow. Touch a wall to see what lit it, or try a paler ceiling and see how much light you’d gain.'
-        : asks ? 'Open your plan and ask where the sun lands, whether a three metre table fits, or what a navy kitchen does to the light. It answers by doing it.'
-        : (touch ? 'Choose' : 'Choose or drop') + ' a floor plan as a PDF or a photo, or a 3D model as IFC, GLB or GLTF. It opens as a measured 3D model, on real LINZ ground.'
+      title.textContent = dark ? 'Sunlight in your rooms' : asks ? 'Plan your own rooms' : 'assembl your plan'
+      card.querySelector('p').textContent = dark ? 'Open a plan and watch the sun cross the floor.'
+        : asks ? 'Open a plan, then type what you’d change.'
+        : 'A PDF, a photo or a 3D model.'
       card.querySelector('a.pill').textContent = 'A house on Waiheke Island'
       if (dark || asks) { card.querySelector('label.solid').firstChild.textContent = asks ? 'Choose a plan' : 'Choose a plan or 3D model'; const a = card.querySelector('a.pill'); a.href = '?example=1&' + (asks ? 'ask' : 'slow') + '=1'; a.textContent = 'Try a house on Waiheke Island'; }
       card.querySelector('#dropSample').textContent = dark || asks ? 'Try a timber home' : 'A timber home'

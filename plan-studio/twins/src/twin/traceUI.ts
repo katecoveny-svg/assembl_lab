@@ -460,7 +460,8 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
         }
         await run(false);
       } catch (e) {
-        status(`Couldn’t open it: ${(e as Error).message}`);
+        console.warn('the drawing could not be opened', e);
+        title('That file didn’t open'); status('Try another PDF, or a photo of the plan.'); (card.querySelector('.tr-go') as HTMLElement).hidden = true;
       }
     })();
     app.log(`Reading ${file.name}…`);

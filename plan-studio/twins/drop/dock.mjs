@@ -63,7 +63,9 @@ async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.cla
 function melt(act){hold();root.classList.add('begun');act();return free()}
 // a plan of your own has its pictures taken here, from each place in turn, while the last view is held up in front
 async function faces(){
-  if(!root.classList.contains('plain')||sample||app.playing||app.walk.on)return
+  if(!root.classList.contains('plain')||sample)return
+  for(let n=0;n<400&&(app.priming||app.held);n++)await wait(50)   // (nothing is drawn while its surfaces are being made ready)
+  if(app.playing||app.walk.on)return
   hold();const c=$('c'),{camera,controls}=app,eye=camera.position.clone(),look=controls.target.clone(),n=120
   for(const [i,b] of [...places.children].entries()){
     const s=spots[i];if(!s)continue
