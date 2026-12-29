@@ -30,7 +30,7 @@ const ACTS=['house','ground','surfaces','rooms','garden','boat']
 // ready() whether everything is. draw() answers false when there is nothing to show.
 // root: where the scene's own files are, when this is part of another page's script. way: another way through it. acts: only some of what it is made
 // of. lamps: the lamps one at a time, with their light on its way ({load,build}: slow-light/src/slow.js).
-export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,root=import.meta.url,way=null,acts=ACTS,lamps=null}={}){
+export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,root=import.meta.url,way=null,acts=ACTS,lamps=null,brush=false}={}){
  // WebGPU first, then WebGL 2, and only then the page's own pictures. A canvas can only ever be one or the other, so each has a fresh one.
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
  // What happened, in a few words, for ?debug=1: a phone can't be plugged in and looked at.
@@ -40,7 +40,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,r
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;canvas.opening=api}
    used=true;let s=null
-   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell,root,way,acts,lamps});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   try{s=await stage(canvas,low,{webgl:plain,lab:front==='lab',boat,at:()=>at()??0,ask,fell,root,way,acts,lamps,brush});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
    catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
   }
  }
@@ -55,7 +55,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,r
  const api={
   draw(...a){if(!scene)return false;try{scene.draw(...a);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
   resize(...a){size=a;scene?.resize(...a)},settle,get report(){return said.join('\n')},ready:u=>!!scene&&scene.ready(u),
-  disturb(...a){scene?.disturb(...a)},aim(...a){return scene?.home?scene.aim(...a):null},project(...a){return scene?.home?scene.project(...a):null},get slow(){return scene?.slow},get home(){return scene?.home},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
+  disturb(...a){scene?.disturb(...a)},stir(...a){scene?.stir(...a)},aim(...a){return scene?.home?scene.aim(...a):null},project(...a){return scene?.home?scene.project(...a):null},get slow(){return scene?.slow},get home(){return scene?.home},get boat(){return scene?.boat},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
   get instant(){return ask.instant},set instant(x){ask.instant=x},get wind(){return ask.wind},set wind(x){ask.wind=x},
   get lean(){return ask.lean},set lean(n){ask.lean=Math.max(0,Math.min(2,n|0));scene?.resize()},
   get pixels(){return scene?scene.pixels:[0,0,1]},get vivid(){return !!scene?.vivid},get real(){return !!scene?.real},get renderer(){return scene?.renderer},get place(){return scene?.place}}
@@ -64,7 +64,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,r
  return api
 }
 
-async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps}){
+async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,brush}){
  // On a screen that can show it, highlights are sent brighter than white. Not on a phone, where it doubles what the canvas takes.
  const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
@@ -206,11 +206,11 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps}
   async ground(){const made=await garden(scene,sky,scan,await fetched('ground'),{low,pause});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
   async garden(){return added(place.root,async()=>place.plant(await fetched('garden')))},
   async boat(){
-   const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
+   const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause,brush),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
    hide(all());made.at.value.copy(berth);made.way.value.fromArray(trip.way);made.band.value=trip.band;vessel=made
    // Her paint and chrome mirror the evening through a softened copy of it, which three.js makes the first time it is asked for.
    await rehearse(()=>renderer.getPMREMGenerator().fromEquirectangular(made.air).dispose());await pause()
-   if(inner&&hull.hollow)cabin=await saloon(made,sky,scan,inner,pause)
+   if(inner&&hull.hollow)cabin=await saloon(made,sky,scan,inner,pause,brush)
    dress('yacht');return all()
   }
  }
@@ -284,5 +284,5 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps}
   pipe.render()
  }
  function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,rest,ready,disturb,stir:(x,z,amount)=>sea.touch(x,z,amount),dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get boat(){return vessel&&{vessel,cabin,cam,root:vessel.root}},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }

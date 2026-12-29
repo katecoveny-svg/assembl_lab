@@ -1,117 +1,47 @@
 <!doctype html>
-<html lang="en-NZ" style="--still:url(/architecture/yacht/dock/open.webp?v=1);--tall:url(/architecture/yacht/dock/open-tall.webp?v=1)">
+<html lang="en-NZ" class="quiet" style="--still:url(/architecture/yacht/dusk/still/out.webp?v=1);--tall:url(/architecture/yacht/dusk/still/out-tall.webp?v=1)">
+<head>
 <meta charset="utf-8">
 <script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
-<script>if(!/[?&]tour=/.test(location.search))document.documentElement.classList.add('quiet')</script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="/architecture/yacht/dusk/still/out.webp?v=1" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/architecture/yacht/dusk/still/out-tall.webp?v=1" media="(max-aspect-ratio:4/5)" fetchpriority="high">
+<script>
+// Links made for the older studio: what only it can do is still there, and a view asked for opens on its own picture.
+{const q=new URLSearchParams(location.search),v={saloon:'inside',inside:'inside',helm:'helm',stern:'deck',deck:'deck'}[q.get('view')],r=document.documentElement
+if(['tour','boat','bow','location','load','demo'].some(k=>q.has(k))||/upper|table|galley|cabin/.test(q.get('view')||''))location.replace('/architecture/yacht/studio'+location.search)
+if(v){r.style.setProperty('--still','url(/architecture/yacht/dusk/still/'+v+'.webp?v=1)');r.style.setProperty('--tall','url(/architecture/yacht/dusk/still/'+v+'-tall.webp?v=1)')}}
+</script>
 <title>Boat designer | assembl lab</title>
-<link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
+<meta name="description" content="A boat at anchor on a still evening. Go round it, paint the hull, step aboard and change the covers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Boat designer | assembl lab">
+<meta property="og:description" content="Go round it, paint the hull, step aboard and change the covers.">
+<meta property="og:image" content="https://lab.assembl.co.nz/architecture/yacht/dusk/share.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/architecture/yacht/">
+<link rel="canonical" href="https://lab.assembl.co.nz/architecture/yacht/">
+<meta name="theme-color" content="#cbb8b4">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
 <script type="importmap">
-{"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","three/addons/controls/OrbitControls.js":"/lab/v3/r187/controls/OrbitControls.js","three/addons/objects/Reflector.js":"/lab/v3/r187/objects/Reflector.js","three/addons/geometries/RoundedBoxGeometry.js":"/lab/v3/r187/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/lab/v3/r187/utils/BufferGeometryUtils.js"}}
+{"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}}
 </script>
+<link rel="modulepreload" href="/architecture/yacht/dusk/scene.min.js?v=1">
+<link rel="modulepreload" href="/agency-home/showcase/boat.js?v=4">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
-#location {position:absolute;left:16px;top:16px;width:auto;min-height:44px;max-width:calc(100% - 32px);padding:0 15px;background:#fffdfaeb;border:1px solid #ffffff70;box-shadow:0 2px 16px #132d3212;font-size:15px;cursor:pointer}
-#credits {margin:1rem 0;font-size:.84rem;color:var(--soft)}
-#credits summary {cursor:pointer}
-#credits a {font:inherit;text-decoration:underline;letter-spacing:normal}
-#tools a {font-size:16px;letter-spacing:normal}
-@media(max-width:800px){#location {left:10px;top:10px}}
-@media(max-width:800px),(max-height:500px) and (pointer:coarse){section #loading{bottom:64px}}
-@media(min-width:801px){
-  main:not(.open) #views{margin-right:206px;padding-right:10px;scrollbar-width:thin}
-  main:not(.open) #toggle{bottom:10px}
-}
+html.quiet:root{background-position:50% 36%!important}
+#hold{position:fixed;inset:0;cursor:grab;touch-action:none}#hold:active{cursor:grabbing}
+#hold canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}#hold.live canvas{opacity:1;transition:opacity .6s}
+@media(max-width:640px){.q-dock{flex-wrap:wrap;justify-content:center;width:321px;border-radius:37px}.q-dock hr{display:none}.two .q-line:not(.low){bottom:calc(max(14px,env(safe-area-inset-bottom)) + 142px)}}
+@media(min-width:641px){.steering .q-line{left:23%}}
+.q-dock hr[hidden]{display:none}
+#more p{margin:0 0 12px;font:400 16px/1.45 Instrument,system-ui,sans-serif;color:#5f4f5b}#more .q-acts{margin:14px 0 0}
 </style>
-<link rel="stylesheet" href="src/phone.css?v=2">
-<link rel="stylesheet" href="src/voyage.css?v=inlet11">
-<link rel="stylesheet" id="studio-font" href="/shared/design/assembl.css?v=folio8">
-<link rel="modulepreload" href="/lab/v3/r187/three.mjs">
-<link rel="modulepreload" href="/lab/v3/r187/controls/OrbitControls.js">
-<link rel="modulepreload" href="/lab/v3/r187/objects/Reflector.js">
-<link rel="modulepreload" href="/lab/v3/r187/geometries/RoundedBoxGeometry.js">
-<link rel="modulepreload" href="/lab/v3/r187/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="/shared/design/coastal-light.mjs?v=sky2">
-<link rel="modulepreload" href="/shared/design/frame-study.mjs">
-<link rel="modulepreload" href="/shared/garden/surface.mjs">
-<link rel="modulepreload" href="/shared/garden/surface.mjs?v=studio5">
-<link rel="modulepreload" href="/shared/garden/coast.mjs?v=studio5">
-<link rel="modulepreload" href="/shared/design/take.mjs">
-<link rel="modulepreload" href="/shared/design/optics.mjs?v=sea3">
-<link rel="modulepreload" href="/shared/design/summer-orbit.mjs">
-<link rel="modulepreload" href="/shared/design/comparison.mjs">
-<link rel="modulepreload" href="src/model.mjs">
-<link rel="modulepreload" href="src/cabin.mjs?v=room2">
-<link rel="modulepreload" href="src/saloon.mjs?v=tailor11">
-<link rel="modulepreload" href="src/room.mjs?v=room2">
-<link rel="modulepreload" href="/agency-home/showcase/moonrise/fold.js?v=1">
-<link rel="modulepreload" href="src/anchorage.mjs">
-<link rel="modulepreload" href="src/bay.mjs?v=mooring4">
-<link rel="modulepreload" href="src/flybridge.mjs?v=turn1">
-<link rel="modulepreload" href="src/finishes.mjs?v=5">
-<link rel="modulepreload" href="src/deck.mjs">
-<link rel="modulepreload" href="src/fittings.mjs">
-<link rel="modulepreload" href="src/palettes.mjs?v=room2">
-<link rel="modulepreload" href="src/voyage.mjs?v=room2">
-<link rel="modulepreload" href="/shared/design/studio.mjs?v=sea3">
-<link rel="modulepreload" href="src/scene.mjs?v=room2">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=pearl1" data-studio="yacht">
-<style>
-  body:has(#studio-start) header :is(button,#tour-link){display:none}
-  #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
-  #tour-link span+span{display:none}
-  @media(max-width:640px){
-    body:not(.touring) header h1,body.touring header h1{display:block}
-    header #tour-link span:first-child{display:none}
-    header #tour-link span+span{display:inline}
-    header #tour-link{white-space:nowrap}
-  }
-  #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
-</style>
-<link rel="stylesheet" href="/shared/design/front.css?v=1">
-<style>@media(max-width:800px),(max-height:500px) and (pointer:coarse){:root{--under:12px}}</style>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="/shared/quiet/studio.css?v=2">
-<header><a href="/" aria-label="assembl">assembl.</a><h1>boat</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener"><span>Take a tour ↗</span><span>Tour ↗</span></a><button id="undo">Undo</button><button id="redo">Redo</button></header>
-<div id="studio-start">
-  <div role="status"><span>assembling</span><progress aria-label="assembling the boat"></progress></div>
-  <noscript><style>#studio-start [role=status]{display:none}</style>Enable JavaScript to open this studio. <a href="/">Back to the Lab</a></noscript>
-</div>
-<main inert>
-<section>
-<div id="viewport"><canvas tabindex="0" aria-label="Drag or use arrow keys to orbit. Pinch or use plus and minus to zoom."></canvas><select id="location" aria-label="Boat location"></select><select id="angle" aria-label="Camera view" disabled></select></div>
-<footer id="loading" role="status">Concept · assembling</footer>
-<nav id="views" aria-label="Views"></nav>
-<div id="voyage" aria-label="Guided boat tour" role="region"></div></section>
-<aside>
-<div id="summary"><strong></strong><span></span></div>
-<button aria-controls="panel" id="toggle" aria-expanded="false" disabled>Configure</button>
-<div id="panel">
-<h2>Design options</h2><p id="place"></p>
-<assembl-clip data-scene="yacht"></assembl-clip>
-<div id="tabs"></div>
-<div id="tools"></div>
-<button id="save">Save still</button>
-<details id="credits"><summary>Terrain sources &amp; licences</summary>
-<p>Hauraki Gulf: the line of the far shore is worked out from heights in the <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>, which use Toitū Te Whenua LINZ data, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The sky is made in code. Timber, cloth and leather are scans from <a href="https://polyhaven.com/">Poly Haven</a> (CC0).</p>
-<p>Bay of Islands: adapted from <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/BAY.md">Northland 2018–20 LiDAR DEM and DSM</a> via Toitū Te Whenua LINZ. © Northland Regional Council, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-<p>Waitematā Harbour terrain: <a href="https://data.linz.govt.nz/layer/121859-new-zealand-lidar-1m-dem/">Toitū Te Whenua LINZ DEM</a> · © Regional Software Holdings Limited where applicable, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Coastline mask © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> via OpenFreeMap/OpenMapTiles, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. <a href="https://github.com/katecoveny-svg/assembl_lab/blob/ca28e9198344269d9d9f5ccd9cf504160b21fba1/architecture/yacht/WAITEMATA.md">Terrain method</a> · Simulated light and water, not for navigation.</p></details>
-</div>
-</aside>
-</main>
-
-<script type="module" src="../../shared/design/loading.mjs?v=gulf1"></script>
-<script type="module" src="../../shared/design/clip.mjs?v=take1"></script>
-<script type="module" src="/showrooms/shared/return.mjs"></script>
-<script type="module">
-import {studio,view,seen,set,get,sweep} from '/shared/quiet/studio.mjs?v=2'
-if(document.documentElement.classList.contains('quiet')){
- const out=['Exterior','Bow','Stern','Above','Harbour'],sky=['Afternoon','Sunset','Blue hour']
- const hull=(label,name,swatch)=>({label,swatch,is:()=>get('Boat','Gelcoat')===name,go(){const paint=()=>set('Boat','Gelcoat',name);if(out.includes(seen()))sweep(paint);else{paint();view('Exterior')}}})
- const go=(label,name,pic)=>({label,pic:'/architecture/yacht/dock/'+pic+'.webp?v=1',go:()=>view(name),is:()=>seen()===name})
- studio({name:'Boat designer',line:'Pick a colour, then step aboard.',about:'A concept drawn live in your browser, not a photograph. Every other choice is here, with the sizes and the costs.'},()=>({dock:[
-  hull('Pearl','Pacific pearl','linear-gradient(135deg,#fff,#c9d8dc)'),hull('Midnight','Midnight','linear-gradient(135deg,#25405a,#0d1a29)'),hull('Deep jade','Deep jade','linear-gradient(135deg,#1b7c77,#053936)'),hull('Kauri bronze','Kauri bronze','linear-gradient(135deg,#b98d6d,#76543c)'),'|',
-  go('Outside','Exterior','outside'),go('Inside','Saloon','inside'),go('The helm','Helm','helm'),'|',
-  {label:'Change the light',icon:'sun',go(){const next=sky[(sky.indexOf(get('Boat','Light'))+1)%3];sweep(()=>set('Boat','Light',next),'iris',[70,30]);return next}}]}))
-}
-</script>
+</head>
+<body>
+<main id="hold"><canvas aria-label="A boat at anchor in the evening, drawn live. Drag to go round it, tap the hull to paint it, tap the cabin to step aboard."></canvas></main>
+<div id="more"><p>Drawn live in your browser. Drag to go round. Tap the hull to paint it, or the cabin to step aboard. Inside, tap the sofa to change its covers. At the helm, turn the wheel and it comes round.</p></div>
+<script type="module" src="/architecture/yacht/dusk/page.js?v=1"></script>
+</body>
 </html>
