@@ -27,6 +27,7 @@ export async function createConfigurator(root, def) {
   root.classList.add('cfg');
   root.dataset.state = 'loading';
   root.dataset.sheet = 'peek';
+  if (def.summaryStyle) root.dataset.summary = def.summaryStyle; // 'strip': a low band under wide objects instead of a side card
 
   // ---- shell ------------------------------------------------------------------------------------------------
   const toast = h('div', { class: 'cfg-toast', role: 'status', 'aria-live': 'polite' });
@@ -68,6 +69,7 @@ export async function createConfigurator(root, def) {
   const insets = () => {
     if (phoneQuery().matches) return { left: 0, right: 0, top: 0, bottom: 0 };
     const s = summaryEl.getBoundingClientRect(), st = stageEl.getBoundingClientRect();
+    if (def.summaryStyle === 'strip') return { left: 0, right: 0, top: 0, bottom: s.height ? st.bottom - s.top + 8 : 0 };
     return { left: s.width ? s.right - st.left + 8 : 0, right: 0, top: 0, bottom: 0 };
   };
   let stage;
@@ -83,7 +85,9 @@ export async function createConfigurator(root, def) {
   /** what a camera preset needs to frame the object: the free part of the stage's aspect and the field of view */
   const camCtx = () => {
     const i = insets(), w = stage.size.w - (i.left || 0) - (i.right || 0), hh = stage.size.h - (i.top || 0) - (i.bottom || 0);
-    return { aspect: Math.max(0.3, w / Math.max(1, hh)), fov: stage.camera.fov };
+    // the field of view of the free part: a strip along the foot takes some of the height
+    const fov = (2 * Math.atan(Math.tan((stage.camera.fov * Math.PI) / 360) * Math.max(0.2, hh / Math.max(1, stage.size.h))) * 180) / Math.PI;
+    return { aspect: Math.max(0.3, w / Math.max(1, hh)), fov };
   };
   const preset = (name) => model.cameras(store.values, camCtx())[name];
   let openGroup = null;
@@ -144,7 +148,7 @@ export async function createConfigurator(root, def) {
           b.tabIndex = on ? 0 : -1;
         });
         const o = c.options.find((x) => x.value === v);
-        name.replaceChildren(h('strong', { text: o?.label || '' }), o?.note ? h('span', { text: o.note }) : null);
+        name.replaceChildren(...[h('strong', { text: o?.label || '' }), o?.note ? h('span', { text: o.note }) : null].filter(Boolean));
       },
     });
     return h('div', { class: 'cfg-control' }, c.label && !c.hideLabel ? h('p', { class: 'cfg-control-label cfg-mono', text: c.label }) : null, group, isSwatch || c.showName ? name : null);
@@ -170,6 +174,7 @@ export async function createConfigurator(root, def) {
       head.setAttribute('aria-expanded', on ? 'true' : 'false');
     }
     root.dataset.mode = 'edit';
+    model?.focus?.(openGroup, { reduced: reducedMotion(), ctx: stage && camCtx() }); // optional: a model can change what is on the stage
     if (!closing && fly && model && stage) {
       const g = schema.groups.find((x) => x.id === id);
       const p = preset(g.camera || 'hero');
