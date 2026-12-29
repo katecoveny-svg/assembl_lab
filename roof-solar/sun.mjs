@@ -52,6 +52,8 @@ export function nzMidnight(year, month, day) {
   for (let i = 0; i < 3; i++) t = Date.UTC(year, month - 1, day) - nzOffsetMinutes(new Date(t)) * 60e3;
   return new Date(t);
 }
+/** A moment by the sun's own clock: a day of the year (1 to 365, to the nearest whole one) and minutes after its midnight at that longitude. */
+export const bySun = (day, min, lon, year) => new Date(Date.UTC(year, 0, 1) + (Math.round(day) - 1) * 864e5 - lon * 240e3 + min * 6e4);
 export const nzClock = (date) => new Intl.DateTimeFormat("en-NZ", { timeZone: NZ, hour: "numeric", minute: "2-digit", hour12: false }).format(date);
 export const nzDayLabel = (date) => new Intl.DateTimeFormat("en-NZ", { timeZone: NZ, day: "numeric", month: "short" }).format(date);
 
