@@ -20,11 +20,13 @@ import {apple,hasten,blank,facing,breathe} from '../../agency-home/showcase/moon
 
 const ISSUE='?r=city1',clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,smooth=x=>clamp(x)**2*(3-2*clamp(x))
 
-// `home` is where data/ and sky/ are, for a page elsewhere that puts this city in its own bundle (auckland/buses)
+// `home` is where data/ and sky/ are, for a page elsewhere that puts this city in its own bundle (auckland/buses). That page also sets
+// `air` (how thick the haze is, 1 as here), `bright` (how far the picture is opened up, 1 as here) and `trees` (0 to 1: they sink away as you pull
+// right out, where the photograph has them already), and leaves out the `trunks` unless it is down among them.
 export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,along=0,rise=1,tick=null,home=null}={}){
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
  const began=performance.now(),said=[],PARTS=17;let parts=0;const got=()=>tick?.(Math.min(1,++parts/PARTS)),note=x=>{said.push(x);if(said.length>8)said.shift()},after=()=>((performance.now()-began)/1000).toFixed(1)+' s'
- const ask={time,along,rise,yaw:0,pitch:0,still:false,quality:1,chosen:-1,more:0}
+ const ask={time,along,rise,yaw:0,pitch:0,still:false,quality:1,chosen:-1,more:0,air:1,bright:1,trees:1,trunks:true}
  async function start(){
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;api.canvas=next}
@@ -90,12 +92,13 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
   w=width;h=height;dpr=ratio;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);glass.setSize(Math.round(w*dpr*(low?.4:.6)),Math.round(h*dpr*(low?.4:.6)))
  }
  // The light follows the time, and is only worked out again when that has moved.
+ let thin=1/30000
  function dawn(){
   const {s,m,h:o}=now(),key=[s.alt.toFixed(2),s.az.toFixed(1),Object.keys(skies).length].join();if(key===lit)return false;lit=key
   const A=skies[o.a],B=skies[o.b];if(!A&&o.t<1)sky_(o.a).catch(()=>{});if(!B&&o.t>0)sky_(o.b).catch(()=>{})
   const a=A||B||Object.values(skies)[0],b=B||A||Object.values(skies)[0],tint=new T.Color(...o.tint);sky.between(a,b,A&&B?o.t:B?1:0,o.up,tint,lerp(.50,.34,o.low),s.az*Math.PI/180)
   const byMoon=s.alt<-6?smooth((m.alt+1)/9)*m.frac*smooth((-6-s.alt)/5):0,way=byMoon>0?toward(m.alt,m.az):toward(s.alt,s.az),beam=byMoon>0?[.072,.088,.115].map(x=>x*byMoon):o.sun
-  sky.sun.value.set(...way);sky.sunlight.value.setRGB(...beam);sky.glow.value.setRGB(...beam).multiplyScalar(byMoon>0?1.3:.55);night.value=o.night;if(o.night>.02)evening();wood.bloom.value=[0,11].includes(new Date(ask.time*1000).getMonth())?1:0;sky.clear.value=1/lerp(30000,19000,o.low);return true
+  sky.sun.value.set(...way);sky.sunlight.value.setRGB(...beam);sky.glow.value.setRGB(...beam).multiplyScalar(byMoon>0?1.3:.55);night.value=o.night;if(o.night>.02)evening();wood.bloom.value=[0,11].includes(new Date(ask.time*1000).getMonth())?1:0;thin=1/lerp(30000,19000,o.low);return true
  }
  function pose(t){
   const c=ask.at??route(clamp(ask.along),w/h),drift=ask.still?0:1,tall=w<=h,focal=tall?Math.max(w*c.focal*1.3,h*.62):Math.max(w*c.focal*.66,h*c.focal*.92)
@@ -109,8 +112,9 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
  function draw(t){
   const dt=last<0?.016:clamp(t-last,.001,.05);last=t;since+=dt;rise.value=ask.rise;{const b=B.buildings[ask.chosen],to=b?1:0;if(b)front.chosen.value=b.seed;front.more.value=b?ask.more:0;front.picked.value+=(to-front.picked.value)*(1-Math.exp(-dt*9))}
   const moved=dawn(),grew=risen!==state()&&(ask.rise<=0||ask.rise>=1||since-measured>.09);if(grew)measured=since;if(grew)measure();if(moved||grew)shade.sweep()
+  sky.clear.value=thin*ask.air;expose.value=1.08*ask.bright
   for(const f of look.finer)if(f.want)f.on.value=ask.still?1:Math.min(1,f.on.value+dt*1.2)
-  const focal=pose(since);sea.mesh.position.set(cam.position.x,SEA,cam.position.z);dome.position.copy(cam.position);sea.pixel.value=1/(focal*dpr);sea.step(since);wood.pixel.value=sea.pixel.value;wood.thin(cam.position,(low?800:2400)*ask.quality);wood.wood.visible=cam.position.z>-700
+  const focal=pose(since);sea.mesh.position.set(cam.position.x,SEA,cam.position.z);dome.position.copy(cam.position);sea.pixel.value=1/(focal*dpr);sea.step(since);wood.pixel.value=sea.pixel.value;wood.thin(cam.position,(low?800:2400)*ask.quality);wood.wood.visible=cam.position.z>-700&&ask.trunks;for(const t of wood.tiles){t.mesh.visible=ask.trees>.02;if(ask.trees<1)t.mesh.userData.grow*=ask.trees}
   // the boats are all along the north side, so they are left out once the harbour is behind you
   const afloat=cam.position.z<-560||Math.cos(cam.rotation.y)>-.15;for(const b of fleet.meshes)b.visible=afloat
   // the water only needs its mirror while there is water to be seen close by

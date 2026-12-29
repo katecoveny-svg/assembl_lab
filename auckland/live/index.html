@@ -20,7 +20,7 @@
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 </style>
-<script>if(/[?&](embed|list|view=list)/.test(location.search)||navigator.connection?.saveData)document.documentElement.classList.remove('quiet')</script>
+<script>if(!location.search&&!location.hash)location.replace('/auckland/buses/');/* the city and the timetable are there now; the list, the embed and this earlier version keep their own links */if(/[?&](embed|list|view=list)/.test(location.search)||navigator.connection?.saveData)document.documentElement.classList.remove('quiet')</script>
 <link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
 <style>
 html.quiet body>:is(.top,.views,.harbour-feature,#waterfront,.status-key,.weather,.bstack,#poster){display:none!important}
