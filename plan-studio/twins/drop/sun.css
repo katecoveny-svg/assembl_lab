@@ -32,7 +32,7 @@
 /* the page round it. The picture that is there first, and behind the chooser, is the one the room opens on */
 html.sunfirst body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/sun-wide.webp?v=2)!important}@media (max-aspect-ratio:1/1){html.sunfirst body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/sun-tall.webp?v=2)!important}}
 #slowLeave,#slowOpen{display:none}.sunny .stage canvas#c{cursor:grab;touch-action:none}.sunny .stage canvas#c:active{cursor:grabbing}
-.sunny :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge),.sunny .stage>.status{display:none!important}.sunny #slowLeave{display:inline-flex}.sunfirst .hint{display:none!important}
+.sunny :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge),.sunny .stage>.status{display:none!important}.sunny #slowLeave{display:inline-flex}:is(.sunfirst,.sunny) .hint{display:none!important}@media (min-width:1021px) and (max-width:1420px){.sunny .mark span{display:none}}
 body:not(.sunny):not(:has(.dropzone)) .sunsky:not(.waiting){display:none}html.live body:not(.sunny) .sunsky,body:has(.dropzone) .sunsky,html.own .sunsky.waiting{display:none}
 @media (max-width:760px){.sunny .sundock:not([hidden]){bottom:max(14px,env(safe-area-inset-bottom))}.sunny .sunhint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 86px);font-size:16px}.suntag{height:38px;line-height:38px;font-size:15px;padding:0 14px}}
 @media (prefers-reduced-motion:reduce){.sunsky.waiting .sunsky__sun::before,.sunny:not(.sunbegun) .sunsky:not(.waiting) .sunsky__sun::after,.sunsky.no{animation:none}}
