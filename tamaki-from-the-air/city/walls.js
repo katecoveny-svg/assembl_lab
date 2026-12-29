@@ -8,9 +8,12 @@ const KIND=[[2.8,3.4,.30,.72,.34,.80,.05,.34],[4.4,6,.12,.88,.26,.70,.10,.16],[3
 const FACE=[['#e6e2d8','#d8d2c4','#c9cfcf','#b9b1a0','#e9e6df','#a3adab'],['#cfcabf','#b9b5ac','#9d9b96','#dcd8ce','#b0a493','#c3c9c7'],['#c2bbae','#d1c4a7','#94705c','#b3a998','#d8d4ca','#9b9994'],['#cbc6bb','#aba79e','#d6d2c8','#938d84','#bdb19c','#b4bbbc'],['#6d7880','#7d7a73','#56626b','#8b959b','#676057','#76848a'],['#dedbd3','#cfcbc1','#b4b1a9','#e4e1da','#9b9a96','#c6c0b0'],['#ddd3bd','#d0c5ad','#c8bca4','#ddd3bd','#d0c5ad','#c8bca4'],['#b08d68','#a98562','#b89672','#b08d68','#a98562','#b89672'],['#a29e96','#98948c','#7b756b','#a29e96','#a29e96','#a29e96']]
 const GLASS=['#9fb4bd','#a9bab6','#8ba0b0','#b4b9bc','#b3a48f','#9ab3ac'],BOX=['#7e3227','#8f4a2c','#2f4a6b','#5f6b72','#a9a69e','#2d5a4b','#a88432','#6b2b2f','#3c5f86','#8a8d8f'],HULL=['#1f2c3f','#3c4650','#d2d0ca']
 
+// where each silo's middle is, so that its walls are lit as the round things they are
+const SILO=[[-1064.59,-1193.16],[-1087.07,-1153.37],[-1089.69,-1146.39],[-1094.58,-1155.79],[-1082.30,-1143.74],[-1079.56,-1150.94],[-1097.08,-1149.04]]
+
 export function facade({sky,shade,photo,lamp,noise,night,rise,low}){
  const chosen=uniform(-1),more_=uniform(0),picked=uniform(0)
- const kind=uniformArray(KIND.map(k=>new T.Vector4(...k.slice(0,4)))),more=uniformArray(KIND.map(k=>new T.Vector4(...k.slice(4)))),face=uniformArray(FACE.flatMap(f=>f.map(C)),'vec3'),glass=uniformArray(GLASS.map(C),'vec3'),box=uniformArray(BOX.map(C),'vec3'),hull=uniformArray(HULL.map(C),'vec3')
+ const kind=uniformArray(KIND.map(k=>new T.Vector4(...k.slice(0,4)))),more=uniformArray(KIND.map(k=>new T.Vector4(...k.slice(4)))),face=uniformArray(FACE.flatMap(f=>f.map(C)),'vec3'),glass=uniformArray(GLASS.map(C),'vec3'),box=uniformArray(BOX.map(C),'vec3'),hull=uniformArray(HULL.map(C),'vec3'),silo=uniformArray(SILO.map(p=>new T.Vector2(...p)))
  const wall=attribute('wall','vec4'),mark=attribute('mark','vec4'),m=new T.MeshBasicNodeMaterial();m.fog=false
  // each building comes up out of its own footprint, in turn
  const last=mark.w.mul(255).add(.5).floor(),roof_=step(127.5,last),turn=last.sub(roof_.mul(128)).div(127),tall=wall.y.mul(3276.7),up=clamp(rise.sub(turn).div(.24),0,1),grown=float(1).sub(pow(float(1).sub(up),3))
@@ -23,6 +26,7 @@ export function facade({sky,shade,photo,lamp,noise,night,rise,low}){
  m.colorNode=Fn(()=>{
   const P=positionWorld,view=cameraPosition.sub(P),far=length(view),v=view.div(far).toVar(),g=normalize(cross(dFdx(P),dFdy(P))),N=g.mul(sign(dot(g,v))).toVar(),roof=fr.greaterThan(.5)
   const u=f1.x.mul(3276.7),H0=f1.z.mul(3276.7).max(1),H=H0.add(fm.mul(more_)),h=f1.y.mul(3276.7).mul(H.div(H0)),seed=f1.w.mul(32767).add(.5).floor(),see=f2.x,style=f2.y.mul(255).add(.5).floor(),tint=f2.z.mul(255).add(.5).floor()
+  const round_=style.greaterThan(10.5).and(roof.not());If(round_,()=>{const to=vec2(0,1).toVar(),near_=float(1e9).toVar();for(let i=0;i<SILO.length;i++){const d=P.xz.sub(silo.element(i)),l=dot(d,d);If(l.lessThan(near_),()=>{near_.assign(l);to.assign(d)})}const o=normalize(to);N.assign(normalize(mix(N,vec3(o.x,0,o.y),.92)))})
   const out=P.add(N.mul(vec3(1,0,1)).mul(shade.cell*1.3)),sun=max(dot(N,sky.sun),0).mul(shade.sunAt(out,.5)).toVar(),speck=texture(noise,vec2(u.add(P.x),h.add(P.z)).div(23)).r.sub(.5)
   const own=vec3(0).toVar(),shine=vec3(0).toVar(),glow=vec3(0).toVar()
   // light from the whole sky, as much of it as the survey says gets here, and light thrown up from the street and across from the other side
@@ -65,7 +69,10 @@ export function facade({sky,shade,photo,lamp,noise,night,rise,low}){
    // decks, stacks and ships
    const crate=vec2(floor(u.div(12.3).add(seed.mul(.11))),floor(h.div(2.62))),which=box.element(rnd(crate.x.add(seed),crate.y.add(3)).mul(9.99).toInt()),rib=share(u.div(.28),fwidth(u).div(.28).max(.01),float(0),float(.5)).sub(.5).mul(.24).add(1),gap=share(u.div(12.3).add(seed.mul(.11)),fwidth(u).div(12.3).max(.002),float(.012),float(.988)).mul(share(h.div(2.62),fwidth(h).div(2.62).max(.004),float(.03),float(.985)))
    const stack=which.mul(rib).mul(gap.mul(.8).add(.2)),paint=hull.element(tint.min(2).toInt()),deckline=smoothstep(8.6,8.4,h),big=step(tint,1.5),ship=mix(mix(paint,vec3(.72,.71,.69).mul(share(h.div(2.7),fwidth(h).div(2.7).max(.004),float(.35),float(.72)).mul(share(u.div(1.9),fwidth(u).div(1.9).max(.01),float(.1),float(.9))).mul(-.72).add(1)),step(2.8,h).mul(big.oneMinus())),stack,big.mul(deckline.oneMinus())),foot=mix(vec3(.24,.05,.035),ship,smoothstep(.9,1.2,h).max(big.oneMinus()))
-   const other=style.greaterThan(8.5);own.assign(other.select(style.greaterThan(9.5).select(foot,stack),own));If(style.greaterThan(7.5),()=>{shine.assign(vec3(0));glow.assign(vec3(0));If(style.lessThan(8.5),()=>{own.assign(face.element(int48(tint)).mul(speck.mul(.3).add(1)))})})
+   const other=style.greaterThan(8.5);own.assign(other.select(style.greaterThan(9.5).select(foot,stack),own));If(style.greaterThan(7.5),()=>{shine.assign(vec3(0));glow.assign(vec3(0));If(style.lessThan(8.5),()=>{own.assign(face.element(int48(tint)).mul(speck.mul(.3).add(1)))})
+    // concrete poured a ring at a time, weathered down from the top, with a rim round it
+    If(round_,()=>{const py=fwidth(h).div(1.22).max(.004),px=fwidth(u).div(.92).max(.01),ring_=share(h.div(1.22),py,float(0),float(.07)),board=share(u.div(.92),px,float(0),float(.06)),run_=texture(noise,vec2(u.div(6.1),h.div(170).add(seed.mul(.017)))).r,fine=texture(noise,vec2(u.div(1.7),h.div(60))).r,from=h.div(H),stain=smoothstep(.46,.74,run_.mul(.7).add(fine.mul(.3))).mul(from.mul(.75).add(.25)),each=rnd(floor(h.div(1.22)),seed.mul(.013)).sub(.5),rim=smoothstep(H.sub(1.35),H.sub(1.25),h),under=smoothstep(H.sub(2.6),H.sub(1.35),h).mul(rim.oneMinus())
+     own.assign(vec3(.505,.478,.425).mul(speck.mul(.22).add(1)).mul(each.mul(.10).add(1)).mul(ring_.mul(-.26).add(1)).mul(board.mul(-.07).add(1)).mul(stain.mul(-.36).add(1)).mul(rim.mul(.10).add(1)).mul(under.mul(-.34).add(1)).mul(smoothstep(-.5,3.2,h).mul(.22).add(.78)))})})
   })
   // the chosen building is touched with rose, and any floors that were added to it more so
   own.assign(mix(own,vec3(.46,.205,.245),fm.mul(picked).mul(mix(float(.14),float(.62),smoothstep(H0.sub(.15),H0.add(.15),h).mul(step(.5,more_))))))

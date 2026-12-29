@@ -58,6 +58,8 @@ test('under the journey is one wall of pictures: the newest nine, then more, eac
   for (const ul of [fresh, more]) assert.equal([...ul.matchAll(/--s:(\d+)/g)].reduce((n, m) => n + +m[1], 0) % 12, 0);
   const films = [...wall.matchAll(/data-film="([a-z]+)"/g)].map(m => m[1]);
   assert.ok(films.length >= 3);
+  // Everything on it moves, but for the mammograms, and the house whose film is still to come.
+  for (const li of (fresh + more).match(/<li\b[\s\S]*?<\/li>/g)) if (!/\/health\/mammograms\/|house=tent/.test(li)) assert.match(li, /data-film="[a-z]+"/, li.slice(0, 90));
   for (const f of films) for (const [end, most] of [['.webp', 3e5], ['-small.webp', 1.2e5], ['.hevc.mp4', 2.6e6], ['.mp4', 2.8e6], ['-small.mp4', 1.6e6]]) {
     const size = fs.statSync(new URL('lab/ui/new/' + f + end, root)).size;
     assert.ok(size > 2000 && size < most, f + end + ' ' + size);

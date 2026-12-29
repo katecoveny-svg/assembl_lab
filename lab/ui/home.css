@@ -99,8 +99,9 @@ body.roam .journey{touch-action:pan-y}
 .film :is(img,video){object-fit:cover}
 .film[data-film=garden] :is(img,video){object-position:100% 50%}/* its price is in the corner */
 .film[data-film=sunlight] :is(img,video){object-position:50% 0}/* the sun is at the top */
+.film[data-film=roof] :is(img,video){object-position:100% 50%}/* what it makes is in the corner */
 .film[data-film=birds] :is(img,video){object-position:68% 50%}.film[data-film=aquarium] :is(img,video){object-position:72% 50%}/* a face, and the fish */
-.film video{opacity:0;transition:opacity .5s}
+.film video{inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);opacity:0;transition:opacity .5s}/* a hair over the edge, so that none of the picture under it shows */
 .film.on video{opacity:1}
 .wall strong{position:absolute;left:clamp(10px,.9vw,18px);bottom:clamp(10px,.9vw,18px);max-width:calc(100% - 20px);display:flex;flex-direction:column;justify-content:center;min-height:clamp(48px,3.5vw,62px);padding:0 1.1em .06em;border-radius:31px;background:#f9f6f2;font-size:clamp(18px,1.45vw,27px);font-weight:500;line-height:1.15;letter-spacing:-.025em;transition:background .3s,color .3s}
 .wall small{font-size:13px;font-weight:400;letter-spacing:0}
