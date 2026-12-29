@@ -1,83 +1,54 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet" style="--still:url(/slow-light/media/lamps-wide.webp?v=1);--tall:url(/slow-light/media/lamps-tall.webp?v=1)">
 <head>
 <meta charset="utf-8">
+<script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="/slow-light/media/lamps-wide.webp?v=1" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/slow-light/media/lamps-tall.webp?v=1" media="(max-aspect-ratio:4/5)" fetchpriority="high">
 <title>Room lamplight | assembl lab</title>
-<meta name="description" content="Switch on a lamp and watch its light cross the room at walking pace. Drag it back into the bulb. Touch a wall to see how the light got there.">
+<meta name="description" content="Tap a lamp and watch its light cross the room at walking pace. Drag to pull it back into the bulb. Touch a wall to see how the light got there.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Room lamplight | assembl lab">
-<meta property="og:description" content="Switch on a lamp and watch its light cross the room at walking pace.">
-<meta property="og:image" content="https://lab.assembl.co.nz/slow-light/media/after-dark.jpg">
+<meta property="og:description" content="Tap a lamp and watch its light cross the room at walking pace.">
+<meta property="og:image" content="https://lab.assembl.co.nz/slow-light/media/after-dark.jpg?v=2">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A dark living room with the light of one lamp part of the way across it">
+<meta property="og:image:alt" content="A timber living room at night with its lamps lit and a fire burning">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://lab.assembl.co.nz/slow-light/after-dark/">
-<meta name="theme-color" content="#1a1210">
+<meta name="theme-color" content="#2a1d17">
 <link rel="canonical" href="https://lab.assembl.co.nz/slow-light/after-dark/">
 <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
 <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/slow-light/page.css?v=2">
-<script type="module" src="/slow-light/page.js?v=2"></script>
+<link rel="modulepreload" href="/slow-light/room/slow.min.js?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
+<style>
+html.quiet{background-color:#2a1d17!important}
+#hold{position:fixed;inset:0;cursor:ew-resize;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-6px}
+#hold canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#view{opacity:0;transition:opacity .7s}#hold.live #view{opacity:1}
+#ways{pointer-events:none}
+/* a lamp that is off, marked where it hangs; one that is on needs no mark */
+#rings .q-spot::before{transition:opacity .4s,scale .15s,background .25s}
+#rings .q-spot[aria-pressed=true]:not(:focus-visible)::before,#rings.busy .q-spot:not(:focus-visible)::before{opacity:0}
+.plain{position:fixed;left:24px;bottom:24px;margin:0;color:#fff}
+@media (prefers-reduced-motion:reduce){#view{transition:none}}
+</style>
+<script type="module" src="/slow-light/lamps.js?v=2"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 </head>
 <body>
-<a class="skip" href="#real">Skip to what this shows</a>
 <main>
-<section class="journey" aria-labelledby="title">
- <div class="hold" id="hold">
-  <picture><source media="(max-aspect-ratio:1/1)" srcset="/slow-light/media/before-tall.webp?v=1" width="1290" height="2804"><img class="poster" src="/slow-light/media/before-wide.webp?v=1" width="2240" height="1400" fetchpriority="high" alt="A living room at dusk with its lamps off. A fire is burning."></picture>
-  <canvas id="view" role="img" aria-label="A living room at dusk, drawn live. When a lamp comes on, its light crosses the room slowly enough to watch."></canvas>
-  <canvas id="ways" aria-hidden="true"></canvas>
-  <div id="rings"></div>
- </div>
- <header class="top">
-  <a class="mark" href="/" aria-label="assembl lab, home">assembl. <span>lab</span></a>
-  <nav aria-label="This page"><a href="/slow-light/">By day</a><a href="#real">How it is worked out</a><a class="out" href="/catalogue/">All tools</a></nav>
- </header>
- <div class="places" id="places" role="group" aria-label="Where you are standing" hidden>
-  <button type="button" data-place="2" aria-pressed="true">Sofa</button><button type="button" data-place="3" aria-pressed="false">Table</button><button type="button" data-place="1" aria-pressed="false">Kitchen</button>
- </div>
- <div class="say" id="say">
-  <div class="words" id="words">
-   <h1 id="title">After dark</h1>
-   <p id="line" aria-live="polite">Switch on a lamp and its light sets off across the room at walking pace.</p>
-  </div>
-  <div class="reading" id="reading" hidden><p><b id="far">0.0</b><span>metres from the lamp</span></p><p id="when"></p></div>
-  <div class="found" id="found" hidden>
-   <div class="found__top"><h2 id="foundName"></h2><button type="button" class="shut" id="shut" aria-label="Close">×</button></div>
-   <ol id="shares"></ol>
-   <p id="foundWhen"></p>
-  </div>
-  <div class="lamps" id="lamps" role="group" aria-label="Lamps" hidden>
-   <button type="button" data-lamp="0" aria-pressed="false">Sofa lamp</button><button type="button" data-lamp="1" aria-pressed="false">Globes</button><button type="button" data-lamp="2" aria-pressed="false">Lantern</button><button type="button" data-lamp="3" aria-pressed="false">Kitchen</button>
-  </div>
-  <div class="strip" id="strip" hidden>
-   <button type="button" class="play" id="play" aria-label="Pause the light"><svg viewBox="0 0 11 12" aria-hidden="true"><path class="go" d="M1 0v12l10-6z"/><path class="stop" d="M0 0h4v12H0zM7 0h4v12H7z"/></svg></button>
-   <div class="run" id="run" role="slider" tabindex="0" aria-label="How far the light has gone. Drag, or use the arrow keys." aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="all"/><path class="past"/><path class="edge"/></svg><i class="thumb" id="thumb"></i><ol class="marks" aria-hidden="true"><li style="left:25%">5 m</li><li style="left:50%">10 m</li><li style="left:75%">15 m</li></ol></div>
-  </div>
- </div>
-</section>
-
-<section class="paper" id="real" aria-labelledby="realTitle">
- <div class="in">
-  <h2 id="realTitle">Real speed, real order.</h2>
-  <p class="lede">How far the light has gone, what it reaches first and how much comes off each surface are worked out from the shapes and colours in this room. While it moves, everything else stands still, because it would: in the time light takes to cross the house, a flame moves less than a thousandth of the width of a hair.</p>
-  <details class="more">
-   <summary>How it is worked out</summary>
-   <dl class="facts">
-    <div><dt>Speed</dt><dd>Light covers 299,792 kilometres in a second. Here it covers one and a half metres, about 200 million times slower. Distances are measured from the lamp.</dd></div>
-    <div><dt>Straight from the lamp</dt><dd>Each spot lights up when the light has had time to get there, and stays dark if something is in the way.</dd></div>
-    <div><dt>Off everything else</dt><dd>We followed <span id="rays">two billion</span> rays through this room ahead of time and kept how much light each surface sends on, and when it arrives. Your browser plays that back, forwards or backwards, from wherever you stand.</dd></div>
-    <div><dt>When you touch something</dt><dd>That is worked out on the spot, in your browser, by following about 2,600 paths of light back from the place you touched. The lines are a few of them.</dd></div>
-    <div><dt>Not real</dt><dd>The house is ours, and so is the brightness of each lamp. Shiny things only partly pass light on. You see the light where it is, not as it would reach your eye.</dd></div>
-    <div><dt>Made with</dt><dd>three.js on WebGPU, or WebGL 2 where a browser has no WebGPU yet. The sky and some of the surfaces are photographs from <a href="https://polyhaven.com/">Poly Haven</a>, CC0.</dd></div>
-   </dl>
-  </details>
- </div>
-</section>
+<div id="hold" role="slider" tabindex="0" aria-label="How far the lamp’s light has gone. Arrow keys pull it back or let it on." aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><canvas id="view" aria-hidden="true"></canvas><canvas id="ways" aria-hidden="true"></canvas></div>
+<div id="rings" class="q-spots q" role="group" aria-label="Lamps"></div>
+<noscript><p class="plain">The room is drawn live, which needs JavaScript.</p></noscript>
 </main>
-<footer class="end"><div class="in"><a href="/">More from the lab</a><p>To see how light behaves in a room. It doesn’t replace a lighting designer’s calculations.</p></div></footer>
+<div id="notes" hidden>
+ <p>Real light fills this room in less than a ten-millionth of a second. Here it walks, about 200 million times slower, and everything else holds still, because it would.</p>
+ <p>How far it has gone, what it reaches first and how much comes off each surface are worked out from the shapes and colours in the room. Touch something, and your browser follows about 2,600 paths of light back from it. The lines are a few of them.</p>
+ <p class="small">The house is ours, and so is the brightness of each lamp. Shiny things only partly pass light on. It doesn’t replace a lighting designer’s calculations. Sky and some surfaces: <a href="https://polyhaven.com/">Poly Haven</a>, CC0.</p>
+ <p><a href="/slow-light/">The same thing by day</a></p>
+</div>
 </body>
 </html>

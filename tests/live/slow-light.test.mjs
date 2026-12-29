@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 
 const root = new URL('../../', import.meta.url), at = path => new URL(path, root);
 const room = 'slow-light/room/', meta = JSON.parse(fs.readFileSync(at(room + 'room.json'), 'utf8'));
-const read = path => fs.readFileSync(at(path), 'utf8'), html = read('slow-light/after-dark/index.html'), js = read('slow-light/page.js');
+const read = path => fs.readFileSync(at(path), 'utf8'), html = read('slow-light/after-dark/index.html'), js = read('slow-light/lamps.js');
 
 test('Slow light: every light file opens to the size the page expects', () => {
   const { rows, across } = meta.corners, corners = gunzipSync(fs.readFileSync(at(room + 'corners.pack')));
@@ -50,16 +50,24 @@ test('Slow light: its list of what the room is made of still fits the house', ()
   }
 });
 
-test('Slow light, after dark: the page stands up without its live room', () => {
-  assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  const files = new Set([...(html + js).matchAll(/(?:href|src|srcset|\.src|\.srcset)=['"]\/(slow-light\/(?:media|page)[^'"?]+)\?v=\d+/g)].map(m => m[1]));
-  assert.ok(files.size >= 5); for (const f of files) assert.ok(fs.statSync(at(f)).size > 1500, f);
-  assert.match(html, /<img class="poster" src="\/slow-light\/media\/before-wide\.webp\?v=\d+"[^>]*alt="[^"]+"/);
+test('Room lamplight: one line, three lamps to choose from, and a picture of itself for when it can not be drawn', () => {
+  assert.match(html, /<html[^>]*class="quiet"/); assert.match(js, /quiet\(\{name:'Room lamplight',line:'Tap a lamp\.'/);
+  const files = new Set([...(html + js).matchAll(/\/(slow-light\/(?:media|room|lamps)[^'"?)`$]+)\?v=\d+/g)].map(m => m[1]));
+  for (const n of ['sofa', 'table', 'kitchen']) files.add('slow-light/media/from-' + n + '.webp');
+  assert.ok(files.size >= 8, String(files.size)); for (const f of files) assert.ok(fs.statSync(at(f)).size > 900, f);
   assert.ok(fs.statSync(at('slow-light/media/after-dark.jpg')).size < 400e3);
   assert.doesNotMatch(html + js, /https?:\/\/(?!lab\.assembl\.co\.nz|polyhaven\.com|www\.assembl)/);
-  assert.match(js, /prefers-reduced-motion: reduce/);
-  assert.match(js, /role|aria-/);
-  assert.match(html, /href="\/slow-light\/"/);
+  assert.match(js, /prefers-reduced-motion: reduce/); assert.match(html, /role="slider" tabindex="0" aria-label="[^"]+"/); assert.match(html, /href="\/slow-light\/"/);
+  // the sheet is short: three small paragraphs and a way back to the day
+  const words = html.slice(html.indexOf('id="notes"')).replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length; assert.ok(words < 150, words + ' words');
+});
+
+test('Room lamplight: a touch is answered in one line, and the line is true', async () => {
+  const { sum } = await import(at('slow-light/sum.js')), f = (on, own, parts, all = 1) => ({ on, own, all, parts: Object.entries(parts).map(([name, share]) => ({ name, share })) });
+  assert.equal(sum(f('the oak floor', .62, { 'the ceiling': .2, 'everything else': .18 })), '62% of this light came straight from the lamp');
+  assert.equal(sum(f('the ceiling', .1, { 'the oak floor': .41, 'the cushions': .3, 'everything else': .19 })), '41% of this light came off the oak floor');
+  assert.equal(sum(f('the books', 0, { 'the books': .3, 'everything else': .7 })), '30% of this light came off the books');
+  assert.equal(sum(f('everything else', .5, {})), '50% of this light came straight from the lamp'); assert.match(sum(f('the deck', 0, {}, 0)), /None/);
 });
 
 test('Slow light: it opens in daylight, with the room itself in the page', () => {

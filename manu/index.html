@@ -2,6 +2,7 @@
 <html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
+<script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>New Zealand birds | assembl lab</title>
 <meta name="description" content="Eight birds of Aotearoa as 3D models you can turn and label, with where each lives, what it eats, its adaptations and conservation status. Every fact cited from DOC, NZ Birds Online, Te Ara and the NZ Threat Classification System.">
@@ -246,9 +247,9 @@ requestAnimationFrame(()=>requestAnimationFrame(start));
 <script type="module">
 import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),tabs=[...document.querySelectorAll('.fg-dock [role=tab]')]
-const told=document.createElement('div');told.className='told';told.innerHTML='<h2 lang="mi"></h2><p class="latin"></p><p></p><p></p><div class="q-acts"><button type="button">Look closely</button><button type="button">Same scale</button><a href="">More about this bird</a></div>'
+const told=document.createElement('div');told.className='told';told.innerHTML='<h2 lang="mi"></h2><p class="latin"></p><p></p><p></p><div class="q-acts"><button type="button">Look closely</button><button type="button">Same scale</button><a href="">Up close</a></div>'
 const [big,latin,what,facts,acts]=told.children;acts.children[0].onclick=()=>$('#plate-detail').click();acts.children[1].onclick=()=>$('#plate-shared').click()
-const q=quiet({name:'New Zealand birds',line:'Drag the bird to turn it.',about:'Drawn live in your browser. Not photographs.',more:[told],dock:[...tabs.map(t=>({label:t.textContent.trim(),hush:1,pic:t.querySelector('img').getAttribute('src'),go:()=>t.click(),is:()=>t.getAttribute('aria-selected')==='true'})),'|',{label:'Dusk',face:()=>$('#plate-light').getAttribute('aria-pressed')==='true'?'moon':'sun',icon:'sun',hush:1,go:()=>$('#plate-light').click()}]})
+const q=quiet({name:'New Zealand birds',line:'Drag the bird to turn it.',about:'Drawn live in your browser. Not photographs.',more:[told],dock:[...tabs.map(t=>({label:t.textContent.trim(),hush:1,pic:t.querySelector('img').getAttribute('src'),go:()=>t.click(),is:()=>t.getAttribute('aria-selected')==='true'})),'|',{label:'Up close',icon:'<circle cx="10.500" cy="10.500" r="6.200"/><path d="M15.200 15.200 20 20M10.500 8v5M8 10.500h5"/>',hush:1,go:()=>{location.href='/manu/'+tabs.find(t=>t.getAttribute('aria-selected')==='true').dataset.bird+'/'}},{label:'Dusk',face:()=>$('#plate-light').getAttribute('aria-pressed')==='true'?'moon':'sun',icon:'sun',hush:1,go:()=>$('#plate-light').click()}]})
 const pill=document.createElement('div');pill.className='q-pill';pill.innerHTML='<b lang="mi"></b><span></span>';q.right.prepend(pill)
 const name=()=>{const t=s=>$(s)?.textContent||'';big.textContent=pill.firstChild.textContent=t('#atlas-name');pill.lastChild.textContent=t('#plate-length').replace(/^About /,'');latin.textContent=t('#plate-latin');what.textContent=t('#plate-desc');facts.textContent=t('#plate-cue')+' '+t('#plate-habitat');acts.lastChild.href=$('#plate-lesson').getAttribute('href');const now=t('#atlas-name');if(chosen&&now!==chosen&&innerWidth<=480)q.say(now+', '+pill.lastChild.textContent,0);chosen=now};let chosen='';name();new MutationObserver(name).observe($('.fg-panel'),{subtree:true,childList:true,characterData:true,attributes:true})
 </script>
