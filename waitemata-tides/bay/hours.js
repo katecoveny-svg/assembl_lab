@@ -2,7 +2,7 @@
 // left of the sun after its way in through the air. No page code in here, so it can be checked by itself.
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 // [height of the sun, light from the whole sky on the flat, what the sky picture is multiplied by, how bright the picture as a whole is]
-const STEPS=[[-18,.085,[.050,.092,.225],1],[-12,.10,[.072,.125,.285],1],[-8,.165,[.25,.31,.52],1],[-5,.27,[.70,.67,.76],1],[-2.5,.38,[1.02,.95,.93],1],[1,.42,[1.05,1,.97],1],[5,.38,[1,1,1],1],[12,.32,[1,1,1],1],[25,.26,[1,1,1],1],[50,.24,[1,1,1],1],[90,.24,[1,1,1],1]]
+const STEPS=[[-18,.20,[.16,.235,.42],1],[-12,.215,[.19,.265,.46],1],[-8,.25,[.36,.41,.60],1],[-5,.30,[.72,.70,.79],1],[-2.5,.38,[1.02,.95,.93],1],[1,.42,[1.05,1,.97],1],[5,.38,[1,1,1],1],[12,.32,[1,1,1],1],[25,.26,[1,1,1],1],[50,.24,[1,1,1],1],[90,.24,[1,1,1],1]]
 export function hour(alt){
  let i=0;while(i<STEPS.length-2&&alt>STEPS[i+1][0])i++
  const a=STEPS[i],b=STEPS[i+1],t=clamp((alt-a[0])/(b[0]-a[0])),up=lerp(a[1],b[1],t),tint=a[2].map((x,k)=>lerp(x,b[2][k],t))

@@ -129,7 +129,7 @@ async function openBay(){
  if(q.has('poster'))return plain()
  const canvas=$('view').querySelector('canvas'),r=T.heightAt(events,at)
  try{
-  const {open}=await import('./bay/bay.min.js?v=bay2'),hi=T.lastHigh(events,at)
+  const {open}=await import('./bay/bay.min.js?v=bay3'),hi=T.lastHigh(events,at)
   bay=await open(canvas,{low,webgl:q.has('webgl'),time:at,level:r?r.h:1.6,wet:r?wetLine(at,r.h):2,strand:hi?hi.h:3,rise:riseOf(lift)})
   bay.lost=e=>{bay=null;plain(e)};sized();root.classList.add('live');moment(at);begin()
   window.tides={bay,go:t=>{follow=false;pick(T.dateOf(t),{t})}}
