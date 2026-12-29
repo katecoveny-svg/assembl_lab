@@ -15,7 +15,7 @@ let where='out',az=innerHeight>innerWidth?-2.62:-2.06,el=.10,far=innerHeight>inn
 let wheel=0,spin=0,held=null,swing=0,tooth=0
 const aim=(eye,to)=>({yaw:Math.atan2(eye[0]-to[0],eye[2]-to[2]),pitch:Math.atan2(to[1]-eye[1],Math.hypot(to[0]-eye[0],to[2]-eye[2]))}),tall=()=>H>W
 // Round her: always the same distance off, a little lower than her roof, and looking just aft of her middle when you are off her stern so that she sits square
-const orbit=()=>{const r=far*(tall()?1.52:1),eye=[r*Math.cos(el)*Math.cos(az),1.15+r*Math.sin(el),r*Math.cos(el)*Math.sin(az)],mid=[Math.cos(az)*(tall()?4.4:3.1),1.5,0];return{eye,...aim(eye,mid),fov:tall()?46:36,line:tall()?.48:.54,aboard:0,near:0}}
+const orbit=()=>{const r=far*(tall()?1.52:1),eye=[r*Math.cos(el)*Math.cos(az),1.15+r*Math.sin(el),r*Math.cos(el)*Math.sin(az)],mid=[Math.cos(az)*(tall()?5.4:3.1),1.5,0];return{eye,...aim(eye,mid),fov:tall()?46:36,line:tall()?.48:.54,aboard:0,near:0}}
 const stand=n=>{const s=STANDS[n],a=aim(s.eye,tall()&&s.high||s.to);return{eye:[...s.eye],yaw:a.yaw+yaw,pitch:a.pitch+pitch,fov:s.fov[tall()?1:0],line:s.line?.[tall()?1:0]??.5,aboard:s.by,near:1}}
 const turnTo=(a,b)=>{while(b-a>Math.PI)b-=TAU;while(b-a<-Math.PI)b+=TAU;return b}
 // A way from one place to the next: a smooth line through a few points at an even pace, eyes ahead, then settling on what you came to see
