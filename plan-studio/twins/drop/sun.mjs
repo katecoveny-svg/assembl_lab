@@ -24,7 +24,7 @@ const along=s=>{const e=cal.side(s.f,1.2);return clamp((s.H+e)/(2*e))}
 function moved(s,how){
  if(!on)return;const up=s.alt>-.8;clearTimeout(later)
  if(up===night){night=!up;E.date(s.md);if(night)void E.lamps(s.h);else void E.rest(s.h)}
- else{E.sky(s.h,s.md,s.f/STEPS*2,along(s));later=setTimeout(settle,how==='drag'?170:260)}
+ else{E.grade.day[0]=.8-.1*(1-clamp((s.alt-4)/18));E.sky(s.h,s.md,s.f/STEPS*2,along(s));later=setTimeout(settle,how==='drag'?170:260)}
  if(spot)label()
 }
 /** it stays where it is: its light is followed all the way */
@@ -162,11 +162,11 @@ export async function open(straight=false){
  names=E.layout.rooms.map(r=>r.name);sky=null;cal=calendar((h,md)=>app.sunFor(h,md).alt);S.use(cal);S.set(S.at(OPEN,cal.day(0).md),0)
  back={eye:app.camera.position.clone(),look:app.controls.target.clone(),fov:app.camera.fov,date:$('sundate').value};app.pickHook=()=>true;app.orbitOn=false;app.controls.enabled=false;body.classList.add('sunny');if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;if(sample())doors(true)
  // the room is left as warm and as dim as it would look, and not as an eye makes of it that has had time to get used to it
- E.grade={day:[.92,1,.025],lamps:[.76,.42,0]};const first=cal.day(0).md,light=E.enter(OPEN,first),i=main(),v=await where(i);room=i;app.camera.fov=lens();app.camera.updateProjectionMatrix();app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();rooms();pressed();await Promise.all([app.prime(),light])
+ E.grade={day:[.8,.85,.055],lamps:[.76,.42,0]};const first=cal.day(0).md,light=E.enter(OPEN,first),i=main(),v=await where(i);room=i;app.camera.fov=lens();app.camera.updateProjectionMatrix();app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();rooms();pressed();await Promise.all([app.prime(),light])
  if(!app.traced.plan){on=true;shut();return false}
  await app.prime();app.updateInterior(9);app.paused=false;app.wake(2);await app.drawn();on=true;night=false;last=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');box.classList.remove('waiting')
  E.over([0,STEPS/2,STEPS].map(f=>{const{md}=cal.day(f),n=cal.noon(md),e=cal.side(f,1.2)/15;return{md,from:n-e,to:n+e}}),[0,along(S.now())])
- window.__sun={S,E,cal,touch,visit,lampsOn,playDay,get state(){return{...S.now(),night,room,spot:spot&&{on:spot.on,at:spot.spot,text:tag.textContent},done:E.done,day:!!day}}};dispatchEvent(new Event('assembl:sunny'))
+ window.__sun={S,E,cal,touch,visit,lampsOn,playDay,still(){begun();stopDay();S.stop()},get state(){return{...S.now(),night,room,spot:spot&&{on:spot.on,at:spot.spot,text:tag.textContent},done:E.done,day:!!day}}};dispatchEvent(new Event('assembl:sunny'))
  // it waits for enough of the day's light to be ready for it to go by in
  void(async()=>{const t=performance.now();while(on&&!touched&&E.done<.24&&performance.now()-t<6000)await wait(80);if(on)playDay()})();return true
 }

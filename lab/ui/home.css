@@ -98,6 +98,7 @@ body.roam .journey{touch-action:pan-y}
 .film,.film :is(img,video){position:absolute;inset:0;width:100%;height:100%}
 .film :is(img,video){object-fit:cover}
 .film[data-film=garden] :is(img,video){object-position:100% 50%}/* its price is in the corner */
+.film[data-film=sunlight] :is(img,video){object-position:50% 0}/* the sun is at the top */
 .film[data-film=birds] :is(img,video){object-position:68% 50%}.film[data-film=aquarium] :is(img,video){object-position:72% 50%}/* a face, and the fish */
 .film video{opacity:0;transition:opacity .5s}
 .film.on video{opacity:1}

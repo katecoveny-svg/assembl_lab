@@ -78,7 +78,7 @@ test('Room sunlight: it opens in daylight, with the room itself in the page', ()
   assert.equal(u.searchParams.get('sun'), '1', 'the sun to drag'); assert.equal(u.searchParams.get('example'), '1');
   assert.ok(u.searchParams.has('in')); assert.match(tool, /inpage/); assert.match(read('plan-studio/twins/drop/slow.css'), /\.inpage \.top\{display:none/);
   // the picture that is there first is the very one the room opens on, so nothing jumps
-  for (const shape of ['wide', 'tall']) { const of = t => t.match(new RegExp(`media/slow-${shape}\\.webp\\?v=(\\d+)`))?.[1]; assert.ok(of(page)); assert.equal(of(page), of(css)); assert.equal(of(page), of(read('plan-studio/twins/drop/slow.css')), shape); }
+  for (const shape of ['wide', 'tall']) { const of = t => t.match(new RegExp(`media/sun-${shape}\\.webp\\?v=(\\d+)`))?.[1]; assert.ok(of(page)); assert.equal(new Set(page.match(new RegExp(`sun-${shape}\\.webp\\?v=\\d+`, 'g'))).size, 1); assert.equal(of(page), of(read('plan-studio/twins/drop/sun.css')), shape); assert.ok(fs.statSync(at(`plan-studio/twins/drop/media/sun-${shape}.webp`)).size < 3e5); }
   assert.match(page, /<noscript><img [^>]*alt="[^"]+"/);
   for (const [, f] of page.matchAll(/(?:src|srcset|href)="((?:media|day)[^"?]+)\?v=\d+"/g)) assert.ok(fs.statSync(at('slow-light/' + f)).size > 1500, f);
   for (const [, id] of page.matchAll(/href="#([^"]+)"/g)) assert.match(page, new RegExp(`id="${id}"`));

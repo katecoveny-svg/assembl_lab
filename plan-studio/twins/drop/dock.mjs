@@ -176,7 +176,7 @@ new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['cl
 // ---- slow light: one lamp, and its light let across at a walk ----
 const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- room sunlight: the sun itself to drag, for a home whose rooms are known (sun.mjs). Any other building has its light let in slowly instead ----
-const sun=()=>import('./sun.mjs?v=5'),sunFirst=new URLSearchParams(location.search).has('sun')
+const sun=()=>import('./sun.mjs?v=6'),sunFirst=new URLSearchParams(location.search).has('sun')
 if(sunFirst)void sun()   // (the sky is there with the first picture)
 // ---- ask the house: a question in, and the answer done in front of you ----
 const ask=()=>import('./ask.mjs?v=3'),askFirst=new URLSearchParams(location.search).has('ask')
@@ -200,7 +200,7 @@ function frame(){if(slowed())return;const f=asking()?askLens(app.camera.aspect):
 const first=document.querySelector('.first img')
 function lay0(){
   if(!first||root.classList.contains('live'))return
-  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst||sunFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=askFirst?h*(r>=1?.1:.18):!(slowFirst||sunFirst)?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
+  const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst||sunFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=askFirst?h*(r>=1?.1:.18):sunFirst?(h-k)*(r>=1?.1:.15):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
 new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)

@@ -29,7 +29,8 @@
 .sundock.pics button{width:60px;height:60px;padding:4px;border-radius:30px}.sundock img{display:block;width:52px;height:52px;border-radius:26px;object-fit:cover}
 .sundock button[aria-pressed=true]{background:radial-gradient(95% 105% at 50% -12%,#8a6680 0,#4a2e46 34%,#21121f 72%);color:#f9f6f2;translate:0 2px;box-shadow:inset 0 3px 7px rgb(8 2 8/.5),0 0 0 #10070e,0 1px 0 rgb(255 255 255/.7)}
 .sundock button:focus-visible{outline:2.5px solid #21121f;outline-offset:2px}
-/* the page round it */
+/* the page round it. The picture that is there first, and behind the chooser, is the one the room opens on */
+html.sunfirst body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/sun-wide.webp?v=1)!important}@media (max-aspect-ratio:1/1){html.sunfirst body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/sun-tall.webp?v=1)!important}}
 #slowLeave,#slowOpen{display:none}.sunny .stage canvas#c{cursor:grab;touch-action:none}.sunny .stage canvas#c:active{cursor:grabbing}
 .sunny :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge),.sunny .stage>.status{display:none!important}.sunny #slowLeave{display:inline-flex}.sunfirst .hint{display:none!important}
 body:not(.sunny):not(:has(.dropzone)) .sunsky:not(.waiting){display:none}html.live body:not(.sunny) .sunsky,body:has(.dropzone) .sunsky,html.own .sunsky.waiting{display:none}
