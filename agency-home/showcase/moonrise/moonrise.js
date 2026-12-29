@@ -16,7 +16,7 @@ import {photographed,scans} from './weave.js'
 import {apple,hasten,blank,facing,breathe} from './ready.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk13'
+const ISSUE='?r=garden1'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
