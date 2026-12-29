@@ -2,7 +2,7 @@
 // back of a room or out on the grass. Here that glow is swapped for what the tracer found at that spot (trace.ts), so rooms are lit
 // through their own windows, the underside of a deck is dim, and a timber floor warms the wall beside it.
 import * as THREE from 'three/webgpu';
-import { bentNormalView, cameraPosition, cameraWorldMatrix, ceil, clamp, clearcoatNormalView, dot, float, floor, int, ivec2, length, max, min, mix, normalView, normalWorld, normalWorldGeometry, positionViewDirection, positionWorld, pow, renderGroup, select, smoothstep, texture, texture3D, textureLoad, uniform, vec2, vec3 } from 'three/tsl';
+import { bentNormalView, cameraPosition, cameraWorldMatrix, ceil, clamp, clearcoatNormalView, dot, float, floor, int, ivec2, length, max, min, mix, normalView, normalWorld, normalWorldGeometry, positionViewDirection, positionWorld, pow, property, renderGroup, select, smoothstep, texture, texture3D, textureLoad, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { half, type FloorRect, type Lamp, type Lights, type Plan, type Reach, type Soup } from './trace';
 void bentNormalView; void smoothstep; void texture;
 
@@ -32,6 +32,10 @@ export class TracedLight {
   stray = shared(1);
   /** how much of what is outside a pane mirrors on the side of it that faces a room: less when the eye is wide open for the room (slow.ts) */
   glare = shared(1);
+  /** 1 and a pane mirrors the room on the side of it that faces one, as glass does, instead of what is outside */
+  roomy = shared(0);
+  /** how much of its light what is out of doors keeps in a picture taken from in a room, as a photographer holds the view back so the garden is not lost in the glare (app.ts, updateInterior) */
+  held = shared(1);
   private iMin = shared(new THREE.Vector3()); private iStep = shared(new THREE.Vector3(1, 1, 1)); private iN = shared(new THREE.Vector3(1, 1, 1));
   private oMin = shared(new THREE.Vector3()); private oStep = shared(new THREE.Vector3(1, 1, 1)); private oN = shared(new THREE.Vector3(1, 1, 1));
   private mMin = shared(new THREE.Vector2()); private mCell = shared(1); private mSize = shared(new THREE.Vector2(1, 1)); private dims = shared(new THREE.Vector3(1, 1, 1));
@@ -91,6 +95,10 @@ export class TracedLight {
   /** a little more of what is on its way in; true while there is some */
   step(dt: number): boolean { const f = this.fade; if (!f) return false; f.t = Math.min(1, f.t + dt / Math.max(this.soft, 0.01)); const k = f.t * f.t * (3 - 2 * f.t), o = new Float32Array(f.a.length); for (let i = 0; i < o.length; i++) o[i] = f.a[i] + (f.b[i] - f.a[i]) * k; this.put(o); if (f.t >= 1) this.fade = null; return true; }
   halt() { this.fade = null; }
+  /** there is some */
+  get fading() { return !!this.fade; }
+  /** light for this moment: straight in, or, while other light is still going out, what that is on its way to */
+  lead(v: Float32Array) { if (this.fade) this.fade.b = v; else this.put(v); }
   /** lets this light in from whatever there is now */
   toward(b: Float32Array) { this.fade = { a: TracedLight.plain(this.numbers), b, t: 0 }; }
   /** something for the slowed light, and what comes back for it */
@@ -192,6 +200,8 @@ export class TracedLight {
 
 /** the traced light in use on this page, if any */
 let live: TracedLight | null = null;
+/** what of the pixel being drawn is kept: all of it indoors */
+const kept = property('float', 'giKept') as unknown as N;
 class RoomLight extends THREE.EnvironmentNode {
   static get type() { return 'RoomLight'; }
   constructor(env: unknown, private from: TracedLight) { super(env as never); }
@@ -202,7 +212,7 @@ class RoomLight extends THREE.EnvironmentNode {
     super.setup(builder);
     ctx.radiance = R; ctx.iblIrradiance = I; if (coat) model.clearcoatRadiance = coat;
     const mirrorOf = (nv: N) => (positionViewDirection as N).negate().reflect(nv).transformDirection(cameraWorldMatrix) as N;
-    const n = normalWorld as N, g = this.from.read(n, mirrorOf(normalView as N)), gap = this.from.gap().toVar() as N;
+    const n = normalWorld as N, g = this.from.read(n, mirrorOf(normalView as N)), gap = this.from.gap().toVar() as N; (kept as any).assign(mix(this.from.held as unknown as N, float(1), g.room));
     // green comes through leaves better than the rest
     const open = glow.mul(gap).mul(mix(vec3(0.86, 1.0, 0.72), vec3(1), gap)) as N;
     // a camera set for the day takes most of the grass and the sky out of a white wall in the shade: a building opened from a file keeps its own colours
@@ -212,7 +222,7 @@ class RoomLight extends THREE.EnvironmentNode {
     // a place that gets a tenth of the open sky mirrors a tenth of it; a room mirrors itself
     const seen = clamp(dot(g.lands, LUM).div(max(dot(glow, LUM as any), 1e-4)).mul(1.15), 0, 1) as N, part = mix(gap, seen, g.sure) as N;
     // (a mirror on a wall shows the room it is in, softly, and not the sky)
-    const own = !!builder.material.envNode && !/mirror/.test(builder.material.name ?? ''), fix = (s: N) => (own ? s.mul(mix(float(1), this.from.glare as unknown as N, g.room)) : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;
+    const own = !!builder.material.envNode && !/mirror/.test(builder.material.name ?? ''), fix = (s: N) => (own ? mix(s.mul(mix(float(1), this.from.glare as unknown as N, g.room)), g.mirror.mul(0.5), g.room.mul(this.from.roomy as any) as any) : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;
     R.addAssign(fix(shine)); if (coat && coatShine) coat.addAssign(fix(coatShine));
     void clearcoatNormalView;
   }
@@ -221,7 +231,8 @@ let fitted = false;
 /** from here on every surface asks `t` for its light */
 export function useTraced(t: TracedLight | null) {
   live = t; if (fitted) return; fitted = true;
-  const P = THREE.MeshStandardNodeMaterial.prototype as unknown as { setupEnvironment: (b: unknown) => unknown }, was = P.setupEnvironment;
-  P.setupEnvironment = function (this: unknown, b: unknown) { const e = was.call(this, b) as { envNode?: unknown } | null; return e && live ? new RoomLight(e.envNode, live) : e; };
+  const P = THREE.MeshStandardNodeMaterial.prototype as unknown as { setupEnvironment: (b: unknown) => unknown; setupOutput: (b: unknown, o: unknown) => unknown }, was = P.setupEnvironment, out = P.setupOutput, met = new WeakSet<object>();
+  P.setupEnvironment = function (this: unknown, b: unknown) { const e = was.call(this, b) as { envNode?: unknown } | null; if (!e || !live) return e; met.add(b as object); return new RoomLight(e.envNode, live); };
+  P.setupOutput = function (this: unknown, b: unknown, o: unknown) { const c = out.call(this, b, o) as N; return met.has(b as object) ? vec4((c.rgb as N).mul(kept as any) as any, c.a) : c; };
 }
 export type { Lamp, Lights };

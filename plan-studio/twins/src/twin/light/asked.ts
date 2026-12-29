@@ -14,7 +14,7 @@ import { called } from './parts';
 import { doorways, longest, openings, place, type Place, type Want } from './fits';
 import { scandiMats } from '../editorial';
 import { buildLongTable, buildMasterBedroomSuite, buildSculptedBoucleSofa } from '../scandiInteriors';
-import type { FloorDay, Grid, Spot, SunAt } from './floorsun';
+import type { FloorDay, Grid, Reach, Spot, SunAt } from './floorsun';
 
 export type V3 = [number, number, number];
 /** words that belong to a place in the house: how much of them there is to see yet, 0 to 1 */
@@ -68,12 +68,12 @@ export class Asked {
 
   // --- the hour, moved along ----------------------------------------------------------------------------------------------------------------
   /** the light at some hours of the day being shown, worked out ahead: by day and quarter of an hour */
-  private keys = new Map<string, Float32Array>(); private queue: number[] = []; private busy = false; private name = (q: number) => `${this.md} ${q}`;
+  private keys = new Map<string, Float32Array>(); private queue: [md: string, quarter: number][] = []; private busy = false; private name = (q: number, md = this.md) => `${md} ${q}`;
   /** has the light worked out for these hours, the first of them first */
-  want(hours: number[]) { this.queue = [...new Set(hours.map((h) => Math.round(h * 4)))].filter((q) => !this.keys.has(this.name(q))); void this.pump(); }
+  want(hours: number[]) { this.queue = [...new Set(hours.map((h) => Math.round(h * 4)))].filter((q) => !this.keys.has(this.name(q))).map((q) => [this.md, q]); void this.pump(); }
   private async pump() {
     if (this.busy) return; this.busy = true;
-    while (this.queue.length && this.on) { const q = this.queue.shift()!, md = this.md, key = this.name(q); if (this.keys.has(key)) continue; let L = this.app.lightsAt(q / 4); for (let i = 0; !L && i < 40; i++) { this.app.sunAt(q / 4); await new Promise((r) => setTimeout(r, 60)); L = this.app.lightsAt(q / 4); } if (!L) continue; const m = await this.send('quick', { lights: L, h: q }); if (m.data && md === this.md) { this.keys.set(key, TracedLight.plain(m.data)); if (this.keys.size > 70) this.keys.delete(this.keys.keys().next().value!); this.app.wake(0.3); } }
+    while (this.queue.length && this.on) { const [md, q] = this.queue.shift()!, key = this.name(q, md); if (this.keys.has(key)) continue; let L = this.app.lightsAt(q / 4, md); for (let i = 0; !L && i < 40; i++) { if (!this.year.length) this.app.sunAt(q / 4); await new Promise((r) => setTimeout(r, 60)); L = this.app.lightsAt(q / 4, md); } if (!L) continue; const m = await this.send('quick', { lights: L, h: q }); if (m.data && (md === this.md || this.year.some((d) => d.md === md))) { this.keys.set(key, TracedLight.plain(m.data)); if (this.keys.size > 70) this.keys.delete(this.keys.keys().next().value!); this.dirty = true; this.app.wake(0.3); } }
     this.busy = false;
   }
   /** how many of these hours are ready */
@@ -85,20 +85,46 @@ export class Asked {
   }
   /** shows an hour of the day at once: the sun, its shadows, its track, and what light there is for it */
   hour(h: number) { this.h = h; const t = this.app.traced!; if (!this.app.sunAt(h)) return; t.halt(); const v = this.between(h); if (v) t.put(v); if (this.trail) this.map.at(h); this.dirty = true; this.app.wake(0.4); }
+  // --- the sun, taken hold of (sun.mjs) ------------------------------------------------------------------------------------------------------
+  /** some days of the year, in order, with when the sun is up on each: their light is worked out ahead, at so many hours of the day, and what lies between them is mixed */
+  private year: { md: string; from: number; to: number }[] = []; private steps = 9;
+  private slot = (d: { from: number; to: number }, k: number) => Math.round((d.from + ((d.to - d.from) * k) / (this.steps - 1)) * 4);
+  /** `near`: which of those days is being shown, and how far through it (0 to 1): the nearest to that comes first */
+  over(days: { md: string; from: number; to: number }[], near: [day: number, along: number] = [0, 0.3], steps = 9) {
+    this.year = days; this.steps = steps; void this.app.skies(); const all: { md: string; q: number; far: number }[] = [];
+    days.forEach((d, i) => { for (let k = 0; k < steps; k++) all.push({ md: d.md, q: this.slot(d, k), far: Math.abs(i - near[0]) * 3 + Math.abs(k / (steps - 1) - near[1]) }); });
+    this.queue = all.sort((a, b) => a.far - b.far).filter((x) => !this.keys.has(this.name(x.q, x.md))).map((x) => [x.md, x.q]); void this.pump();
+  }
+  /** how much of that has been done, 0 to 1 */
+  get done() { const n = this.year.length * this.steps; let got = 0; for (const d of this.year) for (let k = 0; k < this.steps; k++) if (this.keys.has(this.name(this.slot(d, k), d.md))) got++; return n ? got / n : 0; }
+  /** the light `day` along those days and `along` through the day, from the nearest to it that there are */
+  private mixed(day: number, along: number): Float32Array | null {
+    const D = this.year, n = this.steps - 1, i = Math.max(0, Math.min(D.length - 2, Math.floor(day))), parts: [Float32Array, number][] = [], x = Math.max(0, Math.min(n, along * n));
+    for (const [j, w] of [[i, 1 - (day - i)], [i + 1, day - i]] as [number, number][]) {
+      if (w < 0.004 || !D[j]) continue; const has = (k: number) => this.keys.get(this.name(this.slot(D[j], k), D[j].md)); let a = Math.floor(x), b = Math.min(n, a + 1), A: Float32Array | undefined, B: Float32Array | undefined;
+      while (a >= 0 && !(A = has(a))) a--; while (b <= n && !(B = has(b))) b++; if (!A && !B) continue; if (!A || !B || a === b) { parts.push([(A ?? B)!, w]); continue; } const k = (x - a) / (b - a); parts.push([A, w * (1 - k)], [B, w * k]);
+    }
+    if (!parts.length) return null; const sum = parts.reduce((s, p) => s + p[1], 0); if (parts.length === 1) return parts[0][0];
+    const o = new Float32Array(parts[0][0].length); for (const [v, w] of parts) { const k = w / sum; for (let q = 0; q < o.length; q++) o[q] += v[q] * k; } return o;
+  }
+  /** shows the sun at an hour of a day: itself and its shadows at once, and what light there is for it. False while a sky is still on its way */
+  sky(h: number, md: string, day: number, along: number): boolean { if (md !== this.md) this.date(md); this.h = h; const t = this.app.traced!; if (!this.app.sunAt(h)) return false; if (!this.lit) { const v = this.mixed(day, along); if (v) { if (this.dawn) { this.dawn = false; t.soft = 0.7; t.toward(v); } else t.lead(v); } } this.dirty = true; this.app.wake(0.4); return true; }
+  /** what is under a place in the picture (0 to 1 across and down), and how much of the sun gets to it from each of these places in the sky, three numbers each */
+  async reach(x: number, y: number, suns: Float32Array): Promise<Reach | null> { const a = this.app, p = a.camera.position, v = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(a.camera).sub(p).normalize(), m = await this.send('reach', { ray: [p.x, p.y, p.z, v.x, v.y, v.z], suns, names: a.partNames, north: a.built.north ? [a.north.x, a.north.y] : null }); return m.reach ?? null; }
   private going: { a: number; b: number; t: number; secs: number; done: () => void } | null = null;
   /** the day goes by, from one hour to another, over so many seconds */
   run(a: number, b: number, secs: number): Promise<void> { this.going?.done(); return new Promise((done) => { this.going = { a, b, t: 0, secs, done }; }); }
   stop() { this.going?.done(); this.going = null; }
-  private turn = 0; /** the lamps are on */ lit = false;
+  private turn = 0; /** the lamps are on */ lit = false; /** they were until just now: the day comes up through their light */ private dawn = false; /** how a page wants the eye set, by day and by lamplight: how wide open; how much of a room's own colour it is let off (1 all, 0 none); and how warm the print is; and by day how much wider than outdoors the eye may open before the view is held back */ grade: (Record<'day' | 'lamps', [open: number, used: number, warm: number]> & { view?: number }) | null = null;
   /** stays at an hour: its light is followed all the way, and eased in over what there was */
-  async rest(h = this.h) { const me = ++this.turn; this.h = h; this.lit = false; this.app.traced!.soft = 0.7; await this.app.dusk(true, h); return me === this.turn; }
+  async rest(h = this.h) { const me = ++this.turn; this.h = h; this.dawn = this.lit; this.lit = false; this.app.traced!.soft = 0.7; await this.app.dusk(true, h); return me === this.turn; }
   /** the evening, or any hour with the lamps on: `least` of them, whatever the hour */
   async lamps(h: number, least = 0) { const me = ++this.turn; this.h = h; this.lit = true; this.app.traced!.soft = 0.9; await this.app.lampsAt(h, least); return me === this.turn; }
   /** whether a room is one where people turn a light on in the middle of the day */
   async dim(i: number): Promise<boolean> { const r = this.floor(i), v = (await this.send('level', { at: r.at, y: r.y })).level as V3 | null; return !!v && grey(v) < 0.009; }
   /** how much light there is in the room a place is in, one part of it with another, for the eye to be set by: standing by a window or turning round does not change it */
   level(p: { x: number; z: number }): V3 | null {
-    const i = roomAt(this.layout.rooms, p.x, p.z, 0.25); if (i < 0) return null; if (i === this.eyed.i && ++this.eyed.n % 8) return this.eyed.v; const r = this.layout.rooms[i], [x0, z0, x1, z1] = r.at, c: V3 = [0, 0, 0]; let n = 0;
+    const i = roomAt(this.layout.rooms, p.x, p.z, 0.25); if (i < 0) return null; if (i === this.eyed.i && ++this.eyed.n % 8 && !this.app.traced!.fading) return this.eyed.v; const r = this.layout.rooms[i], [x0, z0, x1, z1] = r.at, c: V3 = [0, 0, 0]; let n = 0;
     for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) for (const y of [0.6, 1.2, 1.8]) { const v = this.app.traced!.level({ x: x0 + ((x1 - x0) * (a + 0.5)) / 6, y: r.y + y, z: z0 + ((z1 - z0) * (b + 0.5)) / 6 }); if (v) { n++; for (let e = 0; e < 3; e++) c[e] += v[e]; } }
     this.eyed = { i, n: this.eyed.n, v: n ? (c.map((v) => v / n) as V3) : null }; return this.eyed.v;
   }

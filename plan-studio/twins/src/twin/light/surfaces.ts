@@ -9,8 +9,11 @@ type N = ReturnType<typeof float> & Record<string, any>;
 const panes = new Map<string, THREE.MeshPhysicalNodeMaterial>(), ours = new Set<THREE.Material>();   // by tint; a home's own glass goes by the same name, so ours is known by itself
 const edge = new THREE.LineBasicMaterial({ name: 'glass_edge', color: 0xa9c4bb, transparent: true, opacity: 0.4, depthWrite: false });
 const line = new THREE.LineBasicMaterial({ name: 'boundary_line', color: 0xd9bacb, transparent: true, opacity: 0.4 });
+let lit = 1, kept = 1; const lines = () => { edge.color.set(0xa9c4bb).multiplyScalar(lit * kept * 0.62); line.color.set(0xd9bacb).multiplyScalar(lit * kept); };
 /** lines have no light of their own to lose at dusk: this takes it off them */
-export const unlit = (k: number) => { edge.color.set(0xa9c4bb).multiplyScalar(k * 0.62); line.color.set(0xd9bacb).multiplyScalar(k); };
+export const unlit = (k: number) => { lit = k; lines(); };
+/** nor when the view is held back (gi.ts `held`) */
+export const heldLines = (k: number) => { if (Math.abs(k - kept) > 0.004) { kept = k; lines(); } };
 /** what glass and polished metal mirror: the bush and sky as they stand round the building (app.ts takes the picture) */
 export const around = pmremTexture(new THREE.CubeTexture());
 /** how much of that: until there is a picture of the bush it is all sky, which is far brighter than what a window with trees in front of it has to mirror */

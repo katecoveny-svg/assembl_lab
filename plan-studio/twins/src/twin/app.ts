@@ -241,7 +241,7 @@ export class App {
     if (this.built.traced && !new URLSearchParams(location.search).has('plainlight')) {
       const L = this.L = await import('./light');
       this.traced = new L.TracedLight(this.built.traced.opened?.deep); L.useTraced(this.traced); this.traced.prepare(); this.ready = new L.Ready(this.renderer); this.heaven = new L.PlanSky(`${import.meta.env.BASE_URL}../tex/sky/`);
-      this.scene.backgroundNode = this.heaven.node as never;
+      this.scene.backgroundNode = this.heaven.node.mul(this.traced.held as never) as never;
     }
     if (this.built.look === 'editorial') {
       this.editorial = true; this.renderer.toneMapping = this.built.agx ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; this.exposureBase = 0.98;
@@ -290,7 +290,7 @@ export class App {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     this.sun.castShadow = true;
-    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone, (this.renderer as unknown as { hasCompatibility(k: string): boolean }).hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE)); this.first = /[?&]ask\b/.test(location.search) && !this.built.traced!.opened && this.built.traced!.layout?.rooms.length ? 9.25 : null; await this.readRooms(); }
+    if (this.traced) { (this.sun.shadow as unknown as { filterNode: unknown }).filterNode = this.L.sunEdge(fine, this.phone, (this.renderer as unknown as { hasCompatibility(k: string): boolean }).hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE)); this.first = /[?&](ask|sun)\b/.test(location.search) && !this.built.traced!.opened && this.built.traced!.layout?.rooms.length ? (/[?&]sun\b/.test(location.search) ? 8.25 : 9.25) : null; await this.readRooms(); }
     this.initSunUI();
     this.resize();
     if (!new URLSearchParams(location.search).has('nopost')) this.setupPipeline();
@@ -321,7 +321,7 @@ export class App {
     this.initInspector();
     this.initWalk();
     this.initShare();
-    const straight = /[?&]slow\b/.test(location.search) || this.first !== null;
+    const straight = /[?&](slow|sun)\b/.test(location.search) || this.first !== null;
     if (this.traced && !straight) await this.prime();   // whatever has come in the meantime: the garden does
     this.paused = straight && !!this.traced;   // straight to one of its other pages: nothing is drawn until that is ready (drop/slow.mjs, ask.mjs)
     this.renderer.setAnimationLoop(() => this.frame());
@@ -489,6 +489,8 @@ export class App {
   private skyEnv: THREE.RenderTarget | null = null;
   /** how bright it is where the camera stands, beside open ground: the eye opens for the difference */
   private adapt = 1;
+  /** the view is being held back (updateInterior) */
+  private heldBack = false;
   /** the eye also takes some of the colour out of a room's own light */
   private tint = uniform(new THREE.Color(1, 1, 1));
   /** blacks are lifted a trace; in a dim room, with the eye wide open, by no more than that */
@@ -562,16 +564,18 @@ export class App {
     const h = this.L.hour(alt), look = this.heaven!.look(dir, alt), W = 128, H = 64, on = Math.max(h.lamps, this.lampsOn), hung = this.dark || this.built.traced?.opened?.lights.visible === false ? 0 : on; if (!look) return null;
     return { sun: [dir.x, dir.y, dir.z], sunE: h.sun, sky: this.heaven!.globe(W, H, [0.1, 0.11, 0.055], h.sun, dir.y, look), skyW: W, skyH: H, lamps: this.dark ? [] : this.lamps.map((l) => ({ p: l.p, i: l.i * 3.4 * on })), hung: 4.6 * hung, lampColour: [1, 0.78, 0.52], bounces: 5 };
   }
-  /** the sun at an hour of the day being shown: where it is, and how high */
-  sunFor(hour: number) { const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number); return this.sunDir(App.nzToUTC(y, m, d, hour)); }
+  /** the sun at an hour of the day being shown, or of another in the same year (`md`, its month and day): where it is, and how high */
+  sunFor(hour: number, md?: string) { const [y, m, d] = (document.getElementById('sundate') as HTMLInputElement).value.split('-').map(Number), [M, D] = md ? md.split('-').map(Number) : [m, d]; return this.sunDir(App.nzToUTC(y, M, D, hour)); }
   /** what the tracer would be told of an hour that is not the one being shown */
-  lightsAt(hour: number) { const s = this.sunFor(hour); return this.lightsOf(s.v, s.alt); }
+  lightsAt(hour: number, md?: string) { const s = this.sunFor(hour, md); return this.lightsOf(s.v, s.alt); }
   /** the sun moved along to an hour, for a day going by: itself, its shadows and the sky it is in. What bounces off things is somebody else's to see to (light/asked.ts), and what the glass mirrors is left until it stops */
   sunAt(hour: number): boolean {
     const { v, alt } = this.sunFor(hour), h = this.L.hour(alt), f = this.built.focus, top = Math.max(...h.sun, 1e-5); if (!this.heaven!.at(v, alt)) { void this.heaven!.ready(alt); return false; }
     this.sun.position.copy(f).addScaledVector(v, this.built.radius * 3); this.sun.target.position.copy(f); this.sun.color.setRGB(h.sun[0] / top, h.sun[1] / top, h.sun[2] / top); this.sun.intensity = top; this.lastSun = { v, alt };
     if (this.scene.fog) this.scene.fog.color.set(this.heaven!.haze()); this.exposureBase = h.eye; this.day = 1 - h.low; this.L.unlit(Math.min(1, h.sun[1] / 5 + 0.2 * h.sky)); this.stir = Math.max(this.stir, 0.02); this.awake = Math.max(this.awake, 0.4); return true;
   }
+  /** every sky there is, for a sun that is about to be taken from one end of the day to the other */
+  skies() { return Promise.all([50, 14, -3].map((alt) => this.heaven!.ready(alt))); }
   private skyCame!: () => void;
   /** there is a sky, and the plain lights that stood in for it are out */
   private skyIn = new Promise<void>((r) => { this.skyCame = r; });
@@ -588,8 +592,8 @@ export class App {
   }
   /** a picture all round from in front of the building, without it */
   private shoot() {
-    const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), tone = this.renderer.toneMapping; for (const o of hide) o.visible = false; this.renderer.toneMapping = THREE.NoToneMapping;
-    try { cube.update(this.renderer as never, this.scene); } finally { this.renderer.toneMapping = tone; for (const o of hide) o.visible = true; }
+    const cube = this.mirror(), hide = [this.modelRoot, this.highlight].filter((o) => o.visible), tone = this.renderer.toneMapping, view = this.traced!.held, held = view.value; for (const o of hide) o.visible = false; this.renderer.toneMapping = THREE.NoToneMapping; view.value = 1;
+    try { cube.update(this.renderer as never, this.scene); } finally { this.renderer.toneMapping = tone; view.value = held; for (const o of hide) o.visible = true; }
   }
   /** the windows have that to mirror, and take it up over a second or so (frame) */ private clear = false;
   /** takes one for its windows to mirror */
@@ -1544,7 +1548,7 @@ export class App {
   private tmpA = new THREE.Vector3();
   updateInterior(dt: number) {
     // one lamp being watched: the eye is set for its room, wherever in it you look
-    if (this.slow?.on) { const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; this.veil.value = Math.min(1, 3 / r.toneMappingExposure); c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; } this.veil.value = 1;
+    if (this.slow?.on) { if (this.heldBack) { this.traced!.held.value = 1; this.traced!.roomy.value = 0; this.L.heldLines(1); this.heldBack = false; } const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; this.veil.value = Math.min(1, 3 / r.toneMappingExposure); c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; } this.veil.value = 1;
     // something is being tried in place of something else: the eye holds still, or it would hide the difference
     if (this.asked?.steady) return;
     if (!this.interiors) {
@@ -1576,11 +1580,13 @@ export class App {
       if (asked && !here && roofed(p)) return;   // (part way through a wall)
       const eyes = [here, this.playing || this.walk.on ? (roofed(ahead) ? this.traced.level(ahead) : null) : here].map((v) => {
         if (!v) return [asked ? 2.3 : 1, 1, 1, 1];   // (a deck under trees is asked after to be seen, and is shown as if one had stood on it a while)
-        const e = this.eyeFor(v, asked ? 11 : undefined); e[0] *= (asked ? 1.22 : 1) / this.exposureBase; return e;
+        const e = this.eyeFor(v, asked ? 11 : undefined); e[0] *= (asked ? 1.22 : 1) / this.exposureBase; const q = asked?.grade?.[asked.lit ? 'lamps' : 'day']; if (q) { e[0] *= q[0]; for (let i = 1; i < 4; i++) e[i] = (1 + (e[i] - 1) * q[1]) * (1 + q[2] * [1, 0, -1.7][i - 1]); } return e;
       });
-      const g = this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
+      const g = asked && this.traced.fading ? 1 - Math.exp(-dt / 0.06) /* (lamps coming on: the eye goes with them, or the room would flash) */ : this.playing || this.walk.on ? 1 - Math.exp(-dt / 0.6) : k, to = (i: number) => (eyes[0][i] + eyes[1][i]) / 2, c = this.tint.value as THREE.Color, near = Math.abs(to(0) - this.adapt) < 0.01 ? 1 : g;
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;
       this.renderer.toneMappingExposure = this.exposureBase * this.adapt; this.labelsEl.style.opacity = String(1 - f);
+      // the wider the eye is open for a room, the more what is outside its windows would burn out: a photographer holds the view back
+      const view = asked?.grade?.view, held = view ? Math.max(0.24, Math.min(1, Math.pow(view / Math.max(this.adapt, 0.01), 1.3))) : 1; if (view || this.heldBack) { this.traced.held.value = this.traced.glare.value = held; this.traced.roomy.value = view ? 1 : 0; this.L.heldLines(held); this.heldBack = !!view; }
       return;
     }
     this.renderer.toneMappingExposure = this.exposureBase * (1 + (this.editorial ? 0.22 : 1.3) * f);

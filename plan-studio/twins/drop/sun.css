@@ -1,0 +1,38 @@
+/* Room sunlight: a window of sky over the room, with the sun in it. Drag the sun, or touch the room to bring it there. */
+.sunsky{position:absolute;z-index:12;left:50%;top:max(16px,env(safe-area-inset-top));width:min(620px,calc(100vw - 560px));translate:-50% 0;margin:0;font-family:Instrument,'Instrument Sans',system-ui,sans-serif;color:#33212f;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 14px 22px rgb(33 18 31/.26))}
+.sunsky__win{position:relative;height:clamp(140px,21vh,192px);border:5px solid #fffdfb;border-radius:46px;overflow:hidden;background:linear-gradient(#79bdea,#e4f0f4);cursor:pointer;touch-action:none}
+.sunsky__win::after{content:'';position:absolute;inset:0;border-radius:41px;pointer-events:none;box-shadow:inset 0 3px 9px rgb(33 40 80/.28),inset 0 0 0 1px rgb(33 40 80/.10)}
+.sunsky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sunsky__sun{--sun:255,247,220;--core:255,255,255;position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none;cursor:grab;will-change:transform}
+.sunsky__sun::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 44% 38%,rgb(var(--core)) 0 26%,rgb(var(--sun)) 74%);box-shadow:0 0 0 7px rgba(var(--sun),.34),0 0 26px 10px rgba(var(--sun),.78),0 0 64px 24px rgba(var(--sun),.42);transition:scale .28s cubic-bezier(.3,1.7,.5,1),box-shadow .28s}
+.sunsky__win:hover .sunsky__sun::before{scale:1.08}
+.sunsky.held .sunsky__win,.sunsky.held .sunsky__sun{cursor:grabbing}.sunsky.held .sunsky__sun::before{scale:1.16;box-shadow:0 0 0 11px rgba(var(--sun),.38),0 0 34px 15px rgba(var(--sun),.85),0 0 84px 34px rgba(var(--sun),.5)}
+.sunsky__sun:focus-visible{outline:3px solid #21121f;outline-offset:6px}
+.sunsky__when{position:absolute;left:50%;bottom:-23px;translate:-50% 0;display:flex;align-items:baseline;gap:9px;height:46px;margin:0;padding:0 21px;border-radius:23px;background:#fffdfb;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.sunsky__when b{font-size:27px;font-weight:600;line-height:46px;letter-spacing:-.045em}.sunsky__when span{font-size:16px;font-weight:500;letter-spacing:-.012em}
+@media (max-width:1020px){.sunsky{top:calc(max(16px,env(safe-area-inset-top)) + 68px);width:min(620px,calc(100vw - 28px))}}
+@media (max-width:760px){.sunsky{top:calc(max(16px,env(safe-area-inset-top)) + 60px);width:calc(100vw - 24px)}.sunsky__win{height:clamp(118px,17.5vh,148px);border-width:4px;border-radius:36px}.sunsky__win::after{border-radius:32px}.sunsky__sun{width:38px;height:38px;margin:-19px 0 0 -19px}.sunsky__when{height:40px;bottom:-20px;padding:0 17px;gap:7px;border-radius:20px}.sunsky__when b{font-size:23px;line-height:40px}.sunsky__when span{font-size:14.5px}}
+
+/* while the house is still being drawn the sun is up already, and breathes */
+.sunsky.waiting{pointer-events:none}.sunsky.waiting .sunsky__sun::before{animation:sun-breathes 1.9s ease-in-out infinite alternate}@keyframes sun-breathes{to{scale:1.22}}
+.sunny:not(.sunbegun) .sunsky:not(.waiting) .sunsky__sun::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid #fff;animation:sun-calls 2.6s cubic-bezier(.2,.6,.3,1) infinite}@keyframes sun-calls{from{scale:.7;opacity:.95}to{scale:2;opacity:0}}
+.sunsky.no{animation:sun-no .42s}@keyframes sun-no{20%{margin-left:-9px}45%{margin-left:8px}70%{margin-left:-4px}}
+/* what was touched, and when the sun is on it */
+.sunmarks{position:absolute;inset:0;z-index:10;width:100%;height:100%;pointer-events:none;overflow:hidden}.sunmarks path{fill:rgb(255 214 110/.34);stroke:#fff;stroke-width:3;paint-order:stroke;filter:drop-shadow(0 0 3px rgb(33 18 31/.65))}
+.suntag{position:absolute;z-index:11;left:0;top:0;margin:0;padding:0 17px;height:42px;border-radius:21px;background:#fffdfb;box-shadow:0 8px 22px -10px rgb(33 18 31/.5);font:500 16px/42px Instrument,system-ui,sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;color:#33212f;white-space:nowrap;pointer-events:none;will-change:transform}.suntag b{font-weight:600;margin-right:5px}.suntag.none{color:#756771}
+/* one line, until the first touch */
+.sunhint,.sundock{display:none}
+.sunny .sunhint{display:block;position:absolute;z-index:11;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 88px);translate:-50% 0;margin:0;padding:.6em 1.25em .64em;border-radius:26px;background:#f9f6f2;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);font:500 18px/1.35 Instrument,system-ui,sans-serif;letter-spacing:-.012em;color:#33212f;white-space:nowrap;pointer-events:none;transition:opacity .4s,translate .4s}.sunbegun .sunhint{opacity:0;translate:-50% 8px}
+/* the rooms */
+.sunny .sundock:not([hidden]){position:absolute;z-index:12;left:50%;bottom:max(22px,env(safe-area-inset-bottom));translate:-50% 0;box-sizing:border-box;display:flex;gap:9px;width:max-content;max-width:calc(100vw - 24px);padding:8px 9px 11px;border-radius:40px;background:linear-gradient(#ddd0cd,#eae1dd);box-shadow:inset 0 3px 8px rgb(70 36 52/.26),inset 0 -1px 0 rgb(255 255 255/.8),0 0 0 1px rgb(255 252 249/.75),0 12px 30px -12px rgb(33 18 31/.55);overflow-x:auto;scrollbar-width:none}
+.sundock button{flex:none;min-height:56px;margin:0;padding:0 20px;border:0;border-radius:28px;background:linear-gradient(#fffefc,#f3eae6);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px -1px rgb(110 72 86/.24),0 2px 0 #cdb9b8,0 4px 5px -1px rgb(33 18 31/.24),0 12px 22px -12px rgb(33 18 31/.55);font:500 16px/1 Instrument,system-ui,sans-serif;letter-spacing:-.012em;color:#33212f;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:box-shadow .16s,translate .16s}
+.sundock.pics button{width:60px;height:60px;padding:4px;border-radius:30px}.sundock img{display:block;width:52px;height:52px;border-radius:26px;object-fit:cover}
+.sundock button[aria-pressed=true]{background:radial-gradient(95% 105% at 50% -12%,#8a6680 0,#4a2e46 34%,#21121f 72%);color:#f9f6f2;translate:0 2px;box-shadow:inset 0 3px 7px rgb(8 2 8/.5),0 0 0 #10070e,0 1px 0 rgb(255 255 255/.7)}
+.sundock button:focus-visible{outline:2.5px solid #21121f;outline-offset:2px}
+/* the page round it. The picture that is there first, and behind the chooser, is the one the room opens on */
+html.sunfirst body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/sun-wide.webp?v=2)!important}@media (max-aspect-ratio:1/1){html.sunfirst body[data-project=plan] .stage>.dropzone.dropzone{background-image:url(media/sun-tall.webp?v=2)!important}}
+#slowLeave,#slowOpen{display:none}.sunny .stage canvas#c{cursor:grab;touch-action:none}.sunny .stage canvas#c:active{cursor:grabbing}
+.sunny :is(.board,.compass,#labels,#tip,#inspect,#pbChip,.leave,#dropYourOwnHdr,#panelToggle,.gauge+.gauge),.sunny .stage>.status{display:none!important}.sunny #slowLeave{display:inline-flex}:is(.sunfirst,.sunny) .hint{display:none!important}@media (min-width:1021px) and (max-width:1420px){.sunny .mark span{display:none}}
+body:not(.sunny):not(:has(.dropzone)) .sunsky:not(.waiting){display:none}html.live body:not(.sunny) .sunsky,body:has(.dropzone) .sunsky,html.own .sunsky.waiting{display:none}
+@media (max-width:760px){.sunny .sundock:not([hidden]){bottom:max(14px,env(safe-area-inset-bottom))}.sunny .sunhint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 86px);font-size:16px}.suntag{height:38px;line-height:38px;font-size:15px;padding:0 14px}}
+@media (prefers-reduced-motion:reduce){.sunsky.waiting .sunsky__sun::before,.sunny:not(.sunbegun) .sunsky:not(.waiting) .sunsky__sun::after,.sunsky.no{animation:none}}
