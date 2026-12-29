@@ -173,7 +173,7 @@ async function ask(text,known){
  try{await(DO[q.kind]??DO.no)(q,me)}catch(e){console.warn('that could not be answered',e);if(me===turn)say('Something went wrong working that out. Try asking it another way.')}
  if(me!==turn||!on)return;busy(false);body.classList.remove('ask-wait');if(q.kind!=='no')last=q;next(q)
 }
-$('askForm').addEventListener('submit',e=>{e.preventDefault();ask(box.value.trim()||hint)});box.addEventListener('focus',()=>{typing++;if(box.dataset.own){box.value='';delete box.dataset.own}});box.addEventListener('input',()=>{typing++;delete box.dataset.own})
+$('askForm').addEventListener('submit',e=>{e.preventDefault();const own=box.dataset.own;delete box.dataset.own;ask(own?FIRST:box.value.trim()||hint||FIRST)});box.addEventListener('focus',()=>{typing++;if(box.dataset.own){box.value='';delete box.dataset.own}});box.addEventListener('input',()=>{typing++;delete box.dataset.own})
 /** left alone, it asks something itself */
 async function first(){const me=++typing;await wait(700);for(let i=1;i<=FIRST.length;i++){if(me!==typing||!on)return;box.dataset.own=1;box.value=FIRST.slice(0,i);await wait(FIRST[i-1]===' '?70:34)}await wait(420);if(me!==typing||!on)return;delete box.dataset.own;ask(FIRST)}
 
