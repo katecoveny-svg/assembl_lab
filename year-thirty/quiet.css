@@ -1,0 +1,24 @@
+/* Thirty years as one line over the picture, with a tree on it that grows. */
+html.quiet main,html.quiet .years{height:100%!important}
+html.quiet .stage{position:fixed!important;inset:0;height:auto!important;min-height:0!important}
+html.quiet #scene{touch-action:none}
+html.quiet .board{left:0!important;right:0!important;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 94px)!important;max-width:min(760px,calc(100vw - 48px))!important;margin:0 auto!important;padding:0!important;display:block!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important}
+html.quiet .board>:not(.scrub){display:none!important}
+.quiet .scrub{--y:0;margin:0!important}
+.quiet .scrub input{height:56px;opacity:0}
+.quiet .scrub::before{content:"";position:absolute;left:0;right:0;top:26px;height:4px;border-radius:2px;background:linear-gradient(90deg,#fffdfb calc(var(--y)*100%),rgb(255 253 251/.5) 0);box-shadow:0 1px 6px rgb(33 18 31/.45)}
+.quiet .ticks{display:none}
+.quiet .grow{position:absolute;left:calc(28px + var(--y)*(100% - 56px));top:0;width:56px;height:56px;margin-left:-28px;border-radius:28px;background:#f9f6f2;box-shadow:0 8px 26px -8px rgb(33 18 31/.6);display:grid;place-items:end center;padding-bottom:9px;pointer-events:none}
+.quiet .scrub:has(input:focus-visible) .grow{outline:3px solid #21121f;outline-offset:3px}
+.quiet .grow svg{width:40px;height:40px;overflow:visible;transform-origin:50% 100%;scale:calc(.42 + var(--y)*.62)}
+.quiet .grow path{fill:#4d6b45;stroke:none}.quiet .grow path.w{fill:none;stroke:#6b4a3a;stroke-width:1.7;stroke-linecap:round}.quiet .grow circle{fill:#b5433b;opacity:clamp(0,calc((var(--y) - .55)*5),1)}
+.quiet .grow b{position:absolute;bottom:calc(100% + 10px);left:50%;translate:-50% 0;padding:0 14px;border-radius:18px;font:600 19px/36px Instrument,system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;background:#f9f6f2;color:#33212f;box-shadow:0 8px 26px -12px rgb(33 18 31/.5)}
+html.quiet .q-line{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 212px)}
+.q-sheet .note{display:block;min-height:0;margin:0 0 16px}.q-sheet .note h2{font-size:23px;white-space:normal;margin-bottom:6px}.q-sheet .note p{font-size:15.5px;line-height:1.45}.q-sheet .note .tag{margin-top:8px;font-size:14px}
+.q-sheet .row{display:block;border:0;margin:0;padding:0}.q-sheet .sheet{position:static;display:block;background:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}.q-sheet .what{display:none}
+.q-sheet .pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.q-sheet .pick legend{display:block;float:none;width:100%;margin:0 0 6px}.q-sheet .pick span{background:#efe6e4;min-height:42px}.q-sheet .pick input:checked+span{background:#21121f}
+.q-sheet .paper{padding:20px 0 0;background:none;border-top:1px solid rgb(51 33 47/.14);margin-top:18px}
+.q-sheet .paper h2{font-size:23px;max-width:none;letter-spacing:-.03em;margin:0}.q-sheet .paper .lede{font-size:15.5px;margin-top:8px}
+.q-sheet :is(.needs,.pair,.trio,.facts){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}.q-sheet .trio img{aspect-ratio:3/2;object-fit:cover}.q-sheet .needs>div{padding-top:12px}.q-sheet .needs dt,.q-sheet .facts dt{font-size:16px}.q-sheet :is(.needs dd,.facts dd,figcaption){font-size:14.5px}.q-sheet .facts>div{padding:0}
+.q-sheet figure{margin:0}.q-sheet img{max-width:100%;height:auto;border-radius:16px}.q-sheet .end{background:none;color:inherit;padding:16px 0 0}.q-sheet .own__go a{display:inline-flex}
+@media (max-width:760px){html.quiet .board{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px)!important;max-width:calc(100vw - 32px)!important}html.quiet .q-line{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 196px)}}

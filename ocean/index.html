@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d2528">
-<title>Ocean Studio · assembl lab</title>
+<title>Hauraki Gulf reef | assembl lab</title>
 <meta name="description" content="Swim as a moon jelly, snapper, blue maomao or kahawai on a simulated Hauraki Gulf reef. Model the daylight exposure of a coastal ledge with Auckland tide predictions.">
 <link rel="stylesheet" href="studio.css?v=base5">
 <!-- Keep the controls and their layout in the same document version. -->
@@ -245,6 +245,13 @@
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 </style>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<script>{const q=new URLSearchParams(location.search);if(!['shore','film'].includes(q.get('mode'))&&!q.has('at')&&q.get('still')!=='1'&&!q.has('gl'))document.documentElement.classList.add('quiet')}</script>
+<style>
+html.quiet #scene>:is(header,#display,#dive,#launch){display:none!important}
+html.quiet #scene,html.quiet #c{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;margin:0!important}
+.q-sheet #games{display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 12px}.q-sheet :is(#games button,.q-links a){display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;border:0;text-decoration:none}.q-sheet .q-links{display:flex;flex-wrap:wrap;gap:6px}
+</style>
 </head>
 <body>
 <main id="scene">
@@ -353,5 +360,13 @@
 <script type="module" src="enter.mjs?v=shoal7"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
+<script type="module">
+if(document.documentElement.classList.contains('quiet')){
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
+const $=s=>document.querySelector(s),links=document.createElement('div');links.className='q-links';links.innerHTML='<a href="/waitemata-tides/">Tides on a real beach</a><a href="?mode=shore">The shore study</a>'
+const up=new Promise(ok=>{const t=setInterval(()=>{if(document.querySelectorAll('#swimmers button').length>2&&!$('#dive').hidden){clearInterval(t);ok()}},150)})
+const q=quiet({name:'Hauraki Gulf reef',line:'Tap a fish to swim with it.',about:'An illustrative reef, drawn live in your browser. The fish are modelled and where they swim is made up.',wait:up.then(()=>({more:['#games',links],dock:[...document.querySelectorAll('#swimmers button')].map(b=>({label:b.getAttribute('aria-label')||b.textContent.trim(),pic:'/ocean/dock-'+(b.id||b.dataset.id||b.textContent.trim().toLowerCase().replace(/[^a-z]+/g,'-'))+'.webp?v=1',go:()=>b.click(),is:()=>b.getAttribute('aria-pressed')==='true'}))}))})
+}
+</script>
 </body>
 </html>

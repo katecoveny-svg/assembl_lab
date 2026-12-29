@@ -25,6 +25,18 @@
 <link rel="stylesheet" href="page.css?v=1">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <script type="module" src="assets/year.js?v=2" onerror="document.documentElement.classList.add('flat','failed')"></script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="quiet.css?v=1">
+<script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const $=s=>document.querySelector(s),pick=(n,v)=>$(`[name=${n}][value="${v}"]`),P='/year-thirty/media/'
+const choose=(label,n,v,pic)=>({label,pic:P+pic+'.webp?v=1',go:()=>pick(n,v).click(),is:()=>pick(n,v).checked})
+quiet({name:'House in 30 years',line:'Drag through thirty years.',more:['#note','.board .row','#why','#stakes','#sure','#yours','#how','.end'],gone:['.top'],dock:[
+ {label:'Play thirty years',icon:'play',hush:1,face:()=>/stop|pause/i.test($('#play').textContent)?'stop':'play',go:()=>$('#play').click()},'|',
+ choose('Cedar','clad',0,'wall-cedar'),choose('Painted','clad',1,'wall-paint'),choose('Steel','clad',2,'wall-steel'),'|',
+ choose('The garden','stand','garden','stand-garden'),choose('The cool side','stand','south','stand-south'),choose('The bedroom','stand','bed','stand-bed')]})
+const box=$('.scrub'),year=$('#year');box.insertAdjacentHTML('beforeend','<div class="grow" aria-hidden="true"><b></b><svg viewBox="0 0 40 40"><path class="w" d="M20 40V27M20 33l-7-8M20 31l8-8M20 28l-1-8"/><path d="M3.500 21.500c-1-5 2.500-8.500 6-9 .5-4.500 5-7.500 9.500-6.500 3-3 9-2.500 10.500 1.500 4.500 0 8.500 3.500 7.500 8 1.500 4-1.500 7-5.500 6.500-3 2.500-7 2-9 .5-2.500 2-6.500 2-8.500 0-3.500 1.500-9 1.500-10.500-1z"/><circle cx="10" cy="17" r="1.600"/><circle cx="16.500" cy="12" r="1.700"/><circle cx="24" cy="10" r="1.600"/><circle cx="30.500" cy="14.500" r="1.700"/><circle cx="22" cy="18" r="1.500"/><circle cx="33" cy="19.500" r="1.300"/></svg></div>')
+const label=box.querySelector('.grow b'),when=$('#when');let was=-1;(function tick(){requestAnimationFrame(tick);const y=+year.value,t=when.textContent;if(y!==was){was=y;box.style.setProperty('--y',(y/30).toFixed(4))}if(label.textContent!==t)label.textContent=t})()
+</script>
 </head>
 <body>
 <a class="skip" href="#why">Skip to what it’s for</a>

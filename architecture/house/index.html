@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <meta charset="utf-8">
+<script>{const q=new URLSearchParams(location.search),v=(q.get('view')||'').toLowerCase(),k=q.get('study')==='lighting'?'lamp':q.get('study')||['coastal','pavilion'].includes(q.get('house'))||(v&&v!=='exterior')?'':q.get('time')==='dusk'?'tent-dusk':'tent';if(k)for(const [n,f] of [['--still',''],['--tall','-tall']])document.documentElement.style.setProperty(n,'url(/architecture/house/dock/open-'+k+f+'.webp?v=1)')}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>House studio · assembl</title>
+<title>House designer | assembl lab</title>
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <script type="importmap">
 {"imports":{"three":"/lab/v3/r187/three.mjs","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","three/addons/controls/OrbitControls.js":"/lab/v3/r187/controls/OrbitControls.js","three/addons/objects/Reflector.js":"/lab/v3/r187/objects/Reflector.js","three/addons/geometries/RoundedBoxGeometry.js":"/lab/v3/r187/geometries/RoundedBoxGeometry.js","three/addons/utils/BufferGeometryUtils.js":"/lab/v3/r187/utils/BufferGeometryUtils.js"}}
@@ -139,6 +140,7 @@
   #studio-start progress{display:block;accent-color:#8b5c49;width:min(240px,60vw);height:6px;margin:18px auto}
 </style>
 <link rel="stylesheet" href="/shared/design/front.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="/shared/quiet/studio.css?v=1">
 <header><a href="/" aria-label="assembl">assembl.</a><h1>house</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
   <div role="status"><span>assembling</span><progress aria-label="assembling House studio"></progress></div>
@@ -221,4 +223,5 @@
 <script type="module" src="../../shared/design/loading.mjs?v=gulf1"></script>
 <script type="module" src="../../shared/design/clip.mjs?v=take1"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
+<script type="module" src="quiet.mjs?v=1"></script>
 </html>

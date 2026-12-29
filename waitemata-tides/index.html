@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Waitematā tides · assembl lab</title>
+<title>Tides | assembl lab</title>
 <meta name="description" content="Watch Auckland's tide come in over Cheltenham Beach as it was surveyed, metre by metre. Drag the day, tap the sand, and see when a spot goes under.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Waitematā tides · assembl lab">
@@ -22,6 +22,11 @@
 <link rel="stylesheet" href="watch.css?v=light2">
 <link rel="stylesheet" href="page.css?v=bay1">
 <script type="module" src="page.js?v=bay2"></script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="/shared/quiet/day.css?v=1">
+<script type="module">
+import {day} from '/shared/quiet/day.mjs?v=1'
+day({name:'Tides',line:'Drag the tide.',then:'Now tap the sand.',more:['#week','#real'],lift:['#lift','See it from above']})
+</script>
 </head>
 <body>
 <a class="skip" href="#week">Skip to the week's tides</a>

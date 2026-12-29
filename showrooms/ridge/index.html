@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#262523">
-<title>Architectural walkthrough | assembl.</title>
+<title>Waiheke Ridge House | assembl lab</title>
 <meta name="description" content="Explore a three-level timber house in 3D. An interpretation of Tuarangi by TOA Architects set in an imagined coastal garden.">
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="ridge.css?v=bay23">
@@ -55,6 +55,12 @@
     for(const name of ['oak_veneer_01','walnut_veneer'])warm('/architecture/house/materials/'+name+'-diff.webp','image')
   }
 </script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>
+html.quiet #stage>:is(header,footer,#walkbar){display:none!important}
+html.quiet main,html.quiet #stage{height:100%!important}
+.q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.q-sheet .q-acts button{min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500}
+</style>
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -131,5 +137,12 @@
 </main>
 <noscript>Enable JavaScript to explore this house in three dimensions.</noscript>
 <script type="module" src="app.mjs?v=bay23"></script>
+<script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const $=s=>document.querySelector(s),acts=document.createElement('div');acts.className='q-acts'
+for(const [id,t] of [['design','Change the finishes'],['doors','Open or close the doors'],['section','Cut it open'],['brief','The brief, and whose design it is']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}
+const room=(label,n,pic)=>({label,pic:'/showrooms/ridge/dock-'+pic+'.webp?v=1',go:()=>$('[data-stop="'+n+'"]').click(),is:()=>$('[data-stop="'+n+'"]').getAttribute('aria-pressed')==='true'})
+const q=quiet({name:'Waiheke Ridge House',line:'Tap a room to walk in.',credit:'Architecture reference: Tuarangi by TOA Architects. 3D interpretation by assembl.',about:'The ridge it stands on, the garden and the finishes are illustrative. The bay is real.',more:[acts],dock:[room('Outside',0,'out'),room('Living room',1,'living'),room('Kitchen',2,'kitchen'),room('Bedroom',3,'suite'),room('The bay',4,'bay'),room('Garden',5,'garden'),'|',{label:'Change the light',icon:'sun',hush:1,go:()=>$('#day').click()}]})
+</script>
 </body>
 </html>

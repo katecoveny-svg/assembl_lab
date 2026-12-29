@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Piopiotahi / Milford Bioluminescent Fjord — assembl. lab</title>
+<title>Fiordland at night | assembl lab</title>
 <meta name="description" content="Interactive 3D Milford Sound (Piopiotahi) bioluminescent fjord in Three.js: Mitre Peak, shader waterfalls, drifting mist, Matariki star dome, and pointer-reactive Noctiluca water wakes.">
 <style>
   *{box-sizing:border-box}
@@ -107,6 +107,15 @@
   }
 }
 </script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>
+html.quiet body>:is(header,footer,#launch){display:none!important}
+.q-sheet :is(.actions,#route){display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 10px!important;position:static}
+.q-sheet button:not(.q-shut){min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;border:0}
+.q-sheet label{display:flex;justify-content:space-between;margin:10px 0 4px;font-size:15px;color:#33212f}.q-sheet input[type=range]{width:100%;accent-color:#21121f}
+.q-sheet aside{position:static!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;width:auto!important;color:#33212f;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.q-sheet :is(#caption,aside p){position:static;font-size:15px;color:#5f4f5b;margin:0 0 12px;text-shadow:none;max-width:none;text-align:left}
+</style>
 </head>
 <body>
 <canvas id="stage" aria-label="Milford Sound at night. Drag to orbit or touch the water to create luminous ripples."></canvas>
@@ -891,4 +900,10 @@ if (view.searchParams.has('still')) {
   retry.href = view.href;
   retry.textContent = 'Open the 3D fiord';
 } else start().catch(failed);
-</script></body></html>
+</script><script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const $=s=>document.querySelector(s),press=s=>$(s).click(),mood=(label,id,sw)=>({label,swatch:sw,go:()=>press('[data-preset='+id+']'),is:()=>{const b=$('[data-preset='+id+']');return b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')||b.classList.contains('active')}})
+const up=new Promise((ok,no)=>{const t=setInterval(()=>{if(document.body.classList.contains('live')){clearInterval(t);ok()}else if(document.body.classList.contains('fallback')){clearInterval(t);no()}},150)})
+quiet({name:'Fiordland at night',line:'Stroke the water.',wait:up,about:'An imagined night on Piopiotahi, Milford Sound, drawn live in your browser.',more:['#route','#options aside'],dock:[mood('Night','biolum','radial-gradient(circle at 40% 75%,#48e5dd 0 12%,#0f3b52 45%,#081a2c)'),mood('Aurora','aurora','linear-gradient(170deg,#123048 15%,#46d9a0 48%,#7b5bd0 70%,#0b1f33)'),mood('Dawn','dawn','linear-gradient(180deg,#8fa9cf,#f2b9a0 62%,#40566f)'),'|',{label:'Light the whole fiord',icon:'<path d="M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18.500c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 3v5M7 5.500l2 3M17 5.500l-2 3"/>',go:()=>press('#btnPulse')},{label:'The next lookout',icon:'walk',hush:1,go:()=>press('#forward')}]})
+</script>
+</body></html>

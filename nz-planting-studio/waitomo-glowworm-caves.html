@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Titiwai — Waitomo glow-worm caves · assembl lab</title>
+<title>Glow-worm caves | assembl lab</title>
 <meta name="description" content="Drift by boat under the glow-worms of a Waitomo-style cave, switch the lamp off and let the glow carry the cave. Sourced notes on titiwai. Drawn live in your browser with three.js — not a photograph." />
 <meta property="og:title" content="Titiwai — Waitomo glow-worm caves" />
 <meta property="og:description" content="Lights out under thousands of glow-worms. Drawn live in your browser — not a photograph." />
@@ -160,6 +160,12 @@
 nav.bar :is(a,button):focus-visible{outline:2px solid #b1f5ff;outline-offset:2px}
 @media(max-width:800px){nav.bar :is(.mark,button){min-height:44px;min-width:44px}}
 </style>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>
+html.quiet body>:is(.bar,.proof,.hint){display:none!important}
+.q-sheet .col{all:unset;display:block}.q-sheet .col *{opacity:1!important;transform:none!important;animation:none!important;transition:none!important;color:#33212f;text-shadow:none}
+.q-sheet .col h2{font:600 23px/1.2 Instrument,system-ui,sans-serif;letter-spacing:-.03em;margin:14px 0 8px}.q-sheet .col h3{font:600 17px/1.3 Instrument,system-ui,sans-serif;letter-spacing:-.02em;text-transform:none;margin:20px 0 6px}.q-sheet .col :is(p,li){font:400 15px/1.5 Instrument,system-ui,sans-serif;color:#5f4f5b;margin:0 0 8px;max-width:none}.q-sheet .col ol{margin:0;padding:0 0 0 18px}.q-sheet .col .refs{padding:0;list-style:none}.q-sheet .col a{text-decoration:underline}
+</style>
 </head>
 <body>
 <canvas id="c" aria-label="A boat on still black water in a limestone cave, under dense colonies of blue-green glow-worm lights with beaded silk threads, mirrored in the water"></canvas>
@@ -240,6 +246,12 @@ nav.bar :is(a,button):focus-visible{outline:2px solid #b1f5ff;outline-offset:2px
   });
   addEventListener('pointerdown', function () { document.body.classList.add('used'); }, { once: true });
   addEventListener('wheel', function () { document.body.classList.add('used'); }, { once: true, passive: true });
+</script>
+<script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const $=s=>document.querySelector(s),on=id=>$('#'+id).getAttribute('aria-pressed')==='true',tap=(label,id,icon)=>({label,icon,go:()=>$('#'+id).click(),is:()=>on(id)})
+const q=quiet({name:'Glow-worm caves',line:matchMedia('(pointer:coarse)').matches?'Swipe to drift.':'Scroll to drift.',about:'Drawn live in your browser. The cave is made up; what is written here about the glow-worms is not.',more:['#fold .col'],dock:[tap('Closer','bClose','near'),tap('Sound','bSound','sound'),tap('Lights out','bDark','moon')]})
+let told=false;for(const n of ['wheel','touchmove'])addEventListener(n,()=>{if(told)return;told=true;setTimeout(()=>q.say('Now tap the roof.',4200),2600)},{passive:true})
 </script>
 </body>
 </html>

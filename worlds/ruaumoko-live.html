@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Rūaumoko Live — 3D Seismic Atlas of Aotearoa | assembl. lab</title>
+  <title>Live earthquakes | assembl lab</title>
   <meta name="description" content="Explore GeoNet earthquakes in a 3D relief model of Aotearoa. Inspect event depths and see the geographic section. Not an alert service.">
-  <meta name="theme-color" content="#071318">
+  <meta name="theme-color" content="#f6efeb">
   <link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png">
   <script type="importmap">
   {
@@ -16,6 +16,8 @@
   }
   </script>
 <link rel="stylesheet" href="./ruaumoko/section.css?v=atlas3">
+<script>if(new URLSearchParams(location.search).get('embed')==='hero')document.documentElement.classList.remove('quiet')</script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="./ruaumoko/quiet.css?v=1">
 </head>
 <body>
 <canvas id="c" aria-label="Drag to rotate the terrain, pinch to zoom or select a quake below."></canvas>
@@ -69,6 +71,19 @@
 <p><a href="https://www.assembl.co.nz/#start">Put this on your site</a></p>
 </dialog>
 <div id="toast" role="status"></div>
-<script type="module" src="./ruaumoko/section.js?v=relief4"></script>
+<script type="module" src="./ruaumoko/section.js?v=relief5"></script>
+<script type="module">
+if(document.documentElement.classList.contains('quiet')){
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
+const $=id=>document.getElementById(id),on=id=>$(id).getAttribute('aria-pressed')==='true',P='/worlds/ruaumoko/dock-',acts=document.createElement('div');acts.className='q-acts'
+for(const [id,t] of [['browse','Every quake'],['chosen','This one at GeoNet'],['details','How to read it'],['btn-share','Copy link'],['btn-still','Save the picture'],['btn-rec','Film ten seconds']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>$(id).click();acts.append(b)}
+const look=(label,id,pic)=>({label,hush:1,pic:P+pic+'.webp?v=1',go:()=>$(id).click(),is:()=>on(id)})
+const q=quiet({name:'Earthquakes',line:'Tap a quake.',fades:false,credit:'GeoNet. Not an alert service.',about:'The latest earthquakes from GeoNet, each where it was and how deep.',more:['.key',acts],dock:[look('Tilted','relief','tilt'),look('From above','map','above'),look('Cut through','section','cut'),'|',{label:'Biggest',text:'Biggest',go:()=>$('largest').click()},{label:'Deepest',text:'Deepest',go:()=>$('deep').click()}]})
+const live=document.createElement('div');live.className='q-pill q-live';q.right.prepend(live)
+let used=false,was='';const words=()=>{const m=$('mag').textContent,p=$('place').textContent,w=$('when').textContent;if(!/^M/.test(m))return'';return m+', '+p+(innerWidth<760?'':', '+w.replace(' deep · ',' down, ').replace(' NZ',''))}
+const read=()=>{const w=words(),t=$('current').textContent||($('feed').textContent||'').split(' · ')[0];live.innerHTML='<i></i><span></span>';live.lastChild.textContent=t==='Live'?'Live':t;live.firstChild.hidden=t!=='Live';if(w&&w!==was){const first=!was;was=w;if(!first||used)q.say(w,0);else setTimeout(()=>{used=true;q.say(was,0)},4200)}}
+new MutationObserver(read).observe(document.querySelector('.dashboard'),{subtree:true,childList:true,characterData:true});new MutationObserver(read).observe(document.querySelector('.status'),{subtree:true,childList:true,characterData:true});read()
+}
+</script>
 </body></html>
 

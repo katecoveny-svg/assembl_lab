@@ -138,7 +138,7 @@ function panel(tab,s,{field,action,note,update,view}){
 const hullColours=['Titanium','Midnight','Porcelain','Harbour blue','Graphite','Sea mist','Kauri bronze','Deep jade','Pacific pearl']
 const query=new URLSearchParams(location.search)
 const hull=query.get('hull')
-const selected=hullColours.includes(hull)?{hull}:{}
+const selected={hull:hullColours.includes(hull)?hull:'Pacific pearl'}
 const tour=query.get('tour')==='1'
 if(tour){
   const a=document.getElementById('tour-link')
@@ -158,7 +158,7 @@ const sample=new URLSearchParams(location.search).get('load')
 const cargo=sample==='rib'?Object.keys(craft)[0]:sample==='spark'?Object.keys(craft)[1]:'Clear'
 function opening(){
   if(tour)return {...initial(),...startLayout,...changeSize(),...readChoices(query)}
-  return {...initial(place),...startLayout,...changeSize(sizes.find(m=>m.id===choice)),
+  return {...initial(place),light:'Afternoon',...startLayout,...changeSize(sizes.find(m=>m.id===choice)),
     ...(first?.startsWith('Upper ')?{style:'Flybridge'}:{}),
     ...(choice==='65ft'?{length:19.812,style:'Flybridge'}:{}),...presentation(query),...selected,cargo,
     ...(query.get('demo')==='radar'?{sounder:'Radar',drive:'Panoramic'}:{}),
