@@ -62,13 +62,16 @@ export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},so
  function tell(){const s=now(),t=clock(s.h),d=`${s.day} ${s.month}`;if(shown!==t+d){shown=t+d;big.textContent=t;small.textContent=d;sun.setAttribute('aria-valuenow',s.h.toFixed(2));sun.setAttribute('aria-valuetext',`${t}, ${d}`)}return s}
  let last={h:0,month:'',up:true}
  function put(nh,nf,how){f=clamp(nf,0,STEPS);const e=how==='set'?180:cal.side(f);H=clamp(nh,-e,e);dirty=true;const s=tell();if(how!=='set'){const up=s.alt>-.8;if(up!==last.up)sound(up?'on':'off');else if(Math.floor(s.h)!==Math.floor(last.h))sound('tick');else if(s.month!==last.month)sound('notch');last.up=up}else last.up=s.alt>-.8;last.h=s.h;last.month=s.month;moved(s,how);return s}
- // the sun keeps to the day it is on, as on a rail, until it is pulled well off it: then the time of year goes with it
- const SLACK=()=>T*.15
- function pull(px,py){const h=clamp((px/W*2-1)*SPAN,-SPAN,SPAN),e=Y(cal.up(h,f)),off=py-e,s=SLACK();let F=f;if(Math.abs(off)>s){const u=(T-(py-Math.sign(off)*s))/TOP()*.975;F=clamp(cal.year(h,u),0,STEPS)}put(h,F,'drag')}
+ // across, the sun keeps to the day it is on, as on a rail, whether or not the hand follows the curve. Up or down, off the rail, the time of year goes with it
+ function pull(dx,dy){
+  const w=grab.way;w[0]=w[0]*.6+dx;w[1]=w[1]*.6+dy;const lean=(Y(cal.up(H+2,f))-Y(cal.up(H-2,f)))/(X(H+2)-X(H-2)),off=w[1]-lean*w[0],h=H+dx/(W/2)*SPAN;let F=f
+  if(Math.abs(off)>Math.abs(w[0])*.8&&Math.abs(w[1])>Math.abs(w[0])*.8){let by=dy-lean*dx;const free=Math.min(Math.abs(by),grab.slack);grab.slack-=free;by-=Math.sign(by)*free;if(by){const u=(T-Y(cal.up(clamp(h,-SPAN,SPAN),f))-by)/TOP()*.975;F=clamp(cal.year(clamp(h,-SPAN,SPAN),u),0,STEPS)}}
+  put(h,F,'drag')
+ }
  const place=e=>{const r=win.getBoundingClientRect(),k=W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
- win.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();stop();const[px,py]=place(e),x=X(H),y=Y(now().u),near=Math.hypot(px-x,py-y)<46;win.setPointerCapture(e.pointerId);grab={id:e.pointerId,dx:near?px-x:0,dy:near?py-y:0};root.classList.add('held');sound('deep');held(true)
+ win.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();stop();const[px,py]=place(e),x=X(H),y=Y(now().u),near=Math.hypot(px-x,py-y)<46;win.setPointerCapture(e.pointerId);grab={id:e.pointerId,x:px,y:py,way:[0,0],slack:8};root.classList.add('held');sound('deep');held(true)
   if(!near){const h=clamp((px/W*2-1)*SPAN,-SPAN,SPAN),u=(T-py)/TOP()*.975;grab.wait=true;to(h,clamp(cal.year(h,u),0,STEPS),.38).then(()=>{if(grab)grab.wait=false})}sun.focus({preventScroll:true})})
- win.addEventListener('pointermove',e=>{if(!grab||e.pointerId!==grab.id||grab.wait)return;const[px,py]=place(e);pull(px-grab.dx,py-grab.dy)})
+ win.addEventListener('pointermove',e=>{if(!grab||e.pointerId!==grab.id)return;const[px,py]=place(e),dx=px-grab.x,dy=py-grab.y;grab.x=px;grab.y=py;if(!grab.wait)pull(dx,dy)})
  for(const n of['pointerup','pointercancel'])win.addEventListener(n,e=>{if(!grab||e.pointerId!==grab.id)return;grab=null;root.classList.remove('held');sound('lift');const end=()=>held(false);flight?flight.then(end):end()})
  sun.addEventListener('keydown',e=>{const k={ArrowRight:[3.75,0],ArrowLeft:[-3.75,0],ArrowUp:[0,-1],ArrowDown:[0,1],PageUp:[15,0],PageDown:[-15,0]}[e.key];if(!k)return;e.preventDefault();stop();held(true);put(H+k[0],f+k[1]*(cal.falls?1:-1),'drag');held(false)})
  /** takes the sun there across the sky, over so many seconds. Says whether it got there */

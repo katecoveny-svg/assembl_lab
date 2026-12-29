@@ -1,7 +1,7 @@
 // Room sunlight: the sun is yours to move. Drag it across its sky and the light goes round the room with it. Touch anything in the room and the sun comes to it,
 // and the sky shows everywhere the sun can be and still reach it. Pull it under and the lamps come on. The light is followed by the viewer
 // (src/twin/light/asked.ts), the window of sky is sunsky.mjs, and this is the page's side of it.
-import{SPAN,STEPS,calendar,clock,sunSky}from'./sunsky.mjs?v=3'
+import{SPAN,STEPS,calendar,clock,sunSky}from'./sunsky.mjs?v=4'
 import{sound}from'/agency-home/showcase/click.js'
 const $=id=>document.getElementById(id),RAD=Math.PI/180,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),root=document.documentElement,body=document.body,stage=document.querySelector('.stage'),canvas=$('c')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),wait=ms=>new Promise(r=>setTimeout(r,ms)),params=new URLSearchParams(location.search),inpage=root.classList.contains('inpage'),el=(t,c,...k)=>{const e=document.createElement(t);e.className=c;e.append(...k);return e}
@@ -122,12 +122,12 @@ const HERE={'Living and dining':['Living room','living',[4.73,1.52,7],[2.04,1.25
 const sample=()=>root.classList.contains('sample')&&names.length===10,wide=()=>app.camera.aspect>=1,called=i=>i<0?'Deck':names[i]
 const small=i=>/wardrobe|robe|cupboard|store|hall|corridor|passage|entry|foyer|garage/i.test(names[i]),main=()=>{const i=names.findIndex(n=>/living|lounge|family|sitting/i.test(n));if(i>=0)return i;const size=k=>{const[a,b,c,d]=E.layout.rooms[k].at;return(c-a)*(d-b)};return names.map((_,k)=>k).filter(k=>!small(k)).sort((a,b)=>size(b)-size(a))[0]??0}
 async function where(i){
- const h=sample()&&HERE[called(i)];if(h)return wide()?{eye:h[2],look:h[3]}:{eye:h[4],look:h[5]};if(i>=0){const s=await E.spot(i,[],.3);if(s)return s}
+ const h=sample()&&HERE[called(i)];if(h)return wide()?{eye:h[2],look:h[3]}:{eye:h[4],look:h[5]};if(i>=0){const s=await E.spot(i,[],.3);/* looking down by half as much: the sky has the top of the picture */if(s)return{eye:s.eye,look:[s.look[0],s.eye[1]+(s.look[1]-s.eye[1])*.5,s.look[2]]}}
  const r=E.floor(i),m=[(r.at[0]+r.at[2])/2,(r.at[1]+r.at[3])/2];return{eye:[m[0],r.y+1.6,m[1]],look:[m[0]+1,r.y+1,m[1]+1]}
 }
 function rooms(){
  const list=sample()?Object.keys(HERE).map(k=>k==='Deck'?E.deck:names.indexOf(k)).filter(i=>i!==null&&i!==-1):[...names.keys()].filter(i=>!small(i)&&!/bath|ensuite|wc|toilet|laundry/i.test(names[i])).slice(0,7).concat(E.deck!==null?[E.deck]:[])
- dock.className='sundock'+(sample()?' pics':'');dock.replaceChildren(...list.map(i=>{const b=document.createElement('button'),h=sample()&&HERE[called(i)];b.type='button';b.dataset.room=i;if(h){const im=new Image(52,52);im.src=`media/stand-${h[1]}.webp?v=1`;im.alt='';im.draggable=false;b.title=h[0];b.setAttribute('aria-label',h[0]);b.append(im)}else b.textContent=called(i).replace(/ and dining$/i,'');b.onclick=()=>visit(i);return b}));dock.hidden=list.length<2
+ const many={},plain=i=>{const n=called(i).replace(/ and dining$/i,''),k=many[n]=(many[n]??0)+1;return k<2?n:/\d$/.test(n)?n+'bcdefg'[k-2]:n+' '+k};dock.className='sundock'+(sample()?' pics':'');dock.replaceChildren(...list.map(i=>{const b=document.createElement('button'),h=sample()&&HERE[called(i)];b.type='button';b.dataset.room=i;if(h){const im=new Image(52,52);im.src=`media/stand-${h[1]}.webp?v=1`;im.alt='';im.draggable=false;b.title=h[0];b.setAttribute('aria-label',h[0]);b.append(im)}else b.textContent=plain(i);b.onclick=()=>visit(i);return b}));dock.hidden=list.length<2
 }
 const pressed=()=>{for(const b of dock.children)b.setAttribute('aria-pressed',String(+b.dataset.room===room))}
 /** the hour of the day being shown that a floor gets most sun at, or null */
@@ -161,16 +161,17 @@ export async function open(straight=false){
  if(!E){box.remove();return false}if(!box.isConnected)stage.append(box)
  names=E.layout.rooms.map(r=>r.name);sky=null;cal=calendar((h,md)=>app.sunFor(h,md).alt);S.use(cal);S.set(S.at(OPEN,cal.day(0).md),0)
  back={eye:app.camera.position.clone(),look:app.controls.target.clone(),fov:app.camera.fov,date:$('sundate').value};app.pickHook=()=>true;app.orbitOn=false;app.controls.enabled=false;body.classList.add('sunny');if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;if(sample())doors(true)
- const first=cal.day(0).md,light=E.enter(OPEN,first),i=main(),v=await where(i);room=i;app.camera.fov=lens();app.camera.updateProjectionMatrix();app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();rooms();pressed();await Promise.all([app.prime(),light])
+ // the room is left as warm and as dim as it would look, and not as an eye makes of it that has had time to get used to it
+ E.grade={day:[.92,1,.025],lamps:[.76,.42,0]};const first=cal.day(0).md,light=E.enter(OPEN,first),i=main(),v=await where(i);room=i;app.camera.fov=lens();app.camera.updateProjectionMatrix();app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();rooms();pressed();await Promise.all([app.prime(),light])
  if(!app.traced.plan){on=true;shut();return false}
  await app.prime();app.updateInterior(9);app.paused=false;app.wake(2);await app.drawn();on=true;night=false;last=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');box.classList.remove('waiting')
- E.evening=true;E.over([0,STEPS/2,STEPS].map(f=>{const{md}=cal.day(f),n=cal.noon(md),e=cal.side(f,1.2)/15;return{md,from:n-e,to:n+e}}),[0,along(S.now())])
+ E.over([0,STEPS/2,STEPS].map(f=>{const{md}=cal.day(f),n=cal.noon(md),e=cal.side(f,1.2)/15;return{md,from:n-e,to:n+e}}),[0,along(S.now())])
  window.__sun={S,E,cal,touch,visit,lampsOn,playDay,get state(){return{...S.now(),night,room,spot:spot&&{on:spot.on,at:spot.spot,text:tag.textContent},done:E.done,day:!!day}}};dispatchEvent(new Event('assembl:sunny'))
  // it waits for enough of the day's light to be ready for it to go by in
  void(async()=>{const t=performance.now();while(on&&!touched&&E.done<.24&&performance.now()-t<6000)await wait(80);if(on)playDay()})();return true
 }
 export function shut(){
- if(!on)return;on=false;clearTimeout(later);stopDay();S.stop();drop();body.classList.remove('sunny','sunbegun');touched=false;if(sample())doors(false);app.pickHook=null;app.controls.enabled=true;E.evening=false;void E.leave();app.camera.fov=back.fov;app.camera.updateProjectionMatrix();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
+ if(!on)return;on=false;clearTimeout(later);stopDay();S.stop();drop();body.classList.remove('sunny','sunbegun');touched=false;if(sample())doors(false);app.pickHook=null;app.controls.enabled=true;E.grade=null;void E.leave();app.camera.fov=back.fov;app.camera.updateProjectionMatrix();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
  if(params.has('sun')){params.delete('sun');history.replaceState(null,'',location.pathname+'?'+params)}dispatchEvent(new Event('assembl:sunshut'))
 }
 $('slowLeave').addEventListener('click',()=>{if(on)shut()})

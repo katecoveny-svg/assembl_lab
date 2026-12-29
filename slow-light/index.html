@@ -24,11 +24,10 @@
 <link rel="stylesheet" href="day.css?v=1">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
-<style>html.quiet main,html.quiet .room{height:100%!important}html.quiet .room{position:fixed!important;inset:0;min-height:0!important}html.quiet .room>.top{display:none!important}.q-line{display:none}.q-sheet .own__see{display:none}</style>
+<style>html.quiet main,html.quiet .room{height:100%!important}html.quiet .room{position:fixed!important;inset:0;min-height:0!important}html.quiet .room>.top{display:none!important}.q-line{display:none}.q-sheet .paper{margin:0;padding:0;border:0}.q-sheet .facts{margin:0}</style>
 <script type="module">
 import {quiet,ICON} from '/shared/quiet/quiet.mjs?v=2'
-const acts=document.createElement('div'),link=(t,h)=>{const a=document.createElement('a');a.href=h;a.textContent=t;return a};acts.className='q-acts';acts.append(link('Open your own plan','/plan-studio/twins/drop/?drop=1&sun=1'),link('Slow the light down','/plan-studio/twins/drop/?example=1&slow=1'),link('A room by lamplight','/slow-light/after-dark/'))
-const q=quiet({name:'Room sunlight',about:'Drag the sun across for the hour, and up or down for the time of year. Touch anything and the sun comes to it.',more:[acts,'.paper','.end']})
+const q=quiet({name:'Room sunlight',about:'Drag the sun across for the hour, and up or down for the time of year. Touch anything and the sun comes to it.',more:['.paper','.end']})
 const house=document.querySelector('.room iframe'),room=()=>house.contentWindow?.__sun
 // the lamps: the sun goes under and they come on, or it comes back up
 {const b=document.createElement('button'),face=()=>{const n=!!room()?.state.night;b.setAttribute('aria-pressed',String(n));b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(n?ICON.sun:ICON.moon)+'</svg>';b.title=n?'Sun up':'Lamps on';b.setAttribute('aria-label',b.title)};b.type='button';b.className='q-i';b.onclick=()=>room()?.lampsOn();face();setInterval(()=>{if((b.getAttribute('aria-pressed')==='true')!==!!room()?.state.night)face()},300);q.right.prepend(b)}
@@ -50,6 +49,7 @@ const near=()=>{try{house.contentWindow.addEventListener('pointerdown',()=>q.ope
 
 <section class="paper" id="why" aria-label="How it is worked out">
  <div class="in">
+   <nav class="q-acts" aria-label="More to do here"><a href="/plan-studio/twins/drop/?drop=1&amp;sun=1">Open your own plan</a><a href="/plan-studio/twins/drop/?example=1&amp;slow=1">Slow the light down</a><a href="/slow-light/after-dark/">A room by lamplight</a></nav>
    <dl class="facts">
     <div><dt>The sun</dt><dd>At every hour of the year it is where it would really be over this house.</dd></div>
     <div><dt>The gold</dt><dd>Everywhere in the sky that the sun can be and still reach the spot you touched. Walls, eaves and trees take the rest.</dd></div>

@@ -273,13 +273,13 @@
   {
    "slug": "slow-light",
    "title": "Room sunlight",
-   "promise": "Watch the morning sun cross a room.",
+   "promise": "Drag the sun and watch it cross the room.",
    "group": "architecture",
    "url": "/slow-light/",
    "also": [
     {
      "label": "In your own building",
-     "url": "/plan-studio/twins/drop/?drop=1&slow=1"
+     "url": "/plan-studio/twins/drop/?drop=1&sun=1"
     },
     {
      "label": "By lamplight",
@@ -292,8 +292,12 @@
     "light",
     "daylight",
     "sun",
+    "sunshine",
+    "hours of sun",
+    "winter sun",
+    "season",
+    "drag",
     "morning",
-    "blinds",
     "window",
     "lamp",
     "lighting",

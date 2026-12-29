@@ -115,7 +115,7 @@ export class Asked {
   /** the day goes by, from one hour to another, over so many seconds */
   run(a: number, b: number, secs: number): Promise<void> { this.going?.done(); return new Promise((done) => { this.going = { a, b, t: 0, secs, done }; }); }
   stop() { this.going?.done(); this.going = null; }
-  private turn = 0; /** the lamps are on */ lit = false; /** by lamplight the room is left as warm and as dim as it would look, and not as an eye makes of it that has had time to get used to it */ evening = false;
+  private turn = 0; /** the lamps are on */ lit = false; /** how a page wants the eye set, by day and by lamplight: how wide open; how much of a room's own colour it is let off (1 all, 0 none); and how warm the print is */ grade: Record<'day' | 'lamps', [open: number, used: number, warm: number]> | null = null;
   /** stays at an hour: its light is followed all the way, and eased in over what there was */
   async rest(h = this.h) { const me = ++this.turn; this.h = h; this.lit = false; this.app.traced!.soft = 0.7; await this.app.dusk(true, h); return me === this.turn; }
   /** the evening, or any hour with the lamps on: `least` of them, whatever the hour */

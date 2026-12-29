@@ -70,12 +70,12 @@ test('Room lamplight: a touch is answered in one line, and the line is true', as
   assert.equal(sum(f('everything else', .5, {})), '50% of this light came straight from the lamp'); assert.match(sum(f('the deck', 0, {}, 0)), /None/);
 });
 
-test('Slow light: it opens in daylight, with the room itself in the page', () => {
+test('Room sunlight: it opens in daylight, with the room itself in the page', () => {
   const page = read('slow-light/index.html'), css = read('slow-light/day.css'), tool = read('plan-studio/twins/drop/index.html');
   assert.equal((page.match(/<h1\b/g) || []).length, 1);
   const [, src, title] = page.match(/<iframe src="([^"]+)" title="([^"]+)"/), u = new URL(src.replaceAll('&amp;', '&'), 'https://lab.assembl.co.nz');
   assert.ok(title.length > 20); assert.ok(fs.existsSync(at(u.pathname.slice(1) + 'index.html')));
-  assert.equal(u.searchParams.get('slow'), '1', 'by day, and not the lamp'); assert.equal(u.searchParams.get('example'), '1');
+  assert.equal(u.searchParams.get('sun'), '1', 'the sun to drag'); assert.equal(u.searchParams.get('example'), '1');
   assert.ok(u.searchParams.has('in')); assert.match(tool, /inpage/); assert.match(read('plan-studio/twins/drop/slow.css'), /\.inpage \.top\{display:none/);
   // the picture that is there first is the very one the room opens on, so nothing jumps
   for (const shape of ['wide', 'tall']) { const of = t => t.match(new RegExp(`media/slow-${shape}\\.webp\\?v=(\\d+)`))?.[1]; assert.ok(of(page)); assert.equal(of(page), of(css)); assert.equal(of(page), of(read('plan-studio/twins/drop/slow.css')), shape); }
@@ -84,7 +84,7 @@ test('Slow light: it opens in daylight, with the room itself in the page', () =>
   for (const [, id] of page.matchAll(/href="#([^"]+)"/g)) assert.match(page, new RegExp(`id="${id}"`));
   assert.ok(fs.statSync(at('slow-light/media/share.jpg')).size < 400e3);
   assert.doesNotMatch(page + css, /https?:\/\/(?!lab\.assembl\.co\.nz|polyhaven\.com)/);
-  assert.match(page, /href="\/slow-light\/after-dark\/"/); assert.match(page, /\?drop=1&amp;slow=1"/);
+  assert.match(page, /href="\/slow-light\/after-dark\/"/); assert.match(page, /\?drop=1&amp;sun=1"/);
   for (const p of ['index.html', 'catalogue/index.html']) assert.match(read(p), /href="\/slow-light\/"/, p);
 });
 
