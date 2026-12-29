@@ -28,24 +28,23 @@ export async function open(canvas,{low=false,webgl=false,say=()=>{},only=null,ca
  }
  function resize(w,h,dpr=1){W=w;H=h;const t=w/h<.86;if(t!==tall||resize.first!==1){tall=t;resize.first=1;size=lay(tall).size;L.span(size[0]+1.3,size[1]+1.3)}renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit();wake()}
  // ---- the light the dial, the bead and the switch are holding ----
- const day=new Spring(1.5,.9,1),warm=new Spring(2.2,.9,.42),noon=new T.Color(1.98,1.93,1.86),gold=new T.Color(2.9,1.55,.72),moon=new T.Color(.26,.20,.235),c1=new T.Color
+ const day=new Spring(1.5,.9,1),warm=new Spring(2.2,.9,.42),noon=new T.Color(1.98,1.93,1.86),gold=new T.Color(3.35,2.0,1.10),moon=new T.Color(.26,.20,.235),c1=new T.Color
  day.to=1;warm.to=warm.x;it.dial?.start(-3);it.bead?.start(.42)
  const set=()=>{const a=it.dial?it.dial.angle:-Math.PI/4,k=sat(warm.x),d=sat(day.x),el=lerp(56,25,k)*Math.PI/180;U.sun.value.set(Math.sin(a)*Math.cos(el),Math.sin(el),-Math.cos(a)*Math.cos(el));c1.copy(noon).lerp(gold,k*k*(3-2*k));U.beam.value.copy(moon).lerp(c1,d);U.day.value=d;const n=(1-d)**1.4;U.jelly.value.setRGB(2.5*n,.74*n,.40*n);U.bead.value.setRGB(.36*n,1.02*n,.58*n);open_.value=lerp(.92,.485,d)}
  // ---- time ----
- let last=0,until=0,ring=null,first=true;const wake=(s=1.2)=>{until=Math.max(until,performance.now()/1000+s)}
+ let last=0,until=0,ring=null,first=true,fresh=3;const wake=(s=1.2)=>{until=Math.max(until,performance.now()/1000+s)}
  const hear=(kind,k=1,name='')=>{if(kind)say(kind,k,name)}
  const wave=(name,k=1)=>{const o=at[name].value;ring={x:o.x,z:o.y,t:0,k,hit:new Set([name])};wake(3)}
  function step(dt){
   let on=false;for(const n in it)if(it[n].step(dt,(kind,k)=>{hear(kind,k,n);if(n==='bloom'&&kind==='home')wave('bloom')}))on=true
   if(it.toggle)day.to=it.toggle.on?1:0;if(it.bead)warm.to=it.bead.at;day.step(dt);warm.step(dt);if(!day.still||!warm.still)on=true
   if(ring){ring.t+=dt;const r=ring.t*2.7,h=.085*ring.k*Math.exp(-ring.t*.75)*smooth(0,.12,ring.t);U.wave.value.set(ring.x,ring.z,r,h);on=true;for(const n in it)if(!ring.hit.has(n)&&Math.hypot(at[n].value.x-ring.x,at[n].value.y-ring.z)<r){ring.hit.add(n);const s=it[n].knock?.(ring.k);hear(s||{key:'thock',jelly:'boing',toggle:'rattle',metal:'plop',wrap:'fill',wool:null,bead:'clink',dial:'detent'}[n],.62,n)}if(ring.t>2.4){ring=null;U.wave.value.w=0}}
-  look.x+=(look.tx-look.x)*Math.min(1,dt*4);look.y+=(look.ty-look.y)*Math.min(1,dt*4);if(Math.abs(look.tx-look.x)+Math.abs(look.ty-look.y)>.0004)on=true
-  return on
+  look.x+=(look.tx-look.x)*Math.min(1,dt*4);look.y+=(look.ty-look.y)*Math.min(1,dt*4);if(on)fresh=3;return on||Math.abs(look.tx-look.x)+Math.abs(look.ty-look.y)>.0004
  }
  /** Moves everything on to time t (seconds) and draws it. False when nothing has changed and nothing was drawn. */
  function draw(t,{force=false,still=false}={}){
-  const dt=Math.min(.05,Math.max(0,t-last));last=t;const on=still?false:step(dt)||performance.now()/1000<until;if(!on&&!force&&!first){if(calm)return false;if(t-(draw.was||0)<.030)return false}first=false;draw.was=t
-  U.time.value=t;if(!calm)U.sway.value=Math.sin(t*.43)*1.1+Math.sin(t*.97+1)*.45;set();stand(dist,mid,look.x*.055,look.y*.030);L.draw();pipe.render();return true
+  const dt=Math.min(.05,Math.max(0,t-last));last=t;const on=(still?false:step(dt))||performance.now()/1000<until;if(force||first)fresh=3;if(!on&&!force&&!first){if(calm)return false;if(t-(draw.was||0)<.030)return false}first=false;draw.was=t
+  U.time.value=t;if(!calm)U.sway.value=Math.sin(t*.43)*1.1+Math.sin(t*.97+1)*.45;set();stand(dist,mid,look.x*.055,look.y*.030);if(fresh-->0)L.draw();pipe.render();return true
  }
  /** Draws it before anyone sees it, and makes sure that something was drawn. */
  async function begin(){for(let i=0;;i++){renderer._nodes.nodeFrame.update();draw(i*.016,{force:true,still:true});await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());if(faults)throw new Error('The browser reported '+faults+' faults while drawing');if(i){draw(i*.016,{force:true,still:true});if(!await blank(canvas))break;if(i>7)throw new Error('Nothing was drawn');await breathe(true)}}release()}

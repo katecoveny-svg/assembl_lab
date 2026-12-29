@@ -38,7 +38,7 @@ export function light(renderer,low){
   return mix(night,day,U.day).add(mix(vec3(.34,.25,.27),vec3(5.2,4.9,4.5),U.day).mul(panes(d,rough)))}
 
  // ---- is the sun in view: a cone followed towards it over the heights, widening as it goes. What is clear stains the light instead of stopping it
- const SPREAD=.055
+ const SPREAD=.068
  const dither=()=>fract(fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))).mul(52.9829189)),walk=steps=>Fn(([P,N,shift])=>{
   const s=U.sun,flat=max(length(s.xz),.08).toVar(),up=s.y.div(flat).toVar(),way=s.xz.div(flat).toVar(),q0=P.xz.add(N.xz.mul(.012)).toVar(),y0=P.y.add(.007).add(max(N.y,0).mul(.004)).toVar(),reach=float(.60).div(max(up,.42)).toVar(),open=float(1).toVar(),red=float(0).toVar(),green=float(0).toVar(),film=float(0).toVar(),last=float(0).toVar(),stretch=up.mul(up).add(1).sqrt().toVar()
   Loop(steps,({i})=>{const f=float(i).add(shift).div(steps),t=f.mul(f).mul(reach).toVar(),w=t.mul(SPREAD).add(.0045),q=q0.add(way.mul(t)).toVar(),y=y0.add(up.mul(t)).toVar(),m=H(q,log2(w.div(texel)).max(0)).toVar()
@@ -47,7 +47,7 @@ export function light(renderer,low){
   const r=red.toVar(),g=green.toVar(),stain=exp(RED.mul(r).mul(-1)).mul(smoothstep(.0,.62,r).mul(1.25).add(mix(float(1),float(.72),smoothstep(0,.06,r)))).mul(exp(GREEN.mul(g).mul(-.8))).mul(mix(mix(float(1),float(.42),smoothstep(0,.03,g)),float(3.6),smoothstep(.16,.25,g))).mul(float(1).sub(smoothstep(0,.05,film).mul(.16)))
   return stain.mul(open).mul(smoothstep(-.02,.10,dot(N,s)))
  })
- const toSun=walk(low?16:30),toSunWell=walk(low?26:56)
+ const toSun=walk(low?16:30),toSunWell=walk(low?24:40)
  // (each point starts its walk a little differently, so that the strides never show as steps in an edge)
  const sunAt=(P,N,corner=false)=>toSun(P,N,corner?float(.6):dither().mul(.9).add(.15))
  // the nīkau between here and the sun: soft, since it is a long way off, and moving a little
@@ -86,14 +86,15 @@ export function light(renderer,low){
  /** The same, roughly, for the picture from above. */
  const thrown=(P,N,colour,glow=null)=>{const c=colour.mul(beam(P).mul(sunAt(P,N)).mul(max(dot(N,U.sun),0)).add(sky(vec3(0,1,0),float(1)).mul(.72)).add(lamps(P,N))).toVar();if(glow)c.addAssign(glow);return c}
  // The board fills most of the picture and is seen from above, so what falls on it is worked out once a frame from above, and read from there.
- const flatRT=n=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),N3=low?512:1280,N4=low?192:384,sunny=flatRT(N3),soft=flatRT(N4),quad=new T.QuadMesh
+ const flatRT=n=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),N3=low?512:1024,N4=low?192:320,sunny=flatRT(N3),soft=flatRT(N4),quad=new T.QuadMesh
  const sheet=f=>{const m=new T.NodeMaterial;m.depthTest=m.depthWrite=false;m.fragmentNode=Fn(()=>{const u=uv(),p=vec2(u.x.sub(.5).mul(SPAN.x),u.y.sub(.5).mul(SPAN.y)).toVar(),h=board(p),e=.004,N=normalize(vec3(board(p.sub(vec2(e,0))).sub(board(p.add(vec2(e,0)))),2*e,board(p.sub(vec2(0,e))).sub(board(p.add(vec2(0,e)))))).toVar();return f(vec3(p.x,h,p.y).toVar(),N)})();return m}
  const mSun=sheet((P,N)=>vec4(toSunWell(P,N,float(.6)),N.x)),mSky=sheet((P,N)=>vec4(around(P,N),N.z))
  /** On the board at p (world x and z): the sun that gets there, the sky and everything else, and which way it faces. Beyond the pictures, open sky. */
- const floorAt=p=>{const u=uvOf(p).toVar(),in_=smoothstep(0,.03,min(min(u.x,float(1).sub(u.x)),min(u.y,float(1).sub(u.y)))).toVar(),a=texture(sunny.texture,u).level(0).toVar(),b=texture(soft.texture,u).level(0).toVar(),open=sky(vec3(0,1,0),float(1)).mul(1.02).add(lamps(vec3(p.x,0,p.y),vec3(0,1,0)))
+ const bare=Fn(()=>{const E=vec3(0).toVar();for(let k=0;k<WAYS;k++){const a=(k+.35)/WAYS*TAU;E.addAssign(sky(vec3(Math.cos(a)*.866,.5,Math.sin(a)*.866),float(1)).mul(.5*.82+.18))}return E.div(WAYS).mul(1.16)})
+ const floorAt=(p,open_)=>{const u=uvOf(p).toVar(),in_=smoothstep(0,.03,min(min(u.x,float(1).sub(u.x)),min(u.y,float(1).sub(u.y)))).toVar(),a=texture(sunny.texture,u).level(0).toVar(),b=texture(soft.texture,u).level(0).toVar(),open=open_.add(lamps(vec3(p.x,0,p.y),vec3(0,1,0)))
   return {sun:mix(vec3(1),a.rgb,in_),sky:mix(open,b.rgb,in_)}}
  const black=new T.Color(0,0,0),was=new T.Color
- return {tops,shades,heights,colours,sunny,soft,floorAt,H,K,sunAt,leaf,around,mirror,sky,beam,lit,thrown,ggx,fresnel,texel,texel2,low,
+ return {tops,shades,heights,colours,sunny,soft,floorAt,bare,H,K,sunAt,leaf,around,mirror,sky,beam,lit,thrown,ggx,fresnel,texel,texel2,low,
   span(w,d){SPAN.value.set(w,d);over.left=-w/2;over.right=w/2;over.top=d/2;over.bottom=-d/2;over.updateProjectionMatrix();over.updateMatrixWorld()},
   draw(){renderer.getClearColor(was);const a=renderer.getClearAlpha();renderer.setClearColor(black,0);renderer.setRenderTarget(heights);renderer.render(tops,over);renderer.setRenderTarget(colours);renderer.render(shades,over);for(const[m,t]of[[mSun,sunny],[mSky,soft]]){quad.material=m;renderer.setRenderTarget(t);quad.render(renderer)}renderer.setRenderTarget(null);renderer.setClearColor(was,a)},
   dispose(){heights.dispose();colours.dispose();sunny.dispose();soft.dispose();leaves.dispose()}}

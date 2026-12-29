@@ -218,7 +218,7 @@ function bead(L,scene,low){
    return vec4(body.add(clear_.mul(thru)).mul(float(1).sub(F)).add(L.mirror(P,R,float(.03)).mul(F)).add(L.beam(P).mul(L.sunAt(P,n)).mul(L.ggx(n,V,U.sun,float(.09))).mul(F).mul(2.6)),1)})()})
  let x=0,v=0,held=false,grab=0,lift=new Spring(6,.3);const END=GROOVE.half+.005
  return {name:'bead',half:.46,round:.16,top:.05,held:()=>held,get at(){return (x/END+1)/2},hover(v_){if(!held)lift.to=v_?.012:0},start(k){x=(k*2-1)*END},
-  down(X){held=true;grab=Math.abs(X-x)<.17?X-x:0;lift.to=.022;if(!grab)v=(X-x)*6;return 'glass'},move(X){const to=sat(X-grab,-END,END),was=x;this.want=to;v=(to-x)*30;return null},up(){held=false;lift.to=0;this.want=null;return null},nudge(d){v+=d;return null},knock(k=1){v+=(Math.random()<.5?-1:1)*1.5*k},want:null,
+  down(X){held=true;grab=Math.abs(X-x)<.17?X-x:0;lift.to=.022;if(!grab)v=(X-x)*6;return 'glass'},move(X){const to=sat(X-grab,-END,END),was=x;this.want=to;v=(to-x)*30;return null},up(){held=false;lift.to=0;this.want=null;return null},nudge(d){v+=d;return null},knock(k=1){v+=(x>0?-1:1)*1.35*k},want:null,
   step(dt,say){const n=4,h=dt/n;let on=held;for(let i=0;i<n;i++){if(held&&this.want!=null)v=(this.want-x)*26;x+=v*h;v*=Math.exp(-h*(held?0:.85));if(Math.abs(x)>END){x=Math.sign(x)*END;if(Math.abs(v)>.12)say('clink',sat(Math.abs(v)/2.2,.15,1));v*=-.62}}
    const roll=Math.abs(v);if(roll<.006&&!held)v=0;lift.step(dt);pose.value.set(x,rest+Math.max(lift.x,0),-x/r,0);U.beadAt.value.set(at.bead.value.x+x,rest,at.bead.value.y);this.rolling=roll;return on||roll>0||!lift.still}}
 }
@@ -258,11 +258,12 @@ export function ground(L,scene,low,noise,wide){
  const mk=(w,d,s,to,color)=>{const nx=Math.round(w/s),nz=Math.round(d/s),g=new T.PlaneGeometry(w,d,nx,nz).rotateX(-Math.PI/2),m=new T.MeshBasicNodeMaterial();m.fog=false;m.toneMapped=false;const p=positionGeometry,h=Fn(()=>vec3(p.x,board(p.xz),p.z))();m.positionNode=h;if(to===scene)m.colorNode=color(varying(h));else m.fragmentNode=color(varying(h));const k=new T.Mesh(g,m);k.frustumCulled=false;to.add(k);return k}
  const slope=(p,e=.004)=>Fn(()=>{const h=q=>board(q);return normalize(vec3(h(p.sub(vec2(e,0))).sub(h(p.add(vec2(e,0)))),2*e,h(p.sub(vec2(0,e))).sub(h(p.add(vec2(0,e))))))})()
  const plaster=vec3(.885,.872,.855),floors=(P,fine)=>{const a=smoothstep(.0,-.014,rbox(P.xz.sub(at.wrap),.455,.11)),b=smoothstep(.0,-.014,length(P.xz.sub(at.bloom)).sub(.44));return mix(mix(plaster,fine?card(P.xz):FILM.mul(.8).add(vec3(.80,.62,.60).mul(.2)),a),BED,b)}
+ const open_=varying(L.bare())
  const paint=P=>Fn(()=>{const a=texture(noise,P.xz.mul(.62)),b=texture(noise,P.xz.mul(2.9)),e=.0035,f=p=>texture(noise,p.mul(2.9)).a.mul(.5).add(texture(noise,p.mul(1.3)).b),bump=vec3(f(P.xz.sub(vec2(e,0))).sub(f(P.xz.add(vec2(e,0)))),0,f(P.xz.sub(vec2(0,e))).sub(f(P.xz.add(vec2(0,e))))).mul(.055),N=normalize(slope(P.xz).add(bump)),tone=floors(P,true).mul(a.g.sub(.5).mul(.045).add(1)).mul(b.a.sub(.5).mul(.03).add(1))
   // light the bead leaves along its groove at night
   const g=P.xz.sub(at.bead),run=smoothstep(.02,-.02,capsule(g,GROOVE.half,GROOVE.r-.05)),past=smoothstep(.05,-.05,P.x.sub(U.beadAt.x)),glow=U.bead.mul(run).mul(past.mul(.9).add(.1)).mul(1.3)
   // (what falls here was worked out from above: see floorAt)
-  const here=L.floorAt(P.xz),V=eye(P),nl=max(dot(N,U.sun),0).toVar(),ray=L.beam(P).mul(here.sun).toVar(),F=L.fresnel(N,V,.03)
+  const here=L.floorAt(P.xz,open_),V=eye(P),nl=max(dot(N,U.sun),0).toVar(),ray=L.beam(P).mul(here.sun).toVar(),F=L.fresnel(N,V,.03)
   return vec4(tone.mul(ray.mul(nl).add(here.sky)).add(ray.mul(nl).mul(L.ggx(N,V,U.sun,float(.58))).mul(F).mul(2.4)).add(here.sky.mul(F).mul(.5)).add(glow),1)})()
  const far=g=>{const m=new T.MeshBasicNodeMaterial();m.fog=false;const P=varying(positionGeometry);m.colorNode=paint(P);const k=new T.Mesh(g,m);k.frustumCulled=false;scene.add(k)}
  mk(9,6.6,low?.03:.019,scene,paint);/* and further out, where it is only flat */for(const k of[-1,1]){const g=new T.PlaneGeometry(30,12).rotateX(-Math.PI/2);g.translate(0,0,k*9.3);far(g)}for(const k of[-1,1]){const g=new T.PlaneGeometry(12,6.6).rotateX(-Math.PI/2);g.translate(k*10.5,0,0);far(g)}
