@@ -891,8 +891,8 @@ export class App {
       // an opened model opens at golden hour (warm, low sun, as architects' renders are lit), still high enough for a cast shadow
       const hours = this.built.agx ? [7, 7.5, 8, 8.5, 9, 17, 17.5, 18, 18.5, 19] : [7, 7.5, 8, 8.5, 18, 18.5, 19, 19.5];
       const [lo, hi] = this.built.agx ? [12, 25] : [9, 27];
-      // an opened model whose light is followed: clear daylight across the face, not flat on to it, so its depth shows
-      if (this.built.traced?.opened) for (const h of [8.5, 9, 9.5, 10, 15.5, 16, 16.5, 17, 17.5, 18]) {
+      // where the light is followed: clear daylight across the face, not flat on to it, so its depth shows
+      if (this.built.traced) for (const h of [8.5, 9, 9.5, 10, 15.5, 16, 16.5, 17, 17.5, 18]) {
         const sd = this.sunDir(App.nzToUTC(y, 12, 21, h)), l = Math.hypot(sd.v.x, sd.v.z) || 1, d = (sd.v.x * face.x + sd.v.z * face.z) / (l * (Math.hypot(face.x, face.z) || 1)), v = d > 0 ? 1 - Math.abs(d - 0.66) - Math.abs(sd.alt - 34) * 0.006 : d - 1;
         if (v > best) { best = v; h0 = h; }
       }

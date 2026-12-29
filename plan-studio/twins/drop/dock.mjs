@@ -40,6 +40,8 @@ const here=[
   ['Living room',[4.55,1.55,7],[.9,1,3.4]],['Kitchen',[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1,.9]],['Bedroom',[7.98,1.55,4.72],[10.4,.85,6.45],[8.1,1.6,4.8],[10,.8,6.3]],['Bathroom',[5.3,1.6,.38],[6.95,1.02,1.9]],['The setting',[-58,33,50],[2,-1,4]]]
 const FACE={Outside:'out','On the deck':'deck','The view':'view','Living room':'living',Kitchen:'kitchen',Bedroom:'bed'}
 const wide=()=>app.camera.aspect>=1
+// (the viewer's own names for its views, said plainly)
+const called=l=>({Approach:'Outside',Hero:'From the front',Aerial:'From above'})[l]||(/^traced plan (?:outside|inside)$/i.test(l)?l.replace(/^.* (\w)/,(m,c)=>c.toUpperCase()):l.replace(/ (outside|inside)$/,', $1'))
 let spots=[]
 function stand(i){
   const s=spots[i];if(!s)return;const {camera,controls}=app
@@ -59,12 +61,26 @@ function hold(){
 }
 async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.classList.remove('on')}
 function melt(act){hold();root.classList.add('begun');act();return free()}
+// a plan of your own has its pictures taken here, from each place in turn, while the last view is held up in front
+async function faces(){
+  if(!root.classList.contains('plain')||sample||app.playing||app.walk.on)return
+  hold();const c=$('c'),{camera,controls}=app,eye=camera.position.clone(),look=controls.target.clone(),n=120
+  for(const [i,b] of [...places.children].entries()){
+    const s=spots[i];if(!s)continue
+    try{
+      camera.position.copy(s.eye);controls.target.copy(s.look);controls.update();app.wake(.2);app.frame()
+      const p=document.createElement('canvas'),m=Math.min(c.width,c.height)*.74;p.width=p.height=n;p.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)*.42,m,m,0,0,n,n)
+      b.className='pic';b.title=s.label;b.setAttribute('aria-label',s.label);b.replaceChildren(p)
+    }catch{}
+  }
+  camera.position.copy(eye);controls.target.copy(look);controls.update();app.wake(.5);await free()
+}
 function go(i){app.orbitOn=false;return melt(()=>stand(i))}
 // (the planner and the sunlight take the picture away while they get a new one ready: the last one stays up until then)
 new MutationObserver(()=>{const b=root.classList.contains('blink');if(b===dim)return;dim=b;if(b)hold();else void free()}).observe(root,{attributes:true,attributeFilter:['class']})
 function lay(){
   const V=app.camera.position,at=p=>V.clone().set(...p)
-  spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:k.label==='Approach'?'Outside':k.label,eye:k.eye,look:k.look,out:i<2}))
+  spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:called(k.label),eye:k.eye,look:k.look,out:i<2}))
   if(opened())spots=spots.map(fit)
   app.spots=spots
   places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;const f=root.classList.contains('plain')&&sample&&FACE[k.label];if(f){const im=new Image(52,52);im.src=`media/stand-${f}.webp?v=1`;im.alt='';b.className='pic';b.title=k.label;b.setAttribute('aria-label',k.label);b.replaceChildren(im)}b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
@@ -107,7 +123,8 @@ addEventListener('assembl:neighbours',()=>{
   if(!app||!opened()||new URLSearchParams(location.search).has('cam'))return
   const i=[...places.children].findIndex(b=>b.getAttribute('aria-pressed')==='true'),s=spots[i],there=s&&!app.playing&&!app.walk.on&&app.camera.position.distanceTo(s.eye)<.05,was=s?.eye.clone();lay()
   for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
-  if(there&&spots[i]&&spots[i].eye.distanceTo(was)>.05)go(i)
+  if(there&&spots[i]&&spots[i].eye.distanceTo(was)>.05)stand(i)
+  void faces()
 })
 // once round it from above the trees, and down again to where it began
 function round(){
@@ -201,6 +218,7 @@ async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
   // an opened Revit file doesn't say what each of its parts is for
   $('goAsk').hidden=!!opened()
+  if(!sample)$('hint').textContent=opened()?'Drag to look round.':'Drag to look round. The roof, heights and garden are a guess.'
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
   let missed=false
@@ -210,8 +228,9 @@ async function begin(){
   await app.drawn?.();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
   // the board is laid out by now, so an opened building can be stood exactly above it
   if(opened()&&!new URLSearchParams(location.search).has('cam')){lift();lay();stand(0)}
-  root.classList.add('live');lift();heard();if(sample)for(const e of ['pointerdown','wheel','keydown'])stage.addEventListener(e,()=>root.classList.add('begun'),{once:true,passive:true});if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
-  // a plan that has just been read has things to check, so its details come up with it; a finished building is looked at first
-  if(!sample&&!opened()&&innerWidth>900&&!open())toggle.click();else if(opened()&&open())toggle.click()
+  root.classList.add('live');lift();heard();for(const e of ['pointerdown','wheel','keydown'])stage.addEventListener(e,()=>root.classList.add('begun'),{once:true,passive:true});if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
+  // the picture comes first: what there is to check waits under Details
+  if(!sample&&open())toggle.click()
+  await faces()
 }
 new MutationObserver(heard).observe(status,{childList:true,characterData:true,subtree:true});heard()

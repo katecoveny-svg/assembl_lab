@@ -36,20 +36,20 @@
       // shown inside another page (/slow-light/, /ask-the-house/): no header of its own, and a swipe up the picture scrolls that page
       document.documentElement.classList.toggle('inpage',query.searchParams.has('in'))
       // the example house by itself: six pictures of where to stand, a fly-through and a walk, and the rest in the drawer
-      document.documentElement.classList.toggle('plain',query.searchParams.get('example')==='1'&&!['slow','ask','in'].some(k=>query.searchParams.has(k)))
+      document.documentElement.classList.toggle('plain',!['slow','ask','in'].some(k=>query.searchParams.has(k)))
     </script>
     <script type="module" src="../entry.mjs?v=light2"></script>
-    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-BZKFS2tt.js"></script>
+    <script type="module" id="twin-runtime" crossorigin src="./assets/twin-D2kXsxxk.js"></script>
     <script type="module" src="../compact-entry.mjs?v=slow1"></script>
-    <link rel="stylesheet" crossorigin href="./assets/twin-ioCWeajc.css">
+    <link rel="stylesheet" crossorigin href="./assets/twin-ajS82RYW.css">
     <link rel="stylesheet" href="/plan-studio/twins/css/twin-fixes.css?v=1">
     <link rel="stylesheet" href="./src/review.css?v=2">
     <link rel="stylesheet" href="./look.css?v=5">
     <link rel="stylesheet" href="./slow.css?v=8b">
     <link rel="stylesheet" href="./ask.css?v=1">
-    <link rel="stylesheet" href="./calm.css?v=3">
+    <link rel="stylesheet" href="./calm.css?v=4">
     <script type="module" src="./src/review.mjs?v=light1"></script>
-    <script type="module" src="./dock.mjs?v=11"></script>
+    <script type="module" src="./dock.mjs?v=12"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}

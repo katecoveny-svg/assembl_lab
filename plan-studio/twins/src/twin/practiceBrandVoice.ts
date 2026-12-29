@@ -288,8 +288,8 @@ export function mountPracticeBrandAndAgents(host: BrandVoiceHostOpts) {
       </div>
 
       <details class="nzb-drawer">
-        <summary>Cultural Motifs (${esc(narrative.motifs.slice(0, 3).map((m) => m.term).join(' · '))})</summary>
-        <div class="nzb-motifs">${narrative.motifs.map((m) => `<span class="nzb-motif" title="${esc(m.meaning)}">${esc(m.term)}${m.sourcePage ? ` · p.${m.sourcePage}` : ''}</span>`).join('')}</div>
+        <summary>Project &amp; narrative</summary>
+        ${narrative.motifs.length ? `<div class="nzb-motifs">${narrative.motifs.map((m) => `<span class="nzb-motif">${esc(m.term)}${m.sourcePage ? ` · p.${m.sourcePage}` : ''}</span>`).join('')}</div>` : ''}
         <label class="nzb-field">Title <input type="text" id="nzbProjTitle" value="${esc(narrative.projectTitle)}"></label>
         <label class="nzb-field">Place / Rohe <input type="text" id="nzbRohe" value="${esc(narrative.roheOrPlace)}"></label>
         <label class="nzb-field">Narrative <textarea id="nzbNarText" rows="2">${esc(narrative.summary)}</textarea></label>

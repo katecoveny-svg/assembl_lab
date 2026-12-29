@@ -42,12 +42,14 @@
 .plain .top nav>:is(#dropYourOwnHdr,#panelToggle){min-height:56px;padding:0 24px;border-radius:28px;font-size:17px;background:#f9f6f2;color:#33212f}.plain .top nav>#dropYourOwnHdr{background:#21121f;color:#f9f6f2}
 .plain .top>.mark,.plain .top nav>:is(#dropYourOwnHdr,#panelToggle),.plain .board{background-color:#f9f6f2;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);-webkit-backdrop-filter:none;backdrop-filter:none}.plain .top nav>#dropYourOwnHdr{background-color:#21121f}
 .plain .board{left:50%;right:auto;margin:0;translate:-50% 0;bottom:max(22px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 28px);display:flex;align-items:center;gap:5px;padding:6px;border-radius:36px;overflow-x:auto;scrollbar-width:none;font-family:Instrument,system-ui,sans-serif;color:#33212f}
-.plain .board>:is(.read,.day),.plain .board .season,.plain .board .slide>:is(#goAsk,#goSlow),.plain .places button:not(.pic),.plain .compass{display:none!important}
+.plain .board>:is(.read,.day),.plain .board .season,.plain.sample .board .slide>:is(#goAsk,#goSlow),.plain .places button:not(.pic),.plain .compass{display:none!important}
 .plain .board .places{display:flex;gap:5px;margin:0;padding:0;min-height:0;overflow:visible;-webkit-mask:none;mask:none}
-.plain .places button.pic{width:60px;height:60px;min-height:0;padding:4px;border-radius:30px;background:none!important}.plain .places button.pic[aria-pressed=true]{box-shadow:inset 0 0 0 3px #21121f}.plain .places .pic img{display:block;width:52px;height:52px;border-radius:26px;object-fit:cover}
+.plain .places button.pic{width:60px;height:60px;min-height:0;padding:4px;border-radius:30px;background:none!important}.plain .places button.pic[aria-pressed=true]{box-shadow:inset 0 0 0 3px #21121f}.plain .places .pic :is(img,canvas){position:static;display:block;width:52px;height:52px;border-radius:26px;object-fit:cover}
 .plain .board .row{display:flex;gap:5px;margin:0;padding:0 0 0 11px;border:0;border-left:1px solid rgb(51 33 47/.18)}
 .plain .board .row button{min-height:60px;padding:0 22px;border-radius:30px;font-size:16px}
 .plain .places button:active,.plain .board .row button:active{scale:.94}
+/* a plan of your own: fly and walk first, then what else can be done with it */
+.plain:not(.sample) .board .slide{display:contents}.plain:not(.sample) #goPlay{order:1}.plain:not(.sample) #goWalk{order:2}.plain:not(.sample) #goAsk{order:3}.plain:not(.sample) #goSlow{order:4}
 /* one line of words over the pictures until the first touch; what the viewer has to say about being ready isn't needed as well */
 .hint{display:none}
 .plain .hint{display:block;position:absolute;z-index:12;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 84px);translate:-50% 0;margin:0;padding:.6em 1.25em .64em;border-radius:26px;background:#f9f6f2;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);font:500 18px/1.35 Instrument,system-ui,sans-serif;letter-spacing:-.012em;color:#33212f;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
@@ -58,7 +60,7 @@
 @media (max-width:760px){
  .plain .top>.mark{min-height:48px;padding:0 15px;font-size:19px}.plain .top>.mark span{display:none}.plain .top nav>:is(#dropYourOwnHdr,#panelToggle){min-height:48px;padding:0 18px;font-size:15px}
  .plain .hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);font-size:16px}
- .plain .board{bottom:max(14px,env(safe-area-inset-bottom));padding:5px;gap:3px;justify-content:flex-start}.plain .places button.pic{width:56px;height:56px;padding:3.5px}.plain .places .pic img{width:49px;height:49px}.plain .board .row button{min-height:56px;padding:0 16px}
+ .plain .board{bottom:max(14px,env(safe-area-inset-bottom));padding:5px;gap:3px;justify-content:flex-start}.plain .places button.pic{width:56px;height:56px;padding:3.5px}.plain .places .pic :is(img,canvas){width:49px;height:49px}.plain .hint{white-space:normal;box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);text-align:center;text-wrap:balance}.plain .board .row button{min-height:56px;padding:0 16px}
 }
 /* no north arrow while the rooms are being lit */
 html:is(.askfirst,.lamplit) .compass{display:none!important}
