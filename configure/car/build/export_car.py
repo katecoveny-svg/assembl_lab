@@ -14,7 +14,7 @@ def tube2(name,pts,r,mat,parent=None,seg=10,closed=False,flat=1.0,up=None):
 K.tube=tube2
 # wheels are exported once each and placed by the page
 K.wheel=lambda parent,M,side=1,detail=1:(None,None)
-_can=K.canopy; K.canopy=lambda: _can(200,84)
+_can=K.canopy; K.canopy=lambda: _can(440,60)
 root,_=K.build(M)
 # the body again, lighter, with normals taken from the fine surface so reflections stay clean
 old=bpy.data.objects['body']; bpy.data.objects.remove(old,do_unlink=True)
@@ -22,7 +22,7 @@ P=full(body_points(90,60)); d0=np.gradient(P,axis=0); d1=np.gradient(P,axis=1); 
 c=P.shape[1]//2; 
 if (Nn[260,20]*[0,1,0]).sum()<0: Nn=-Nn
 iu=np.unique(np.r_[np.arange(0,520,2),519]); nv=P.shape[1]; iv=np.unique(np.r_[np.arange(0,nv,2),nv-1]); Q=P[np.ix_(iu,iv)]; N2=Nn[np.ix_(iu,iv)]
-for e,s in ((0,-1),(-1,1)): N2[e]=(s,0,0)
+for e,k in ((0,1),(-1,-2)): N2[e]=N2[k]*(1,0,1); N2[e]/=np.linalg.norm(N2[e],axis=1,keepdims=True)+1e-9  # nose and tail centre lines
 b=grid('body',Q,M['paint'],parent=root,flip=True)
 vn=N2.reshape(-1,3); fn=np.array([p.normal for p in b.data.polygons][5000]); k=b.data.polygons[5000].vertices[0]
 print('winding agrees',float(np.dot(fn,vn[k]))>0)
@@ -78,6 +78,15 @@ for o in list(h_.children):
 for o in list(f_.children): o.parent=ca
 for o in (h_,f_,tmp): bpy.data.objects.remove(o,do_unlink=True)
 # ---------------------------------------------------------------- join by group and material
+def exact(name,cols,flipped=False):
+    xs,th,C=_can(1760,240); d0=np.gradient(C,axis=0); d1=np.gradient(C,axis=1); n=np.cross(d0,d1); n/=np.linalg.norm(n,axis=2,keepdims=True)+1e-12
+    from mathutils.kdtree import KDTree
+    pts=C[::2,::1].reshape(-1,3); nn=n[::2,::1].reshape(-1,3); out=(pts-np.array([-0.4,0,0.6])); s=np.sign((nn*out).sum(1)); nn=nn*s[:,None]; t=KDTree(len(pts))
+    for i,q in enumerate(pts): t.insert(q,i)
+    t.balance(); o=bpy.data.objects[name]; o.data.normals_split_custom_set_from_vertices([tuple(nn[t.find(v.co)[1]]) for v in o.data.vertices])
+    p=o.data.polygons[len(o.data.polygons)//2]; 
+    if np.dot(p.normal,nn[t.find(p.center)[1]])<0: o.data.flip_normals()
+for n_ in ('glassL','glassR','roof'): exact(n_,None)
 bpy.context.view_layer.update()
 def ancestor(o):
     while o.parent: o=o.parent

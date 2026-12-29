@@ -90,6 +90,8 @@ html:has(.cfg), body:has(.cfg) { margin: 0; height: 100%; overflow: hidden; back
 }
 @media (min-width: 761px) and (max-width: 1180px) {
   .cfg[data-summary="strip"] .cfg-summary { grid-template-columns: 1fr; row-gap: 8px; }
+  .cfg[data-summary="strip"] .cfg-spec { gap: 5px 18px; }
+  .cfg[data-summary="strip"]:not([data-mode="review"]) .cfg-notes li:nth-child(n + 2) { display: none; }
 }
 
 /* rail */
