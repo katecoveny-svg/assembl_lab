@@ -11,8 +11,8 @@ const STANDS={deck:{eye:[-10.2,3.2,-2.2],to:[-4,2.3,.6],fov:[50,64],by:.45},insi
 const IN=[[-15.5,3.6,-4.2],[-11.6,3.5,-1.9],[-7.4,3.02,-.62],[-4.95,2.56,-.56]],ASIDE=[-1.9,2.5,-1.0]
 
 let m=null,scene=null,view=null,boat=null,ui=null,job=0,last=0,clock=0,size='',scale=1,slow=0,W=0,H=0
-let where='out',az=innerHeight>innerWidth?-2.62:-2.06,el=.10,far=26,vaz=0,vel=0,yaw=0,pitch=0,trip=null,idle=0,hull=0,cover=0,lit=1,glow=1,touched=false
-let wheel=0,spin=0,held=null,swing=0,tooth=0,wash=0
+let where='out',az=innerHeight>innerWidth?-2.62:-2.06,el=.10,far=innerHeight>innerWidth?26:27,vaz=0,vel=0,yaw=0,pitch=0,trip=null,idle=0,hull=0,cover=0,lit=1,glow=1,touched=false
+let wheel=0,spin=0,held=null,swing=0,tooth=0
 const aim=(eye,to)=>({yaw:Math.atan2(eye[0]-to[0],eye[2]-to[2]),pitch:Math.atan2(to[1]-eye[1],Math.hypot(to[0]-eye[0],to[2]-eye[2]))}),tall=()=>H>W
 // Round her: always the same distance off, a little lower than her roof, and looking just aft of her middle when you are off her stern so that she sits square
 const orbit=()=>{const r=far*(tall()?1.52:1),eye=[r*Math.cos(el)*Math.cos(az),1.15+r*Math.sin(el),r*Math.cos(el)*Math.sin(az)],mid=[Math.cos(az)*(tall()?4.4:3.1),1.5,0];return{eye,...aim(eye,mid),fov:tall()?46:36,line:tall()?.48:.54,aboard:0,near:0}}
@@ -50,8 +50,6 @@ function steer(dt){
  swing+=((held||Math.abs(wheel)>.02?clamp(wheel*.16,-.45,.45):0)-swing)*(1-Math.exp(-dt*(held?1.6:.75)));if(Math.abs(swing)<.0004&&!held)swing=0
  view.turn=(view.turn-swing*dt)%TAU;if(boat?.cabin)boat.cabin.wheel.value=wheel
  const n=Math.round(wheel/.262);if(n!==tooth){tooth=n;if(held)ui?.sound('notch')}
- // and the water moves away from her ends
- wash+=Math.abs(swing)*dt;if(wash>.09){wash=0;for(const x of[9,-9.6]){const[a,,b]=m.on(x,0,(swing>0)===(x>0)?1.5:-1.5);scene.stir(a,b,.5+Math.abs(swing)*2)}}
 }
 function frame(t){
  job=0;if(document.hidden||!scene)return;const took=last?t-last:16,dt=clamp(took*.001,.001,.06);last=t;clock+=dt;idle+=dt;if(view.open<1)view.open=calm?1:Math.min(1,view.open+dt/2)
@@ -108,7 +106,7 @@ const rule=document.createElement('hr'),rules=()=>{rule.hidden=where==='helm';co
 const dock=[...HULLS.map((_,i)=>swatch(HULLS,i,()=>hull,paint,()=>where==='out')),...COVERS.map((_,i)=>swatch(COVERS,i,()=>cover,dress,()=>where==='inside'||where==='deck')),rule,
  ...[['out','Outside'],['deck','On deck'],['inside','Inside'],['helm','At the helm']].map(([n,label])=>({label,pic:PIC(n),is:()=>where===n,go:()=>go(n)})),'|',{label:'Lamps',icon:LAMP,is:()=>!!lit,go:lamps}]
 const ready=(async()=>{
- const[s,b]=await Promise.all([import('./scene.min.js?v=1'),import('/agency-home/showcase/boat.js?v=4')]);m=s;view=s.view
+ const[s,b]=await Promise.all([import('./scene.min.js?v=2'),import('/agency-home/showcase/boat.js?v=4')]);m=s;view=s.view
  // Where the page was asked to open, and links to the older page
  const h=(asked.get('hull')||'').toLowerCase(),i=HULLS.findIndex(x=>x[0].toLowerCase()===({'pacific pearl':'pearl',titanium:'silver'}[h]||h)),c=COVERS.findIndex(x=>x[3]&&x[3]===asked.get('palette')),v={saloon:'inside',inside:'inside',helm:'helm',stern:'deck',deck:'deck'}[asked.get('view')];if(v){where=v;told.add(v)}rules()
  W=hold.clientWidth;H=hold.clientHeight;Object.assign(view,where==='out'?orbit():stand(where))

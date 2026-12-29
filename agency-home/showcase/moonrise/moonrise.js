@@ -55,7 +55,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,r
  const api={
   draw(...a){if(!scene)return false;try{scene.draw(...a);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
   resize(...a){size=a;scene?.resize(...a)},settle,get report(){return said.join('\n')},ready:u=>!!scene&&scene.ready(u),
-  disturb(...a){scene?.disturb(...a)},stir(...a){scene?.stir(...a)},aim(...a){return scene?.home?scene.aim(...a):null},project(...a){return scene?.home?scene.project(...a):null},get slow(){return scene?.slow},get home(){return scene?.home},get boat(){return scene?.boat},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
+  disturb(...a){scene?.disturb(...a)},aim(...a){return scene?.home?scene.aim(...a):null},project(...a){return scene?.home?scene.project(...a):null},get slow(){return scene?.slow},get home(){return scene?.home},get boat(){return scene?.boat},dress(where,colour){ask.dress[where]=colour;scene?.dress(where)},dispose(){over=true;scene?.dispose();scene=null},
   get instant(){return ask.instant},set instant(x){ask.instant=x},get wind(){return ask.wind},set wind(x){ask.wind=x},
   get lean(){return ask.lean},set lean(n){ask.lean=Math.max(0,Math.min(2,n|0));scene?.resize()},
   get pixels(){return scene?scene.pixels:[0,0,1]},get vivid(){return !!scene?.vivid},get real(){return !!scene?.real},get renderer(){return scene?.renderer},get place(){return scene?.place}}
@@ -284,5 +284,5 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   pipe.render()
  }
  function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,rest,ready,disturb,stir:(x,z,amount)=>sea.touch(x,z,amount),dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get boat(){return vessel&&{vessel,cabin,cam,root:vessel.root}},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get boat(){return vessel&&{vessel,cabin,cam,root:vessel.root}},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
