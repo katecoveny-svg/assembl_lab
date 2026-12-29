@@ -64,3 +64,10 @@ test('the place found to stand is in the room, sees the lamp, and is bright once
   for (const [shape, fov] of [[1.6, 52], [0.5, 72]]) { const v = stand(tr, L, shape, fov); assert.ok(v.eye[0] > 0.2 && v.eye[0] < 4.8 && v.eye[2] > 0.2 && v.eye[2] < 3.8, v.eye.join()); assert.ok(inSight(tr, v.eye, L)); const b = bright(tr, v.eye, v.look, shape, fov); assert.ok(b.mid > 0.02 && b.top >= b.mid && b.before < b.mid / 100); }
   assert.ok(!inSight(tr, [1.7, 0.3, 2], L), 'not from inside the box');
 });
+
+test('getting surfaces ready leaves every picture its own lights: a lamp whose shadow sees no sun does not take the sun out of the room', async () => {
+  // three.js keeps one set of lights for a scene, and a lamp's shadow is drawn by a camera that may see none of them. Read after that, a floor was made with no sun in it and stayed so
+  const fs = await import('node:fs'), at = (p) => new URL('../../plan-studio/twins/' + p, import.meta.url), src = fs.readFileSync(at('src/twin/light/ready.ts'), 'utf8');
+  assert.match(src, /seen: by\?\.getLights \? \[\.\.\.by\.getLights\(\)\] : null/); assert.match(src, /home\?\.setLights\(had\)/); assert.match(src, /r\.info\.calls = i\.turn; if \(i\.seen\) i\.lights\.setLights\(i\.seen\)/); assert.match(src, /r\.info\.calls = calls; if \(i\.seen\) i\.lights\.setLights\(had\)/);
+  for (const page of ['drop', '16a']) { const f = fs.readdirSync(at(page + '/assets/')).filter((n) => /^light-.*\.js$/.test(n)); assert.equal(f.length, 1); const js = fs.readFileSync(at(page + '/assets/' + f[0]), 'utf8'); assert.ok(/info\.calls=/.test(js) && js.match(/\.setLights\(/g).length >= 3, page); }
+});

@@ -642,10 +642,10 @@ function buildSubstrate(scene) {
   mesh.receiveShadow = true;
   scene.add(mesh);
 
-  // Solid dark soil base block flush to tank bottom so zero gaps ever appear
-  const skirtMat = new THREE.MeshStandardNodeMaterial({ color: 0x100e0d, roughness: 0.96 });
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(TANK.W - 0.008, 0.046, TANK.D - 0.008), skirtMat);
-  skirt.position.y = 0.023;
+  // The soil goes all the way down: a block of it under the surface, a little lower than the lowest hollow, in the same colour
+  const skirtMat = new THREE.MeshStandardNodeMaterial({ color: 0x3f403c, roughness: 0.96 });
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(TANK.W - 0.008, 0.040, TANK.D - 0.008), skirtMat);
+  skirt.position.y = 0.020;
   scene.add(skirt);
 }
 
