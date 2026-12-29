@@ -171,7 +171,7 @@ function wrap(L,scene,low){
 
 // ---- 7. wool: merino you can stroke. It lies the way you leave it, for a while ----
 function wool(L,scene,low){
- const SH=low?22:46,M=32,comb=new Float32Array(M*M*3),out=new Uint16Array(M*M*4),half=T.DataUtils.toHalfFloat,map=new T.DataTexture(out,M,M,T.RGBAFormat,T.HalfFloatType);map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true
+ const SH=low?22:40,M=32,comb=new Float32Array(M*M*3),out=new Uint16Array(M*M*4),half=T.DataUtils.toHalfFloat,map=new T.DataTexture(out,M,M,T.RGBAFormat,T.HalfFloatType);map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true
  // one tuft per spot: how long it is, and which way its curl starts
  const n=256,d=new Uint8Array(n*n*4),pts=[];let s=5;const R=()=>(s=s*16807%2147483647)/2147483647,g_=62;for(let j=0;j<g_;j++)for(let i=0;i<g_;i++)pts.push([(i+.5+(R()-.5)*.8)/g_,(j+.5+(R()-.5)*.8)/g_,.62+R()*.38,R()])
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5)/n,v=(y+.5)/n,ci=Math.floor(u*g_),cj=Math.floor(v*g_);let best=9,b=null;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const q=pts[((cj+j+g_)%g_)*g_+(ci+i+g_)%g_];let dx=Math.abs(q[0]-u),dy=Math.abs(q[1]-v);dx=Math.min(dx,1-dx);dy=Math.min(dy,1-dy);const k=Math.hypot(dx,dy)*g_;if(k<best){best=k;b=q}}const o=(y*n+x)*4;d[o]=255*sat(1-best/.80);d[o+1]=255*b[2];d[o+2]=255*b[3];d[o+3]=255}
@@ -261,8 +261,10 @@ export function ground(L,scene,low,noise,wide){
  const paint=P=>Fn(()=>{const a=texture(noise,P.xz.mul(.62)),b=texture(noise,P.xz.mul(2.9)),e=.0035,f=p=>texture(noise,p.mul(2.9)).a.mul(.5).add(texture(noise,p.mul(1.3)).b),bump=vec3(f(P.xz.sub(vec2(e,0))).sub(f(P.xz.add(vec2(e,0)))),0,f(P.xz.sub(vec2(0,e))).sub(f(P.xz.add(vec2(0,e))))).mul(.055),N=normalize(slope(P.xz).add(bump)),tone=floors(P,true).mul(a.g.sub(.5).mul(.045).add(1)).mul(b.a.sub(.5).mul(.03).add(1))
   // light the bead leaves along its groove at night
   const g=P.xz.sub(at.bead),run=smoothstep(.02,-.02,capsule(g,GROOVE.half,GROOVE.r-.05)),past=smoothstep(.05,-.05,P.x.sub(U.beadAt.x)),glow=U.bead.mul(run).mul(past.mul(.9).add(.1)).mul(1.3)
-  return vec4(L.lit({P,N,V:eye(P),colour:tone,rough:float(.62),spec:.8,glow}),1)})()
+  // (what falls here was worked out from above: see floorAt)
+  const here=L.floorAt(P.xz),V=eye(P),nl=max(dot(N,U.sun),0).toVar(),ray=L.beam(P).mul(here.sun).toVar(),F=L.fresnel(N,V,.03)
+  return vec4(tone.mul(ray.mul(nl).add(here.sky)).add(ray.mul(nl).mul(L.ggx(N,V,U.sun,float(.58))).mul(F).mul(2.4)).add(here.sky.mul(F).mul(.5)).add(glow),1)})()
  const far=g=>{const m=new T.MeshBasicNodeMaterial();m.fog=false;const P=varying(positionGeometry);m.colorNode=paint(P);const k=new T.Mesh(g,m);k.frustumCulled=false;scene.add(k)}
- mk(9,6.6,low?.026:.0145,scene,paint);/* and further out, where it is only flat */for(const k of[-1,1]){const g=new T.PlaneGeometry(30,12).rotateX(-Math.PI/2);g.translate(0,0,k*9.3);far(g)}for(const k of[-1,1]){const g=new T.PlaneGeometry(12,6.6).rotateX(-Math.PI/2);g.translate(k*10.5,0,0);far(g)}
+ mk(9,6.6,low?.03:.019,scene,paint);/* and further out, where it is only flat */for(const k of[-1,1]){const g=new T.PlaneGeometry(30,12).rotateX(-Math.PI/2);g.translate(0,0,k*9.3);far(g)}for(const k of[-1,1]){const g=new T.PlaneGeometry(12,6.6).rotateX(-Math.PI/2);g.translate(k*10.5,0,0);far(g)}
  const big=5.6;mk(big,big,.022,L.tops,P=>vec4(P.y,P.y,0,1));mk(big,big,.04,L.shades,P=>Fn(()=>vec4(L.thrown(P,slope(P.xz,.012),floors(P),U.bead.mul(smoothstep(.02,-.02,capsule(P.xz.sub(at.bead),GROOVE.half,GROOVE.r-.05))).mul(smoothstep(.05,-.05,P.x.sub(U.beadAt.x)))),P.y))())
 }
