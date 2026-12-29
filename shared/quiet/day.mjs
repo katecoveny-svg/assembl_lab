@@ -1,5 +1,5 @@
 // day.mjs  the calm frame for the tools you drag a day through. The page keeps its own day, its own sums and its own sources; this only moves them.
-import { quiet } from './quiet.mjs?v=1'
+import { quiet } from './quiet.mjs?v=2'
 const $ = s => document.querySelector(s)
 export function day ({ name, line, then, more, gone = [], lift, reading = true, ...rest }) {
   const q = quiet({ name, line, more: ['.soon', '.board .row', ...more, '.end'], gone: ['.top', ...gone], ...rest }); if (reading) { const pill = document.createElement('div'); pill.className = 'q-pill'; pill.append($('.height')); q.right.prepend(pill) }

@@ -102,7 +102,7 @@ body[data-page=explore]:not(.scenic) #arrival.ready:not(.frames) #terrain{
 <link rel="stylesheet" href="./palette.css?v=brook3">
 <script type="module" src="./palette.mjs?v=brook3"></script>
 <script>{const v=new URLSearchParams(location.search);if(v.has('view')&&v.get('view')!=='paint'||v.has('mode')||v.has('render')||v.has('embed'))document.documentElement.classList.remove('quiet')}</script>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
 html.quiet :is(#bar,#editor>header,#bedTools,#tip,#shelf){display:none!important}
 html.quiet #deck{visibility:hidden!important;pointer-events:none!important}
@@ -256,7 +256,7 @@ html.quiet #garden,html.quiet #view{position:fixed!important;inset:0!important;w
 <noscript>Enable JavaScript to paint in this garden.</noscript>
 <script type="module">
 if(document.documentElement.classList.contains('quiet')){
-const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=2')
 const $=s=>document.querySelector(s),acts=document.createElement('div');acts.className='q-acts'
 for(const [id,t] of [['watch','Watch it grow'],['plantList','The plant list'],['shuffle','Replant it'],['clear','Start with a bare meadow'],['redo','Redo'],['share','Share it']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}
 const real=document.createElement('a');real.href='/garden/';real.textContent='Design a real garden, with costs';acts.append(real)

@@ -1,5 +1,5 @@
 // quiet.mjs  the calm frame for each room this page can open: the Tent House, the lamp room, the summer terrace and the plain house studies.
-import { studio, view, seen, set, get, sweep, spots } from '/shared/quiet/studio.mjs?v=1'
+import { studio, view, seen, set, get, sweep, spots } from '/shared/quiet/studio.mjs?v=2'
 const q = new URLSearchParams(location.search), tent = !['coastal', 'pavilion'].includes(q.get('house')) && q.get('study') !== 'summer', P = '/architecture/house/dock/'
 const go = (label, name, pic) => ({ label, pic: P + pic + '.webp?v=1', go: () => view(name), is: () => seen() === name }), skies = ['Daylight', 'Golden hour', 'Dusk'], tabOf = () => q.get('study') === 'summer' ? 'Summer' : 'Light', skyName = () => q.get('study') === 'summer' ? 'Light' : 'Sky'
 const sky = { label: 'Change the light', face: () => get(tabOf(), skyName()) === 'Dusk' ? 'moon' : 'sun', icon: 'sun', go () { const next = skies[(skies.indexOf(get(tabOf(), skyName())) + 1) % 3]; sweep(() => set(tabOf(), skyName(), next), 'iris', [70, 16]); return next } }

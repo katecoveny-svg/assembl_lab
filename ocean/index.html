@@ -246,7 +246,7 @@
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 </style>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <script>{const q=new URLSearchParams(location.search);if(!['shore','film'].includes(q.get('mode'))&&!q.has('at')&&q.get('still')!=='1'&&!q.has('gl'))document.documentElement.classList.add('quiet')}</script>
 <style>
 html.quiet #scene>:is(header,#display,#dive,#launch){display:none!important}
@@ -363,7 +363,7 @@ html.quiet #scene,html.quiet #c{position:fixed!important;inset:0!important;width
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <script type="module">
 if(document.documentElement.classList.contains('quiet')){
-const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=2')
 const $=s=>document.querySelector(s),links=document.createElement('div');links.className='q-links';links.innerHTML='<a href="/waitemata-tides/">Tides on a real beach</a><a href="?mode=shore">The shore study</a>'
 const up=new Promise(ok=>{const t=setInterval(()=>{if(document.querySelectorAll('#swimmers button').length>2&&!$('#dive').hidden){clearInterval(t);ok()}},150)})
 const q=quiet({name:'Hauraki Gulf reef',line:'Tap a fish to swim with it.',about:'An illustrative reef, drawn live in your browser. The fish are modelled and where they swim is made up.',wait:up.then(()=>({more:['#games',links],dock:[...document.querySelectorAll('#swimmers button')].map(b=>({label:b.getAttribute('aria-label')||b.textContent.trim(),pic:'/ocean/dock-'+(b.id||b.dataset.id||b.textContent.trim().toLowerCase().replace(/[^a-z]+/g,'-'))+'.webp?v=1',go:()=>b.click(),is:()=>b.getAttribute('aria-pressed')==='true'}))}))})

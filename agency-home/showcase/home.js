@@ -3,7 +3,7 @@
 // reduced motion sets them one under another, and every word and link is there either way. The enquiry is a local draft (world/brief.js).
 import {views} from './views.js?v=2'
 import {closer} from './closer.js?v=1'
-import {listen} from './click.js?v=1'
+import {listen} from './click.js?v=2'
 import {peek} from './peek.js?v=2'
 import {contact} from './world/brief.js?v=work10'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))

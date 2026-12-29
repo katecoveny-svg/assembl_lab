@@ -15,14 +15,17 @@ h1,h2{font-family:var(--big);font-weight:300;letter-spacing:-.049em;font-synthes
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .skip{position:fixed;top:-90px;left:10px;z-index:9;padding:14px;background:var(--ink);color:#fff}
 .skip:focus{top:8px}
-.pill{display:inline-flex;align-items:center;min-height:50px;padding:0 1.35em;border-radius:99px;background:#fff;color:var(--ink);letter-spacing:-.012em;transition:background .35s,color .35s,border-color .35s}
+/* The buttons are keys (as in shared/quiet/quiet.css): a pale one with the light on its top edge and a little thickness under it, and a dark lacquered one for what is on. */
+:root{--key:linear-gradient(#fffefc,#f3eae6);--up:inset 0 1px 0 #fff,inset 0 -2px 3px -1px rgb(110 72 86/.24),0 2px 0 #cdb9b8,0 4px 5px -1px rgb(33 18 31/.24),0 12px 22px -12px rgb(33 18 31/.55);--in:inset 0 3px 7px rgb(70 36 52/.34),inset 0 0 2px rgb(70 36 52/.34),0 0 0 #cdb9b8,0 1px 0 rgb(255 255 255/.7),0 0 0 rgb(33 18 31/0);--lacquer:radial-gradient(95% 105% at 50% -12%,#8a6680 0,#4a2e46 34%,#21121f 72%);--lift:inset 0 1px 0 rgb(255 226 240/.5),inset 0 -3px 5px -1px rgb(8 2 8/.6),0 2px 0 #10070e,0 4px 6px -1px rgb(33 18 31/.4),0 14px 24px -12px rgb(33 18 31/.7);--sunk:inset 0 3px 7px rgb(5 0 5/.75),inset 0 -1px 0 rgb(255 226 240/.22),0 1px 0 rgb(255 255 255/.35);--spring:cubic-bezier(.3,1.7,.5,1);--over:inset 0 1px 0 #fff,inset 0 -2px 3px -1px rgb(110 72 86/.2),0 4px 0 #cdb9b8,0 7px 8px -2px rgb(33 18 31/.26),0 18px 26px -12px rgb(33 18 31/.55)}
+.pill{display:inline-flex;align-items:center;min-height:52px;padding:0 1.35em;border-radius:99px;background:var(--key);box-shadow:var(--up);color:var(--ink);letter-spacing:-.012em;transition:box-shadow .16s,translate .16s,color .2s}
+.pill:active{box-shadow:var(--in);translate:0 2px}
 
 /* The header is ink wherever sky or paper is behind it, and light indoors. It steps out of the way going down and returns when you turn back. */
 header{position:fixed;inset:0 0 auto;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top),2.4svh) var(--edge) 34px;color:var(--ink);background:linear-gradient(#fff7ef6b,transparent);pointer-events:none;transition:translate .45s cubic-bezier(.3,.7,.2,1),color .4s}
 header a{display:inline-flex;align-items:center;min-height:46px;pointer-events:auto}
 header svg{display:block;width:clamp(92px,10vw,160px)}
 nav{display:flex;align-items:center;gap:clamp(16px,2.2vw,36px)}
-nav .pill{min-height:44px;background:none;border:1px solid;color:inherit}
+nav .pill{min-height:46px;color:var(--ink)}
 body.tucked:not(:has(header :focus-visible)) header{translate:0 -110%}
 .indoors header{color:#fff;background:linear-gradient(rgb(var(--dark)/.42),transparent)}
 .contacting header{color:var(--ink);background:linear-gradient(var(--paper) 62%,#f9f6f200)}
@@ -45,7 +48,8 @@ h1 span{white-space:nowrap}
 .arrival p{margin-top:clamp(12px,2svh,22px);max-width:56ch;line-height:1.45;text-wrap:balance}
 .arrival a,.arrival button{pointer-events:auto}
 #services{display:inline-flex;align-items:center;gap:.5em;min-height:44px;margin-top:.35em;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
-.go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--paper);color:var(--ink);font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:background .35s,color .35s}
+.go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--key);box-shadow:var(--up);color:var(--ink);font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:box-shadow .16s,color .2s}
+.go:active{box-shadow:var(--in);translate:-50% 2px}
 .go i{font-style:normal}
 
 /* A place you stop. The caption holds while the camera drifts, then moves on with the page. */
@@ -68,9 +72,10 @@ body.resting .view{overflow:hidden}
 .plain,#trim{display:inline-flex;align-items:center;min-height:50px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
 #trim{min-width:11.5em}
 .try{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.1em}
-.try button{display:inline-flex;align-items:center;gap:.6em;min-height:44px;padding:0 1.05em 0 .5em;border:1px solid #ffffff73;border-radius:99px;color:#fff;font-size:15px;background:rgb(var(--dark)/.3);transition:background .3s,border-color .3s}
-.try button:before{content:'';width:28px;height:28px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #ffffff52}
-.try button[aria-pressed=true]{border-color:#fff;background:rgb(var(--dark)/.72);box-shadow:inset 0 0 0 1px #fff}
+.try button{display:inline-flex;align-items:center;gap:.6em;min-height:46px;padding:0 1.1em 0 .5em;border:0;border-radius:99px;color:var(--ink);font-size:15px;background:var(--key);box-shadow:var(--up);transition:box-shadow .2s,translate .34s var(--spring),color .2s}
+.try button:before{content:'';width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgb(33 18 31/.2),inset 0 6px 7px -5px rgb(255 255 255/.7)}
+.try button:active{translate:0 3px;box-shadow:var(--in)}
+.try button[aria-pressed=true]{translate:0 3px;color:#fff;background:var(--lacquer);box-shadow:var(--sunk)}
 .say .note{margin-top:1.1em;max-width:none;font:400 13px/1.35 var(--mono);color:#fffdfb}
 
 /* With the motion paused, each place is a picture of its own. While the page moves they lie behind it instead (views.js). */
@@ -86,7 +91,8 @@ body.resting *{transition:none!important;animation:none!important}
 
 /* Clicks and pause. */
 #playback{position:fixed;right:var(--edge);top:calc(100svh - var(--base) - 46px);z-index:3;display:flex;gap:9px;font:400 12px/1 var(--mono);color:var(--ink)}
-#playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:var(--paper);transition:background .35s,color .35s}
+#playback button{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;min-width:46px;border-radius:99px;background:var(--key);box-shadow:var(--up);transition:box-shadow .16s,translate .16s,color .2s}
+#playback button:active{box-shadow:var(--in);translate:0 2px}
 #hush svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #hush[aria-pressed=true] .off,#hush[aria-pressed=false] .arc{display:none}
 #motion span{width:10px;height:13px;border-inline:3px solid}
@@ -111,7 +117,7 @@ body.resting *{transition:none!important;animation:none!important}
 .peek video{inset:0;width:100%;height:100%}
 .peek :is(img,video).on{opacity:1}
 .peek p{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);padding:.62em 1.05em;border-radius:22px;background:var(--paper);color:var(--ink);font-size:clamp(14px,1.05vw,17px);line-height:1.3;letter-spacing:-.012em}
-.useful>.pill{margin-top:clamp(30px,6svh,60px);background:none;border:1px solid #33212f66}
+.useful>.pill{margin-top:clamp(30px,6svh,60px)}
 
 /* The enquiry, out on the water: the same evening, seen the other way. The live scene comes back behind it (home.js); until then, and where
    there is none, it is a picture of the same view. */
@@ -122,25 +128,28 @@ body.resting *{transition:none!important;animation:none!important}
 #ask h2{max-width:15ch;font-size:min(6.9vw,11.4svh);letter-spacing:-.052em;line-height:1;text-wrap:balance}
 .desk{display:grid;justify-items:center;gap:10px;width:min(780px,100%)}
 #picks{display:flex;align-items:center;min-height:46px;padding:.4em 1.25em .44em;border-radius:26px;background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42);font-size:18px;font-weight:500;line-height:1.3;letter-spacing:-.012em}
-.chips{position:relative;/* holds the hidden labels too, or they widen the page on a phone */display:flex;align-items:center;gap:5px;max-width:100%;padding:6px;border-radius:36px;background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42);overflow-x:auto;scrollbar-width:none}
-.chips i{flex:none;width:1px;height:46px;margin:0 6px;background:#33212f2e}
-.chip-btn{flex:none;display:flex;align-items:center;justify-content:center;width:60px;height:60px;padding:4px;border-radius:30px;transition:scale .12s}
-.chip-btn img{width:52px;height:52px;border-radius:26px;object-fit:cover}
+.chips{position:relative;/* holds the hidden labels too, or they widen the page on a phone */display:flex;align-items:center;gap:9px;max-width:100%;padding:8px 9px 11px;border-radius:40px;background:linear-gradient(#ddd0cd,#eae1dd);box-shadow:inset 0 3px 8px rgb(70 36 52/.26),inset 0 -1px 0 rgb(255 255 255/.8),0 0 0 1px rgb(255 252 249/.75),0 12px 30px -12px rgb(33 18 31/.55);overflow-x:auto;scrollbar-width:none}
+.chips i{flex:none;width:2px;height:32px;margin:0 3px;border-radius:1px;background:rgb(70 36 52/.17);box-shadow:1px 0 0 rgb(255 255 255/.75)}
+.chip-btn{flex:none;display:flex;align-items:center;justify-content:center;position:relative;width:58px;height:58px;padding:4px;border-radius:29px;background:var(--key);box-shadow:var(--up);transition:box-shadow .2s,translate .34s var(--spring),color .2s}
+.chip-btn img{width:50px;height:50px;border-radius:25px;object-fit:cover}
+.chip-btn:has(img)::after{content:'';position:absolute;inset:4px;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 1px rgb(60 30 50/.22),inset 0 8px 10px -6px rgb(255 255 255/.5)}
 .chip-btn svg{width:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.chip-btn[aria-pressed=true]{box-shadow:inset 0 0 0 3px #21121f}
-.chip-btn:active{scale:.92}
+.chip-btn:active,.chip-btn[aria-pressed=true]{translate:0 3px;box-shadow:var(--in)}
+.chip-btn[aria-pressed=true]:has(img)::after{inset:0;box-shadow:inset 0 0 0 3px #21121f,inset 0 5px 9px 1px rgb(33 18 31/.55)}
+.chip-btn[aria-pressed=true]:not(:has(img)){background:var(--lacquer);color:#fff;box-shadow:var(--sunk)}
 .box{position:relative;width:100%}
 textarea{display:block;width:100%;margin:22px 0;padding:16px;border:0;border-radius:12px;background:#fffdfb;box-shadow:inset 0 0 0 1px #33212f33;resize:vertical}
 textarea::placeholder{color:#5d4b58}
 #ask-text{field-sizing:content;min-height:72px;max-height:40svh;margin:0;padding:22px 84px 20px 30px;border-radius:36px;background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42);font-size:18px;line-height:1.5;text-align:left;resize:none}
-.btn{display:inline-flex;align-items:center;gap:.5em;min-height:46px;padding:0 19px;border:1px solid #33212f33;border-radius:99px;background:#fffc;transition:background .35s,color .35s}
-.end .btn-big{position:absolute;right:8px;bottom:8px;justify-content:center;width:56px;min-height:56px;padding:0;border:0;border-radius:28px;background:#21121f;color:#fff}
+.btn{display:inline-flex;align-items:center;gap:.5em;min-height:46px;padding:0 19px;border:0;border-radius:99px;background:var(--key);box-shadow:var(--up);transition:box-shadow .16s,translate .16s,color .2s}
+.btn:active{box-shadow:var(--in);translate:0 2px}
+.end .btn-big{position:absolute;right:8px;bottom:8px;justify-content:center;width:56px;min-height:56px;padding:0;border:0;border-radius:28px;background:var(--lacquer);box-shadow:var(--lift);color:#fff;transition:box-shadow .16s,translate .16s}
+.end .btn-big:active{box-shadow:var(--sunk);translate:0 2px}
 .btn-big svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.end .btn-big:disabled{background:#33212f8c;cursor:default}
+.end .btn-big:disabled{background:#33212f8c;box-shadow:none;cursor:default}
 #context{padding:.8em 1.4em .9em;border-radius:26px;background:var(--paper);box-shadow:0 8px 26px -12px rgb(33 18 31/.42);font-size:16px;line-height:1.45;text-align:left}
 #context a{text-decoration:underline}
 #context>span{display:block}
-#direct-contact .btn{background:var(--paper)}
 footer{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;width:max-content;max-width:calc(100% - 2*var(--edge));margin:12px auto 0;padding:0 10px;border-radius:24px;background:var(--paper);color:var(--soft);font-size:16px}
 footer a{display:inline-flex;align-items:center;min-height:46px;padding:0 10px}
 /* The header has sky behind it again, and the buttons are there to be used. */
@@ -172,11 +181,11 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 .arrival .go:focus-visible,#playback :focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--paper)}
 .arrival #services:focus-visible,.useful :focus-visible,.end :focus-visible,dialog :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){
- .say .pill:hover,.useful>.pill:hover{background:var(--ink);color:#fff}
- .go:hover,#playback button:hover{background:var(--ink);color:#fff}
+ /* it comes up a little to meet the pointer */
+ :is(.pill,.btn,#playback button,.try button:not([aria-pressed=true]),.chip-btn:not([aria-pressed=true])):hover:not(:active,:disabled){box-shadow:var(--over);translate:0 -2px}
+ .go:hover:not(:active){box-shadow:var(--over)}
+ .btn-big:hover:not(:active,:disabled){box-shadow:var(--lift);translate:0 -1px}
  nav a:not(.pill):hover,footer a:hover,#offer>a:hover,.scene:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
- nav .pill:hover{background:#fff;color:var(--ink);border-color:#fff}
- .contacting nav .pill:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 }
 /* With a pointer: big names, each with its picture set into the line like a word. The sentence about it comes up with the picture. */
 @media(hover:hover) and (pointer:fine) and (min-width:900px){
@@ -231,11 +240,11 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
  nav a:not(.pill){padding:0 5px;margin:0 -5px}
  .contacting header{padding-bottom:12px;background:var(--paper);box-shadow:0 1px var(--line)}/* solid, so a list never shows through it */
  nav .pill{padding:0 1em}
- .go{left:var(--edge);translate:none}
+ .go,.go:active{left:var(--edge);translate:none}
  .desk{gap:8px}
  #picks{min-height:42px;font-size:16px}
- .chips{justify-content:flex-start;padding:5px;gap:3px}
- .chip-btn{width:56px;height:56px;padding:3.5px}.chip-btn img{width:49px;height:49px}
+ .chips{justify-content:flex-start;padding:7px 8px 10px;gap:7px}
+ .chip-btn{width:55px;height:55px;padding:4px}.chip-btn img{width:47px;height:47px}
  #ask-text{min-height:58px;padding:16px 66px 15px 22px;border-radius:29px;font-size:16px;line-height:1.7}
  .end .btn-big{right:6px;bottom:6px;width:46px;min-height:46px}
  footer{justify-content:flex-start;margin:10px 0 0 var(--edge);max-width:calc(100% - 2*var(--edge) - 52px);padding:0 9px;font-size:14px}footer a{padding:0 6px}footer a:nth-of-type(2){display:none}

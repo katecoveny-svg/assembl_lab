@@ -43,10 +43,10 @@ test('home is one journey: the yacht, four places to stop with a tool at each, t
   }
 });
 
-test('under the journey is one wall of pictures: the newest five, then more, each with its name on it and nothing else', () => {
+test('under the journey is one wall of pictures: the newest six, then more, each with its name on it and nothing else', () => {
   const wall = html.match(/<section class="wall"[\s\S]*?<\/section>/)[0], [fresh, more] = wall.match(/<ul role="list">[\s\S]*?<\/ul>/g);
   assert.match(html, /<a class="go" href="#new">/);
-  assert.deepEqual(hrefs(fresh).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/garden/', '/roof-solar/', '/year-thirty/']);
+  assert.deepEqual(hrefs(fresh).sort(), ['/ask-the-house/', '/auckland/buses/', '/from-the-rain-up/', '/garden/', '/roof-solar/', '/year-thirty/']);
   for (const url of hrefs(fresh)) assert.ok(!hrefs(more).includes(url), url);
   for (const li of (fresh + more).match(/<li\b[\s\S]*?<\/li>/g)) {
     assert.match(li, /<span class="film"[^>]*><img\b/);

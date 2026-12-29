@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {open,day,covers,progress,spot,busy,ends,routeOf,headOf,lineOf} from '../../auckland/buses/timetable.js'
+import {open,day,covers,progress,spot,busy,ends,routeOf,headOf,lineOf,under,depth} from '../../auckland/buses/timetable.js'
 const T=open(new Uint8Array(gunzipSync(readFileSync(new URL('../../auckland/buses/data/day.bin',import.meta.url)))))
 
 test('the file opens whole, says whose it is, and is small',()=>{
@@ -33,4 +33,14 @@ test('known places: Britomart trains, the Devonport ferry, and the number that g
 test('the count through the day adds up',()=>{
  const list=day(T,T.from),c=busy(T,list,0,86400,600);for(const s of[6,8,12.5,17,22]){const n=[...list].filter(i=>T.begin[i]<=s*3600&&ends(T,i)>=s*3600).length;assert.equal(c[s*6],n)}
  assert.ok(Math.max(...c)>400)
+})
+test('trains go under the city between Waitematā and Maungawhau, and nowhere else',()=>{
+ let through=0;for(const l of new Set(day(T,T.from).map(i=>lineOf(T,i)))){
+  const s=T.ls[l],u=under(T,s),stops=[];for(let k=T.lo[l];k<T.lo[l+1];k++)stops.push([T.names[T.stop[k]],T.dist[k]]);const at=n=>stops.find(x=>x[0].startsWith(n))?.[1]
+  if(T.routes[T.lr[l]].kind!=='train'){assert.equal(u,null);continue}
+  if(at('Te Waihorotiu')===undefined&&at('Waitemat')===undefined){assert.equal(u,null);continue}
+  for(const n of['Te Waihorotiu','Karanga'])if(at(n)!==undefined){assert.equal(depth(u,at(n)),20,n);through++}
+  for(const n of['Maungawhau','Grafton','Parnell','Newmarket','Orakei'])if(at(n)!==undefined)assert.equal(depth(u,at(n)),0,n)
+ }
+ assert.ok(through>=8)
 })

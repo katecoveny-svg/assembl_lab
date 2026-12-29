@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
 <link rel="stylesheet" href="/manu/manu.css?v=3b42c3d2">
 <link rel="stylesheet" href="/manu/stage.css?v=19efbc9a">
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
 html.quiet main,html.quiet .atlas{height:100%!important;margin:0!important;padding:0!important}
 html.quiet .fg-stage{position:fixed!important;inset:0!important;height:auto!important;width:auto!important;max-height:none!important;margin:0!important;border-radius:0!important}
@@ -244,7 +244,7 @@ requestAnimationFrame(()=>requestAnimationFrame(start));
 </footer>
 
 <script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),tabs=[...document.querySelectorAll('.fg-dock [role=tab]')]
 const told=document.createElement('div');told.className='told';told.innerHTML='<h2 lang="mi"></h2><p class="latin"></p><p></p><p></p><div class="q-acts"><button type="button">Look closely</button><button type="button">Same scale</button><a href="">More about this bird</a></div>'
 const [big,latin,what,facts,acts]=told.children;acts.children[0].onclick=()=>$('#plate-detail').click();acts.children[1].onclick=()=>$('#plate-shared').click()

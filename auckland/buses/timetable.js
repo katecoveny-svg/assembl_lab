@@ -54,6 +54,16 @@ export function spot(t,shape,m,side=0,out={}){
  const i=corner(t,shape,m),L=t.along[i+1]-t.along[i]||1,f=Math.min(1,Math.max(0,(m-t.along[i])/L)),dx=(t.x[i+1]-t.x[i])/L,dz=(t.z[i+1]-t.z[i])/L
  out.i=i;out.dx=dx;out.dz=dz;out.x=t.x[i]+(t.x[i+1]-t.x[i])*f+dz*side;out.z=t.z[i]+(t.z[i+1]-t.z[i])*f-dx*side;out.y=t.y[i]+(t.y[i+1]-t.y[i])*f;return out
 }
+/** Where a train line runs under the city, as [from, to] along its shape, or null. The City Rail Link is in tunnel from a little east of
+ *  Waitematā to just short of Maungawhau, so the ends are measured off the stations either side: 430 m past one, 860 m past Karanga-a-Hape. */
+export function under(t,shape){
+ const l=t.ls.indexOf(shape),at={};if(l<0||t.routes[t.lr[l]].kind!=='train')return null
+ for(let k=t.lo[l];k<t.lo[l+1];k++){const n=/^(Waitemat|Te Waihorotiu|Karanga)/.exec(t.names[t.stop[k]]);if(n)at[n[1][0]]=t.dist[k]}
+ const long=t.along[t.so[shape+1]-1];if(at.W===undefined)return null;if(at.K===undefined)return at.W>long/2?[at.W-430,long]:[0,at.W+430]
+ return at.K>at.W?[at.W-430,at.K+860]:[at.K-860,at.W+430]
+}
+/** How far below the street it is there: down a slope from each end. */
+export const depth=(u,m)=>u?Math.max(0,Math.min(20,Math.min(m-u[0],u[1]-m)*.06)):0
 /** How many are out at each moment of a day, for the line along the bottom: one count every `step` seconds from `a` to `b`. */
 export function busy(t,list,a,b,step=300,keep=()=>true){
  const n=Math.floor((b-a)/step)+1,d=new Int32Array(n+1);for(const i of list){if(!keep(i))continue;const p=Math.max(0,Math.ceil((t.begin[i]-a)/step)),q=Math.floor((ends(t,i)-a)/step);if(q<p||p>=n)continue;d[p]++;d[Math.min(n,q+1)]--}

@@ -58,6 +58,8 @@
     "showcase/reef/specimen.mjs": "ocean/specimen.mjs",
     "showcase/reef/scales.webp": "ocean/scales.webp",
     "showcase/click.js": "agency-home/showcase/click.js",
+    "showcase/press.mp3": "agency-home/showcase/press.mp3",
+    "showcase/press.LICENSE.txt": "agency-home/showcase/press.LICENSE.txt",
     "showcase/peek.js": "agency-home/showcase/peek.js",
     "cinema/house.js": "agency-home/cinema/house.js",
     "cinema/house.css": "agency-home/cinema/house.css",

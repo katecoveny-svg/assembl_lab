@@ -2,7 +2,7 @@
 // All times are New Zealand time (Pacific/Auckland).
 import * as N from '../../waitemata-tides/tide.js'
 import {open as openTimes,unzip,day as tripsOn,covers,busy,ends,routeOf,headOf,lineOf} from './timetable.js?v=1'
-import {quiet} from '../../shared/quiet/quiet.mjs?v=1'
+import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),RAD=Math.PI/180
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,small=matchMedia('(max-width: 760px)'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<900||small.matches
@@ -48,12 +48,12 @@ function camera(dt,v){
  const k=(rate)=>reduced?1:1-Math.exp(-dt*rate)
  if(v){
   // behind the one you are riding, and above whatever is in the way
-  const yaw=Math.atan2(-v.dx,-v.dz)+off.yaw,long={bus:190,train:270,ferry:210}[v.k]*off.dist*(small.matches?1.2:1),low_=clamp(.40+off.pitch,.08,1.34);look.yaw+=near(look.yaw,yaw)*k(1.5);const up=clearOf({x:v.x,y:v.y+4,z:v.z},look.yaw,low_,long);look.pitch+=(up-look.pitch)*k(up>look.pitch?3.2:.9);look.dist+=(long-look.dist)*k(2.2);const f=k(raise<1?2.4+raise*30:60);raise=Math.min(1,raise+dt*.45);look.x+=(v.x-look.x)*f;look.y+=(v.y+4-look.y)*f;look.z+=(v.z-look.z)*f
+  const yaw=Math.atan2(-v.dx,-v.dz)+off.yaw,long={bus:240,train:300,ferry:190}[v.k]*off.dist*(small.matches?1.2:1),low_=clamp({bus:.56,train:.5,ferry:.2}[v.k]+off.pitch,.08,1.34);look.yaw+=near(look.yaw,yaw)*k(1.5);const up=clearOf({x:v.x,y:v.y+4,z:v.z},look.yaw,low_,long);look.pitch+=(up-look.pitch)*k(up>look.pitch?3.2:.9);look.dist+=(long-look.dist)*k(2.2);const f=k(raise<1?2.4+raise*30:60);raise=Math.min(1,raise+dt*.45);look.x+=(v.x-look.x)*f;look.y+=(v.y+4-look.y)*f;look.z+=(v.z-look.z)*f
  }else{const f=k(3.4);for(const n of['x','y','z','pitch'])look[n]+=(want[n]-look[n])*f;look.yaw+=near(look.yaw,want.yaw)*f;look.dist*=Math.exp(Math.log(want.dist/look.dist)*f)}
  const c=Math.cos(look.pitch)*look.dist;scene.set({still:true,at:{x:look.x+Math.sin(look.yaw)*c,y:Math.max(12,look.y+Math.sin(look.pitch)*look.dist),z:look.z+Math.cos(look.yaw)*c,yaw:look.yaw,pitch:-look.pitch,focal:small.matches?1.05:1.08,line:small.matches?.40:.42},...weather()})
 }
 // the further out, the clearer the air, and the trees give way to the photograph. By night the picture is opened up a little more
-let sun=0,sunAt=-1e9;function weather(){const t=moment();if(Math.abs(t-sunAt)>60){sunAt=t;sun=N.sunPosition(t).alt}const far=clamp((look.dist-1600)/5000);return {air:.7-.55*far,trees:1-clamp((look.dist-3600)/1500),trunks:look.dist<420,bright:1.3-.1*far+.35*clamp((2-sun)/9)}}
+let sun=0,sunAt=-1e9;function weather(){const t=moment();if(Math.abs(t-sunAt)>60){sunAt=t;sun=N.sunPosition(t).alt}const far=clamp((look.dist-1600)/5000);return {air:.7-.55*far,trees:1-clamp((look.dist-3600)/1500),trunks:look.dist<420,bright:1.3-.1*far+.35*clamp((2-sun)/9)+(ride>=0?.22*clamp((26-sun)/22):0)}}
 
 // ---- touch: one finger turns it, two bring it closer or slide it along; a tap picks what is there ----
 const view=$('view'),fingers=new Map();let moved=0,pinch=null
@@ -80,13 +80,15 @@ function getOff(stay=true){if(ride<0)return;ride=-1;$('ride').hidden=true;if(sta
 let ticketSaid=''
 function ticket(v){
  const i=ride,r=routeOf(table,i),l=lineOf(table,i),k=v?table.lo[l]+v.next:-1,p=table.pat[i],when=v?table.begin[i]+table.reach[table.po[p]+v.next]:0,stop=v?neat(table.names[table.stop[k]]):''
- const line=v?(v.next===table.po[p+1]-table.po[p]-1?'Last stop ':'Next ')+stop+', '+clockOf(when).replace(' ','\u00a0'):'',said=i+line;if(said===ticketSaid)return;ticketSaid=said;const e=$('ride');e.querySelector('b').textContent=r.kind==='ferry'?'Ferry':LINK[r.no]??r.no;e.querySelector('strong').textContent=goes(headOf(table,i));e.querySelector('span').textContent=line||LINE[r.no]||''
+ const line=v?(v.low?'Under the city. ':'')+(v.next===table.po[p+1]-table.po[p]-1?'Last stop ':'Next ')+stop+', '+clockOf(when).replace(' ','\u00a0'):'',said=i+line;if(said===ticketSaid)return;ticketSaid=said;const e=$('ride');e.querySelector('b').textContent=r.kind==='ferry'?'Ferry':LINK[r.no]??r.no;e.querySelector('strong').textContent=goes(headOf(table,i));e.querySelector('span').textContent=line||LINE[r.no]||''
 }
 $('ride').querySelector('button').addEventListener('click',()=>getOff())
-/** The one nearest the middle of the picture: a bus if there is one. */
+/** A good one to ride, and another each time it is asked: a ferry coming in, a bus down Queen Street, a train in the open, then whichever is nearest. */
+let turnOf=0,all=[];const been=new Set
 function rideOne(){
- const w=innerWidth/2,h=innerHeight*.45;let best=null,at=1e9;for(const v of marks){if(v.d>3200)continue;const d=Math.hypot(v.px-w,v.py-h)*(v.k==='bus'?1:1.5)+(v.at?90:0)+(ends(table,v.i)-(s+v.add)<240?400:0);if(d<at){at=d;best=v}}
- if(best)board(best.i)
+ const left=v=>ends(table,v.i)-s-v.add,near=v=>Math.hypot(v.x+300,v.z-100),home=v=>bound(headOf(table,v.i))==='Downtown',kinds=[v=>v.k==='ferry'&&near(v)<(home(v)?6500:3600)&&near(v)>1150,v=>v.k==='bus'&&routeOf(table,v.i).no==='CTY'&&near(v)<1500,v=>v.k==='train'&&!v.low&&near(v)<4200,v=>v.k==='bus'&&near(v)<1900]
+ for(let n=0;n<kinds.length;n++){const fits=all.filter(v=>shown[v.k]&&!been.has(v.i)&&left(v)>150&&kinds[(turnOf+n)%kinds.length](v)).sort((a,b)=>near(a)-near(b)+(a.k==='ferry'?(home(b)-home(a))*9e3:0));if(fits.length){turnOf=(turnOf+n+1)%kinds.length;been.add(fits[0].i);return board(fits[0].i)}}
+ been.clear()
 }
 
 // ---- a number over each one ----
@@ -97,7 +99,7 @@ function label(seen,dt){
  for(const v of seen){const p=scene.project(v.x,v.y+(v.k==='ferry'?9:4.5),v.z);if(!p||p.behind||p.x<-30||p.x>w+30||p.y<-30||p.y>h+30)continue;v.px=p.x;v.py=p.y;v.box=false;marks.push(v)}
  marks.sort((a,b)=>b.d-a.d);const floor=h-(bare?6:small.matches?170:190)
  // every one is a dot, bigger as it comes closer
- for(const v of marks){const a=clamp((v.d-620)/500)*clamp(1.25-v.d/(look.dist*7+9000),.3);if(v.i===ride||a<=.01)continue;const r=clamp(4300/v.d,look.dist>4200?2.7:1.7,3.6);pen.globalAlpha=a;pen.beginPath();pen.arc(v.px,v.py,r+(r>2.4?1.6:.8),0,7);pen.fillStyle='rgba(249,246,242,.95)';pen.fill();pen.beginPath();pen.arc(v.px,v.py,r,0,7);pen.fillStyle=COLOUR[v.k];pen.fill()}pen.globalAlpha=1
+ for(const v of marks){const a=clamp((v.d-620)/500)*clamp(1.25-v.d/(look.dist*7+9000),.3);if(v.i===ride||a<=.01)continue;const r=clamp(4300/v.d,look.dist>4200?2.7:1.7,3.6);pen.globalAlpha=v.low?a*.6:a;pen.beginPath();pen.arc(v.px,v.py,r+(r>2.4?1.6:.8),0,7);pen.fillStyle='rgba(249,246,242,.95)';pen.fill();pen.beginPath();pen.arc(v.px,v.py,r,0,7);pen.fillStyle=COLOUR[v.k];pen.fill()}pen.globalAlpha=1
  // the nearest that fit have their number up; one that has it keeps it while it can
  const taken=[],most_=small.matches?16:44,order=marks.filter(v=>v.i===ride||v.d<(look.dist>4200?0:3400)).sort((a,b)=>(a.i===ride?-1e6:a.d*(flags.has(a.i)?.62:1)*(a.k==='bus'?1:.6))-(b.i===ride?-1e6:b.d*(flags.has(b.i)?.62:1)*(b.k==='bus'?1:.6)));let n=0;const now=new Set
  for(const v of order){
@@ -106,7 +108,7 @@ function label(seen,dt){
  }
  for(const i of now)flags.set(i,Math.min(1,(flags.get(i)??0)+dt*4));for(const[i,a]of flags)if(!now.has(i)){const b=a-dt*5;b<=0?flags.delete(i):flags.set(i,b)}
  for(let k=order.length-1;k>=0;k--){
-  const v=order[k];if(!v.box)continue;const a=flags.get(v.i)??1,me=v.i===ride,x=v.bx-v.bw/2,y=v.by-v.bh/2;pen.globalAlpha=a;pen.font=`600 ${14.5*v.big}px Instrument, system-ui, sans-serif`;pen.textAlign='center';pen.textBaseline='middle'
+  const v=order[k];if(!v.box)continue;const a=(flags.get(v.i)??1)*(v.low&&v.i!==ride?.78:1),me=v.i===ride,x=v.bx-v.bw/2,y=v.by-v.bh/2;pen.globalAlpha=a;pen.font=`600 ${14.5*v.big}px Instrument, system-ui, sans-serif`;pen.textAlign='center';pen.textBaseline='middle'
   pen.beginPath();pen.moveTo(v.px-3.4,v.by+v.bh/2-1);pen.lineTo(v.px+3.4,v.by+v.bh/2-1);pen.lineTo(v.px,v.by+v.bh/2+5);pen.closePath();pen.roundRect(x,y,v.bw,v.bh,v.bh/2);pen.shadowColor='rgba(33,18,31,.38)';pen.shadowBlur=9;pen.shadowOffsetY=2;pen.fillStyle=me||v.k!=='bus'?COLOUR[v.k]:'#f9f6f2';pen.fill();pen.shadowColor='transparent';pen.fillStyle=me||v.k!=='bus'?'#f9f6f2':'#33212f';pen.fillText(v.t,v.bx,v.by+.5);pen.globalAlpha=1
  }
 }
@@ -115,17 +117,17 @@ function label(seen,dt){
 const BUS='<rect x="4.500" y="4.500" width="15" height="12.500" rx="2.500"/><path d="M4.500 11h15M8 17v2.200M16 17v2.200M8 14v.01M16 14v.01"/>',TRAIN='<rect x="6" y="3.500" width="12" height="13" rx="3.500"/><path d="M6 10h12M9 13.300v.01M15 13.300v.01M9 16.500 6.500 20M15 16.500l2.500 3.500"/>',FERRY='<path d="M3.500 13.500h17L18 18H6zM7 13.500V9.500h10v4M9.500 9.500V6.500h4v3M3 20.500c1.500 0 1.500-1 3-1s1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 3-1 1.500 1 3 1"/>'
 const kind=(k,icon)=>({label:KIND[k],icon,go:()=>{const only=KINDS.every(n=>shown[n]===(n===k));for(const n of KINDS)shown[n]=only||n===k;if(ride>=0&&!shown[routeOf(table,ride).kind])getOff();draw();return only?'All of them':KIND[k]+' only'},is:()=>shown[k]&&!KINDS.every(n=>shown[n])}),KINDS=['bus','train','ferry'],spotPic=(n,label)=>({label,pic:`/auckland/buses/img/dock-${n}.webp?v=1`,go:()=>visit(n),is:()=>place===n})
 let ready;const frameUI=quiet({name:'Buses, trains and ferries',line:'Drag the day, or tap one to ride it.',more:[...$('notes').children],wait:new Promise((ok,no)=>ready=[ok,no])})
-const dock=[{label:'Ride one',text:'Ride one',is:()=>ride>=0,go:()=>ride>=0?getOff():rideOne()},{label:'Play the day',hush:1,face:()=>playing?'stop':'play',icon:'play',go:()=>{playing=!playing;rush=0;if(playing&&s>B-1800)go(6*3600,false);return playing?ride>=0?'Eight times as fast':'An hour a minute':'As it runs'}},'|',spotPic('town','The city'),spotPic('harbour','The waterfront'),spotPic('bridge','The bridge'),spotPic('region','All of Auckland'),'|',kind('bus',BUS),kind('train',TRAIN),kind('ferry',FERRY)]
+const dock=[{label:'Ride one',text:'Ride one',is:()=>ride>=0,go:rideOne},{label:'Play the day',hush:1,face:()=>playing?'stop':'play',icon:'play',go:()=>{playing=!playing;rush=0;if(playing&&s>B-1800)go(6*3600,false);return playing?ride>=0?'Eight times as fast':'An hour a minute':'As it runs'}},'|',spotPic('town','The city'),spotPic('harbour','The waterfront'),spotPic('bridge','The bridge'),spotPic('region','All of Auckland'),'|',kind('bus',BUS),kind('train',TRAIN),kind('ferry',FERRY)]
 
 // ---- every frame ----
-let last=0,since=0,sized=''
+const RIDING={bus:150,train:300,ferry:200};let last=0,since=0,sized=''
 function tick(ms){
  requestAnimationFrame(tick);const t=ms/1000,dt=Math.min(.1,t-last||.016);last=t;if(!scene||document.hidden)return
  const size=innerWidth+'x'+innerHeight+'x'+devicePixelRatio;if(size!==sized){sized=size;dpr=Math.min(2,devicePixelRatio||1);scene.resize(innerWidth,innerHeight);tell()}
  // it comes in with a rush and settles to the pace of the day
  let pace=playing?ride>=0?8:60:1;if(rush>0){pace=1+rush*rush*260;rush=Math.max(0,rush-dt/4.2)}if(!held){s+=dt*pace;if(s>=B-1){s=B-1;playing=false}}
  if(playing||rush>0||held||(since+=dt)>20){since=0;scene.set({time:moment()})}
- const seen=scene.show(lists,s,{past:reduced?0:clamp(pace*1.5,ride>=0?30:80,160),keep:shown,ride,grow:ride>=0?120:380,most:3.2,thick:1+.7*clamp((look.dist-3000)/3000)});out=seen.out;for(const v of seen)v.add=0;let me=ride>=0?seen.find(v=>v.i===ride):null
+ const seen=scene.show(lists,s,{past:reduced?0:clamp(pace*1.5,ride>=0?30:80,160),keep:shown,ride,grow:ride>=0?RIDING:380,most:3.2,thick:1+.7*clamp((look.dist-3000)/3000)});out=seen.out;all=seen;let me=ride>=0?seen.find(v=>v.i===ride):null
  if(ride>=0&&!me){getOff();me=null}if(me)ticket(me)
  camera(dt,me);scene.draw(t);label(seen,dt);tell()
 }

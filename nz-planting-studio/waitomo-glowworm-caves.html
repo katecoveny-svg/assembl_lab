@@ -161,7 +161,7 @@
 nav.bar :is(a,button):focus-visible{outline:2px solid #b1f5ff;outline-offset:2px}
 @media(max-width:800px){nav.bar :is(.mark,button){min-height:44px;min-width:44px}}
 </style>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
 html.quiet body>:is(.bar,.proof,.hint,.kin){display:none!important}
 .q-sheet .col{all:unset;display:block}.q-sheet .col *{opacity:1!important;transform:none!important;animation:none!important;transition:none!important;color:#33212f;text-shadow:none}
@@ -249,7 +249,7 @@ html.quiet body>:is(.bar,.proof,.hint,.kin){display:none!important}
   addEventListener('wheel', function () { document.body.classList.add('used'); }, { once: true, passive: true });
 </script>
 <script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),on=id=>$('#'+id).getAttribute('aria-pressed')==='true',tap=(label,id,icon)=>({label,icon,go:()=>$('#'+id).click(),is:()=>on(id)})
 const q=quiet({name:'Glow-worm caves',line:matchMedia('(pointer:coarse)').matches?'Swipe to drift.':'Scroll to drift.',about:'Drawn live in your browser. The cave is made up; what is written here about the glow-worms is not.',more:['#fold .col'],dock:[tap('Closer','bClose','near'),tap('Sound','bSound','sound'),tap('Lights out','bDark','moon')]})
 let told=false;for(const n of ['wheel','touchmove'])addEventListener(n,()=>{if(told)return;told=true;setTimeout(()=>q.say('Now tap the roof.',4200),2600)},{passive:true})

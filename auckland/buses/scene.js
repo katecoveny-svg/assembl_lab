@@ -6,7 +6,7 @@ import {open as openCity} from '../../tamaki-from-the-air/city/city.js'
 import {grid,BLOCK} from '../../tamaki-from-the-air/city/place.js'
 import {busGeometry,trainGeometry,ferryGeometry} from '../live/vehicles.js'
 import {bridgeDeckAt} from '../live/landmarks-data.mjs'
-import {progress,spot,corner} from './timetable.js'
+import {progress,spot,corner,under,depth} from './timetable.js'
 
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),SEA=-.55,KINDS=['bus','train','ferry'],SIDE={bus:2.7,train:0,ferry:0},LIFT={bus:.12,train:.35,ferry:0}
 // the way behind: rose for a bus, amber for a train, white for a ferry's wake
@@ -17,12 +17,12 @@ export async function open(canvas,{table,low=false,webgl=false,time,at,tick,home
  const max_={bus:low?260:700,train:low?40:90,ferry:40},paths=new Map()
  /** One line, close enough together in the city to lie on its ground. */
  function path(shape){
-  let p=paths.get(shape);if(p)return p;const a=table.so[shape],b=table.so[shape+1],x=[],y=[],z=[],m=[],ferry=boat(shape),q=mine?.ground
+  let p=paths.get(shape);if(p)return p;const a=table.so[shape],b=table.so[shape+1],x=[],y=[],z=[],m=[],ferry=boat(shape),q=mine?.ground,deep=under(table,shape)
   for(let i=a;i<b;i++){
-   const put=(X,Y,Z,M)=>{const inn=X>BLOCK.x&&X<BLOCK.x+BLOCK.w&&Z>BLOCK.z&&Z<BLOCK.z+BLOCK.h,g=inn&&!ferry?q?.(X,Z):null,deck=ferry?null:bridgeDeckAt(X-1796,Z+404);x.push(X);z.push(Z);y.push(ferry?SEA:deck!=null?deck+SEA:g??Math.max(Y,1.2));m.push(M)}
+   const put=(X,Y,Z,M)=>{const inn=X>BLOCK.x&&X<BLOCK.x+BLOCK.w&&Z>BLOCK.z&&Z<BLOCK.z+BLOCK.h,g=inn&&!ferry?q?.(X,Z):null,deck=ferry?null:bridgeDeckAt(X-1796,Z+404);x.push(X);z.push(Z);y.push(ferry?SEA:deck!=null?deck+SEA:(g??Math.max(Y,1.2))-depth(deep,M));m.push(M)}
    put(table.x[i],table.y[i],table.z[i],table.along[i]);if(i+1<b){const X=table.x[i+1]-table.x[i],Z=table.z[i+1]-table.z[i],near=Math.abs(table.x[i]-180)<2700&&Math.abs(table.z[i]-60)<3000,n=near?Math.ceil(Math.hypot(X,Z)/9):1;for(let k=1;k<n;k++){const f=k/n;put(table.x[i]+X*f,table.y[i]+(table.y[i+1]-table.y[i])*f,table.z[i]+Z*f,table.along[i]+(table.along[i+1]-table.along[i])*f)}}
   }
-  p={x:Float32Array.from(x),y:Float32Array.from(y),z:Float32Array.from(z),m:Float32Array.from(m)};paths.set(shape,p);return p
+  p={x:Float32Array.from(x),y:Float32Array.from(y),z:Float32Array.from(z),m:Float32Array.from(m),deep};paths.set(shape,p);return p
  }
  const kinds=new Uint8Array(table.shapes);for(let l=0;l<table.ls.length;l++)kinds[table.ls[l]]=KINDS.indexOf(table.routes[table.lr[l]].kind);const boat=s=>kinds[s]===2
  const seek=(p,m)=>{let a=0,b=p.m.length-1;while(b-a>1){const c=a+b>>1;if(p.m[c]<=m)a=c;else b=c}return a}
@@ -43,7 +43,7 @@ export async function open(canvas,{table,low=false,webgl=false,time,at,tick,home
     const own=paint.mul(1.05),sun=max(dot(N,sky.sun),0).mul(lit),light=sky.sunlight.mul(sun).add(sky.all(N).mul(.95)).add(sky.flat.mul(vec3(.12,.12,.11)).mul(max(N.y.negate().mul(.5).add(.5),0)))
     const back=sky.look(normalize(vec3(r.x,max(r.y,.03),r.z)),2).mul(fres).add(sky.sunlight.mul(pow(max(dot(r,sky.sun),0),220)).mul(lit).mul(shiny.mul(1.8)))
     // the one you are riding is lit a little, so you never lose it
-    return look.haze(own.mul(light).add(back).add(vec3(1.1,.42,.6).mul(on).mul(.16)),d,v)
+    return look.haze(own.mul(light).add(back).add(vec3(1.1,.42,.6).mul(on).mul(.06)),d,v)
    })()
    const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;scene.add(mesh);return {mesh,where,extra,n:0}
   }
@@ -54,7 +54,7 @@ export async function open(canvas,{table,low=false,webgl=false,time,at,tick,home
    const g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(corners*3),3),tint=new T.BufferAttribute(new Float32Array(corners*4),4),ix=new T.BufferAttribute(new Uint32Array(corners*3),1);for(const a of[pos,tint,ix])a.setUsage(T.DynamicDrawUsage)
    g.setAttribute('position',pos);g.setAttribute('tint',tint);g.setIndex(ix);g.setDrawRange(0,0);const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});m.fog=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4
    const c=varying(attribute('tint','vec4')),dim=mix(float(.62),float(1.25),smoothstep(.02,.5,sky.sun.y));m.colorNode=Fn(()=>{const P=positionWorld,[d]=far(P);return vec4(c.rgb.mul(dim),c.a.mul(cut(P)).mul(exp(d.mul(-.00004))))})();const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=order+1;scene.add(mesh)
-   const n=m.clone();n.colorNode=Fn(()=>{const P=positionWorld,[d]=far(P);return vec4(c.rgb.mul(dim),c.a.mul(through).mul(cut(P)).mul(exp(d.mul(-.00010))))})();n.depthTest=false;const ghost=new T.Mesh(g,n);ghost.frustumCulled=false;ghost.renderOrder=order;scene.add(ghost);return {mesh,ghost,pos,tint,ix,corners}
+   const n=m.clone();n.colorNode=Fn(()=>{const P=positionWorld,[d]=far(P);return vec4(c.rgb.mul(dim),c.a.mul(mix(float(.12),float(through),smoothstep(260,900,d))).mul(cut(P)).mul(exp(d.mul(-.00010))))})();n.depthTest=false;const ghost=new T.Mesh(g,n);ghost.frustumCulled=false;ghost.renderOrder=order;scene.add(ghost);return {mesh,ghost,pos,tint,ix,corners}
   }
   const trail=ribbon(low?16000:64000,8,.44),route=ribbon(low?6000:12000,6,.42,clearing)
   fleet={cars,trail,route,here,dispose(){for(const o of[...KINDS.map(k=>cars[k].mesh),trail.mesh,trail.ghost,route.mesh,route.ghost]){o.removeFromParent();o.geometry.dispose();o.material.dispose()}}}
@@ -84,12 +84,12 @@ export async function open(canvas,{table,low=false,webgl=false,time,at,tick,home
    const i=list[q],u=s+add;if(table.begin[i]>u)break;const r=progress(table,i,u,P);if(!r)continue;const l=table.pi[table.pat[i]],k=KINDS[kinds[table.ls[l]]];if(keep&&!keep[k]&&i!==ride)continue;out++
    const shape=table.ls[l],c=spot(table,shape,r.m,SIDE[k],S);if(Math.abs(c.x)>reach||Math.abs(c.z)>reach)continue
    const p=path(shape),y=levelAt(p,r.m)+LIFT[k],car=fleet.cars[k],turn=Math.atan2(c.dx,-c.dz),d=Math.hypot(c.x-eye.x,y-eye.y,c.z-eye.z);let big=1
-   seen.push({i,k,l,x:c.x,y,z:c.z,dx:c.dx,dz:c.dz,m:r.m,next:r.next,at:r.at,d})
-   if(car.n<max_[k]){const j=car.n++*4,w=car.where.array,e=car.extra.array,half=k==='train'?34:k==='bus'?5.5:0,tip=half?(levelAt(p,r.m+half)-levelAt(p,Math.max(0,r.m-half)))/(half*2):0;w[j]=c.x;w[j+1]=y;w[j+2]=c.z;w[j+3]=turn;e[j]=i===ride?1:0;big=e[j+1]=!grow?1:clamp(d/grow,1,most);if(i===ride)fleet.here.value.set(c.x,y,c.z,LONG[k]*big);e[j+2]=clamp(tip,-.2,.2);e[j+3]=0}
+   seen.push({i,k,l,low:depth(p.deep,r.m)>5,x:c.x,y,z:c.z,dx:c.dx,dz:c.dz,m:r.m,next:r.next,at:r.at,d,add})
+   if(car.n<max_[k]){const j=car.n++*4,w=car.where.array,e=car.extra.array,half=k==='train'?34:k==='bus'?5.5:0,tip=half?(levelAt(p,r.m+half)-levelAt(p,Math.max(0,r.m-half)))/(half*2):0;w[j]=c.x;w[j+1]=y;w[j+2]=c.z;w[j+3]=turn;e[j]=i===ride?1:0;big=e[j+1]=!grow?1:clamp(d/(grow[k]??grow),1,most);if(i===ride)fleet.here.value.set(c.x,y,c.z,LONG[k]*big);e[j+2]=clamp(tip,-.2,.2);e[j+3]=0}
    if(past>0&&d<much){const b=progress(table,i,Math.max(table.begin[i],u-past),B),from=b?b.m:0;strip(R,p,Math.max(0,from),Math.max(0,r.m-LONG[k]*big*.9),Math.max(WIDE[k],d*(k==='ferry'?.0044:.0040)*thick),SIDE[k],TINT[k],0,k==='ferry'?.42:.92,.42,d>2600?3:1)}
   }
   push(R);for(const k of KINDS){const car=fleet.cars[k],g=car.mesh.geometry;g.instanceCount=car.n;car.mesh.visible=car.n>0;for(const a of[car.where,car.extra]){a.clearUpdateRanges();a.addUpdateRange(0,car.n*4);a.needsUpdate=true}}
-  if(ride!==chosen){chosen=ride;nv=ni=0;if(ride>=0){const l=table.pi[table.pat[ride]],shape=table.ls[l],p=path(shape),k=KINDS[kinds[shape]];strip(fleet.route,p,0,p.m.at(-1),k==='bus'?1.7:2.4,SIDE[k],[2.1,.98,1.22],.62,.62,.34)}push(fleet.route);fleet.route.mesh.visible=fleet.route.ghost.visible=ride>=0}
+  if(ride!==chosen){chosen=ride;nv=ni=0;if(ride>=0){const l=table.pi[table.pat[ride]],shape=table.ls[l],p=path(shape),k=KINDS[kinds[shape]];strip(fleet.route,p,0,p.m.at(-1),k==='bus'?1.7:2.4,SIDE[k],{bus:[2.1,.98,1.22],train:[2.1,1.0,.40],ferry:[.95,1.35,1.5]}[k],k==='ferry'?.4:.62,k==='ferry'?.4:.62,.34)}push(fleet.route);fleet.route.mesh.visible=fleet.route.ghost.visible=ride>=0}
   seen.out=out;return seen
  }
  /** The tops of everything in the city block, read back once, so that a camera can keep out of the buildings. */
