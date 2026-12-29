@@ -689,6 +689,8 @@ async function chooser(app: App): Promise<{ input: Input; palette: string }> {
     });
     o.querySelector('#dropSample')!.addEventListener('click', async () => {
       const plan = (await import('./plan16a.json')).default as unknown as PlanModel;
+      // in the cedar the plan asks for; its roof and heights are its own
+      (o.querySelector('#dropPalette') as HTMLSelectElement).value = 'warm-oak'; document.documentElement.classList.add('own-heights');
       done({ kind: 'plan', plan, name: '16A plan model (sample)' });
     });
     for (const ev of ['dragover', 'dragenter']) stage.addEventListener(ev, (e) => {
@@ -984,15 +986,16 @@ export const projectPlan: Project = {
           if (nowhere) {
             // across the corner that has more glass round it
             const end = (k: 1 | -1) => ws.filter((w) => w.axis !== best.axis && Math.sign((w.axis === 'x' ? along.z : along.x) * w.out) === k).reduce((t, w) => t + w.openings.reduce((n, o) => n + o.b - o.a, 0), 0), side = end(1) >= end(-1) ? 1 : -1;
-            const st = document.querySelector('.stage'), shape = (st?.clientWidth || innerWidth) / (st?.clientHeight || innerHeight), solid: THREE.Box3[] = []; for (const f of fitouts) for (const o of f.children) { const q = new THREE.Box3().setFromObject(o); if (!q.isEmpty() && q.max.x - q.min.x < 5 && q.max.z - q.min.z < 5) solid.push(q); }
-            keys.length = 0; keys.push(...outside(box, centre, y0, nrm, along, side as 1 | -1, shape >= 1 ? 42 : Math.min(62, 42 + (1 - shape) * 34), shape));
+            const st = document.querySelector('.stage'), shape = (st?.clientWidth || innerWidth) / (st?.clientHeight || innerHeight), solid: THREE.Box3[] = []; for (const f of fitouts) f.traverse((o) => { if (!(o as THREE.Mesh).isMesh) return; const q = new THREE.Box3().setFromObject(o); if (!q.isEmpty() && q.max.x - q.min.x < 5 && q.max.z - q.min.z < 5) solid.push(q); });   // (piece by piece: a room's furniture as one box has a lamp's height all over)
+            keys.length = 0; keys.push(...outside(box, centre, y0, nrm, along, side as 1 | -1, shape >= 1 ? 42 : Math.min(62, 42 + (1 - shape) * 34), shape, (x, z) => groundAt(x, -z), P.buildings.length > 1 ? new THREE.Box3(new THREE.Vector3(ox, y0, oz), new THREE.Vector3(ox + Math.max(...ws.filter((w) => w.axis === 'z').map((w) => w.at)), box.max.y, oz + Math.max(...ws.filter((w) => w.axis === 'x').map((w) => w.at)))) : undefined));
             for (const b of P.buildings) if (!isFreeform(b)) keys.push(...rooms(b as never, solid, P.buildings.length > 1 ? 1 : 3));
           }
           heroFront = { nrm, along };
           sunFace = nrm;
         }
       }
-      if (!T && !P.planting && heroFront) {
+      if (!T && (!P.planting || nowhere) && heroFront) {
+        const said = plantObj;   // (what the plan itself plants stays, in front of the bush)
         const hf = heroFront, sz = box.getSize(new THREE.Vector3()), bx = box.clone().expandByScalar(1.3);
         const halfAlong = (Math.abs(hf.along.x) * sz.x + Math.abs(hf.along.z) * sz.z) / 2, halfDepth = (Math.abs(hf.nrm.x) * sz.x + Math.abs(hf.nrm.z) * sz.z) / 2;
         if (traced) {
@@ -1004,11 +1007,11 @@ export const projectPlan: Project = {
           const near = (list: [number, number, number][]) => list.map(([a, d, s]) => [...at(a, d), s] as [number, number, number]), f = halfDepth;
           const clearing = { source: 'proposed', zones: [], specimens: corners.slice(0, 2).map(([a, d]) => ({ at: at(a, d), as: 'pohutukawa', name: 'Pōhutukawa (proposed)' })), planting: { ponga: near([[-halfAlong - 4.6, f + 0.6, 2.6], [halfAlong + 5.2, -f + 1.4, 3.2], [halfAlong + 7.4, f - 1, 2.2]]), harakeke: near([[-halfAlong - 2.4, f + 2.6, 1], [-halfAlong - 3.6, f + 3.8, 0.9], [halfAlong + 2.6, f + 3, 1], [halfAlong + 3.9, f + 1.8, 0.85]]), tikouka: near([[-halfAlong - 6.4, f + 4.6, 3.6], [halfAlong + 6.6, f + 4.2, 3]]) } };
           plantObj = await nativeBush(trees, (x, z) => groundAt(x, -z), [centre.x, centre.z], { clearing: clearing as unknown as NonNullable<Parameters<typeof nativeBush>[3]>['clearing'], keepOut: pads.length ? pads : [{ x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z }] });
-          plantObj.name = 'native_planting';
+          plantObj.name = 'native_planting'; if (said) plantObj.add(said);
           plantObj.userData = { kind: 'planting', name: 'Native planting', source: 'proposed', note: 'Proposed planting to frame the building: kānuka, pōhutukawa, tī kōuka, ponga, harakeke. Not from the plan.' };
         } else {
           const np = nativePlanting({ centre, front: hf.nrm, along: hf.along, halfAlong, halfDepth, groundAt: (x, z) => groundAt(x, -z), keepOut: (x, z) => x > bx.min.x && x < bx.max.x && z > bx.min.z && z < bx.max.z });
-          plantObj = np.group;
+          plantObj = np.group; if (said) plantObj.add(said);
           let tt = 0;
           app.onFrame.push((dt) => { tt += dt; for (const n of np.sway) { n.node.rotation.z = Math.sin(tt * 0.9 + n.phase) * n.amp; n.node.rotation.x = Math.cos(tt * 0.7 + n.phase * 1.3) * n.amp * 0.6; } });
         }
@@ -1118,7 +1121,7 @@ export const projectPlan: Project = {
     const ground = new THREE.Mesh(g, (input.kind === 'plan' && !terrain) || traceOpened ? hillsideMat(M.sets.lawn.tile) : M.lawn);
     ground.name = 'ground';
     ground.receiveShadow = true;
-    if (input.kind === 'plan' && !terrain && !input.plan.asBuilt) scenery = farHills(centre);
+    if (input.kind === 'plan' && !terrain && !input.plan.asBuilt) scenery = farHills(centre, (x, z) => groundAt(x, -z));
     ground.userData = { kind: 'terrain', name: 'Ground', source: 'assumed', note: 'From the plan model’s fall plane, or flat; not a survey.' };
     // the model carries its own ground (a site surface far wider than the building): the flat plane would fight it where they meet
     if (dressed?.ownGround) {

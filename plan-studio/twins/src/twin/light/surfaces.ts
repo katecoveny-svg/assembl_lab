@@ -122,6 +122,12 @@ function lining(m: THREE.MeshPhysicalMaterial, traced: TracedLight, only: 'lined
   const k = (only === 'lined' ? traced.indoors() : traced.indoors().mul(smoothstep(-0.6, -0.85, (normalWorldGeometry as N).y))) as N;
   n.colorNode = mix((n.colorNode ?? (materialColor as N).rgb) as any, vec3(0.83, 0.8, 0.745), k as any); n.normalNode = mix(materialNormal as any, (negateOnBackSide as any)(normalViewGeometry), k as any).normalize(); n.roughnessNode = mix(materialRoughness as any, float(0.9), k as any); m.needsUpdate = true;
 }
+/** The picture of the deck is red-brown boards. The red-brown choice keeps it as it is; any other is brought to its own colour, on average (linear). */
+const BOARDS = [0.1686, 0.0789, 0.0398], RED = 0xa4795a;
+function deckColour(m: THREE.MeshPhysicalMaterial) {
+  const said = m.userData.boards as [number, number] | undefined; if (!said || said[0] === RED) { m.color.set(0xb79e84); return; }
+  const a = new THREE.Color(said[0]), b = new THREE.Color(said[1]); m.color.setRGB((a.r + b.r) / 2 / BOARDS[0], (a.g + b.g) / 2 / BOARDS[1], (a.b + b.b) / 2 / BOARDS[2]);
+}
 /** changes the finishes over, in place */
 export async function finishSurfaces(house: THREE.Object3D, around: THREE.Object3D[], traced: TracedLight, centre: THREE.Vector3, mown = false) {
   const litter = await scanTex('floor_col', true), edges: [THREE.Object3D, THREE.Object3D][] = [];
@@ -140,7 +146,7 @@ export async function finishSurfaces(house: THREE.Object3D, around: THREE.Object
     else if (name === 'bark' && o.name === 'ti_kouka') mesh.material = corky();
     else if (/foliage|_frond|leaf$|harakeke/.test(name) && m.isMeshStandardMaterial) mesh.material = leafOf(m);
     else if (name === 'treated_pine_h5') mesh.material = poles();
-    else if (/decking/.test(name)) m.color.set(0xb79e84);
+    else if (/decking/.test(name)) deckColour(m);
     else if (name === 'stair_hardwood') mesh.material = boards();
     else if (name === 'painted_door') { m.map = null; m.color.set(0xe9e4db); m.normalScale?.set(0.07, 0.07); m.needsUpdate = true; }   // a painted leaf is close to flat
     else if (name === 'hillside_grass' && m.map) mesh.material = forestFloor(m, litter, traced, { x: centre.x, z: centre.z }, true, mown);
