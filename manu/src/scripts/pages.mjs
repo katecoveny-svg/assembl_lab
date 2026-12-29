@@ -289,7 +289,7 @@ ${b.model.map((m) => `<li>${esc(m)}</li>`).join('\n')}
 </main>
 ${footer()}
 <script type="module" src="${PAGE_JS}"></script>
-<script type="module" src="/manu/one.js?v=1"></script>
+<script type="module" src="/manu/one.js?v=2"></script>
 </body>
 </html>
 `;

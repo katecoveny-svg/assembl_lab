@@ -18,6 +18,7 @@ const jump = () => { const t = location.hash.length > 1 && document.getElementBy
 const card = el('div', 'q one-card'), cb = el('b'), ct = el('span'); card.setAttribute('role', 'status'); card.append(cb, ct); document.body.append(card)
 const spots = el('div', 'q q-spots'); parts.forEach((p, i) => { const b = el('button', 'q-spot'); b.type = 'button'; b.setAttribute('aria-label', p.title); b.style.setProperty('--n', i); b.hidden = true; b.onclick = () => near(on === i ? -1 : i); p.b = b; spots.append(b) }); document.body.append(spots)
 
+const mix = (a, b, k) => a + (b - a) * k
 let on = -1, v = null, z = 1, cx = 0, cy = 0, off = { x: 0, y: 0, z: 1 }, last = 0, W = 0, H = 0
 const home = (w, h) => w > h ? [1.12, w / 2, h * .548] : [1, w / 2, h * .565] // the whole bird, a little up from the row of buttons (its still is set the same way in one.css)
 function near(i) {
@@ -26,7 +27,7 @@ function near(i) {
 }
 const step = () => {
   const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; const w = canvas.clientWidth, h = canvas.clientHeight; if (w !== W || h !== H) { W = w; H = h; if (on < 0) [z, cx, cy] = home(w, h) }
-  const A = v.anchors(parts.map(p => p.at)), full = A.map(a => ({ x: off.x + a.x / off.z, y: off.y + a.y / off.z, front: a.front })), wide = w > h, [hz, hx, hy] = home(w, h), Z = on < 0 ? hz : (CLOSE[parts[on].at] || 2.2) * (wide ? 1 : .86), tx = on < 0 ? hx : full[on].x, ty = on < 0 ? hy : full[on].y + h / Z * .07, k = calm ? 1 : 1 - Math.exp(-dt * 4.6)
+  const A = v.anchors([...parts.map(p => p.at), 'eye']), full = A.map(a => ({ x: off.x + a.x / off.z, y: off.y + a.y / off.z, front: a.front })), wide = w > h, [hz, hx, hy] = home(w, h), Z = on < 0 ? hz : (CLOSE[parts[on].at] || 2.2) * (wide ? 1 : .86), at = on < 0 ? null : parts[on].at, eye = full[parts.length], f = on < 0 ? null : at === 'bill' ? { x: mix(full[on].x, eye.x, wide ? .4 : .62), y: mix(full[on].y, eye.y, .4) } : full[on], tx = f ? f.x : hx, ty = f ? f.y + h / Z * (at === 'tail' ? .1 : .07) : hy, k = calm ? 1 : 1 - Math.exp(-dt * 4.6)
   z = Math.exp(Math.log(z) + (Math.log(Z) - Math.log(z)) * k); cx += (tx - cx) * k; cy += (ty - cy) * k; const far = Math.abs(z - Z) > .002 || Math.hypot(tx - cx, ty - cy) > .4
   off = { x: cx - w / z / 2, y: cy - h / z / 2, z }; v.camera.setViewOffset(w, h, off.x, off.y, w / z, h / z)
   if (far) v.wake()
@@ -34,7 +35,7 @@ const step = () => {
   const q = v.camera.position; plate.style.setProperty('--turn', Math.atan2(q.x, q.z).toFixed(3))
 }
 // and the bird answers: it turns its head to show a bill, puts out its tongue, fans its tail, opens a wing, sings
-const K = parts.map(() => 0), mix = (a, b, k) => a + (b - a) * k; let beat = 0
+const K = parts.map(() => 0); let beat = 0
 const DO = {
   side (p, k) { const t = Math.atan2(v.camera.position.x, v.camera.position.z), y = (t < 0 ? 1 : -1) * (Math.PI / 2 - .3) + t; if (Math.abs(t) < 2.2) { p.headYaw = mix(p.headYaw, Math.max(-1.3, Math.min(1.3, y)), k); p.headPitch = mix(p.headPitch, .06, k); p.headRoll = mix(p.headRoll, 0, k) } },
   face (p, k) { const t = Math.atan2(v.camera.position.x, v.camera.position.z); if (Math.abs(t) < 2.2) { p.headYaw = mix(p.headYaw, Math.max(-1.1, Math.min(1.1, t * .72)), k); p.headPitch = mix(p.headPitch, .16, k); p.headRoll = mix(p.headRoll, 0, k) } },
