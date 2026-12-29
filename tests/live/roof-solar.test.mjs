@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { sunPosition, sunVector, daySteps, dayLength, nzOffsetMinutes, nzMidnight, KLEIN_DAY_OF_YEAR, monthDay } from '../../roof-solar/sun.mjs';
+import { sunPosition, sunVector, daySteps, dayLength, nzOffsetMinutes, nzMidnight, KLEIN_DAY_OF_YEAR, monthDay, bySun } from '../../roof-solar/sun.mjs';
 import { parseClimatology, climatologyUrl, spreadDay, roundHalf } from '../../roof-solar/irradiance.mjs';
 import { detectPlanes, layoutPanels, fitPlane, planeAngles, heightAt, inRings, PANEL } from '../../roof-solar/roof.mjs';
 import { blocked, horizon, skyShare, yearSteps, surfaceYear, dcPerM2, bestUnshaded, panelPoints, ASSUME } from '../../roof-solar/pv.mjs';
@@ -196,4 +196,10 @@ test('site: picks the outline the point is in, else the nearest within 40 m, els
   const o = parseOutlines({ features: [{ attributes: { building_id: 7, name: null, use_: 'Unknown', Shape__Area: 12.4, capture_source_to: Date.UTC(2021, 0, 13) }, geometry: { rings: sq(0, 0, 3) } }, { attributes: { building_id: 8 }, geometry: {} }] });
   assert.equal(o.length, 1); assert.equal(o[0].use, null); assert.equal(o[0].capturedTo, '2021-01-13');
   assert.throws(() => parseOutlines({ error: { message: 'boom' } }), /boom/);
+});
+test('the opening runs through the year by daylight: a day that falls between two is still a day, not the middle of the night', () => {
+  const up = (day, min) => sunPosition(bySun(day, min, 174.8, 2026), -36.8, 174.8).elevation;
+  for (const d of [355, 81.25, 172.5, 263.75]) { assert.ok(up(d, 720) > 25, d + ' at noon: ' + up(d, 720)); assert.ok(up(d, 540) > 10 && up(d, 900) > 10, String(d)); assert.ok(up(d, 0) < -20, d + ' at midnight'); }
+  assert.equal(+bySun(172.5, 600, 174.8, 2026), +bySun(173, 600, 174.8, 2026));
+  assert.match(fs.readFileSync(new URL('../../roof-solar/scene/dial.js', import.meta.url), 'utf8'), /return bySun\(day, min, this\.lon, YEAR\)/);
 });

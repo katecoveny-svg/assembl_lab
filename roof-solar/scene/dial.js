@@ -1,11 +1,11 @@
 // The sun you can take hold of. It rides its real path over the roof: across for the time of day, up and down for the time of year.
 import * as THREE from 'three/webgpu'
-import { sunPosition, sunVector, nzClock, nzDayLabel } from '../sun.mjs'
+import { sunPosition, sunVector, nzClock, nzDayLabel, bySun } from '../sun.mjs'
 const YEAR = new Date().getFullYear(), D = Math.PI / 180, q3 = new THREE.Vector3()
 export class Dial {
   constructor ({ ball, tag, today, edges, hours }) { Object.assign(this, { ball, tag, today, edges, hours }); this.lat = -36.8; this.lon = 174.8; this.day = 363; this.min = 600; this.mid = new THREE.Vector3(); this.r = 20; this.up = 1; this.memo = new Map() }
   // minutes are counted by the sun itself, from its own midnight, so that daylight saving never makes it jump
-  when (day = this.day, min = this.min) { return new Date(Date.UTC(YEAR, 0, 1) + (day - 1) * 864e5 - this.lon * 240e3 + min * 6e4) }
+  when (day = this.day, min = this.min) { return bySun(day, min, this.lon, YEAR) }
   dir (day = this.day, min = this.min) { const v = sunVector(sunPosition(this.when(day, min), this.lat, this.lon)); return [v[0], v[2], -v[1]] }
   // when it comes up and goes down, a little inside both
   span (day) { const k = Math.round(day); let s = this.memo.get(k); if (s) return s; const f = 23.45 * D * Math.sin(2 * Math.PI * (284 + k) / 365), h = Math.acos(Math.max(-1, Math.min(1, (Math.sin(3.2 * D) - Math.sin(this.lat * D) * Math.sin(f)) / (Math.cos(this.lat * D) * Math.cos(f))))) / D * 4; this.memo.set(k, s = [720 - h, 720 + h]); return s }
