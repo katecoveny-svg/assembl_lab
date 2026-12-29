@@ -20,13 +20,15 @@ export function build(f,{vis=null,probe=null,when=null}={}){
  const tri=(a,b,c)=>{if(ni+3>icap){icap*=2;const t=new Uint32Array(icap);t.set(index);index=t}index[ni]=a;index[ni+1]=b;index[ni+2]=c;ni+=3}
  // a roof always faces the sky, whichever way its corners were listed
  const lid=(a,b,c)=>{const A=a*3,B=b*3,D=c*3,up=(pos[B+2]-pos[A+2])*(pos[D]-pos[A])-(pos[B]-pos[A])*(pos[D+2]-pos[A+2]);up>0?tri(a,b,c):tri(a,c,b)}
- let g=0,H=0,style=0,tint=0,seed=0,when_=0
- const put=(x,y,z,u,v,roof,nx,ny,nz)=>{if(nv===cap)more();const i=nv*3,j=nv*4;pos[i]=x;pos[i+1]=y;pos[i+2]=z;wall[j]=Math.min(32767,Math.round(u*10));wall[j+1]=Math.max(-32768,Math.min(32767,Math.round(v*10)));wall[j+2]=Math.min(32767,Math.round(H*10));wall[j+3]=seed;mark[j]=vis?vis[nv]:255;mark[j+1]=style;mark[j+2]=tint;mark[j+3]=roof*128+when_;probe?.push(nx,ny,nz);return nv++}
+ let g=0,H=0,style=0,look_=0,tint=0,seed=0,when_=0
+ const put=(x,y,z,u,v,roof,nx,ny,nz)=>{if(nv===cap)more();const i=nv*3,j=nv*4;pos[i]=x;pos[i+1]=y;pos[i+2]=z;wall[j]=Math.min(32767,Math.round(u*10));wall[j+1]=Math.max(-32768,Math.min(32767,Math.round(v*10)));wall[j+2]=Math.min(32767,Math.round(H*10));wall[j+3]=seed;mark[j]=vis?vis[nv]:255;mark[j+1]=look_;mark[j+2]=tint;mark[j+3]=roof*128+when_;probe?.push(nx,ny,nz);return nv++}
  let L=0,C=0,Z=0,E=0,T_=0,X=0,R=0;const list=[],runs=[];let run_=null,mid_=null
  for(let b=0;b<f.levels.length;b++){
-  const from_=ni;g=f.ground[b]/10;style=f.style[b]>>4;tint=f.style[b]&15;seed=(b*7919)%32749;const boxes=[];H=0;when_=when&&style<8?Math.round(when(f.x[C]/10-MID.x,f.y[C]/10-MID.y,b)*127):0
+  const from_=ni;g=f.ground[b]/10;style=look_=f.style[b]>>4;tint=f.style[b]&15;seed=(b*7919)%32749;const boxes=[];H=0;when_=when&&style<8?Math.round(when(f.x[C]/10-MID.x,f.y[C]/10-MID.y,b)*127):0
   // how tall it is at its tallest, for the shape of its windows
   {let z=Z;for(let k=0;k<f.levels[b];k++){const l=L+k,n=f.kind[l]?f.ring[l]:1;for(let i=0;i<n;i++)H=Math.max(H,f.z[z+i]/10-g);z+=n}}
+  // the old cement silos on Wynyard Point: the round one by itself, and the six that stand together
+  const x0_=f.x[C]/10-MID.x,z0_=f.y[C]/10-MID.y;if(H>28&&(Math.hypot(x0_+1064.6,z0_+1193.2)<9||Math.hypot(x0_+1088.4,z0_+1149.9)<15))look_=11
   for(let k=0;k<f.levels[b];k++,L++){
    const kind=f.kind[L],n=f.ring[L],rings=[],zs=kind?Array.from({length:n},(_,i)=>f.z[Z+i]/10):null,flat=f.z[Z]/10;Z+=kind?n:1
    for(let r=0;r<=f.holes[L];r++){const m=r?f.holeRing[R++]:n,o=[];for(let i=0;i<m;i++,C++)o.push([f.x[C]/10-MID.x,f.y[C]/10-MID.y]);rings.push(o)}

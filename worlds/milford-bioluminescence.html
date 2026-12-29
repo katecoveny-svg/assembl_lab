@@ -457,7 +457,7 @@ const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
     float footprint=max(fwidth(q.x)*5.,fwidth(q.y)*16.);
     float resolve=1.-smoothstep(.32,1.6,footprint);
     float froth=mix(.5,n(q*vec2(5.,16.)+t*.67+slow*4.),resolve);
-    float ripple=0., wake=0.;
+    float ripple=0., wake=0., core=0.;
     for(int i=0;i<16;i++){
       float age=t-wakes[i].z;
       if(age>=0.&&age<5.){
@@ -467,6 +467,7 @@ const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
         float w=wakes[i].w*exp(-age*.92);
         ripple+=sin(10.*delta)*exp(-abs(delta)*1.8)*w;
         wake+=w*(exp(-abs(delta)*3.)+exp(-r*.76)*.7);
+        core+=w*exp(-age*.7-r*1.7);
       }
     }
     float capillary=sin(q.y*9.+q.x*1.8+t*1.9+slow*5.);
@@ -506,11 +507,19 @@ const water=surface(new THREE.PlaneGeometry(440,440).rotateX(-Math.PI/2),`
     wake+=.58*eddy*(.63+.37*sin(3.5*t+local.y*4.))+.28*edge;
     float disturbed=exp(-ring*.56)*(.54+.46*sin(ring*8.-2.4*t+waves*2.));
     wake+=.34*disturbed+.4*foam;
-    float veil=1.-exp(-.6*max(0.,wake));
-    c+=vec3(.017,.23,.235)*veil*(.36+.8*crest)*(1.-dawn*.6)*glow;
-    float bio=glow*(.16+.84*fade)*(stream*(.048+crest*.79+sparks*1.6)*(1.-.88*dawn)+wake*(.3+sparks+crest)*(1.-.86*dawn));
+    // Touches laid close together brighten each other only so far, and what they light is threads and grains of plankton, never a flat sheet.
+    wake=1.9*(1.-exp(-max(0.,wake)*.62));
+    float curl=f(q*vec2(.9,2.3)+vec2(-.12,.2)*t+ripple*.22);
+    float thread=pow(1.-abs(2.*f(q*vec2(1.5,4.2)+curl*2.6+vec2(.05,-.16)*t)-1.),7.);
+    float grains=pow(mix(.5,n(q*vec2(11.,31.)+curl*9.+t*.9),resolve),7.)*4.;
+    float veil=1.-exp(-.5*wake);
+    c+=vec3(.017,.23,.235)*veil*(.12+.55*thread+.6*crest)*(1.-dawn*.6)*glow;
+    float bio=glow*(.16+.84*fade)*(stream*(.048+crest*.79+sparks*1.6)*(1.-.88*dawn)+wake*(.035+.62*thread+1.5*sparks+.42*crest+.5*grains*(.3+thread))*(1.-.86*dawn));
     c+=vec3(.015,.69,1.)*bio*(.56+.6*bloom);
-    c+=vec3(.58,.96,.97)*bio*sparks;
+    c+=vec3(.58,.96,.97)*(bio*sparks+.5*glow*wake*thread*(sparks+grains*.6)*(1.-.86*dawn));
+    // brightest where the water was touched last
+    core=1.-exp(-core*1.25);
+    c+=vec3(.09,.80,.92)*glow*core*(.05+.95*thread+1.1*grains*(.25+thread)+.5*crest)*(1.-.86*dawn);
     // Keep tint and fine structure where two or more trails overlap.
     float peak=max(c.r,max(c.g,c.b));
     if(peak>.81)c*=(.81+.19*(1.-exp(-5.263*(peak-.81))))/peak;
