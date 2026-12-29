@@ -54,7 +54,7 @@
   {
    "slug": "year-thirty",
    "title": "House in 30 years",
-   "promise": "Drag, and thirty years of weather go over a new house.",
+   "promise": "Drag, and thirty years go by.",
    "group": "showpieces",
    "url": "/year-thirty/",
    "also": [],
@@ -95,16 +95,16 @@
     "future",
     "2057"
    ],
-   "poster": "/lab/ui/work/year-thirty.webp",
-   "compact": "/lab/ui/small/year-thirty-864.webp",
-   "poster_w": 1440,
-   "poster_h": 900,
+   "poster": "/lab/ui/tiles/year-thirty.webp",
+   "compact": "/lab/ui/tiles/year-thirty-s.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
    "alt": "One cedar house, golden on the left the day it was finished and silver on the right thirty years on, among tree ferns and a pōhutukawa in flower"
   },
   {
    "slug": "from-the-rain-up",
    "title": "Farm to jumper",
-   "promise": "Follow a merino’s wool from a real hill to a finished jumper.",
+   "promise": "Ride a raindrop from a real hill to a finished jumper.",
    "group": "showpieces",
    "url": "/from-the-rain-up/",
    "also": [],
@@ -137,16 +137,16 @@
     "label",
     "brand"
    ],
-   "poster": "/lab/ui/work/from-the-rain-up.webp",
-   "compact": "/lab/ui/small/from-the-rain-up-864.webp",
-   "poster_w": 1440,
-   "poster_h": 900,
+   "poster": "/lab/ui/tiles/from-the-rain-up.webp",
+   "compact": "/lab/ui/tiles/from-the-rain-up-s.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
    "alt": "A raindrop falling over golden hills, with the same hills upside down inside it and a rainbow behind"
   },
   {
    "slug": "ask-the-house",
    "title": "Room planner",
-   "promise": "Move the sun, change the colours and see if your table fits.",
+   "promise": "Move the sun. Try your table for size.",
    "group": "architecture",
    "url": "/ask-the-house/",
    "also": [
@@ -180,10 +180,10 @@
     "plan",
     "architect"
    ],
-   "poster": "/lab/ui/work/ask-the-house.webp",
-   "compact": "/lab/ui/small/ask-the-house-864.webp",
-   "poster_w": 1440,
-   "poster_h": 900,
+   "poster": "/lab/ui/tiles/ask-the-house.webp",
+   "compact": "/lab/ui/tiles/ask-the-house-s.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
    "alt": "A living room in morning sun, the floor stained gold where the sun has been, marked one to four hours"
   },
   {
@@ -223,8 +223,8 @@
     "midwinter",
     "evening"
    ],
-   "poster": "/lab/ui/work/slow-light-day.webp",
-   "compact": "/lab/ui/small/slow-light-day-864.webp",
+   "poster": "/lab/ui/tiles/slow-light.webp",
+   "compact": "/lab/ui/tiles/slow-light-s.webp",
    "poster_w": 1440,
    "poster_h": 900,
    "alt": "A bright living room with a white kitchen, the morning sun part of the way across its oak floor"
@@ -232,7 +232,7 @@
   {
    "slug": "ridge-house",
    "title": "Waiheke Ridge House",
-   "promise": "Walk through a timber house above a real Waiheke bay.",
+   "promise": "Walk in, above a real Waiheke bay.",
    "group": "architecture",
    "url": "/showrooms/ridge/",
    "also": [
@@ -270,11 +270,11 @@
     "section",
     "brief"
    ],
-   "poster": "/lab/ui/work/ridge.webp",
-   "compact": "/lab/ui/small/ridge-864.webp",
-   "poster_w": 1440,
-   "poster_h": 900,
-   "alt": "A timber house on a ridge at dusk with every room lit, tree ferns below it and a calm bay behind"
+   "poster": "/lab/ui/tiles/ridge-house.webp",
+   "compact": "/lab/ui/tiles/ridge-house-s.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A timber house of two long boxes above bush, every room lit, the sea behind"
   },
   {
    "slug": "coastal-showroom",
@@ -308,16 +308,16 @@
     "walkthrough",
     "GLB"
    ],
-   "poster": "/showrooms/coastal-house/specification/a-0-0.webp",
-   "compact": "/lab/ui/small/coastal-showroom.webp",
-   "poster_w": 1440,
-   "poster_h": 900,
-   "alt": "A low wool sofa and timber chair facing the islands in the Coastal House example"
+   "poster": "/lab/ui/tiles/coastal-showroom.webp",
+   "compact": "/lab/ui/tiles/coastal-showroom-s.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A living room with a long sofa and a timber chair, looking over a bay"
   },
   {
    "slug": "house",
    "title": "Waiheke Tent House",
-   "promise": "Tap the house to walk in. Tap a lamp to turn it on.",
+   "promise": "Tap to walk in. Design by Chris Tate, approximate reconstruction.",
    "group": "architecture",
    "url": "/architecture/house/?house=tent&view=exterior",
    "also": [
@@ -352,16 +352,16 @@
     "terrace kitchen finishes rain pool louvres",
     "pavilion"
    ],
-   "poster": "/catalogue/media/tent-studio.jpg",
-   "compact": "/lab/ui/small/house.webp",
-   "poster_w": 1700,
+   "poster": "/lab/ui/tiles/house.webp",
+   "compact": "/lab/ui/tiles/house-s.webp",
+   "poster_w": 1600,
    "poster_h": 1000,
-   "alt": "Exterior of the Waiheke Tent House model"
+   "alt": "A steep black tent-shaped house, glass at the front, in New Zealand bush"
   },
   {
    "slug": "bloom",
    "title": "Wildflower painter",
-   "promise": "Paint flowers, ferns and a pond, and watch them grow.",
+   "promise": "Paint flowers, ferns and a pond.",
    "group": "landscape",
    "url": "/bloom/",
    "also": [
@@ -386,17 +386,17 @@
     "fish",
     "birds"
    ],
-   "poster": "/bloom/walk-open.webp",
-   "compact": "/lab/ui/small/bloom.webp",
-   "poster_w": 1440,
-   "poster_h": 810,
-   "alt": "Two birds fly over a wildflower pond and waterfall beneath snow-capped mountains in Garden Bloom.",
+   "poster": "/lab/ui/tiles/bloom.webp",
+   "compact": "/lab/ui/tiles/bloom-s.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A pond in a lawn with daisies, poppies, harakeke and ferns around it",
    "label": "scene"
   },
   {
    "slug": "interior-lighting",
    "title": "Room lighting",
-   "promise": "Turn the lamps up and down in a room at dusk.",
+   "promise": "Tap a lamp.",
    "group": "architecture",
    "url": "/architecture/house/?house=pavilion&view=living&time=dusk&study=lighting",
    "also": [],
@@ -410,11 +410,11 @@
     "lighting",
     "configurator"
    ],
-   "poster": "/catalogue/media/lighting-studio.jpg",
-   "compact": "/lab/ui/small/interior-lighting.webp",
-   "poster_w": 1560,
-   "poster_h": 936,
-   "alt": "Waiheke Pavilion at dusk with a linen floor lamp, sofa, travertine hearth and lit oak shelves"
+   "poster": "/lab/ui/tiles/interior-lighting.webp",
+   "compact": "/lab/ui/tiles/interior-lighting-s.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A living room at dusk with a paper lamp, a fire and shelf lights on"
   },
   {
    "slug": "yacht",
@@ -444,10 +444,11 @@
     "marine",
     "hull"
    ],
-   "poster": "/lab/ui/gulf.jpg",
+   "poster": "/lab/ui/tiles/yacht.webp",
    "poster_w": 1600,
-   "poster_h": 1250,
-   "alt": "Sport cruiser in the Hauraki Gulf at sunset"
+   "poster_h": 1000,
+   "alt": "A pale motor boat on calm water, with Rangitoto behind",
+   "compact": "/lab/ui/tiles/yacht-s.webp"
   },
   {
    "slug": "ocean",
@@ -522,21 +523,11 @@
     "shore",
     "exposure"
    ],
-   "poster": "/lab/ui/reef-cover.webp",
-   "compact": "/lab/ui/small/ocean.webp",
-   "poster_w": 1760,
-   "poster_h": 1060,
-   "alt": "Moon jelly, tāmure and blue maomao on an illustrated Hauraki Gulf reef",
-   "stills": [
-    "/ocean/aurelia.webp",
-    "/ocean/snapper.webp",
-    "/ocean/maomao.webp",
-    "/ocean/kahawai.webp",
-    "/ocean/all.webp"
-   ],
-   "loop": {
-    "mp4": "/lab/ui/gulf-drift.mp4"
-   }
+   "poster": "/lab/ui/tiles/ocean.webp",
+   "compact": "/lab/ui/tiles/ocean-s.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A moon jelly over a kelp reef, with snapper and blue maomao behind it"
   },
   {
    "slug": "garden",
@@ -574,11 +565,11 @@
     "backyard",
     "lawn"
    ],
-   "poster": "/lab/ui/new/garden.webp",
+   "poster": "/lab/ui/tiles/garden.webp",
    "poster_w": 1280,
    "poster_h": 800,
    "alt": "A cedar house, a lawn and a pool, with beds of ferns, flax and flowers painted in",
-   "compact": "/lab/ui/new/garden-small.webp"
+   "compact": "/lab/ui/tiles/garden-s.webp"
   },
   {
    "slug": "plan-drop",
@@ -602,15 +593,16 @@
     "twin",
     "walk-through"
    ],
-   "poster": "/plan-studio/twins/drop/home.webp",
+   "poster": "/lab/ui/tiles/plan-drop.webp",
    "poster_w": 1540,
-   "poster_h": 1036,
-   "alt": "An example home in Plan to twin"
+   "poster_h": 962,
+   "alt": "An example home in Plan to twin",
+   "compact": "/lab/ui/tiles/plan-drop-s.webp"
   },
   {
    "slug": "roof-solar",
    "title": "Solar roof",
-   "promise": "Type your address, drag the sun across your own roof.",
+   "promise": "Drag the sun across your own roof.",
    "group": "architecture",
    "url": "/roof-solar/",
    "also": [],
@@ -632,11 +624,11 @@
     "season",
     "LINZ"
    ],
-   "poster": "/lab/ui/new/solar.webp",
+   "poster": "/lab/ui/tiles/roof-solar.webp",
    "poster_w": 1280,
    "poster_h": 800,
    "alt": "A boating club by a beach with solar panels on its roof, pōhutukawa in flower, boats on the water and Rangitoto behind",
-   "compact": "/lab/ui/new/solar-small.webp"
+   "compact": "/lab/ui/tiles/roof-solar-s.webp"
   },
   {
    "slug": "auckland-live",
@@ -666,11 +658,12 @@
     "fireworks",
     "Sky Tower"
    ],
-   "poster": "/auckland/live/data/waterfront-aerial.webp",
-   "poster_w": 1536,
-   "poster_h": 1536,
-   "alt": "Aerial photograph of Auckland’s wharves and city centre",
-   "fy": "12%"
+   "poster": "/lab/ui/tiles/auckland-live.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "Central Auckland from over the harbour, with a dot on every bus, train and ferry",
+   "fy": "12%",
+   "compact": "/lab/ui/tiles/auckland-live-s.webp"
   },
   {
    "slug": "waitemata-tides",
@@ -695,25 +688,16 @@
     "harbour",
     "LINZ"
    ],
-   "poster": "/catalogue/media/cheltenham.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Cheltenham Beach at low tide in the evening, wet sand holding the clouds, with Rangitoto across the water"
+   "poster": "/lab/ui/tiles/waitemata-tides.webp",
+   "poster_w": 1440,
+   "poster_h": 900,
+   "alt": "Cheltenham Beach at low tide in the evening, wet sand holding the clouds, with Rangitoto across the water",
+   "compact": "/lab/ui/tiles/waitemata-tides-s.webp"
   },
   {
    "slug": "ruaumoko",
    "title": "Live earthquakes",
-   "promise": "Every recent New Zealand earthquake, at its real depth.",
+   "promise": "Every recent quake, at its real depth.",
    "group": "live-data",
    "url": "/worlds/ruaumoko-live.html",
    "also": [],
@@ -726,15 +710,16 @@
     "quake",
     "fault"
    ],
-   "poster": "/worlds/ruaumoko/relief.webp",
-   "poster_w": 1760,
-   "poster_h": 760,
-   "alt": "Terrain and undersea relief of Aotearoa in the earthquake model"
+   "poster": "/lab/ui/tiles/ruaumoko.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "New Zealand as a block cut from the sea floor, with recent earthquakes marked on it",
+   "compact": "/lab/ui/tiles/ruaumoko-s.webp"
   },
   {
    "slug": "manu",
    "title": "New Zealand birds",
-   "promise": "Eight native birds. Turn one to see it from every side.",
+   "promise": "Turn a tūī to see its other side.",
    "group": "showpieces",
    "url": "/manu/",
    "also": [
@@ -757,20 +742,11 @@
     "manu",
     "kōwhai"
    ],
-   "poster": "/catalogue/media/manu.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Native birds, captured from the tool in a browser"
+   "poster": "/lab/ui/tiles/manu.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A tūī on a mossy branch",
+   "compact": "/lab/ui/tiles/manu-s.webp"
   },
   {
    "slug": "aquarium",
@@ -786,25 +762,16 @@
     "tank",
     "aquarium"
    ],
-   "poster": "/catalogue/media/aquarium.webp",
-   "poster_w": 2400,
-   "poster_h": 1500,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2400
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Aquarium, captured from the tool in a browser"
+   "poster": "/lab/ui/tiles/aquarium.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "A planted aquarium with dark stones, driftwood and a school of small fish",
+   "compact": "/lab/ui/tiles/aquarium-s.webp"
   },
   {
    "slug": "mammograms",
    "title": "Mammograms, year on year",
-   "promise": "See mammograms from 2020 to 2026 in 3D, side by side. Dense tissue glows.",
+   "promise": "Scans from 2020 to 2026, in 3D. Not a diagnosis.",
    "group": "health",
    "url": "/health/mammograms/",
    "also": [],
@@ -817,25 +784,16 @@
     "health",
     "scan"
    ],
-   "poster": "/catalogue/media/mammograms.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Mammograms, year on year, captured from the tool in a browser"
+   "poster": "/lab/ui/tiles/mammograms.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "Mammograms, year on year, captured from the tool in a browser",
+   "compact": "/lab/ui/tiles/mammograms-s.webp"
   },
   {
    "slug": "waitomo",
    "title": "Glow-worm caves",
-   "promise": "Drift by boat through a cave lit only by glow-worms.",
+   "promise": "Drift through on the boat.",
    "group": "showpieces",
    "url": "/nz-planting-studio/waitomo-glowworm-caves",
    "also": [],
@@ -847,25 +805,16 @@
     "cave",
     "glow-worm"
    ],
-   "poster": "/catalogue/media/waitomo.webp",
-   "poster_w": 2880,
-   "poster_h": 1800,
-   "widths": [
-    480,
-    1280,
-    1920,
-    2880
-   ],
-   "pwidths": [
-    780,
-    1170
-   ],
-   "alt": "Glow-worm caves, captured from the tool in a browser"
+   "poster": "/lab/ui/tiles/waitomo.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "Thousands of blue glow-worms on the roof of a dark cave",
+   "compact": "/lab/ui/tiles/waitomo-s.webp"
   },
   {
    "slug": "fiordland",
    "title": "Fiordland at night",
-   "promise": "Stroke the water at Piopiotahi and it lights up.",
+   "promise": "Stroke the water and it lights up.",
    "group": "showpieces",
    "url": "/worlds/milford-bioluminescence.html",
    "also": [],
@@ -880,15 +829,16 @@
     "night",
     "water"
    ],
-   "poster": "/catalogue/media/fiordland.jpg",
-   "poster_w": 950,
-   "poster_h": 534,
-   "alt": "A small boat beneath steep moonlit cliffs in a simulated fiord"
+   "poster": "/lab/ui/tiles/fiordland.webp",
+   "poster_w": 1600,
+   "poster_h": 1000,
+   "alt": "A small boat with a lantern on still water under steep moonlit mountains",
+   "compact": "/lab/ui/tiles/fiordland-s.webp"
   },
   {
    "slug": "tamaki",
    "title": "Auckland from the air",
-   "promise": "Drag the sun, tap a building, add ten floors.",
+   "promise": "Drag the sun. Tap a building. Add ten floors.",
    "group": "live-data",
    "url": "/tamaki-from-the-air/",
    "also": [],
@@ -905,10 +855,11 @@
     "sun",
     "buildings"
    ],
-   "poster": "/lab/ui/work/city.webp",
+   "poster": "/lab/ui/tiles/tamaki.webp",
    "poster_w": 1440,
    "poster_h": 900,
-   "alt": "The Viaduct and the towers behind it in late sun, drawn from a laser survey of central Auckland"
+   "alt": "The Viaduct and the towers behind it in late sun, drawn from a laser survey of central Auckland",
+   "compact": "/lab/ui/tiles/tamaki-s.webp"
   }
  ],
  "upgrading": [],

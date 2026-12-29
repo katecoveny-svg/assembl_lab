@@ -47,22 +47,11 @@ function media(t, eager) {
   return `<div class="lib-scene__media"${!t.loop && t.stills?.length > 1 ? ' data-stills' : ''}>${img}${motion}</div>`;
 }
 
-export function nav(data, { here = 'home' } = {}) {
-  const base = here === 'home' ? '/catalogue/' : '';
-  const shelves = data.groups.filter((g) => entries(data).some((t) => t.group === g.id)).map((g) => `<a href="${base}#shelf-${g.id}">${esc(g.short || g.name)}</a>`).join('');
-  return `<header class="lib-nav" data-lib-nav>
+export function nav() {
+  return `<header class="lib-nav">
   <div class="lib-nav__in">
-    <a class="lib-word" href="/" aria-label="assembl lab, the library"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
-    <button class="lib-menu-btn" type="button" aria-expanded="false" aria-controls="lib-shelves">Browse</button>
-    <nav class="lib-shelves lab-targets" id="lib-shelves" aria-label="Browse the Lab">
-      ${shelves}
-      <a class="lib-shortcut" href="/#yacht">Yacht</a>
-      <a class="lib-shortcut" href="/#studios">Studios</a>
-      <a class="lib-shortcut" href="/#auckland">LiDAR</a>
-      <a href="${base}#everything">All tools</a>
-      <a href="${base}#archive">Archive</a>
-      <a class="lib-out" href="https://www.assembl.co.nz/">assembl.co.nz<span aria-hidden="true">&nbsp;↗</span></a>
-    </nav>
+    <a class="lib-word" href="/" aria-label="assembl lab, home"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
+    <a class="lib-btn" href="/brief/">Start a project</a>
   </div>
 </header>`;
 }
@@ -102,39 +91,48 @@ ${scenes.join('\n')}
   return out.join('\n');
 }
 
-export function everything(data, { heading = 'h2', archiveLink = true } = {}) {
+/** how many pictures go in each row: twos and threes in turn, so that every row is full whatever the count */
+export function rhythm(n) {
+  const rows = [];
+  for (let two = true; n > 0; two = !two) { let k = two ? 2 : 3; if (n - k === 1) k = 5 - k; k = Math.min(k, n); rows.push(k); n -= k; }
+  return rows;
+}
+const spans = (n) => { let flip = false; return rhythm(n).flatMap((k) => (k === 2 ? ((flip = !flip) ? [7, 5] : [5, 7]) : Array(k).fill(12 / k)).map((s) => [s, k])); };
+
+/** Every tool as a picture with its name and one line. Links to the rooms inside a tool wait with the older pages, at the foot. */
+export function everything(data, { heading = 'h2' } = {}) {
   const list = entries(data);
   const gname = Object.fromEntries(data.groups.map((g) => [g.id, g.short || g.name]));
-  const insideOf = (t) => [...data.tools.filter((x) => x.inside === t.slug).map((x) => ({ label: x.title, url: x.url })), ...(t.also || [])].filter((a, i, arr) => arr.findIndex((b) => b.url === a.url) === i);
   // Real anchors still reach the first tool in a shelf when JavaScript is off.
-  const linked = new Set();
+  const linked = new Set(), size = spans(list.length);
   const rows = list.map((t, i) => {
-    const anchor = linked.has(t.group) ? '' : ` id="shelf-${t.group}"`;
+    const anchor = linked.has(t.group) ? '' : ` id="shelf-${t.group}"`, [s, k] = size[i];
     linked.add(t.group);
-    const also = insideOf(t);
-    return `<li class="lib-row" data-row${anchor} data-rank="${i + 1}" data-group="${t.group}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...also.map((a) => a.label)].join(' '))}">${tile(t, i < 2)}<div class="lib-row__body"><p class="lib-row__folio lib-label"><span>${String(i + 1).padStart(2, '0')}</span><span>${esc(gname[t.group])}</span></p><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p>${truth(t)}${also.length ? `<p class="lib-row__also"><span class="lib-sr">Also inside: </span>${also.map((a) => `<a href="${a.url}">${esc(a.label)}</a>`).join('')}</p>` : ''}</div></li>`;
+    return `<li class="lib-row" data-row${anchor} data-group="${t.group}" data-of="${k}" style="--s:${s}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...insideOf(data, t).map((a) => a.label)].join(' '))}">${tile(t, k === 2)}<div class="lib-row__body"><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p></div></li>`;
   }).join('\n');
   const groups = data.groups.filter((g) => list.some((t) => t.group === g.id));
   const chips = [['all', 'All'], ...groups.map((g) => [g.id, g.short || g.name])].map(([id, label], i) => `<button class="lib-chip" type="button" data-filter="${id}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
   return `<section class="lib-all" id="everything" aria-labelledby="everything-h" data-index data-layout="curated">
-  <${heading} class="lib-all__h" id="everything-h">Explore the lab</${heading}>
-  <p class="lib-all__p" data-count aria-live="polite">${list.length} tools</p>
+  <${heading} class="lib-all__h" id="everything-h">All tools</${heading}>
+  <p class="lib-all__p lib-sr" data-count aria-live="polite">${list.length} tools</p>
   <div class="lib-all__tools">
-    <label class="lib-search"><span class="lib-sr">Search the tools</span><input type="search" placeholder="Search for gardens, birds, tides…" autocomplete="off"></label>
     <div class="lib-filters" role="group" aria-label="Show">${chips}</div>
+    <label class="lib-search"><span class="lib-sr">Search the tools</span><input type="search" placeholder="Search" autocomplete="off"></label>
   </div>
+  <noscript><p class="lib-all__links">${groups.map((g) => `<a href="#shelf-${g.id}">${esc(g.short || g.name)}</a>`).join(' ')}</p></noscript>
   <ul class="lib-all__list" role="list">
 ${rows}
   </ul>
-  <p class="lib-all__none" data-none hidden>No tool matches that. Clear the search or choose All.</p>
-${archiveLink ? `  <p class="lib-all__more">Older and earlier versions are kept in the <a href="/catalogue/#archive">archive</a>.</p>` : ''}
+  <p class="lib-all__none" data-none hidden>Nothing by that name. Try another word, or choose All.</p>
 </section>`;
 }
+const insideOf = (data, t) => [...data.tools.filter((x) => x.inside === t.slug).map((x) => ({ label: x.title, url: x.url })), ...(t.also || [])].filter((a, i, arr) => arr.findIndex((b) => b.url === a.url) === i);
 
 export function archive(data) {
-  const list = data.archive || [];
-  if (!list.length) return '';
-  return `<section class="lib-arch" id="archive" aria-labelledby="archive-h"><h2 id="archive-h">Archive</h2><p>Earlier versions and duplicates, kept as they were. The tools above are the ones to open.</p><ul role="list">${list.map((a) => `<li>${a.url ? `<a href="${a.url}">${esc(a.title)}</a>` : esc(a.title)}${a.note ? `<span>${esc(a.note)}</span>` : ''}</li>`).join('')}</ul></section>`;
+  const list = data.archive || [], rooms = entries(data).flatMap((t) => insideOf(data, t).map((a) => ({ ...a, note: t.title })));
+  if (!list.length && !rooms.length) return '';
+  const items = (l) => `<ul role="list">${l.map((a) => `<li>${a.url ? `<a href="${a.url}">${esc(a.title || a.label)}</a>` : esc(a.title)}${a.note ? `<span>${esc(a.note)}</span>` : ''}</li>`).join('')}</ul>`;
+  return `<section class="lib-arch" id="archive" aria-labelledby="archive-h"><details><summary><h2 id="archive-h">Earlier versions</h2></summary>${rooms.length ? `<h3>Inside the tools</h3>${items(rooms)}` : ''}${list.length ? `<h3>Before these</h3>${items(list)}` : ''}</details></section>`;
 }
 
 const reliefCredit = '<p>Relief adapted from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>. New Zealand terrain data © 2011 Crown copyright, Land Information New Zealand and the New Zealand Government. Global ETOPO1 terrain data from NOAA. GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>.</p>';
@@ -150,9 +148,9 @@ export function close(data, credits = '', homeArrow = '') {
   const more = (homeArrow ? [] : data.more || []).map((m) => `<li><a href="${m.url}">${esc(m.label)}</a></li>`).join('');
   return `<footer class="lib-close">
   <div class="lib-close__in">
-${homeArrow ? serviceBriefs(homeArrow) : `    <h2>What would you like your client to see?</h2>
-    <p class="lib-close__p">Tell us about your plans or products and the choices you want to show.</p>
-    <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Discuss a project</a>`}
+${homeArrow ? serviceBriefs(homeArrow) : `    <h2>What would you like to assembl?</h2>
+    <p class="lib-close__p">A sentence is enough to start.</p>
+    <a class="lib-btn" href="/brief/">Start a project</a>`}
     <details class="lib-fold"><summary>Data sources</summary>${credits}<p>${data.sources || ''}</p></details>
     <details class="lib-fold"><summary>More from the lab</summary><ul role="list">${credits ? '<li><a href="https://www.assembl.co.nz/">assembl.co.nz</a></li>' : ''}${more}</ul></details>
   </div>
@@ -191,13 +189,13 @@ ${home ? `  <link rel="preload" as="font" type="font/woff" crossorigin href="/la
 ${preload.map((t) => `  <link rel="preload" as="image" fetchpriority="high" href="${t.poster}"${t.widths?.length ? ` imagesrcset="${lsrc(t)}" imagesizes="${t.side ? '64vw' : '100vw'}"` : ''} media="(min-aspect-ratio: 4/5)">`).join('\n')}`}
   <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
   <link rel="stylesheet" href="/lab/ui/library.css?v=index9">
-  <script type="importmap">
+${home ? '' : '  <link rel="stylesheet" href="/lab/ui/wall.css?v=1">\n'}  <script type="importmap">
 {"imports":${home
   ? '{"three":"/lab/v3/r187/three.mjs","three/addons/":"/lab/v3/r187/"}'
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=lab-clean10">
-  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=gallery3" defer></script>'}
+  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=wall1" defer></script>'}
 </head>`;
 
 export function homePage(data) {
@@ -213,12 +211,12 @@ export function homePage(data) {
 }
 
 export function cataloguePage(data) {
-  return `${head({ title: 'Everything in the assembl lab, and the archive', desc: 'Every tool in the assembl lab in one searchable list, and the archive of earlier versions.', canonical: 'https://lab.assembl.co.nz/catalogue/' })}
+  return `${head({ title: 'All tools | assembl lab', desc: 'Every tool in the assembl lab, as a picture. Open one.', canonical: 'https://lab.assembl.co.nz/catalogue/' })}
 <body class="lib">
   <a class="lib-skip" href="#everything">Skip to the list</a>
-${nav(data, { here: 'catalogue' })}
+${nav()}
 <main id="main">
-${everything(data, { heading: 'h1', archiveLink: false })}
+${everything(data, { heading: 'h1' })}
 ${archive(data)}
 </main>
 ${close(data, reliefCredit + waterfrontCredit)}

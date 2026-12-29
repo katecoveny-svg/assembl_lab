@@ -1,0 +1,50 @@
+/* All tools, as a wall of pictures. Rows of two and three in turn; under each picture its name and one line. */
+.lib-nav{position:static;border:0}
+.lib-all{padding-top:clamp(14px,2vw,34px)}
+.lib .lib-all__h{display:block;font-size:clamp(3rem,7.4vw,8.25rem);font-weight:340;letter-spacing:-.056em;line-height:.96}
+.lib-js .lib-all__tools{margin-top:clamp(20px,2.4vw,40px);gap:10px 18px}
+.lib-filters{gap:8px}
+.lib .lib-filters .lib-chip{min-height:48px;padding:0 20px;border-radius:24px;background:#efe6e4;color:#33212f;font-size:17px;font-weight:500;letter-spacing:-.012em;transition:background .2s,color .2s,scale .12s}
+.lib .lib-filters .lib-chip:is(:hover,:focus-visible){text-decoration:none;background:#e6d8d8}
+.lib .lib-filters .lib-chip[aria-pressed=true]{background:#21121f;color:#f9f6f2;text-decoration:none}
+.lib-filters .lib-chip:active{scale:.94}
+.lib-search{flex:0 1 230px;max-width:none}
+.lib-search input{min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#fffdfb;box-shadow:inset 0 0 0 1px rgb(51 33 47/.18);font-size:17px}
+.lib-search input:focus{outline:0;box-shadow:inset 0 0 0 2px #33212f}
+.lib-all__links a{margin-right:18px}
+.lib-all__list{margin-top:clamp(22px,2.6vw,44px)}
+.lib-tile{aspect-ratio:auto;height:clamp(220px,23.5vw,460px);border-radius:clamp(12px,1.2vw,20px);background:#eadcdf}
+.lib-row[data-of="2"] .lib-tile{height:clamp(280px,36vw,700px)}
+.lib-tile img{height:112%;inset:-6% 0 auto}
+.lib-row__body{padding-top:clamp(12px,1.1vw,18px)}
+.lib .lib-row__name{font-size:clamp(23px,2vw,36px);font-weight:400;letter-spacing:-.04em;line-height:1.1;margin:0}
+.lib-row[data-of="2"] .lib-row__name{font-size:clamp(28px,2.9vw,52px)}
+.lib .lib-row__name a::before{content:none}
+.lib .lib-row__name a:hover{text-decoration:none}
+.lib-row__line{margin:5px 0 0;font-size:clamp(16px,1.15vw,19px);line-height:1.4;color:#756771}
+@media (min-width:1000px){
+ .lib-all[data-layout] .lib-all__list{grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(38px,4vw,76px) clamp(14px,1.5vw,26px)}
+ .lib-all[data-layout=curated] .lib-row,.lib-all[data-layout=curated] .lib-row:nth-child(-n+2){grid-column:span var(--s,4)}
+ .lib-all[data-layout=curated] .lib-row:nth-child(-n+2) h3{font-size:clamp(28px,2.9vw,52px)}
+ .lib-all[data-layout=filtered] .lib-row{grid-column:span 6}
+ .lib-all[data-layout=filtered] .lib-tile{height:clamp(280px,32vw,620px)!important}
+}
+@media (max-width:999px) and (min-width:701px){.lib-all__list{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 18px}.lib-tile,.lib-row[data-of="2"] .lib-tile{height:auto;aspect-ratio:1.35}.lib-row[data-of] .lib-row__name{font-size:27px}}
+@media (max-width:700px){
+ .lib-all__list{gap:44px}.lib-tile,.lib-row[data-of="2"] .lib-tile{height:auto;aspect-ratio:1.16}
+ .lib .lib-row[data-of] .lib-row__name{font-size:30px}.lib-row__line{font-size:17px}
+ .lib-js .lib-all__tools{flex-wrap:nowrap;margin-right:calc(-1*var(--lib-gut));overflow:hidden}
+ .lib-all__tools .lib-filters{display:flex;flex-wrap:nowrap;gap:7px;width:auto;justify-content:start;overflow-x:auto;scrollbar-width:none;padding-right:var(--lib-gut)}.lib-filters::-webkit-scrollbar{display:none}
+ .lib .lib-filters .lib-chip{flex:none;font-size:16px;padding:0 17px}.lib-search{display:none}
+}
+/* each picture drifts a little as it passes, and comes forward under the hand */
+@media (prefers-reduced-motion:no-preference){
+ @supports (animation-timeline:view()){.lib-tile img{animation:wall-drift linear both;animation-timeline:view()}@keyframes wall-drift{from{translate:0 -5%}to{translate:0 5%}}}
+ @media (hover:hover){.lib-tile img{transition:scale .8s cubic-bezier(.2,.75,.25,1)}.lib-row:hover .lib-tile img{scale:1.045}.lib-row__name a{transition:color .2s}.lib-row:hover .lib-row__name a{color:#916a70}}
+}
+/* the older pages, folded away */
+.lib-arch{padding-bottom:clamp(40px,5vw,90px)}
+.lib-arch summary{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-top:1px solid rgb(51 33 47/.16);list-style:none}
+.lib-arch summary::-webkit-details-marker{display:none}.lib-arch summary::after{content:"+";font-size:30px;font-weight:300}.lib-arch details[open] summary::after{content:"−"}
+.lib .lib-arch h2{font-size:clamp(20px,1.6vw,26px);font-weight:500;letter-spacing:-.02em}
+.lib-arch h3{margin:28px 0 0;font-size:16px;font-weight:600}.lib-arch ul{margin-top:12px}
