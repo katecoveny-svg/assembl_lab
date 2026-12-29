@@ -110,8 +110,8 @@ body.roam .journey{touch-action:pan-y}
 .lib .wall a:focus-visible{outline:2px solid #33212f;outline-offset:3px}
 
 @media(hover:hover){.film{transition:scale .9s cubic-bezier(.2,.75,.25,1)}.wall a:hover .film{scale:1.04}.wall a:hover strong{background:#33212f;color:#fff}}
-@media(min-width:1000px){.wall ul{grid-template-columns:repeat(12,minmax(0,1fr))}.wall li{grid-column:span var(--s,4)}.wall .big a{height:clamp(300px,41vw,860px)}.wall .small a{height:clamp(200px,20vw,430px)}}
-@media(min-width:700px) and (max-width:999px){.wall ul{grid-template-columns:1fr 1fr}.wall li:last-child:nth-child(odd){grid-column:span 2}.wall a:has(.film){height:44vw}}
+@media(min-width:1000px){.wall ul{grid-template-columns:repeat(12,minmax(0,1fr))}.wall li{grid-column:span var(--s,4)}.wall .big a{height:clamp(300px,41vw,860px)}.wall .wide a{height:clamp(360px,51vw,1080px)}.wall .small a{height:clamp(200px,20vw,430px)}}
+@media(min-width:700px) and (max-width:999px){.wall ul{grid-template-columns:1fr 1fr}.wall .wide{grid-column:span 2}.wall .wide a.wide,.wall .wide a:has(.film){height:58vw}.wall li:last-child:nth-child(odd){grid-column:span 2}.wall a:has(.film){height:44vw}}
 @media(max-width:699px){.wall ul{grid-template-columns:1fr 1fr}.wall li{grid-column:span 2}.wall a:has(.film){height:86vw}.wall strong{font-size:21px;min-height:50px}.wall .small{grid-column:span 1}.wall .small a{height:54vw}.wall .small strong{left:8px;bottom:8px;max-width:calc(100% - 16px);min-height:42px;padding:.45em .95em .5em;border-radius:22px;font-size:16px}}
 .everything{display:inline-flex;align-items:center;min-height:52px;margin:clamp(26px,5svh,52px) 0 0 calc(var(--lib-gut) - var(--w));padding:0 1.6em;border-radius:99px;background:var(--key);box-shadow:var(--up);text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:box-shadow .16s,translate .16s}
 
