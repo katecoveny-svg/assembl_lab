@@ -63,16 +63,17 @@ export async function open(canvas,{low=false,webgl=false,say=()=>{},only=null,ca
  // a breath of wind in the leaves outside, now and then, and then it is still
  const blow=(t,dt)=>{if(calm)return false;windy+=dt;const w=windy%26,k=smooth(0,1.5,w)*smooth(7,4,w);if(k<=0&&wind<.002){wind=0;return false}wind+=(k-wind)*Math.min(1,dt*2);blew+=dt*(.25+wind);U.sway.value=(Math.sin(blew*1.3)*1.1+Math.sin(blew*2.9+1)*.45)*wind;return true}
  // how long the graphics card itself takes over a frame: from handing it the work until it says it is done
- const times=[];let asked=false;const done=()=>{if(real)return renderer.backend.device.queue.onSubmittedWorkDone();const gl=renderer.backend.gl,s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();return new Promise(ok=>{const see=()=>{if(gl.isContextLost()||gl.getSyncParameter(s,gl.SYNC_STATUS)===gl.SIGNALED){gl.deleteSync(s);ok()}else setTimeout(see,1)};see()})}
- const time=t0=>{if(asked)return;asked=true;done().then(()=>{asked=false;times.push(performance.now()-t0);if(times.length>=15){times.sort((a,b)=>a-b);const m=times[7];api.took=m;times.length=0;const floor=dpr>1?1.5/dpr:1;if(m>21)ease=Math.max(floor,ease-.09);else if(m<12)ease=Math.min(1,ease+.09)}},()=>{asked=false})}
+ const times=[],timer=T.GPUTimer?new T.GPUTimer(renderer):null;let asked=0;const done=()=>{if(real)return renderer.backend.device.queue.onSubmittedWorkDone();const gl=renderer.backend.gl,s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();return new Promise(ok=>{const see=()=>{if(gl.isContextLost()||gl.getSyncParameter(s,gl.SYNC_STATUS)===gl.SIGNALED){gl.deleteSync(s);ok()}else setTimeout(see,1)};see()})}
+ const note=ms=>{times.push(ms);if(times.length<15)return;times.sort((a,b)=>a-b);const m=api.took=times[7];times.length=0;const least=dpr>1?1.5/dpr:1;if(m>18)ease=Math.max(least,ease-.08);else if(m<10)ease=Math.min(1,ease+.08)}
+ const time=()=>{if(asked)return ()=>{};asked=1;const t=performance.now();try{timer?.begin()}catch{}return ()=>{let p;try{p=timer?.end()}catch{}Promise.resolve(p).then(r=>r?note(r.delta):done().then(()=>note(performance.now()-t))).catch(()=>{}).then(()=>{asked=0})}}
  /** Moves everything on to time t (seconds) and draws it. False when nothing has changed and nothing was drawn. */
  function draw(t,{force=false,still=false,gather=false}={}){
   const dt=Math.min(.05,Math.max(0,t-last));last=t;const on=(still?false:step(dt))||performance.now()/1000<until,gust=still?false:blow(t,dt)
   if(on||first||force&&!gather){got=0;moved=true}else if(moved){got=0;moved=false}else if(gust)got=Math.min(got,10);else if(got>=GATHER&&!gather)return false
-  first=false;const t0=performance.now(),e=moved?ease:1;if(e!==easing){easing=e;room_()}
+  first=false;const timed=moved&&!still?time():null,e=moved?ease:1;if(e!==easing){easing=e;room_()}
   U.time.value=t;set();stand(dist,mid,look.x*.050,look.y*.028);close?.(cam);U.tick.value=got%64;const n=got%240;if(n)cam.setViewOffset(bw,bh,spread(n,2)-.5,spread(n,3)-.5,bw,bh);else cam.clearViewOffset()
   L.draw(n?disc(n):null);renderer.setRenderTarget(raw);renderer.render(scene,cam);part.value=1/(got+1);before.value=kept[0].texture;quad.material=mGather;renderer.setRenderTarget(kept[1]);quad.render(renderer);renderer.setRenderTarget(null);shown.value=kept[1].texture;pipe.render();kept.reverse();got++
-  cam.clearViewOffset();if(moved)time(t0);return true
+  cam.clearViewOffset();timed?.();return true
  }
  /** Draws it before anyone sees it, and makes sure that something was drawn. */
  async function begin(){for(let i=0;;i++){renderer._nodes.nodeFrame.update();draw(i*.016,{force:true,still:true});await(real?renderer.backend.device.queue.onSubmittedWorkDone():breathe());if(faults)throw new Error('The browser reported '+faults+' faults while drawing');if(i){draw(i*.016,{force:true,still:true});if(!await blank(canvas))break;if(i>7)throw new Error('Nothing was drawn');await breathe(true)}}release()}

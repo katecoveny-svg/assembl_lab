@@ -19,7 +19,7 @@ export const U={sun:uniform(new T.Vector3(-.5,.72,-.48).normalize()),beam:unifor
 export const EDGE=.17,THICK=.30
 export function lay(name){const L=LAYS[name];for(const n of NAMES)at[n].value.set(...L.at[n]);U.wide.value.set(...L.jelly);U.run.value=L.run;U.slab.value.set(L.size[0]/2+EDGE,L.size[1]/2+EDGE);return L}
 // how the clear ones take colour out of light, per unit of the way through
-export const RED=vec3(.46,5.4,3.3),GREEN=vec3(5.6,.95,2.9)
+export const RED=vec3(.82,6.4,4.1),GREEN=vec3(3.5,.62,1.9)
 
 // ---- how far a place is from the edge of a shape ----
 export const rbox=(p,h,r)=>{const q=abs(p).sub((typeof h==='number'?float(h):h).sub(r)).toVar();return length(max(q,0)).add(min(max(q.x,q.y),0)).sub(r)}

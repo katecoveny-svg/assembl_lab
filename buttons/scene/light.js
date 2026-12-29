@@ -5,7 +5,7 @@
 // it is, so any place can ask how much sky it sees and what its neighbours throw at it. What the clear things do to the light is traced through
 // them, ray by ray, and lands on the board as it would.
 import * as T from 'three/webgpu'
-import {Fn,Loop,vec2,vec3,vec4,float,uniform,texture,textureBicubicLevel,max,min,mix,smoothstep,step,dot,normalize,length,abs,pow,exp2,log2,clamp,reflect,select,sqrt,sin,cos,atan,asin,uv,screenCoordinate,interleavedGradientNoise} from 'three/tsl'
+import {Fn,Loop,uniformArray,vec2,vec3,vec4,float,uniform,texture,textureBicubicLevel,max,min,mix,smoothstep,step,dot,normalize,length,abs,pow,exp2,log2,clamp,reflect,select,sqrt,sin,cos,atan,asin,uv,screenCoordinate,interleavedGradientNoise} from 'three/tsl'
 import {U,TAU,at} from './kit.js'
 export const SPAN=uniform(new T.Vector2(5.6,4.6)),PI=Math.PI
 const LOG=Math.log2(1+12.5*64)
@@ -15,7 +15,10 @@ export async function studio(low){
  const im=new Image();im.src=new URL('./img/studio.webp?v=1',import.meta.url).href;await im.decode()
  const W=im.naturalWidth,c=document.createElement('canvas');c.width=W;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0)
  const maps=[];let x=0;for(let k=0,w=W,h=W/2;h>=6;k++,w/=2,h/=2){const d=k?g.getImageData(x,W/2,w,h):g.getImageData(0,0,w,h);if(k)x+=w;if(k||!low)maps.push({data:new Uint8Array(d.data.buffer),width:w,height:h})}
- const t=new T.DataTexture(maps[0].data,maps[0].width,maps[0].height,T.RGBAFormat);t.mipmaps=maps;t.generateMipmaps=false;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;t.first=low?1:0;return t
+ const t=new T.DataTexture(maps[0].data,maps[0].width,maps[0].height,T.RGBAFormat);t.mipmaps=maps;t.generateMipmaps=false;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;t.first=low?1:0
+ // how much light falls on a surface facing any way: the whole room summed into nine smooth terms, so that nothing jumps
+ {const m=maps.find(m=>m.width<=96),q=Array.from({length:9},()=>new T.Vector3);for(let y=0;y<m.height;y++){const el=(.5-(y+.5)/m.height)*PI,w=Math.cos(el)*(PI/m.height)*(TAU/m.width);for(let x=0;x<m.width;x++){const az=((x+.5)/m.width-.5)*TAU,X=Math.cos(el)*Math.sin(az),Y=Math.sin(el),Z=-Math.cos(el)*Math.cos(az),i=(y*m.width+x)*4,k=Y<-.02?0:w,l=[0,1,2].map(j=>(2**(m.data[i+j]/255*LOG)-1)/64*k),B=[.282095*PI,.488603*Y*2.094395,.488603*Z*2.094395,.488603*X*2.094395,1.092548*X*Y*.785398,1.092548*Y*Z*.785398,.315392*(3*Y*Y-1)*.785398,1.092548*X*Z*.785398,.546274*(X*X-Z*Z)*.785398];B.forEach((b,n)=>{q[n].x+=l[0]*b;q[n].y+=l[1]*b;q[n].z+=l[2]*b})}}t.sum=q}
+ return t
 }
 
 /** Nīkau fronds outside the window, as they cut the light: white where it gets through. */
@@ -44,7 +47,7 @@ export function light(renderer,low,room){
  // (the window is two metres off, not at the end of the world, so it slides a little across the board)
  const outside=(P,R,r)=>sky(normalize(R.add(P.mul(vec3(.045,.03,.045)))),soften(r))
  /** All the light a surface facing N would get if nothing stood round it. */
- const open=N=>sky(N,float(7-room.first)).mul(PI)
+ const sum=uniformArray(room.sum),open=Fn(([N])=>{const a=U.turn.mul(TAU),c=cos(a),s=sin(a),X=N.x.mul(c).add(N.z.mul(s)).toVar(),Z=N.z.mul(c).sub(N.x.mul(s)).toVar(),Y=N.y.toVar(),q=i=>sum.element(i);return q(0).mul(.282095).add(q(1).mul(Y.mul(.488603))).add(q(2).mul(Z.mul(.488603))).add(q(3).mul(X.mul(.488603))).add(q(4).mul(X.mul(Y).mul(1.092548))).add(q(5).mul(Y.mul(Z).mul(1.092548))).add(q(6).mul(Y.mul(Y).mul(3).sub(1).mul(.315392))).add(q(7).mul(X.mul(Z).mul(1.092548))).add(q(8).mul(X.mul(X).sub(Z.mul(Z)).mul(.546274))).max(.02).mul(U.sky)})
 
  // ---- the sun: how much of it can be seen from here
  const SOFT=.050,sx=uniform(new T.Vector3(1,0,0)),sy=uniform(new T.Vector3(0,1,0)),box=uniform(new T.Vector4(-3,3,6,6)),stop=q=>texture(shadow.texture,vec2(q.x.sub(box.x).div(box.z),box.y.sub(q.y).div(box.w))).level(0).r
