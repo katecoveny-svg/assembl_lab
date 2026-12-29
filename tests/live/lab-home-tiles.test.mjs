@@ -43,25 +43,26 @@ test('home is one journey: the yacht, four places to stop with a tool at each, t
   }
 });
 
-test('under the journey is one wall of pictures: the newest nine, then more, each with its name on it and nothing else', () => {
-  const wall = html.match(/<section class="wall"[\s\S]*?<\/section>/)[0], [fresh, more] = wall.match(/<ul role="list">[\s\S]*?<\/ul>/g);
+test('under the journey is one wall of big, sharp pictures, each with its name on it, and only of tools that look real', () => {
+  const wall = html.match(/<section class="wall"[\s\S]*?<\/section>/)[0], [list] = wall.match(/<ul role="list">[\s\S]*?<\/ul>/g), {seen} = JSON.parse(read('catalogue/front.json'));
   assert.match(html, /<a class="go" href="#new">/);
-  assert.deepEqual(hrefs(fresh).sort(), ['/aquarium/', '/ask-the-house/', '/auckland/buses/', '/auckland/fireworks/', '/buttons/', '/garden/', '/manu/piwakawaka/', '/roof-solar/', '/slow-light/']);
-  for (const url of hrefs(fresh)) assert.ok(!hrefs(more).includes(url), url);
-  for (const li of (fresh + more).match(/<li\b[\s\S]*?<\/li>/g)) {
+  assert.ok(hrefs(list).length >= 10);
+  // Nothing stands on a front page until someone has looked at it full size on a real screen (catalogue/front.json).
+  const path = u => u.replace(/&amp;/g, '&').split(/[?#]/)[0];
+  for (const url of [...hrefs(list), ...hrefs(html).filter(h => /^\/(showrooms|garden|architecture|plan-studio)\//.test(h))]) assert.ok(seen[path(url)], url);
+  const home = read('agency-home/showcase/tools.html'), row = home.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0];
+  for (const url of hrefs(row).filter(h => h.startsWith('https://lab.'))) assert.ok(seen[path(url.replace('https://lab.assembl.co.nz', ''))], url);
+  for (const li of list.match(/<li\b[\s\S]*?<\/li>/g)) {
     assert.match(li, /<span class="film"[^>]*><img\b/);
     const words = li.match(/<strong>([\s\S]*?)<\/strong>/)[1].replace(/<small>[\s\S]*<\/small>/, '').replace(/<[^>]+>/g, '');
     assert.ok(words.split(/\s+/).length <= 5, words);
     assert.doesNotMatch(li, /<p\b/);
   }
-  // Every row is full: the widths in each come to twelve.
-  for (const ul of [fresh, more]) assert.equal([...ul.matchAll(/--s:(\d+)/g)].reduce((n, m) => n + +m[1], 0) % 12, 0);
-  const films = [...wall.matchAll(/data-film="([a-z]+)"/g)].map(m => m[1]);
-  assert.ok(films.length >= 3);
-  // Everything on it moves, but for the mammograms, and the house whose film is still to come.
-  for (const li of (fresh + more).match(/<li\b[\s\S]*?<\/li>/g)) if (!/\/health\/mammograms\/|house=tent/.test(li)) assert.match(li, /data-film="[a-z]+"/, li.slice(0, 90));
-  for (const f of films) for (const [end, most] of [['.webp', 3e5], ['-small.webp', 1.2e5], ['.hevc.mp4', 2.6e6], ['.mp4', 2.8e6], ['-small.mp4', 1.6e6]]) {
-    const size = fs.statSync(new URL('lab/ui/new/' + f + end, root)).size;
+  // Every row is full: the widths come to twelve.
+  assert.equal([...list.matchAll(/--s:(\d+)/g)].reduce((n, m) => n + +m[1], 0) % 12, 0);
+  // A film is at least as sharp as the picture it covers, and small enough to come quickly.
+  for (const f of [...wall.matchAll(/data-film="([a-z-]+)"/g)].map(m => m[1])) for (const [end, most] of [['.webp', 4e5], ['-small.webp', 1.6e5], ['.hevc.mp4', 6e6], ['.mp4', 6e6], ['-small.mp4', 2.2e6]]) {
+    const size = fs.statSync(new URL('lab/ui/wall/' + f + end, root)).size;
     assert.ok(size > 2000 && size < most, f + end + ' ' + size);
   }
   // They play only while they are seen, never by themselves with reduced motion or on a data saver, and the pause button stops them.

@@ -1,0 +1,31 @@
+{
+ "about": "What may stand on a front page: a tool goes on this list only after someone has looked at it full size, on a real screen, and it looked real, sharp and finished. Take it off again when it no longer does. tests/live/lab-home-tiles.test.mjs keeps the lab's wall and the homepage's list to it.",
+ "seen": {
+  "/showrooms/ridge/": "2026-12-30",
+  "/showrooms/coastal-house/specification/": "2026-12-30",
+  "/tamaki-from-the-air/": "2026-12-30",
+  "/auckland/fireworks/": "2026-12-30",
+  "/from-the-rain-up/": "2026-12-30",
+  "/manu/": "2026-12-30",
+  "/plan-studio/twins/drop/": "2026-12-30",
+  "/architecture/house/": "2026-12-30",
+  "/waitemata-tides/": "2026-12-30",
+  "/worlds/ruaumoko-live.html": "2026-12-30",
+  "/health/mammograms/": "2026-12-30",
+  "/nz-planting-studio/waitomo-glowworm-caves": "2026-12-30",
+  "/architecture/yacht/": "2026-12-30"
+ },
+ "not_yet": {
+  "/bloom/": "looks painted, not real",
+  "/garden/": "flat lawn, thin planting; being rebuilt",
+  "/buttons/": "pale and soft; being rebuilt",
+  "/roof-solar/": "trees look moulded",
+  "/year-thirty/": "trees look drawn",
+  "/ask-the-house/": "washed out, opens on a poor view",
+  "/slow-light/": "the view outside and the sky panel",
+  "/aquarium/": "plants and fish look plastic",
+  "/ocean/": "the jellyfish's arms are jagged",
+  "/worlds/milford-bioluminescence.html": "waterfalls and cliffs look painted",
+  "/auckland/buses/": "hazy, and the city is soft close to"
+ }
+}
