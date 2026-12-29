@@ -204,7 +204,7 @@ export function paintSurfaces(host: SpecifierHostOpts, selections: SpecSelection
       if (target) {
         seen.add(m);
         const own = std.map && (!std.userData?.scanned || std.userData?.asDrawn) ? std.map : null;
-        if (own) {
+        if (own || std.userData?.plain) {
           let was = drawn.get(m); if (!was) drawn.set(m, (was = { colour: std.color.clone(), roughness: std.roughness, metalness: std.metalness }));
           if (same(cat)) { std.color.copy(was.colour); std.roughness = was.roughness; std.metalness = was.metalness; continue; }
         }

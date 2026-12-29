@@ -57,15 +57,15 @@ export function rooms(home: Home, solid: THREE.Box3[], most = 3): Place[] {
 
 /** hills on the skyline, bush to the top of them: only somewhere for the land to go, and said to be made up */
 export function farHills(centre: THREE.Vector3): THREE.Mesh {
-  const pos: number[] = [], col: number[] = [], idx: number[] = [], N = 1080, rows = 7, frac = (v: number) => ((Math.sin(v) * 43758.5453) % 1 + 1) % 1;
-  [[112, 1, 9, 1.7, 1], [162, 7, 21, 4.1, 0.9], [232, 17, 38, 2.6, 0.8]].forEach(([r, low, high, seed, tone]) => {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], N = 440, frac = (v: number) => ((Math.sin(v) * 43758.5453) % 1 + 1) % 1;
+  [[112, 1, 9, 1.7, 1, 5], [162, 7, 21, 4.1, 0.9, 7], [232, 17, 38, 2.6, 0.8, 9]].forEach(([r, low, high, seed, tone, rows]) => {
     const base = pos.length / 3;
     for (let i = 0; i <= N; i++) {
       const j = i % N, a = (j / N) * Math.PI * 2, w = Math.max(0, Math.min(1, 0.5 + 0.27 * Math.sin(2 * a + seed) + 0.16 * Math.sin(5 * a + seed * 2.3) + 0.09 * Math.sin(11 * a + seed * 3.1) + 0.045 * Math.sin(23 * a + seed))), top = low + (high - low) * w;
       for (let k = 0; k <= rows; k++) {
         // each step up the hill is a rank of tree tops, so its skyline and its slopes are both uneven
-        const t = k / rows, tree = frac(j * 12.9898 + k * 78.233 + seed), rr = r + t * r * 0.2 + (tree - 0.5) * 2.4;
-        pos.push(centre.x + Math.cos(a) * rr, -5 + (top + 5) * Math.sin((t * Math.PI) / 2) + (k ? tree * 1.7 : 0), centre.z + Math.sin(a) * rr);
+        const t = k / rows, tree = frac(j * 12.9898 + k * 78.233 + seed), rr = r + t * r * 0.2 + (tree - 0.5) * 0.02 * r;
+        pos.push(centre.x + Math.cos(a) * rr, -5 + (top + 5) * Math.sin((t * Math.PI) / 2) + (k ? tree * 0.012 * r : 0), centre.z + Math.sin(a) * rr);
         const g = tone * (0.62 + 0.3 * t + 0.34 * frac(j * 7.13 + k * 57.7 + seed) + 0.16 * Math.sin(9 * a + k)); col.push(0.05 * g, 0.074 * g, 0.03 * g);
         if (i < N && k < rows) { const q = base + i * (rows + 1) + k; idx.push(q, q + 1, q + rows + 1, q + 1, q + rows + 2, q + rows + 1); }
       }

@@ -876,6 +876,7 @@ export const projectPlan: Project = {
           if (clad) {
             const cm = clad as THREE.MeshPhysicalMaterial;
             cm.map = null; cm.normalMap = null; cm.roughnessMap = null; cm.roughness = 0.5; cm.metalness = 0.45; cm.clearcoat = 0.2; cm.needsUpdate = true;
+            if (nowhere) { cm.color.set(PLAIN.claddingColour); cm.roughness = 0.62; cm.metalness = 0; cm.clearcoat = 0; cm.userData.plain = true; }   // (kept until a cladding is picked)
             const rw: RibWall[] = [];
             for (const b of P.buildings) {
               if (isFreeform(b)) continue;
