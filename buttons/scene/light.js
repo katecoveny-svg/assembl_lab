@@ -12,7 +12,7 @@ const LOG=Math.log2(1+12.5*64)
 
 /** The studio, with its softer copies as the smaller sizes of the same picture. */
 export async function studio(low){
- const im=new Image();im.src=new URL('./img/studio.webp?v=1',import.meta.url).href;await im.decode()
+ const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('The studio did not load'));im.src=new URL('./img/studio.webp?v=1',import.meta.url).href})
  const W=im.naturalWidth,c=document.createElement('canvas');c.width=W;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0)
  const maps=[];let x=0;for(let k=0,w=W,h=W/2;h>=6;k++,w/=2,h/=2){const d=k?g.getImageData(x,W/2,w,h):g.getImageData(0,0,w,h);if(k)x+=w;if(k||!low)maps.push({data:new Uint8Array(d.data.buffer),width:w,height:h})}
  const t=new T.DataTexture(maps[0].data,maps[0].width,maps[0].height,T.RGBAFormat);t.mipmaps=maps;t.generateMipmaps=false;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;t.first=low?1:0
