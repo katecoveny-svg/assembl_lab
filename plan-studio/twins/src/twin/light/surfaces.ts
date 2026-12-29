@@ -1,7 +1,7 @@
 // What a generated home and its bush are made of once their light is traced: clear glass, leaves that let the sun through, round
 // poles with the grain running up them, and a forest floor in place of the tops of trees printed on the ground.
 import * as THREE from 'three/webgpu';
-import { abs, clamp, diffuseColor, dot, float, materialColor, materialNormal, materialRoughness, max, mix, mx_fractal_noise_float, mx_noise_float, negateOnBackSide, normalView, normalViewGeometry, normalWorldGeometry, pmremTexture, positionViewDirection, positionWorld, smoothstep, texture, uv, vec2, vec3 } from 'three/tsl';
+import { abs, clamp, diffuseColor, dot, float, materialColor, materialNormal, materialRoughness, max, mix, mx_fractal_noise_float, mx_noise_float, negateOnBackSide, normalView, normalViewGeometry, normalWorldGeometry, pmremTexture, positionViewDirection, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { scanTex } from '../scanned';
 import type { TracedLight } from './gi';
 
@@ -13,12 +13,14 @@ const line = new THREE.LineBasicMaterial({ name: 'boundary_line', color: 0xd9bac
 export const unlit = (k: number) => { edge.color.set(0xa9c4bb).multiplyScalar(k * 0.62); line.color.set(0xd9bacb).multiplyScalar(k); };
 /** what glass and polished metal mirror: the bush and sky as they stand round the building (app.ts takes the picture) */
 export const around = pmremTexture(new THREE.CubeTexture());
+/** how much of that: until there is a picture of the bush it is all sky, which is far brighter than what a window with trees in front of it has to mirror */
+export const mirrors = uniform(0.4);
 /** a sheet of clear glass: what is behind it a touch dimmed, and what it mirrors laid over at full strength, more of it the more side-on it is seen; a tinted one dims it more, in its own colour */
 export function clearGlass(tint?: number[]) {
   const key = tint ? tint.map((v) => v.toFixed(2)).join() : ''; let m = panes.get(key); if (m) return m;
   m = new THREE.MeshPhysicalNodeMaterial(); m.name = 'glass_clear'; m.userData.through = tint ? 0.54 : 0.86; m.color.setRGB(...((tint ? tint.map((v) => v * 0.35) : [0, 0, 0]) as [number, number, number])); m.roughness = 0.015; m.metalness = 0; m.transparent = true; m.depthWrite = false; m.side = THREE.FrontSide;
   const c = abs(dot(normalView, positionViewDirection)) as N, f = c.oneMinus().pow(5).mul(0.96).add(0.04) as N, both = f.mul(2).div(f.add(1)) as N;
-  m.opacityNode = both.add(both.oneMinus().mul(tint ? 0.42 : 0.07)); m.envNode = around;
+  m.opacityNode = both.add(both.oneMinus().mul(tint ? 0.42 : 0.07)); m.envNode = (around as unknown as N).mul(mirrors as any);
   m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
   panes.set(key, m); ours.add(m); return m;
 }

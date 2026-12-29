@@ -6,7 +6,6 @@ import { bentNormalView, cameraPosition, cameraWorldMatrix, ceil, clamp, clearco
 import { half, type FloorRect, type Lamp, type Lights, type Plan, type Reach, type Soup } from './trace';
 void bentNormalView; void smoothstep; void texture;
 
-import { line } from './record';
 type N = ReturnType<typeof float> & Record<string, any>;
 const LUM = vec3(0.25, 0.6, 0.15);
 // one value for the whole picture, sent once a frame: three.js leaves a plain material's own values alone while nothing about it changes
@@ -41,7 +40,7 @@ export class TracedLight {
   private atlas: THREE.Data3DTexture; private map: THREE.DataTexture;
   /** crowns over the wider ground: [cover, level of the ground, how high they stand] */
   private crowns: THREE.DataTexture; private cMin = shared(new THREE.Vector2(-1e5, -1e5)); private cSpan = shared(1); private cOn = shared(0);
-  private worker: Worker | null = null; private seq = 0; private got: ((ok: boolean) => void)[] = [];
+  private worker: Worker | null = null; private helpers: Worker[] = []; /** the workers are up, with nothing to do yet */ private idle = false; private seq = 0; private got: ((ok: boolean) => void)[] = [];
   plan: Plan | null = null; stats = { gather: 0, build: 0, trace: 0, points: 0, tris: 0 };
   /** where a light would hang in each room of a building opened from a file: x, ceiling, z, floor */
   hang: number[] = [];
@@ -54,12 +53,22 @@ export class TracedLight {
   /** told each time new light has gone in */
   onLight: (() => void) | null = null;
 
+  /** gets the workers going: one that is asked for the light, and others to cast rays with it (crew.ts), as many as the machine has cores to spare */
+  prepare() {
+    this.stop(); const cores = navigator.hardwareConcurrency || 2, n = cores >= 8 ? 3 : cores >= 6 ? 2 : cores >= 4 ? 1 : 0, ends: MessagePort[] = [];
+    try {
+      const w = (this.worker = new Worker(new URL('./trace.worker.ts', import.meta.url), { type: 'module' })); this.idle = true;
+      for (let i = 0; i < n; i++) { const h = new Worker(new URL('./crew.worker.ts', import.meta.url), { type: 'module' }), c = new MessageChannel(); h.onerror = (e) => { e.preventDefault(); w.postMessage({ lost: i }); }; h.postMessage({ port: c.port1 }, [c.port1]); ends.push(c.port2); this.helpers.push(h); }
+      w.postMessage({ crew: ends }, ends);
+    } catch (e) { console.warn('no worker for the light', e); if (!this.idle) this.worker = null; }
+  }
+  private stop() { this.worker?.terminate(); for (const h of this.helpers) h.terminate(); this.worker = null; this.helpers = []; this.idle = false; }
   /** hands the building to the worker; resolves when its rays are cast, or false if this browser cannot */
   start(soup: Soup, floors: FloorRect[], house: { min: [number, number, number]; max: [number, number, number] }, opt: Reach): Promise<boolean> {
-    this.worker?.terminate(); this.worker = null; this.settle(false); this.hear?.({ slow: 'all', error: 'started again' });
+    if (!this.idle) { this.settle(false); this.hear?.({ slow: 'all', error: 'started again' }); this.prepare(); } this.idle = false;
     return new Promise((done) => {
-      try { this.worker = new Worker(new URL('./trace.worker.ts', import.meta.url), { type: 'module' }); } catch (e) { console.warn('no worker for the light', e); done(false); return; }
-      const w = this.worker; w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); this.worker = null; this.hear?.({ slow: 'all', error: e.message }); };
+      const w = this.worker; if (!w) { done(false); return; }
+      w.onerror = (e) => { console.warn('the light could not be traced', e.message); done(false); this.settle(false); this.stop(); this.hear?.({ slow: 'all', error: e.message }); };
       w.onmessage = (e: MessageEvent) => {
         const m = e.data;
         if (m.slow) { this.hear?.(m); return; }
@@ -78,7 +87,7 @@ export class TracedLight {
   soft = 0; private fade: { a: Float32Array; b: Float32Array; t: number } | null = null; private own: Uint16Array | null = null;
   /** the numbers as plain ones, and plain ones put back: to be mixed, and to be drawn */
   static plain(d: Uint16Array): Float32Array { const un = THREE.DataUtils.fromHalfFloat, o = new Float32Array(d.length); for (let i = 0; i < d.length; i++) o[i] = un(d[i]); return o; }
-  put(v: Float32Array) { if (this.second || !this.plan) return; let d = this.own; if (d?.length !== v.length) d = this.own = new Uint16Array(v.length); for (let i = 0; i < v.length; i++) d[i] = half(v[i]); (this.atlas.image as unknown as { data: Uint16Array }).data = d; this.atlas.needsUpdate = true; }
+  put(v: Float32Array) { if (!this.plan) return; let d = this.own; if (d?.length !== v.length) d = this.own = new Uint16Array(v.length); for (let i = 0; i < v.length; i++) d[i] = half(v[i]); (this.atlas.image as unknown as { data: Uint16Array }).data = d; this.atlas.needsUpdate = true; }
   /** a little more of what is on its way in; true while there is some */
   step(dt: number): boolean { const f = this.fade; if (!f) return false; f.t = Math.min(1, f.t + dt / Math.max(this.soft, 0.01)); const k = f.t * f.t * (3 - 2 * f.t), o = new Float32Array(f.a.length); for (let i = 0; i < o.length; i++) o[i] = f.a[i] + (f.b[i] - f.a[i]) * k; this.put(o); if (f.t >= 1) this.fade = null; return true; }
   halt() { this.fade = null; }
@@ -99,13 +108,10 @@ export class TracedLight {
   }
   /** a building read again keeps its old light until the new is ready to go in with it */
   private next: [Plan, Float32Array] | null = null;
-  private take(data: Uint16Array) { if (this.soft > 0 && !this.next && !this.second && this.numbers.length === data.length) { this.first = data; this.toward(TracedLight.plain(data)); this.onLight?.(); return; } if (this.next) { this.shape(...this.next); this.next = null; } this.first = data; this.lay(); this.onLight?.(); }
-  /** the same building with other things in it, for the far side of a line across it (record.ts): the same squares again, laid behind the first, so a surface on that side only looks further in */
-  private first: Uint16Array | null = null; private second: Uint16Array | null = null; private back = shared(0);
-  beside(data: Uint16Array | null) { this.second = data; if (this.first) this.lay(); }
+  private take(data: Uint16Array) { if (this.soft > 0 && !this.next && this.numbers.length === data.length) { this.first = data; this.toward(TracedLight.plain(data)); this.onLight?.(); return; } if (this.next) { this.shape(...this.next); this.next = null; } this.first = data; this.lay(); this.onLight?.(); }
+  private first: Uint16Array | null = null;
   private lay() {
-    const t = this.plan!.tex, a = this.first!, b = this.second && this.second.length === a.length ? this.second : null; let all = a; if (b) { all = new Uint16Array(a.length * 2); all.set(a); all.set(b, a.length); }
-    this.dims.value.z = b ? t.d * 2 : t.d; this.back.value = b ? t.d : 0; refill(this.atlas, all, t.w, t.h, b ? t.d * 2 : t.d);
+    const t = this.plan!.tex; this.dims.value.z = t.d; refill(this.atlas, this.first!, t.w, t.h, t.d);
   }
 
   /** trees over the ground further out, as a small picture from above: how thick the cover is, the ground's level and the height of the crowns */
@@ -136,13 +142,12 @@ export class TracedLight {
     return { room, reach, on, a, b, y, ya };
   }
   /** what reaches the pixel being drawn: what lands on it, what it would mirror along `r`, how far to believe them, and whether it is indoors */
-  read(n: N, r: N, card = false) {
+  read(n: N, r: N) {
     const { iN, oN, dims } = this as unknown as Record<string, N>, { room, reach, on, a, b, y, ya } = this.where();
     const inner = vec3(clamp(a.x, reach.x, reach.y), ya, clamp(a.z, reach.z, reach.w)) as N;
     const outer = vec3(clamp(b.x, 0, oN.x.sub(1)), clamp(y, 0, oN.y.sub(1)), clamp(b.z, 0, oN.z.sub(1))) as N;
     const c = select(room, inner, outer) as N, nz = select(room, iN.z, oN.z) as N, z0 = select(room, float(0), iN.z.mul(3)) as N;
-    const deeper = card ? select((line.past() as any).greaterThan(0), this.back as unknown as N, float(0)) : float(0);
-    const at = vec3(c.x.add(0.5), c.y.add(0.5), z0.add(c.z).add(0.5).add(deeper as any)).div(dims).toVar() as N, dz = nz.div(dims.z) as N;
+    const at = vec3(c.x.add(0.5), c.y.add(0.5), z0.add(c.z).add(0.5)).div(dims).toVar() as N, dz = nz.div(dims.z) as N;
     const s = (k: number) => (texture3D as any)(this.atlas, at.add(vec3(0, 0, dz.mul(k)))).level(0).toVar() as N, R = s(0), G = s(1), B = s(2);
     const l0 = vec3(R.x, G.x, B.x).toVar() as N, len = vec3(length(R.yzw), length(G.yzw), length(B.yzw)).toVar() as N, f = min(len.div(max(l0, 1e-6)), 0.999).toVar() as N;
     const way = (d: N) => vec3(dot(R.yzw, d as any), dot(G.yzw, d as any), dot(B.yzw, d as any)) as N;
@@ -182,7 +187,7 @@ export class TracedLight {
     const x = Math.max(r[o], Math.min(r[o + 1], Math.round((p.x - L.min[0]) / L.step[0] - 0.5))), z = Math.max(r[o + 2], Math.min(r[o + 3], Math.round((p.z - L.min[2]) / L.step[2] - 0.5))), y = Math.max(y0, Math.min(y1, Math.round((p.y - L.min[1]) / L.step[1] - 0.5)));
     return [0, 1, 2].map((a) => un(d[((a * L.n[2] + z) * P.tex.h * P.tex.w + y * P.tex.w + x) * 4])) as [number, number, number];
   }
-  dispose() { this.worker?.terminate(); this.worker = null; this.atlas.dispose(); this.map.dispose(); this.crowns.dispose(); }
+  dispose() { this.stop(); this.atlas.dispose(); this.map.dispose(); this.crowns.dispose(); }
 }
 
 /** the traced light in use on this page, if any */
@@ -197,13 +202,13 @@ class RoomLight extends THREE.EnvironmentNode {
     super.setup(builder);
     ctx.radiance = R; ctx.iblIrradiance = I; if (coat) model.clearcoatRadiance = coat;
     const mirrorOf = (nv: N) => (positionViewDirection as N).negate().reflect(nv).transformDirection(cameraWorldMatrix) as N;
-    const n = normalWorld as N, card = line.used && !builder.material.userData?.ours, g = this.from.read(n, mirrorOf(normalView as N), card), gap = this.from.gap().toVar() as N;
+    const n = normalWorld as N, g = this.from.read(n, mirrorOf(normalView as N)), gap = this.from.gap().toVar() as N;
     // green comes through leaves better than the rest
     const open = glow.mul(gap).mul(mix(vec3(0.86, 1.0, 0.72), vec3(1), gap)) as N;
     // a camera set for the day takes most of the grass and the sky out of a white wall in the shade: a building opened from a file keeps its own colours
     const lands = this.from.deep > 1 ? (mix(vec3(dot(g.lands, LUM)), g.lands, mix(float(0.6), float(0.82), g.room)) as N) : g.lands;
     const got = mix(open, lands, g.sure) as unknown as N;
-    I.addAssign(((card ? line.plain(got) : got) as any).add(glow.mul(0.018).mul(mix(float(1), this.from.stray as unknown as N, g.room))));
+    I.addAssign((got as any).add(glow.mul(0.018).mul(mix(float(1), this.from.stray as unknown as N, g.room))));
     // a place that gets a tenth of the open sky mirrors a tenth of it; a room mirrors itself
     const seen = clamp(dot(g.lands, LUM).div(max(dot(glow, LUM as any), 1e-4)).mul(1.15), 0, 1) as N, part = mix(gap, seen, g.sure) as N;
     // (a mirror on a wall shows the room it is in, softly, and not the sky)

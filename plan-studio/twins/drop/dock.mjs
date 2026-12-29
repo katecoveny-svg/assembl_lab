@@ -36,7 +36,7 @@ document.addEventListener('click',e=>{if(e.target.closest?.('[data-sunpreset]'))
 // ---- where to stand ----
 // The example's places, chosen by eye for this page, some with their own spot for a tall screen. Another plan uses the views it was built with.
 const here=[
-  ['Outside',[6,3,17.6],[-4,1.1,3],[5.7,3.3,17.8],[1.2,1.1,5]],['The way up',[-13.6,-3.9,14.6],[1.8,.5,5.4]],['On the deck',[-.9,1.6,10.9],[4.4,1.15,6.2]],['The view',[1.6,1.62,10.3],[-20,-2.2,7.2]],
+  ['Outside',[5.6,3,16.6],[-4,1.1,3],[5.7,3.3,17.8],[1.2,1.1,5]],['The way up',[-13.6,-3.9,14.6],[1.8,.5,5.4]],['On the deck',[-.9,1.6,10.9],[4.4,1.15,6.2]],['The view',[1.6,1.62,10.3],[-20,-2.2,7.2]],
   ['Living room',[4.55,1.55,7],[.9,1,3.4]],['Kitchen',[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1,.9]],['Bedroom',[7.98,1.55,4.72],[10.4,.85,6.45],[8.1,1.6,4.8],[10,.8,6.3]],['Bathroom',[5.3,1.6,.38],[6.95,1.02,1.9]],['The setting',[-58,33,50],[2,-1,4]]]
 const FACE={Outside:'out','On the deck':'deck','The view':'view','Living room':'living',Kitchen:'kitchen',Bedroom:'bed'}
 const wide=()=>app.camera.aspect>=1
@@ -111,7 +111,7 @@ function round(){
 }
 
 // ---- the way through: in over the deck, through the rooms by their doors, and out again to where it began ----
-const way=[[6,3,17.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[6,3,17.6,-4,1.1,3]]
+const way=[[5.6,3,16.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[5.6,3,16.6,-4,1.1,3]]
 function tour(){
   const V=app.camera.position,n=way.length-1,cr=(k,t)=>{const i=Math.min(n-1,Math.floor(t)),f=t-i,p=j=>way[Math.max(0,Math.min(n,j))][k],a=p(i-1),b=p(i),c=p(i+1),d=p(i+2);return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f)}
   // even speed along the way, and quicker down the hall
@@ -148,7 +148,8 @@ new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['cl
 // ---- slow light: one lamp, and its light let across at a walk ----
 const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- ask the house: a question in, and the answer done in front of you ----
-const ask=()=>import('./ask.mjs?v=2'),askFirst=new URLSearchParams(location.search).has('ask')
+const ask=()=>import('./ask.mjs?v=3'),askFirst=new URLSearchParams(location.search).has('ask')
+if(askFirst)void ask()   // (fetched while the house is being built)
 $('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
@@ -182,7 +183,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&open()&&!walk.classList.cont
 // ---- ready ----
 let hush=0
 function heard(){
-  const t=status.textContent;status.classList.remove('said');clearTimeout(hush)
+  const t=status.textContent;status.classList.remove('said');status.classList.toggle('ready',t.startsWith('Ready'));clearTimeout(hush)
   if(t.startsWith('Ready')&&!app)begin()
   if(t&&!/could not|couldn|cannot|can.t|error/i.test(t)&&root.classList.contains('live'))hush=setTimeout(()=>status.classList.add('said'),t.startsWith('Ready')?6000:8000)
 }
@@ -204,7 +205,7 @@ async function begin(){
   await app.drawn?.();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
   // the board is laid out by now, so an opened building can be stood exactly above it
   if(opened()&&!new URLSearchParams(location.search).has('cam')){lift();lay();stand(0)}
-  root.classList.add('live');lift();heard();if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
+  root.classList.add('live');lift();heard();if(sample)for(const e of ['pointerdown','wheel','keydown'])stage.addEventListener(e,()=>root.classList.add('begun'),{once:true,passive:true});if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
   // a plan that has just been read has things to check, so its details come up with it; a finished building is looked at first
   if(!sample&&!opened()&&innerWidth>900&&!open())toggle.click();else if(opened()&&open())toggle.click()
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxUV, detail, type Quality } from '../objects/util';
-import { bake, fbm, hex, linen, metal, mix, paint, pbr, wood, woolPile, type PBRSet } from '../objects/tex';
+import { drawn, linen, metal, paint, pbr, wood, woolPile, type PBRSet } from '../objects/tex';
 import { complete, pick, PRESETS, type Schedule } from './finishes';
 
 // Interior pieces for the fit-out step, at real sizes, in local axes: origin on the floor at the
@@ -61,117 +61,14 @@ export function toFinishes(s: Schedule, name = 'Custom schedule'): Finishes {
 export const PALETTES: Record<string, Finishes> = Object.fromEntries(Object.entries(PRESETS).map(([k, v]) => [k, toFinishes(complete(v.s), v.name)]));
 
 // --- extra surfaces ----------------------------------------------------------------------------------
-function marble(size: number, o: { base: number; vein: number; seed: number; name: string }) {
-  const B = hex(o.base);
-  const Vn = hex(o.vein);
-  return bake(
-    size,
-    1.2,
-    (u, v) => {
-      const w = fbm(u, v, 3, 3, 5, o.seed);
-      const veins = Math.abs(Math.sin((u * 2 + v * 3 + w * 3.2) * Math.PI * 2));
-      const t = Math.pow(1 - veins, 14) * 0.85 + Math.pow(1 - veins, 60) * 0.15;
-      const cloud = 0.94 + 0.06 * fbm(u, v, 8, 8, 3, o.seed + 4);
-      return { c: [mix(B[0], Vn[0], t) * cloud, mix(B[1], Vn[1], t) * cloud, mix(B[2], Vn[2], t) * cloud], h: 0.5, r: 0.12 + 0.05 * w, m: 0 };
-    },
-    0.4,
-    o.name,
-  );
-}
-function terrazzo(size: number, seed: number) {
-  return bake(
-    size,
-    0.45,
-    (u, v) => {
-      const cell = Math.max(fbm(u, v, 70, 70, 1, seed), fbm(u + 0.37, v + 0.11, 110, 110, 1, seed + 3) * 0.97);
-      const chip = cell > 0.72 ? 1 : 0;
-      const tint = fbm(u, v, 70, 70, 1, seed + 9);
-      const base: [number, number, number] = [0.9, 0.88, 0.84];
-      const c: [number, number, number] = chip ? (tint > 0.5 ? [0.55, 0.42, 0.4] : [0.35, 0.33, 0.32]) : base;
-      return { c, h: chip ? 0.6 : 0.5, r: 0.25, m: 0 };
-    },
-    0.6,
-    'terrazzo',
-  );
-}
-function planks(size: number, o: { light: number; dark: number; seed: number; name: string }) {
-  const L = hex(o.light);
-  const D = hex(o.dark);
-  const rows = 12;
-  return bake(
-    size,
-    rows * 0.18,
-    (u, v) => {
-      const r = Math.floor(v * rows);
-      const off = ((r * 0.37) % 1 + 1) % 1;
-      const along = (u + off) % 1;
-      const segL = 0.5;
-      const seg = Math.floor(along / segL);
-      const fv = v * rows - r;
-      const fu = (along % segL) / segL;
-      const seam = fv < 0.018 || fu < 0.003;
-      // each board its own tone, as real engineered oak is laid from mixed boards
-      const tone = fbm(r * 0.37 + seg * 0.11, r * 0.53, 1, 1, 1, o.seed + 77) - 0.5;
-      const g = fbm(u, v, 12, 96, 4, o.seed + r * 7 + seg * 13);
-      const t = Math.min(1, Math.max(0, 0.45 + 0.6 * (g - 0.5) + 0.25 * (fbm(u, v, 2, 6, 2, o.seed + r) - 0.5)));
-      const k = (seam ? 0.6 : 1) * (1 + tone * 0.18);
-      return { c: [mix(L[0], D[0], t) * k, mix(L[1], D[1], t) * k, mix(L[2], D[2], t) * k], h: seam ? 0 : 0.7 + g * 0.08, r: seam ? 0.8 : 0.48 + 0.12 * g, m: 0, o: seam ? 0.7 : 1 };
-    },
-    1.6,
-    o.name,
-  );
-}
-function tiles(size: number, o: { colour: number; grout: number; n: number; tile: number; name: string; gloss?: number }) {
-  const C = hex(o.colour);
-  const G = hex(o.grout);
-  return bake(
-    size,
-    o.tile,
-    (u, v) => {
-      const fu = (u * o.n) % 1;
-      const fv = (v * o.n) % 1;
-      const gr = 0.03;
-      const grout = fu < gr || fv < gr;
-      const n = fbm(u, v, 16, 16, 3, 5);
-      return grout ? { c: G, h: 0, r: 0.9, m: 0 } : { c: [C[0] * (0.97 + 0.05 * n), C[1] * (0.97 + 0.05 * n), C[2] * (0.97 + 0.05 * n)], h: 0.8, r: o.gloss ? 0.08 : 0.35, m: 0 };
-    },
-    2,
-    o.name,
-  );
-}
+const marble = drawn('fitMarble');
+const terrazzo = drawn('fitTerrazzo');
+const planks = drawn('fitPlanks');
+const tiles = drawn('fitTiles');
 /** interior wall paint on plasterboard: flat, faintly mottled, low sheen (no brush streaks) */
-function plasterPaint(size: number, colour: number, seed: number) {
-  const C = hex(colour);
-  return bake(
-    size,
-    2.4,
-    (u, v) => {
-      const n = fbm(u, v, 5, 5, 4, seed);
-      const f = fbm(u, v, 96, 96, 2, seed + 3);
-      const k = 0.982 + 0.024 * n + 0.01 * (f - 0.5);
-      return { c: [C[0] * k, C[1] * k, C[2] * k], h: 0.5 + 0.2 * f, r: 0.84 + 0.08 * n, m: 0 };
-    },
-    0.08,
-    'plaster_paint',
-  );
-}
+const plasterPaint = drawn('fitPlasterPaint');
 /** ribbed metal cladding: 25 mm ribs at 300 mm centres, painted */
-export function ribbedMetal(size: number, colour: number) {
-  const C = hex(colour);
-  return bake(
-    size,
-    0.6,
-    (u, v) => {
-      const f = (u * 2) % 1;
-      const rib = Math.max(0, 1 - Math.abs(f - 0.5) / 0.045);
-      const n = fbm(u, v, 4, 64, 2, 31);
-      const k = 0.95 + 0.06 * n;
-      return { c: [C[0] * k, C[1] * k, C[2] * k], h: rib * 1.2, r: 0.38 + 0.05 * n, m: 0.15 };
-    },
-    3,
-    'ribbed_metal_cladding',
-  );
-}
+export const ribbedMetal = drawn('fitRibbedMetal');
 
 export interface InteriorMats {
   d: ReturnType<typeof detail>;
