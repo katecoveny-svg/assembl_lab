@@ -15,7 +15,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 ## 2. The feature and the catalogue cards
 
 - The Lab home opens with the live Yacht studio. The second full-width view is the Auckland LiDAR flight, driven by the flight stops and a native range control. Keep the search, grid and archive in /catalogue/ behind All tools. The standalone flight keeps its own address.
-- The index is an image-led catalogue: two wider lead cards, then a three-column desktop grid, two columns on tablets and one on phones. Search and shelf results use the regular grid. The archive uses the regular grid too.
+- The index is an image-led catalogue: a wall of pictures in rows of two and three (`wall.css`), two columns on tablets and one on phones. Each has a name and one line. Search and shelf results use an even grid. The archive uses the regular grid too.
 - Art comes from the actual tools. Preserve a sharp poster and the intended point of interest. Use recorded scene motion only when it is just as clear as the still, try it on a phone, and budget your sources. Don’t use synthetic scenery to imply what a tool actually looks like.
 - Each card has a shelf label, title, one purposeful line, and up to three direct links to optional views or companion pages. Keep those secondary links distinct from the card’s main destination.
 

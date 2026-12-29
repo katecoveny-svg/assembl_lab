@@ -10,4 +10,4 @@ html.quiet .stage{position:sticky;top:0}
 .q-sheet .told{display:grid;gap:14px;margin:4px 0 0}.q-sheet .told h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em}.q-sheet .told p{margin:3px 0 0;font-size:14.5px;line-height:1.45;color:#5f4f5b}.q-sheet .told b{font-weight:600}
 @media (max-width:760px){.quiet .steps li{bottom:calc(var(--bar) + max(14px,env(safe-area-inset-bottom)) + 80px)}.quiet .steps .say h2{font-size:16px}.quiet .q-pill.across{padding:0 15px;font-size:13px}.quiet .q-pill.across b{font-size:21px;line-height:48px}}
 /* a phone has room for the name and the "i"; how much you are looking at is for a wider screen */
-@media (max-width:480px){.quiet .q-pill{display:none}}
+@media (max-width:480px){.quiet .q-pill.across{display:none}}

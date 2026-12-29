@@ -48,7 +48,7 @@ html.quiet,html.quiet body{height:100%!important;margin:0!important;padding:0!im
 .q-spot[hidden]{display:none!important}
 .q-credit{position:fixed;z-index:890;left:max(24px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));max-width:min(330px,60vw);font-size:14px;font-weight:500;line-height:1.3;color:#fffdfb;text-shadow:0 1px 3px rgb(20 10 18/.75),0 0 14px rgb(20 10 18/.55)}
 .q-credit a{color:inherit}
-@media (max-width:760px){.q-credit{left:16px;top:calc(max(12px,env(safe-area-inset-top)) + 56px);bottom:auto;font-size:13px;max-width:76vw}}
+@media (max-width:760px){.q-credit{left:16px;top:calc(max(12px,env(safe-area-inset-top)) + 56px);bottom:auto;font-size:13px;max-width:calc(100vw - 32px);width:fit-content;padding:5px 12px 6px;border-radius:14px;background:rgb(249 246 242/.88);color:#33212f;text-shadow:none}}
 /* the last picture, wiped off the new one */
 @property --w{syntax:'<percentage>';inherits:false;initial-value:-18%}
 .q-old{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:3;opacity:1!important;visibility:visible!important;pointer-events:none;transition:--w 1s cubic-bezier(.5,0,.2,1);--g:transparent var(--w),#000 calc(var(--w) + 18%);-webkit-mask-image:linear-gradient(90deg,var(--g));mask-image:linear-gradient(90deg,var(--g))}

@@ -23,4 +23,4 @@ html.quiet:not(.drawn) :is(#cities,#guide,#bearing,#ring,#c){visibility:hidden}
 .quiet dialog{color:#33212f;background:#f9f6f2;color-scheme:light}
 .quiet dialog :is(p,a,button,span){color:inherit}
 @media (prefers-reduced-motion:reduce){.quiet #ring::after,.quiet .q-live{align-items:center}.quiet #scale{color:#33212f;border-color:#33212f;text-shadow:none}.quiet .q-live i{animation:none}}
-@media (max-width:760px){html.quiet .dashboard{height:150px}.quiet .q-credit{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px)}}
+@media (max-width:760px){html.quiet .dashboard{height:150px}.quiet .q-credit{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px);padding:0;background:none}}
