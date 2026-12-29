@@ -43,7 +43,7 @@ export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},so
  function cut(){
   const k=1.5,w=Math.round(W*k),t=Math.round(T*k),{rows,cols,lit}=mask,A=new Float32Array(w*t);hole=document.createElement('canvas');hole.width=w;hole.height=t
   for(let i=0;i<w;i++){const h=((i+.5)/k/W*2-1)*SPAN,cx=clamp((h+SPAN)/(2*SPAN)*(cols-1),0,cols-1.001),c=Math.floor(cx),fx=cx-c;for(let j=0;j<t;j++){const u=(T-(j+.5)/k)/TOP()*.975,F=cal.year(h,u);if(F<-1.2||F>STEPS+1.2||u<0)continue;const ry=clamp(F/STEPS*(rows-1),0,rows-1.001),r=Math.floor(ry),fy=ry-r,v=(q,e)=>lit[q*cols+e];A[j*w+i]=lerp(lerp(v(r,c),v(r,c+1),fx),lerp(v(r+1,c),v(r+1,c+1),fx),fy)*clamp(1-Math.max(-F,F-STEPS,0)/1.2)}}
-  const c=hole.getContext('2d'),im=c.createImageData(w,t),o=im.data;for(let q=0;q<w*t;q++){const a=ease(.26,.42,A[q]),rim=a*(1-ease(.42,.58,A[q]));o[q*4]=255;o[q*4+1]=Math.round(lerp(205,255,rim));o[q*4+2]=Math.round(lerp(84,250,rim));o[q*4+3]=Math.round(255*lerp(a*.62,.96*a,rim))}c.putImageData(im,0,0)
+  const c=hole.getContext('2d'),im=c.createImageData(w,t),o=im.data;for(let q=0;q<w*t;q++){const a=ease(.36,.5,A[q]),rim=a*(1-ease(.5,.64,A[q]));o[q*4]=255;o[q*4+1]=Math.round(lerp(205,255,rim));o[q*4+2]=Math.round(lerp(84,250,rim));o[q*4+3]=Math.round(255*lerp(a*.62,.96*a,rim))}c.putImageData(im,0,0)
  }
  function paint(){
   if(!W)return;dirty=false;const{alt,u}=now(),x=X(H),y=Y(u),low=1-ease(9,27,alt),dusk=1-ease(-3.5,4,alt),deep=1-ease(-8,-3,alt)
@@ -51,7 +51,7 @@ export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},so
   cloud(sky.day,1);cloud(sky.low,low,.9);cloud(sky.dusk,dusk,.84)
   const black=1-ease(-14.5,-7,alt);if(deep>0){g.fillStyle=`rgba(33,18,31,${1-(1-.42*deep)*(1-.78*black)})`;g.fillRect(0,0,W,T)}
   const c=warmth(alt),glow=(r,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);for(const[p,k]of[[0,1],[.18,.55],[.45,.18],[1,0]])q.addColorStop(p,`rgba(${c},${a*k})`);g.fillStyle=q;g.fillRect(0,0,W,T)},on=ease(-8,0,alt);glow(W*.5,.5*on);glow(T*.55,.75*on)
-  if(mask){if(!hole)cut();g.fillStyle='rgba(255,253,251,.34)';g.fillRect(0,0,W,T);g.drawImage(hole,0,0,W,T)}
+  if(mask){if(!hole)cut();g.fillStyle=`rgba(255,253,251,${.2*(1-dusk*.7)})`;g.fillRect(0,0,W,T);g.drawImage(hole,0,0,W,T)}
   line(0,.6,1);line(STEPS,.6,1);line(f,1,2)
   const n=cal.noon(cal.day(f).md);g.fillStyle='#fff';for(let h=Math.ceil(n-8);h<=n+8;h++){const q=(h-n)*15,v=cal.up(q,f);if(v<.02)continue;g.beginPath();g.arc(X(q),Y(v),h%6?1.9:3,0,7);g.fill()}
   g.font=`500 ${T<150?11:12.5}px Instrument,system-ui,sans-serif`;g.textAlign='center';g.fillStyle='#fff';g.shadowColor='rgba(33,40,80,.45)';g.shadowBlur=5;const top=cal.falls?0:STEPS;g.fillText(cal.day(top).month,X(0),Y(cal.up(0,top))-7);g.fillText(cal.day(STEPS-top).month,X(0),Y(cal.up(0,STEPS-top))+(T<150?13:16));g.shadowBlur=0;g.shadowColor='transparent'

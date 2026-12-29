@@ -1,7 +1,7 @@
 // Room sunlight: the sun is yours to move. Drag it across its sky and the light goes round the room with it. Touch anything in the room and the sun comes to it,
 // and the sky shows everywhere the sun can be and still reach it. Pull it under and the lamps come on. The light is followed by the viewer
 // (src/twin/light/asked.ts), the window of sky is sunsky.mjs, and this is the page's side of it.
-import{SPAN,STEPS,calendar,clock,sunSky}from'./sunsky.mjs?v=1'
+import{SPAN,STEPS,calendar,clock,sunSky}from'./sunsky.mjs?v=2'
 import{sound}from'/agency-home/showcase/click.js'
 const $=id=>document.getElementById(id),RAD=Math.PI/180,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),root=document.documentElement,body=document.body,stage=document.querySelector('.stage'),canvas=$('c')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),wait=ms=>new Promise(r=>setTimeout(r,ms)),params=new URLSearchParams(location.search),inpage=root.classList.contains('inpage'),el=(t,c,...k)=>{const e=document.createElement(t);e.className=c;e.append(...k);return e}
@@ -52,22 +52,24 @@ function ways(){
  return sky={rows,cols,v}
 }
 const Hof=c=>(c/96*2-1)*SPAN
-/** leaves let it through in flecks: each place in the sky is taken with those round it */
-function smooth(v,rows,cols){const o=new Float32Array(v.length),K=[1,2,1];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){let s=0,n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const i=r+a,j=c+b;if(i<0||j<0||i>=rows||j>=cols)continue;const k=K[a+1]*K[b+1];s+=v[i*cols+j]*k;n+=k}o[r*cols+c]=s/n}return o}
-/** this much of it getting there counts as sun */
-const ON=.34
-/** when in a day the sun is on it: from and to, in degrees round from noon */
-function runs(lit,cols,f){const r=clamp(f*2,0,2*STEPS),a=Math.floor(Math.min(r,2*STEPS-1)),k=r-a,v=c=>lit[a*cols+c]*(1-k)+lit[(a+1)*cols+c]*k,out=[];let from=null;for(let c=0;c<=cols;c++){const w=c<cols?v(c):0,p=c?v(c-1):0;if(w>=ON&&from===null)from=c?Hof(c-1+(ON-p)/(w-p||1)):Hof(0);else if(w<ON&&from!==null){const to=Hof(c-1+(p-ON)/(p-w||1)),z=out.at(-1);if(z&&from-z[1]<7)z[1]=to;else if(to-from>2.2)out.push([from,to]);from=null}}return out}
-/** the nearest place in the sky that the sun gets to it from: along the day it is, sooner than at another time of the year */
-function nearest(lit,cols){
- const s=S.now();let best=null;for(let q=0;q<=2*STEPS;q++){const f=q/2;for(const[a,b]of runs(lit,cols,f)){const m=Math.min(9,(b-a)*.4),h=clamp(s.H,a+m,b-m),low=cal.up(h,f),cost=((h-s.H)/38)**2+((f-s.f)/1.9)**2+(low<.14?(.14-low)*7:0)+(b-a<8&&Math.abs(h-s.H)>1?.5:0);if(!best||cost<best.cost)best={H:h,f,cost}}}
+/** leaves let it through in flecks: each place in the sky is shown with something of those round it */
+function smooth(v,rows,cols){const o=new Float32Array(v.length),K=[1,2,1];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){let s=0,n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const i=r+a,j=c+b;if(i<0||j<0||i>=rows||j>=cols)continue;const k=K[a+1]*K[b+1];s+=v[i*cols+j]*k;n+=k}o[r*cols+c]=Math.max(s/n,v[r*cols+c]*.6)}return o}
+/** when in a day the sun is on it: from and to, in degrees round from noon. A gap of a few minutes is a branch */
+function runs(lit,cols,f){
+ const r=clamp(f*2,0,2*STEPS),a=Math.floor(Math.min(r,2*STEPS-1)),k=r-a,raw=c=>c<0||c>=cols?0:lit[a*cols+c]*(1-k)+lit[(a+1)*cols+c]*k,v=c=>(raw(c-1)+2*raw(c)+raw(c+1))/4,ON=.42,out=[];let from=null
+ for(let c=0;c<=cols;c++){const w=v(c),p=v(c-1);if(w>=ON&&from===null)from=Hof(c-1+(ON-p)/(w-p||1));else if(w<ON&&from!==null){const to=Hof(c-1+(p-ON)/(p-w||1)),z=out.at(-1);if(z&&from-z[1]<6.5)z[1]=to;else if(to-from>1.8)out.push([from,to]);from=null}}
+ return out
+}
+/** the nearest place in the sky that the sun gets to it from, and well inside it: along the day it is, sooner than at another time of the year */
+function nearest(lit,soft,rows,cols){
+ const s=S.now();let best=null;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const q=r*cols+c;if(lit[q]<.6)continue;const h=Hof(c),f=r/2,low=cal.up(h,f),cost=((h-s.H)/38)**2+((f-s.f)/1.9)**2+(1-soft[q])*1.7+(low<.14?(.14-low)*7:0);if(!best||cost<best.cost)best={H:h,f,cost}}
  return best
 }
 async function touch(x,y){
  begun();stopDay();const me=++asks,w=ways();sound('pop');const got=await E.reach(x,y,w.v);if(me!==asks||!on)return
  if(!got){drop();return}
- got.lit=smooth(got.lit,w.rows,w.cols);spot={...got,cols:w.cols,ever:null};const[nx,ny,nz]=got.normal,k=Math.abs(ny)>.9?[1,0,0]:[0,1,0],u=cross(got.normal,k),v=cross(got.normal,u);spot.ring=Array.from({length:37},(_,i)=>{const a=i/36*Math.PI*2;return got.spot.map((q,e)=>q+(u[e]*Math.cos(a)+v[e]*Math.sin(a))*.095)})
- S.sees({rows:w.rows,cols:w.cols,lit:got.lit});const to=nearest(got.lit,w.cols);spot.ever=!!to;label();place()
+ const soft=smooth(got.lit,w.rows,w.cols);spot={...got,cols:w.cols,ever:null};const[nx,ny,nz]=got.normal,k=Math.abs(ny)>.9?[1,0,0]:[0,1,0],u=cross(got.normal,k),v=cross(got.normal,u);spot.ring=Array.from({length:37},(_,i)=>{const a=i/36*Math.PI*2;return got.spot.map((q,e)=>q+(u[e]*Math.cos(a)+v[e]*Math.sin(a))*.095)})
+ S.sees({rows:w.rows,cols:w.cols,lit:soft});const to=nearest(got.lit,soft,w.rows,w.cols);spot.ever=!!to;label();place()
  if(to){const s=S.now(),far=Math.abs(to.H-s.H)/60+Math.abs(to.f-s.f)/5;if(far>.03){await S.to(to.H,to.f,clamp(.7+far*.75,.8,2.6));if(me===asks&&on)settle()}}else{box.classList.remove('no');void box.offsetWidth;box.classList.add('no');sound('off')}
 }
 const cross=(a,b)=>{const c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...c)||1;return c.map(v=>v/l)}
@@ -147,13 +149,13 @@ export async function open(straight=false){
  const first=cal.day(0).md,light=E.enter(OPEN,first),i=main(),v=await where(i);room=i;app.camera.fov=lens();app.camera.updateProjectionMatrix();app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();rooms();pressed();await Promise.all([app.prime(),light])
  if(!app.traced.plan){on=true;shut();return false}
  await app.prime();app.updateInterior(9);app.paused=false;app.wake(2);await app.drawn();on=true;night=false;last=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');box.classList.remove('waiting')
- E.over([0,STEPS/2,STEPS].map(f=>{const{md}=cal.day(f),n=cal.noon(md),e=cal.side(f,1.2)/15;return{md,from:n-e,to:n+e}}),[0,along(S.now())])
+ E.evening=true;E.over([0,STEPS/2,STEPS].map(f=>{const{md}=cal.day(f),n=cal.noon(md),e=cal.side(f,1.2)/15;return{md,from:n-e,to:n+e}}),[0,along(S.now())])
  window.__sun={S,E,cal,touch,visit,lampsOn,playDay,get state(){return{...S.now(),night,room,spot:spot&&{on:spot.on,at:spot.spot,text:tag.textContent},done:E.done,day:!!day}}};dispatchEvent(new Event('assembl:sunny'))
  // it waits for enough of the day's light to be ready for it to go by in
  void(async()=>{const t=performance.now();while(on&&!touched&&E.done<.24&&performance.now()-t<6000)await wait(80);if(on)playDay()})();return true
 }
 export function shut(){
- if(!on)return;on=false;clearTimeout(later);stopDay();S.stop();drop();body.classList.remove('sunny','sunbegun');touched=false;if(sample())doors(false);app.pickHook=null;app.controls.enabled=true;void E.leave();app.camera.fov=back.fov;app.camera.updateProjectionMatrix();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
+ if(!on)return;on=false;clearTimeout(later);stopDay();S.stop();drop();body.classList.remove('sunny','sunbegun');touched=false;if(sample())doors(false);app.pickHook=null;app.controls.enabled=true;E.evening=false;void E.leave();app.camera.fov=back.fov;app.camera.updateProjectionMatrix();app.camera.position.copy(back.eye);app.controls.target.copy(back.look);app.controls.update();app.wake(2)
  if(params.has('sun')){params.delete('sun');history.replaceState(null,'',location.pathname+'?'+params)}dispatchEvent(new Event('assembl:sunshut'))
 }
 $('slowLeave').addEventListener('click',()=>{if(on)shut()})

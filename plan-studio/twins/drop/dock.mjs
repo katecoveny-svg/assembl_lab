@@ -176,7 +176,7 @@ new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['cl
 // ---- slow light: one lamp, and its light let across at a walk ----
 const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- room sunlight: the sun itself to drag, for a home whose rooms are known (sun.mjs). Any other building has its light let in slowly instead ----
-const sun=()=>import('./sun.mjs?v=1'),sunFirst=new URLSearchParams(location.search).has('sun')
+const sun=()=>import('./sun.mjs?v=2'),sunFirst=new URLSearchParams(location.search).has('sun')
 if(sunFirst)void sun()   // (the sky is there with the first picture)
 // ---- ask the house: a question in, and the answer done in front of you ----
 const ask=()=>import('./ask.mjs?v=3'),askFirst=new URLSearchParams(location.search).has('ask')
