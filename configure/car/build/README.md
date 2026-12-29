@@ -15,3 +15,4 @@ SPP=8 venv/bin/python shots.py S6 render    # one film shot, S1 to S6
   `../options.js` repeats them as `AXLES` and a test holds the two together.
 - `export_car.py`: a lighter mesh, two more wheel designs, and contact shading traced into vertex colours.
 - `shots.py`: the six film shots (Cycles, 1280 x 536, 24 fps).
+- `post.py`: glow, vignette, fine grain, cuts and the end card. Needs opencv-python-headless and ffmpeg.
