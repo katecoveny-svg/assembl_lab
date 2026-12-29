@@ -19,8 +19,11 @@ export function outside(box: THREE.Box3, centre: THREE.Vector3, floor: number, n
     const C = Math.cos(turn), S = Math.sin(turn), wide = A * C + D * S, back = A * S + D * C, far = Math.max(back + 4.5, back * 0.72 + wide / (half * fill));
     const eye = centre.clone().addScaledVector(nrm, C * far).addScaledVector(along, side * S * far); eye.y = floor + up + far * high; return eye;
   };
-  const wide = aspect >= 1, look = centre.clone().addScaledVector(nrm, D * 0.35).setY(floor + 1.5);
-  return [{ label: 'From the front', eye: from(0.62, 1.35, wide ? 0.86 : 1.25, 0.012), look }, { label: 'From above', eye: from(0.72, 3, wide ? 0.72 : 0.95, 0.62), look: look.clone().setY(floor + 0.9) }];
+  const wide = aspect >= 1, look = centre.clone().addScaledVector(nrm, D * 0.35).setY(floor + 1.5), low = centre.clone().setY(floor + 0.6);
+  // (a long house across a tall screen is a strip of house in a lot of lawn: there it is seen from higher up and nearer its end, so that it runs up the picture)
+  return wide
+    ? [{ label: 'From the front', eye: from(0.62, 1.35, 0.86, 0.012), look }, { label: 'From above', eye: from(0.72, 3, 0.72, 0.62), look: low }]
+    : [{ label: 'From the front', eye: from(0.98, 2, 1.42, 0.46), look: low }, { label: 'From the lawn', eye: from(0.62, 1.35, 1.9, 0.012), look }];
 }
 
 /** up to `most` rooms of a home, best first */
