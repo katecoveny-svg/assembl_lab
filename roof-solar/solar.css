@@ -64,8 +64,8 @@ h1{font-size:17px;font-weight:500;margin-top:3px;white-space:nowrap}
 #bill strong{display:block;margin-top:18px;font-size:22px;font-weight:600;letter-spacing:-.035em}
 #bill strong+p{margin-top:4px;color:var(--ink)}
 #bill a{color:inherit;text-underline-offset:3px}
-#bars{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:148px;padding-top:12px}
-#bars i{position:relative;height:calc(var(--h)*1.16);border-radius:6px 6px 3px 3px;background:linear-gradient(#ffd98c,#e9a94b);margin-bottom:22px;transition:height .4s}
+#bars{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:158px;padding:10px 0 22px}
+#bars i{position:relative;height:var(--h);min-height:3px;border-radius:6px 6px 3px 3px;background:linear-gradient(#ffd98c,#e9a94b);transition:height .4s}
 #bars b{position:absolute;left:0;right:0;top:calc(100% + 4px);text-align:center;font:500 13px/1 Instrument,sans-serif;font-style:normal;color:#756771}
 html:not(.live) .look{opacity:0;pointer-events:none}
 .failed #line{white-space:normal;width:min(88vw,30em);text-align:center}
