@@ -1,0 +1,15 @@
+/* Satisfying buttons: the board fills the screen; the real buttons lie over it, out of sight until the keyboard finds them. */
+#view{position:fixed;inset:0;touch-action:none;cursor:default;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .7s}
+#view.on canvas{opacity:1}
+#view[data-over]{cursor:pointer}
+#view:is([data-over=dial],[data-over=bead]){cursor:grab}
+#view.down:is([data-over=dial],[data-over=bead]){cursor:grabbing}
+#hands{position:fixed;inset:0;pointer-events:none}
+#hands>*{position:absolute;margin:0;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none;color:transparent;font-size:16px;pointer-events:none;border-radius:26px;outline:0}
+#hands>*::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:1px;height:1px}
+#hands>*:focus-visible{box-shadow:0 0 0 3px #21121f,0 0 0 6px #fffdfb}
+.q-i[data-hush] .none{display:none}
+.q-i[data-hush][aria-pressed=false] .wave{display:none}
+.q-i[data-hush][aria-pressed=false] .none{display:inline}
+.plain{position:fixed;left:24px;bottom:24px;margin:0;font:500 18px/1.4 Instrument,system-ui,sans-serif;color:#33212f}
