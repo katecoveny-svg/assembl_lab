@@ -1,93 +1,20 @@
 import * as THREE from 'three/webgpu';
-import { bake, fbm, hex, mix, metal, paint, pbr, wood, type PBRSet } from '../objects/tex';
+import { drawn, metal, paint, pbr, wood, type PBRSet } from '../objects/tex';
 import { detail, type Detail, type Quality } from '../objects/util';
 
 // Materials for the 16A twin, built once per quality from the library's procedural PBR bakes.
 // Every set carries colour, ORM (occlusion/roughness/metalness) and a normal map, tiled in metres.
 
 /** vertical shiplap cedar, 135 mm cover boards with a 10 mm shadow groove; stained */
-function shiplap(size: number, o: { colour: number; dark?: number; seed: number; name: string; gloss?: number }) {
-  const C = hex(o.colour);
-  const D = hex(o.dark ?? o.colour);
-  const boards = 4;
-  const cover = 0.135;
-  return bake(
-    size,
-    boards * cover,
-    (u, v) => {
-      const b = u * boards;
-      const f = b - Math.floor(b);
-      const k = Math.floor(b);
-      const groove = f > 0.926;
-      const edge = f < 0.02 || (f > 0.9 && f <= 0.926);
-      const grain = fbm(u, v, 64, 3, 4, o.seed + k * 13);
-      const streak = fbm(u, v, 16, 1, 3, o.seed + 91 + k);
-      const tone = 0.5 + 0.5 * fbm(u, v, 4, 1, 2, o.seed + 7 + k * 5);
-      const t = Math.min(1, Math.max(0, tone * 0.7 + grain * 0.3));
-      const base: [number, number, number] = [mix(C[0], D[0], t), mix(C[1], D[1], t), mix(C[2], D[2], t)];
-      const s = groove ? 0.35 : edge ? 0.8 : 0.92 + 0.12 * streak;
-      return {
-        c: [base[0] * s, base[1] * s, base[2] * s],
-        h: groove ? 0 : edge ? 0.6 : 0.85 + grain * 0.06,
-        r: mix(0.82, 0.55, o.gloss ?? 0.2) + grain * 0.06,
-        m: 0,
-      };
-    },
-    3.2,
-    o.name,
-  );
-}
+const shiplap = drawn('matsShiplap');
 
 /** board-formed or smooth concrete with pores and soft staining */
-function concrete(size: number, o: { colour: number; seed: number; name: string; tile?: number }) {
-  const C = hex(o.colour);
-  return bake(
-    size,
-    o.tile ?? 1.2,
-    (u, v) => {
-      const n = fbm(u, v, 6, 6, 5, o.seed);
-      const pores = fbm(u, v, 64, 64, 2, o.seed + 3);
-      const pit = pores > 0.78 ? 0.6 : 1;
-      const k = (0.9 + 0.16 * n) * pit;
-      return { c: [C[0] * k, C[1] * k, C[2] * k], h: n * 0.4 + (pit < 1 ? -0.4 : 0), r: 0.85 + 0.1 * n, m: 0 };
-    },
-    1.6,
-    o.name,
-  );
-}
+const concrete = drawn('matsConcrete');
 
 /** close-mown lawn seen from a few metres: blades as fine noise, clover patches */
-function lawn(size: number, seed: number) {
-  return bake(
-    size,
-    2.0,
-    (u, v) => {
-      const blades = fbm(u, v, 96, 96, 2, seed);
-      const patch = fbm(u, v, 3, 3, 4, seed + 5);
-      const clover = fbm(u, v, 9, 9, 3, seed + 9) > 0.64 ? 1 : 0;
-      const k = 0.75 + 0.45 * blades;
-      const g: [number, number, number] = [mix(0.2, 0.3, patch), mix(0.36, 0.44, patch) + 0.03 * clover, mix(0.12, 0.16, patch)];
-      return { c: [g[0] * k, g[1] * k, g[2] * k], h: blades, r: 0.92, m: 0 };
-    },
-    1.4,
-    'lawn',
-  );
-}
+const lawn = drawn('matsLawn');
 
-function gravel(size: number, seed: number) {
-  return bake(
-    size,
-    0.8,
-    (u, v) => {
-      const cell = fbm(u, v, 40, 40, 1, seed);
-      const n = fbm(u, v, 8, 8, 3, seed + 2);
-      const k = 0.6 + 0.5 * cell;
-      return { c: [0.62 * k, 0.6 * k, 0.56 * k + 0.02 * n], h: cell, r: 0.9, m: 0 };
-    },
-    3,
-    'gravel',
-  );
-}
+const gravel = drawn('matsGravel');
 
 export interface TwinMats {
   d: Detail;

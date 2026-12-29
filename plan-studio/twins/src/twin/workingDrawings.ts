@@ -652,7 +652,8 @@ export function generateWorkingDrawingSet(b: DrawingBuildingInput): WorkingSheet
       <text class="sans" x="170" y="234" font-size="12" font-weight="600">${esc(b.specSummary.rows.find((r) => r.categoryId === 'landscaping')?.selectedLabel ?? '')}</text>
       <text class="sans muted" x="170" y="252" font-size="10.5">${esc(b.specSummary.rows.find((r) => r.categoryId === 'landscaping')?.specLine ?? '')}</text>
 
-      <text class="mono muted" x="18" y="292" font-size="9.5">CULTURAL SCREEN / FAÇADE MOTIF: ${esc(b.narrative.motifs.map((m) => `${m.term} (${m.architecturalExpression})`).slice(0, 2).join(' · '))}</text>
+${b.narrative.motifs.length ? `
+      <text class="mono muted" x="18" y="292" font-size="9.5">MOTIFS NAMED IN THE DRAWINGS: ${esc(b.narrative.motifs.slice(0, 4).map((m) => m.term).join(' · '))}</text>` : ''}
     </g>`;
 
   // ---- A301: Cross-Section & Cited NZBC Pre-Check ----
@@ -687,11 +688,11 @@ export function generateWorkingDrawingSet(b: DrawingBuildingInput): WorkingSheet
     <g transform="translate(46,44)">
       <rect x="0" y="0" width="1098" height="210" fill="#F6F1ED" stroke="#240B21" stroke-width="1"/>
       <text class="mono rose" x="18" y="24" font-size="10.5" letter-spacing="1.1">01 · CULTURAL NARRATIVE, MANA WHENUA MOTIFS &amp; DESIGN GOVERNANCE</text>
-      <text class="sans" x="18" y="48" font-size="12" font-weight="500">${esc(b.narrative.summary.slice(0, 145))}${b.narrative.summary.length > 145 ? '…' : ''}</text>
+      <text class="sans" x="18" y="48" font-size="12" font-weight="500">${esc((b.narrative.summary || 'None is written in the drawings given.').slice(0, 145))}${b.narrative.summary.length > 145 ? '…' : ''}</text>
       ${b.narrative.motifs.slice(0, 4).map((m, i) => {
         const y = 76 + i * 26;
         return `<text class="mono" x="18" y="${y}" font-size="10.5" font-weight="600">• ${esc(m.term)}</text>
-          <text class="sans muted" x="155" y="${y}" font-size="10.5">${esc(m.meaning.slice(0, 68))} → ${esc(m.architecturalExpression.slice(0, 58))}</text>`;
+          ${m.sourcePage ? `<text class="sans muted" x="155" y="${y}" font-size="10.5">named on page ${m.sourcePage}</text>` : ''}`;
       }).join('\n')}
       <text class="mono muted" x="18" y="194" font-size="8.8">${esc(b.narrative.governanceNote.slice(0, 148))}…</text>
     </g>

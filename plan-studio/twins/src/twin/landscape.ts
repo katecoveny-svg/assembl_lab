@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bake, fbm, hex, mix, pbr, type PBRSet } from '../objects/tex';
+import { drawn, pbr, type PBRSet } from '../objects/tex';
 import { boxUV, detail, type Quality } from '../objects/util';
 import type { Placement as PlantAt, Species } from './plants';
 
@@ -14,60 +14,11 @@ export type Ground = (e: number, n: number) => number;
 const cache = new Map<string, { mulch: THREE.MeshPhysicalMaterial; path: THREE.MeshPhysicalMaterial; edge: THREE.MeshStandardMaterial; fence: THREE.MeshPhysicalMaterial; sets: Record<string, PBRSet> }>();
 
 /** bark mulch: chips of mixed size, dark and warm, with soft occlusion between them */
-function mulchSet(size: number) {
-  const A = hex(0x4a3324);
-  const B = hex(0x2a1c14);
-  const C = hex(0x6b4a33);
-  return bake(
-    size,
-    1.0,
-    (u, v) => {
-      const big = fbm(u, v, 22, 22, 2, 301);
-      const small = fbm(u * 1.7 + 0.3, v * 1.3, 48, 48, 2, 302);
-      const chip = Math.max(big, small);
-      const t = fbm(u, v, 9, 9, 3, 303);
-      const c = chip > 0.62 ? (t > 0.55 ? C : A) : B;
-      const k = 0.8 + 0.4 * chip;
-      return { c: [c[0] * k, c[1] * k, c[2] * k], h: chip, r: 0.92, m: 0, o: 0.6 + 0.4 * chip };
-    },
-    2.2,
-    'bark_mulch',
-  );
-}
+const mulchSet = drawn('landMulchSet');
 /** permeable path: compacted fine gravel, warm grey */
-function pathSet(size: number) {
-  const G = hex(0xa69c8c);
-  const D = hex(0x7a7064);
-  return bake(
-    size,
-    0.8,
-    (u, v) => {
-      const s = fbm(u, v, 80, 80, 2, 311);
-      const t = fbm(u, v, 6, 6, 3, 312);
-      const c: [number, number, number] = [mix(G[0], D[0], s * 0.8 + t * 0.2), mix(G[1], D[1], s * 0.8 + t * 0.2), mix(G[2], D[2], s * 0.8 + t * 0.2)];
-      return { c, h: s, r: 0.95, m: 0, o: 0.75 + 0.25 * s };
-    },
-    1.6,
-    'permeable_gravel_path',
-  );
-}
+const pathSet = drawn('landPathSet');
 /** rough-sawn palings, black stain */
-function palingSet(size: number) {
-  const C = hex(0x2c2724);
-  const D = hex(0x1b1715);
-  return bake(
-    size,
-    0.6,
-    (u, v) => {
-      const g = fbm(u, v, 3, 60, 3, 321);
-      const saw = fbm(u, v, 40, 4, 2, 322);
-      const t = 0.5 * g + 0.5 * saw;
-      return { c: [mix(C[0], D[0], t), mix(C[1], D[1], t), mix(C[2], D[2], t)], h: saw, r: 0.86, m: 0 };
-    },
-    1.4,
-    'paling_black_stain',
-  );
-}
+const palingSet = drawn('landPalingSet');
 
 export function landMats(q: Quality) {
   const hit = cache.get(q);
@@ -336,69 +287,10 @@ export function bedPlanting(poly: Pt[], ground: Ground, opts: { back?: Pt; shade
 }
 
 /** horizontal painted weatherboards (bevel-back, 150 mm cover) for the existing villa-era house */
-export function weatherboardSet(size: number, colour = 0xe6e0d4) {
-  const C = hex(colour);
-  return bake(
-    size,
-    0.9,
-    (u, v) => {
-      const boards = 6;
-      const b = v * boards;
-      const f = b - Math.floor(b);
-      // each board is thicker at the bottom: the lower edge throws a shadow line
-      const shade = f < 0.06 ? 0.55 + f * 5 : 0.9 + 0.1 * f;
-      const n = fbm(u, v, 8, 2, 3, 331);
-      const k = shade * (0.97 + 0.04 * n);
-      return { c: [C[0] * k, C[1] * k, C[2] * k], h: f < 0.06 ? 0 : 0.3 + 0.7 * f, r: 0.6 + 0.1 * n, m: 0 };
-    },
-    2.4,
-    'weatherboard_painted',
-  );
-}
+export const weatherboardSet = drawn('landWeatherboardSet');
 
 /** painted brick, as on the existing house (from Kate's photos): 230 × 76 mm bricks, 10 mm recessed joints, pitted face, white paint */
-export function paintedBrickSet(size: number, colour = 0xeef0ee) {
-  const C = hex(colour);
-  const courses = 8;
-  const course = 0.086;
-  return bake(
-    size,
-    courses * course,
-    (u, v) => {
-      const r = Math.floor(v * courses);
-      const fv = v * courses - r;
-      const perRow = 2.98;
-      const along = u * perRow + (r % 2) * 0.5;
-      const fu = along - Math.floor(along);
-      const joint = fv < 0.12 || fu < 0.042;
-      const pit = fbm(u, v, 90, 90, 2, 341) > 0.74 ? 1 : 0;
-      const n = fbm(u, v, 24, 24, 3, 342);
-      const k = joint ? 0.9 : (0.96 + 0.05 * n) * (pit ? 0.88 : 1);
-      return { c: [C[0] * k, C[1] * k, C[2] * k * 1.005], h: joint ? 0.0 : 0.75 + 0.1 * n - pit * 0.25, r: 0.8 + 0.08 * n, m: 0, o: joint ? 0.72 : 1 };
-    },
-    3.0,
-    'painted_brick',
-  );
-}
+export const paintedBrickSet = drawn('landPaintedBrickSet');
 
 /** profiled concrete roof tiles, weathered charcoal brown (existing house roof, from Kate's photos) */
-export function concreteTileSet(size: number, colour = 0x4a403a) {
-  const C = hex(colour);
-  return bake(
-    size,
-    0.9,
-    (u, v) => {
-      const rows = 2.4;
-      const r = v * rows;
-      const fr = r - Math.floor(r);
-      const wave = Math.sin(u * Math.PI * 2 * 3) * 0.5 + 0.5;
-      const lap = fr > 0.9 ? 0.55 : 1;
-      const n = fbm(u, v, 12, 12, 4, 351);
-      const lichen = fbm(u, v, 5, 5, 3, 352) > 0.68 ? 0.85 : 1;
-      const k = lap * (0.82 + 0.25 * wave) * (0.92 + 0.12 * n) * lichen;
-      return { c: [C[0] * k, C[1] * k, C[2] * k], h: wave * 0.8 + (fr > 0.9 ? -0.3 : 0), r: 0.8, m: 0 };
-    },
-    2.4,
-    'concrete_roof_tile',
-  );
-}
+export const concreteTileSet = drawn('landConcreteTileSet');

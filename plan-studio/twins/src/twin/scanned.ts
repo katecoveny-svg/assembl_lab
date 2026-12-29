@@ -9,8 +9,9 @@ const cache = new Map<string, Promise<THREE.Texture>>();
 export function scanTex(file: string, srgb: boolean) {
   let t = cache.get(file);
   if (!t) {
-    t = new THREE.TextureLoader().loadAsync(`${BASE}../tex/${file}.webp`).then((x) => {
-      x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; return x;
+    t = new THREE.TextureLoader().loadAsync(`${BASE}../tex/${file}.webp`).then(async (x) => {
+      // (unpacked by the browser in its own time, and not by whoever first looks at it)
+      await (x.image as HTMLImageElement).decode?.().catch(() => undefined); x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; return x;
     });
     cache.set(file, t);
   }
@@ -29,6 +30,8 @@ const RULES: { re: RegExp; set: string; size: number; tileKey: string; colour: n
   { re: /cedar_shiplap_black_stain/, set: 'clad', size: 1.0, tileKey: 'blackstain', colour: 0x413d3a, metal: 0, label: 'scanned timber boards, black stain' },
   { re: /treated_pine/, set: 'post', size: 1.8, tileKey: 'framing', colour: 0x8e8a84, metal: 0, label: 'scanned weathered timber' },
 ];
+/** sends for every one a home will be given, all together: they are asked for one after another once it is built */
+export const early = () => { for (const f of [...new Set(RULES.map((r) => r.set))].flatMap((s) => [`${s}_col`, `${s}_nor`, `${s}_rgh`]).concat('floor_col')) scanTex(f, f.endsWith('_col')).catch(() => undefined); };
 const done = new WeakSet<THREE.Material>();
 export async function scannedFinishes(root: THREE.Object3D, tiles: Record<string, { tile: number }>, opts: { cladding?: 'metal'; claddingColour?: number } = {}) {
   const mats = new Set<THREE.MeshPhysicalMaterial>();

@@ -36,10 +36,12 @@ document.addEventListener('click',e=>{if(e.target.closest?.('[data-sunpreset]'))
 // ---- where to stand ----
 // The example's places, chosen by eye for this page, some with their own spot for a tall screen. Another plan uses the views it was built with.
 const here=[
-  ['Outside',[6,3,17.6],[-4,1.1,3],[5.7,3.3,17.8],[1.2,1.1,5]],['The way up',[-13.6,-3.9,14.6],[1.8,.5,5.4]],['On the deck',[-.9,1.6,10.9],[4.4,1.15,6.2]],['The view',[1.6,1.62,10.3],[-20,-2.2,7.2]],
+  ['Outside',[5.6,3,16.6],[-4,1.1,3],[5.7,3.3,17.8],[1.2,1.1,5]],['The way up',[-13.6,-3.9,14.6],[1.8,.5,5.4]],['On the deck',[-.9,1.6,10.9],[4.4,1.15,6.2]],['The view',[1.6,1.62,10.3],[-20,-2.2,7.2]],
   ['Living room',[4.55,1.55,7],[.9,1,3.4]],['Kitchen',[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1,.9]],['Bedroom',[7.98,1.55,4.72],[10.4,.85,6.45],[8.1,1.6,4.8],[10,.8,6.3]],['Bathroom',[5.3,1.6,.38],[6.95,1.02,1.9]],['The setting',[-58,33,50],[2,-1,4]]]
 const FACE={Outside:'out','On the deck':'deck','The view':'view','Living room':'living',Kitchen:'kitchen',Bedroom:'bed'}
 const wide=()=>app.camera.aspect>=1
+// (the viewer's own names for its views, said plainly)
+const called=l=>({Approach:'Outside',Hero:'From the front',Aerial:'From above'})[l]||(/^traced plan (?:outside|inside)$/i.test(l)?l.replace(/^.* (\w)/,(m,c)=>c.toUpperCase()):l.replace(/ (outside|inside)$/,', $1'))
 let spots=[]
 function stand(i){
   const s=spots[i];if(!s)return;const {camera,controls}=app
@@ -50,16 +52,39 @@ function stand(i){
   controls.update()
   for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
 }
-let going=0
-async function go(i){
-  const me=++going;app.orbitOn=false
-  if(quiet.matches){stand(i);return}
-  root.classList.add('blink');await wait(190);if(me!==going)return
-  stand(i);await wait(90);root.classList.remove('blink')
+// one picture gives way to the next: it is laid over the one that is coming, and fades once that has been drawn
+const was=document.createElement('canvas');was.className='was';was.setAttribute('aria-hidden','true');$('c').after(was)
+let going=0,dim=false
+function hold(){
+  going++;if(!app||app.paused||!root.classList.contains('live'))return
+  try{const c=$('c'),k=Math.min(1.5,devicePixelRatio);app.wake(.2);app.frame();was.width=Math.round(c.clientWidth*k);was.height=Math.round(c.clientHeight*k);was.getContext('2d').drawImage(c,0,0,was.width,was.height);was.classList.add('on')}catch{}
 }
+async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.classList.remove('on')}
+function melt(act){hold();root.classList.add('begun');act();return free()}
+// a plan of your own has its pictures taken here, from each place in turn, while the last view is held up in front
+// (a new view is drawn in the browser's own next frame, and can be copied only while that frame is being made)
+const seen=take=>new Promise(done=>{let n=3,late=setTimeout(()=>{late=0;done()},20000);const f=()=>{if(!late)return;if(--n)return requestAnimationFrame(f);clearTimeout(late);try{app.wake(.2);app.frame();take()}catch{}done()};requestAnimationFrame(f)})
+async function faces(){
+  if(!root.classList.contains('plain')||sample)return
+  for(let n=0;n<400&&(app.priming||app.held);n++)await wait(50)   // (nothing is drawn while its surfaces are being made ready)
+  if(app.playing||app.walk.on)return
+  hold();const c=$('c'),{camera,controls}=app,eye=camera.position.clone(),look=controls.target.clone(),n=120
+  for(const [i,b] of [...places.children].entries()){
+    const s=spots[i];if(!s)continue
+    camera.position.copy(s.eye);controls.target.copy(s.look);controls.update();app.wake(.4)
+    await seen(()=>{
+      const p=document.createElement('canvas'),m=Math.min(c.width,c.height)*.74;p.width=p.height=n;p.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)*.42,m,m,0,0,n,n)
+      b.className='pic';b.title=s.label;b.setAttribute('aria-label',s.label);b.replaceChildren(p)
+    })
+  }
+  camera.position.copy(eye);controls.target.copy(look);controls.update();app.wake(.5);await free()
+}
+function go(i){app.orbitOn=false;return melt(()=>stand(i))}
+// (the planner and the sunlight take the picture away while they get a new one ready: the last one stays up until then)
+new MutationObserver(()=>{const b=root.classList.contains('blink');if(b===dim)return;dim=b;if(b)hold();else void free()}).observe(root,{attributes:true,attributeFilter:['class']})
 function lay(){
   const V=app.camera.position,at=p=>V.clone().set(...p)
-  spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:k.label==='Approach'?'Outside':k.label,eye:k.eye,look:k.look,out:i<2}))
+  spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:called(k.label),eye:k.eye,look:k.look,out:i<2}))
   if(opened())spots=spots.map(fit)
   app.spots=spots
   places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;const f=root.classList.contains('plain')&&sample&&FACE[k.label];if(f){const im=new Image(52,52);im.src=`media/stand-${f}.webp?v=1`;im.alt='';b.className='pic';b.title=k.label;b.setAttribute('aria-label',k.label);b.replaceChildren(im)}b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
@@ -102,16 +127,19 @@ addEventListener('assembl:neighbours',()=>{
   if(!app||!opened()||new URLSearchParams(location.search).has('cam'))return
   const i=[...places.children].findIndex(b=>b.getAttribute('aria-pressed')==='true'),s=spots[i],there=s&&!app.playing&&!app.walk.on&&app.camera.position.distanceTo(s.eye)<.05,was=s?.eye.clone();lay()
   for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
-  if(there&&spots[i]&&spots[i].eye.distanceTo(was)>.05)go(i)
+  if(there&&spots[i]&&spots[i].eye.distanceTo(was)>.05)stand(i)
+  void faces()
 })
+// the ground a plan of your own stands on, up to about its ridge
+function plot(){const f=app.built.traced.floors,V=app.camera.position,at=(k,pick)=>pick(...f.map(q=>q[k])),min=V.clone().set(at('x0',Math.min),at('y',Math.min),at('z0',Math.min)),max=V.clone().set(at('x1',Math.max),at('y',Math.max)+4.5,at('z1',Math.max));return {min,max,getCenter:t=>t.copy(min).add(max).multiplyScalar(.5)}}
 // once round it from above the trees, and down again to where it began
 function round(){
-  const b=opened().box,V=app.camera.position,s=spots[0],mid=b.getCenter(V.clone()),d=s.eye.clone().sub(mid),r0=Math.hypot(d.x,d.z),a0=Math.atan2(d.z,d.x),size=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),top=Math.max(17,b.max.y+7,size*.42),eye=V.clone(),look=V.clone(),soft=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+  const b=opened()?.box||plot(),V=app.camera.position,s=spots[0],mid=b.getCenter(V.clone()),d=s.eye.clone().sub(mid),r0=Math.hypot(d.x,d.z),a0=Math.atan2(d.z,d.x),size=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),top=Math.max(17,b.max.y+7,size*.42),eye=V.clone(),look=V.clone(),soft=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
   return {dur:Math.min(46,26+size*.25)*1000,at(e){const up=soft(e/.17)*soft((1-e)/.17),a=a0+e*2*Math.PI,r=r0+(Math.max(r0*.86,size*.75)-r0)*up;return {eye:eye.set(mid.x+Math.cos(a)*r,s.eye.y+(top-s.eye.y)*up,mid.z+Math.sin(a)*r),look:look.set(s.look.x+(mid.x-s.look.x)*up,s.look.y+(b.min.y+(b.max.y-b.min.y)*.45-s.look.y)*up,s.look.z+(mid.z-s.look.z)*up)}}}
 }
 
 // ---- the way through: in over the deck, through the rooms by their doors, and out again to where it began ----
-const way=[[6,3,17.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[6,3,17.6,-4,1.1,3]]
+const way=[[5.6,3,16.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[5.6,3,16.6,-4,1.1,3]]
 function tour(){
   const V=app.camera.position,n=way.length-1,cr=(k,t)=>{const i=Math.min(n-1,Math.floor(t)),f=t-i,p=j=>way[Math.max(0,Math.min(n,j))][k],a=p(i-1),b=p(i),c=p(i+1),d=p(i+2);return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f)}
   // even speed along the way, and quicker down the hall
@@ -136,19 +164,20 @@ function goWalk(){
   const p=app.camera.position,b=app.built.traced?.floors[0],inHere=b&&p.x>b.x0-1&&p.x<b.x1+4&&p.z>b.z0-1&&p.z<b.z1+4&&p.y>b.y&&p.y<b.y+3
   if(!inHere&&spots.length){
     if(sample){p.set(.35,1.65,10.8);app.controls.target.set(1.85,1.5,6)}
-    else{const s=spots.find(s=>/deck|living/i.test(s.label))||spots.find(s=>/inside/i.test(s.label));if(s){p.copy(s.eye);app.controls.target.copy(s.look)}}
+    else{const s=spots.find(s=>/deck|living/i.test(s.label))||spots.find(s=>/inside/i.test(s.label))||spots[2];if(s){p.copy(s.eye);app.controls.target.copy(s.look)}}
     app.controls.update()
   }
   walk.click()
 }
-$('goWalk').addEventListener('click',goWalk);$('goPlay').addEventListener('click',()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened())app.flight=round()}play.click()})
+$('goWalk').addEventListener('click',()=>melt(goWalk));$('goPlay').addEventListener('click',()=>melt(()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened()||app.built.traced?.floors)app.flight=round()}play.click()}))
 leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
 // ---- slow light: one lamp, and its light let across at a walk ----
 const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- ask the house: a question in, and the answer done in front of you ----
-const ask=()=>import('./ask.mjs?v=2'),askFirst=new URLSearchParams(location.search).has('ask')
+const ask=()=>import('./ask.mjs?v=3'),askFirst=new URLSearchParams(location.search).has('ask')
+if(askFirst)void ask()   // (fetched while the house is being built)
 $('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
@@ -182,7 +211,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&open()&&!walk.classList.cont
 // ---- ready ----
 let hush=0
 function heard(){
-  const t=status.textContent;status.classList.remove('said');clearTimeout(hush)
+  const t=status.textContent;status.classList.remove('said');status.classList.toggle('ready',!/could not|couldn|cannot|can.t|error|only works/i.test(t));clearTimeout(hush)
   if(t.startsWith('Ready')&&!app)begin()
   if(t&&!/could not|couldn|cannot|can.t|error/i.test(t)&&root.classList.contains('live'))hush=setTimeout(()=>status.classList.add('said'),t.startsWith('Ready')?6000:8000)
 }
@@ -195,6 +224,8 @@ async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
   // an opened Revit file doesn't say what each of its parts is for
   $('goAsk').hidden=!!opened()
+  if(!sample){$('goPlay').innerHTML='Fly<span> round</span>';$('goPlay').setAttribute('aria-label','Fly round it')}
+  if(!sample)$('hint').textContent=opened()?'Drag to look round.':'Drag to look round. The roof, heights and garden are a guess.'
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
   let missed=false
@@ -204,8 +235,9 @@ async function begin(){
   await app.drawn?.();if(app.firstCompactFrame)await Promise.race([app.firstCompactFrame,wait(45000)])
   // the board is laid out by now, so an opened building can be stood exactly above it
   if(opened()&&!new URLSearchParams(location.search).has('cam')){lift();lay();stand(0)}
-  root.classList.add('live');lift();heard();if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
-  // a plan that has just been read has things to check, so its details come up with it; a finished building is looked at first
-  if(!sample&&!opened()&&innerWidth>900&&!open())toggle.click();else if(opened()&&open())toggle.click()
+  root.classList.add('live');lift();heard();for(const e of ['pointerdown','wheel','keydown'])stage.addEventListener(e,()=>root.classList.add('begun'),{once:true,passive:true});if(missed)say(status,'This building’s light could not be followed on this device.');const shown=performance.now();if(new URLSearchParams(location.search).has('debug'))gauge(shown)
+  // the picture comes first: what there is to check waits under Details
+  if(!sample&&open())toggle.click()
+  await faces()
 }
 new MutationObserver(heard).observe(status,{childList:true,characterData:true,subtree:true});heard()

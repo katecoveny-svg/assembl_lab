@@ -8,8 +8,6 @@
 
 export interface CulturalMotif {
   term: string;
-  meaning: string;
-  architecturalExpression: string;
   sourcePage?: number;
 }
 
@@ -35,7 +33,7 @@ export interface CulturalNarrative {
   layoutVariants: { mode: string; seats: number; page: number; code: string }[];
   renderPages: number[];
   narrativePages: number[];
-  source: 'pdf-extracted' | 'architect-entered' | 'default-aotearoa';
+  source: 'pdf-extracted' | 'architect-entered' | 'none';
   governanceNote: string;
 }
 
@@ -44,16 +42,18 @@ export const NARRATIVE_STORAGE_KEY = 'assembl.nz.cultural-narrative';
 export const GOVERNANCE_NOTE =
   'Cultural narratives, ingoa wāhi and traditional motifs belong to mana whenua and the design practice. Visualisations and AI renders are indicative design studies only — whakairo, tukutuku, kōwhaiwhai and cultural glass/screen patterns require mana whenua review and sign-off before specification or public issue.';
 
-const KNOWN_MOTIFS: { re: RegExp; term: string; meaning: string; expr: string }[] = [
-  { re: /\bk[ōo]miromiro\b/i, term: 'Kōmiromiro', meaning: 'Wake trailing behind a waka across the water — journey, guidance and collective momentum', expr: 'Rhythmic façade frit / vertical entry screen and approach paving alignment' },
-  { re: /\bngaru\b/i, term: 'Ngaru', meaning: 'Ocean waves and ancestral voyaging navigation across Te Moananui-a-Kiwa', expr: 'Wave-profiled acoustic timber battens and glazed mullion rhythm' },
-  { re: /\bmang[ōo]pare\b/i, term: 'Mangōpare', meaning: 'Hammerhead shark — unyielding strength, resilience, courage and determination', expr: 'Structural portal bracing geometry and threshold lintel expression' },
-  { re: /\baramoana\b/i, term: 'Aramoana', meaning: 'Ocean pathways connecting streams to the moana — continuous growth and future pathways', expr: 'Continuous threshold-to-courtyard circulation spine and stormwater swale planting' },
-  { re: /\bpoutama\b/i, term: 'Poutama', meaning: 'Stepped ascent of knowledge, growth and aspiration', expr: 'Stepped stair/mezzanine balustrade and acoustic wall articulation' },
-  { re: /\bp[āa]tiki\b/i, term: 'Pātiki', meaning: 'Flounder diamond motif — abundance, hospitality and manaakitanga for guests', expr: 'Foyer hospitality threshold and banquet ceiling acoustic coffers' },
-  { re: /\bwhakapapa\b/i, term: 'Whakapapa', meaning: 'Genealogical layering connecting whenua, waterways, tūpuna and future generations', expr: 'Layered LINZ ground plinth, warm native timber structure and sky-facing roof form' },
-  { re: /\bmanaakitanga\b/i, term: 'Manaakitanga', meaning: 'Generous hosting, care and uplift of manuhiri and community', expr: 'Open sheltered forecourt, clear sightlines to kitchen/hui hall and warm entry lighting' },
-  { re: /\bkaitiakitanga\b/i, term: 'Kaitiakitanga', meaning: 'Guardianship of whenua, wai and native ecology', expr: 'Low-impact foundations, rainwater/stream care and endemic NZ native planting' },
+// Only the names to look for. What a motif means, and how a building answers it, is for mana whenua and the practice to say, so nothing is
+// written here on their behalf.
+const KNOWN_MOTIFS: { re: RegExp; term: string }[] = [
+  { re: /\bk[ōo]miromiro\b/i, term: 'Kōmiromiro' },
+  { re: /\bngaru\b/i, term: 'Ngaru' },
+  { re: /\bmang[ōo]pare\b/i, term: 'Mangōpare' },
+  { re: /\baramoana\b/i, term: 'Aramoana' },
+  { re: /\bpoutama\b/i, term: 'Poutama' },
+  { re: /\bp[āa]tiki\b/i, term: 'Pātiki' },
+  { re: /\bwhakapapa\b/i, term: 'Whakapapa' },
+  { re: /\bmanaakitanga\b/i, term: 'Manaakitanga' },
+  { re: /\bkaitiakitanga\b/i, term: 'Kaitiakitanga' },
 ];
 
 const cleanText = (s: string) =>
@@ -178,8 +178,6 @@ export function extractPdfSetNarrative(pages: { page: number; items: string[] }[
     if (hitPage) {
       motifs.push({
         term: km.term,
-        meaning: km.meaning,
-        architecturalExpression: km.expr,
         sourcePage: hitPage.page,
       });
     }
@@ -208,7 +206,7 @@ export function extractPdfSetNarrative(pages: { page: number; items: string[] }[
   const summary = hasExtracted
     ? paragraphs[0]?.slice(0, 320) ??
       `Cultural narrative extracted from ${projectTitle} (${motifs.map((m) => m.term).join(', ')}).`
-    : `Grounded in whenua, natural daylight, local hydrology and manaakitanga for ${projectTitle} (${roheOrPlace}). Add mana whenua narrative notes below to weave specific motifs and kōrero into the model, drawings and narration.`;
+    : '';
 
   return {
     sheets,
@@ -220,25 +218,12 @@ export function extractPdfSetNarrative(pages: { page: number; items: string[] }[
       roheOrPlace,
       summary,
       paragraphs,
-      motifs: motifs.length
-        ? motifs
-        : [
-            {
-              term: 'Manaakitanga',
-              meaning: 'Warmth of welcome, shelter and care for whānau and visitors',
-              architecturalExpression: 'Sheltered entry threshold, clear interior sightlines and warm natural timber',
-            },
-            {
-              term: 'Kaitiakitanga',
-              meaning: 'Stewardship of whenua, stormwater and endemic flora',
-              architecturalExpression: 'LINZ contour-fitted ground platform and NZ native planting palette',
-            },
-          ],
+      motifs,
       waterwaysAndLandmarks: [...landmarks],
       layoutVariants,
       renderPages,
       narrativePages,
-      source: hasExtracted ? 'pdf-extracted' : 'default-aotearoa',
+      source: hasExtracted ? 'pdf-extracted' : 'none',
       governanceNote: GOVERNANCE_NOTE,
     },
   };
@@ -252,61 +237,16 @@ export function defaultNarrativeForModel(name: string, practiceName = ''): Cultu
     practiceName,
     stageStatus: '3D Design Twin',
     roheOrPlace: 'Aotearoa New Zealand',
-    summary: `Architectural twin for ${clean}, integrating live LINZ ground contours, New Zealand Building Code pre-checks, local climate/sun paths, native ecology and manaakitanga spatial principles.`,
+    summary: '',
     paragraphs: [],
-    motifs: [
-      {
-        term: 'Manaakitanga',
-        meaning: 'Generous threshold, shelter and clarity of arrival for community and whānau',
-        architecturalExpression: 'Glazed entry canopy, warm timber soffit and accessible level thresholds (NZBC D1)',
-      },
-      {
-        term: 'Kaitiakitanga',
-        meaning: 'Respectful placement on the land and regeneration of native flora',
-        architecturalExpression: 'Measured LINZ LiDAR terrain fit, low-glare bronze glazing and endemic planting',
-      },
-    ],
+    motifs: [],
     waterwaysAndLandmarks: [],
     layoutVariants: [],
     renderPages: [],
     narrativePages: [],
-    source: 'default-aotearoa',
+    source: 'none',
     governanceNote: GOVERNANCE_NOTE,
   };
-}
-
-/** Build a fluent, respectful bilingual Te Reo Māori + NZ English walkthrough script from the active narrative & specs */
-export function buildBilingualNarrationScript(opts: {
-  narrative: CulturalNarrative;
-  practiceName?: string;
-  claddingLabel?: string;
-  joineryLabel?: string;
-  landscapingLabel?: string;
-  layoutMode?: string;
-}): string {
-  const n = opts.narrative;
-  const prac = opts.practiceName || n.practiceName;
-  const motifNames = n.motifs.map((m) => m.term).slice(0, 4);
-  const streams = n.waterwaysAndLandmarks.filter((w) => /stream|river|moana|harbour/i.test(w));
-
-  const intro = `Tēnā koutou, nau mai, haere mai ki ${n.projectTitle}${prac ? `, nā ${prac} i hoahoa` : ''}.`;
-  const placeLine = n.roheOrPlace && n.roheOrPlace !== 'Aotearoa New Zealand'
-    ? `Set on the contours of ${n.roheOrPlace}${streams.length ? `, honouring the connection to ${streams.join(' and ')}` : ''}, this three-dimensional twin brings together live LINZ LiDAR ground, solar paths and architectural craft.`
-    : `Set on measured New Zealand ground with live LINZ contours and true solar orientation, this three-dimensional twin lets whānau, clients and consultants experience the architecture in real scale.`;
-
-  const motifLine = n.source === 'pdf-extracted' && motifNames.length
-    ? `Guided by the cultural narrative of ${motifNames.join(', ')}, the threshold weaves ancestral journey, resilience and manaakitanga into the built form.`
-    : `Guided by manaakitanga and kaitiakitanga, the arrival threshold opens from native plantings into warm, light-filled interior spaces.`;
-
-  const specBits = [
-    opts.claddingLabel ? `${opts.claddingLabel.toLowerCase()}` : 'natural timber and durable New Zealand cladding',
-    opts.joineryLabel ? `${opts.joineryLabel.toLowerCase()}` : 'thermally broken architectural joinery',
-    opts.landscapingLabel ? `framed by ${opts.landscapingLabel.toLowerCase()}` : 'framed by ponga, tī kōuka and harakeke',
-  ];
-  const matLine = `Outside and in, the palette pairs ${specBits.join(', ')}${opts.layoutMode ? `, shown here in the ${opts.layoutMode} configuration` : ''}.`;
-  const close = `Mauri ora ki te whānau, ki te whenua hoki — walk freely through each space to test finishes, lighting, programme and cost live.`;
-
-  return [intro, placeLine, motifLine, matLine, close].join(' ');
 }
 
 export function saveNarrative(n: CulturalNarrative, storage: Pick<Storage, 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null) {
@@ -318,7 +258,9 @@ export function loadNarrative(storage: Pick<Storage, 'getItem'> | null = typeof 
     const raw = storage?.getItem(NARRATIVE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CulturalNarrative;
-    return parsed?.schema === 'assembl.cultural-narrative.v1' ? parsed : null;
+    if (parsed?.schema !== 'assembl.cultural-narrative.v1' || !['pdf-extracted', 'architect-entered'].includes(parsed.source)) return null;
+    // (kept only if it was read from a page: an earlier version filled in motifs of its own)
+    return { ...parsed, motifs: (parsed.motifs ?? []).filter((m) => m.sourcePage).map(({ term, sourcePage }) => ({ term, sourcePage })) };
   } catch {
     return null;
   }

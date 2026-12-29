@@ -29,15 +29,26 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const NAME_CHIP = { printed: 'printed', drawn: 'from what is drawn: check', person: 'named by a person' } as const;
 const chipTitle = (r: RoomSpec) => (r.nameSrc === 'drawn' ? `The drawing prints "${r.printed ?? '?'}" here. This name was suggested from what is drawn in the room: check it.` : r.nameSrc === 'person' ? `You named this room. The drawing prints "${r.printed ?? '?'}".` : 'The name printed on the drawing.');
 
-function drawPlan(cv: HTMLCanvasElement, ir: TraceRead, b: Built | null) {
-  const img = ir.image;
-  const s = Math.min(1, 560 / img.width, 420 / img.height);
+/** the part of the sheet the plan is on, with a little round it: [x, y, w, h] in the drawing's own pixels */
+function planView(ir: TraceRead, b: Built | null): [number, number, number, number] {
+  const img = ir.image, pts = (b ? b.overlay : ir.walls).flatMap((l) => [l.a, l.b]);
+  if (pts.length < 6) return [0, 0, img.width, img.height];
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.max(x1 - x0, y1 - y0) * 0.045;
+  const x = Math.max(0, x0 - m), y = Math.max(0, y0 - m);
+  return [x, y, Math.min(img.width, x1 + m) - x, Math.min(img.height, y1 + m) - y];
+}
+
+/** what was read, laid over the drawing. `room` is the space there is for it, given the first time and kept. */
+function drawPlan(cv: HTMLCanvasElement, ir: TraceRead, b: Built | null, room?: [number, number]) {
+  const img = ir.image, [vx, vy, vw, vh] = planView(ir, b);
+  if (room) cv.dataset.s = String(Math.min(2.4, room[0] / vw, room[1] / vh));
+  const s = +(cv.dataset.s ?? 1);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(img.width * s * dpr);
-  cv.height = Math.round(img.height * s * dpr);
-  cv.style.width = `${Math.round(img.width * s)}px`;
+  cv.width = Math.round(vw * s * dpr);
+  cv.height = Math.round(vh * s * dpr);
+  cv.style.width = `${Math.round(vw * s)}px`;
   const ctx = cv.getContext('2d')!;
-  ctx.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, -vx * dpr * s, -vy * dpr * s);
   ctx.globalAlpha = 0.45;
   ctx.drawImage(img, 0, 0);
   ctx.globalAlpha = 1;
@@ -59,16 +70,30 @@ function drawPlan(cv: HTMLCanvasElement, ir: TraceRead, b: Built | null) {
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  ctx.font = `600 ${12 * px}px Inter, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const t of b.labels) {
-    ctx.lineWidth = 3.5 * px;
-    ctx.strokeStyle = 'rgba(249,246,242,0.95)';
-    ctx.strokeText(t.text, ...t.at);
-    ctx.fillStyle = '#33212F';
-    ctx.fillText(t.text, ...t.at);
-  }
+  // each name in the space it has beside its neighbours: on two lines, then smaller, before it would run into the next one
+  const size = Math.max(11, Math.min(18, vw * s / 52)), face = (k: number) => `600 ${size * k * px}px 'Instrument Sans', system-ui, sans-serif`, wide = (t: string) => ctx.measureText(t).width;
+  ctx.font = face(1);
+  const need = b.labels.map((t) => wide(t.text));
+  b.labels.forEach((t, i) => {
+    ctx.font = face(1);
+    let has = 2 * Math.min(t.at[0] - vx, vx + vw - t.at[0]);
+    b.labels.forEach((o, j) => { const d = Math.abs(o.at[0] - t.at[0]); if (j !== i && d > px && Math.abs(o.at[1] - t.at[1]) < size * 1.3 * px) has = Math.min(has, 2 * d * need[i] / Math.max(1, need[i] + need[j]) - 5 * px); });
+    let rows = [t.text];
+    const words = t.text.split(' ');
+    if (need[i] > has && words.length > 1) rows = words.slice(1).map((_, n) => [words.slice(0, n + 1).join(' '), words.slice(n + 1).join(' ')]).sort((m, n) => Math.max(...m.map(wide)) - Math.max(...n.map(wide)))[0];
+    const k = Math.max(0.66, Math.min(1, has / Math.max(1, ...rows.map(wide))));
+    ctx.font = face(k);
+    rows.forEach((r, n) => {
+      const at: [number, number] = [t.at[0], t.at[1] + (n - (rows.length - 1) / 2) * size * k * 1.12 * px];
+      ctx.lineWidth = 3.5 * px;
+      ctx.strokeStyle = 'rgba(255,253,251,0.95)';
+      ctx.strokeText(r, ...at);
+      ctx.fillStyle = '#33212F';
+      ctx.fillText(r, ...at);
+    });
+  });
 }
 
 /** shows the trace card in `host`; resolves with a plan model, or null if the person goes back */
@@ -78,16 +103,21 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
     const base = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
     const card = document.createElement('div');
     card.className = 'card trace-card';
+    // The drawing is the page: one big picture of what was read, one button, and everything there is to change or check folded into a row under it.
     card.innerHTML = `
-      <div class="tr-head"><h2>Reading ${esc(file.name.length > 48 ? file.name.slice(0, 45) + '…' : file.name)}</h2><button class="pill" id="trBack">Back</button></div>
-      <p class="small" id="trStatus">Opening the drawing…</p>
+      <div class="tr-head"><h2 id="trTitle">Reading your plan</h2><button class="pill" id="trBack">Back</button></div>
+      <p id="trStatus" role="status">Opening the drawing…</p>
       <div class="tr-sheet" id="trSheetRow" hidden><label class="slider">Sheet <select id="trSheet"></select></label><canvas id="trThumb" class="tr-thumb"></canvas></div>
       <div id="trAsk" class="tr-ask" hidden><p id="trAskText"></p><button class="pill solid" id="trAi">Read it with the AI plan reader</button></div>
-      <div id="trNarrative" class="tr-extra" hidden style="border-left:3px solid #916A70;padding-left:10px;margin:8px 0"></div>
-      <div id="trSet" class="tr-set" hidden><p class="small"><b>The rest of the set.</b> The AI plan reader can also read a site plan (decks, stairs, paths, planting) and elevations (roof, heights, ground). Narrative and reference render sheets are extracted automatically.</p><div id="trSetList"></div></div>
       <div id="trPlans" class="tr-plans"></div>
-      <div id="trExtra" class="tr-extra" hidden></div>
-      <div id="trOpts" class="tr-opts" hidden>
+      <div class="tr-more" id="trMore" hidden>
+        <button type="button" class="pill" id="trRoomsF" aria-expanded="false" aria-controls="trRooms" hidden>Room names</button>
+        <button type="button" class="pill" id="trOptsF" aria-expanded="false" aria-controls="trOpts" hidden>Roof and heights</button>
+        <button type="button" class="pill" id="trSetF" aria-expanded="false" aria-controls="trOther" hidden>Other sheets</button>
+        <button type="button" class="pill" id="trHowF" aria-expanded="false" aria-controls="trHow" hidden>How it was read</button>
+      </div>
+      <div id="trRooms" class="tr-fold tr-rooms" hidden></div>
+      <div id="trOpts" class="tr-fold tr-opts" hidden>
         <label>Roof <select id="trRoof"><option value="gable">Gable</option><option value="skillion">Skillion</option><option value="flat">Flat</option></select></label>
         <label id="trHighL" hidden>High side <select id="trHigh"><option value="v0">over the north wall</option><option value="v1">over the south wall</option></select></label>
         <label>Ceiling <input id="trPlate" type="number" value="2.4" step="0.05" min="2" max="4.5"> m</label>
@@ -95,13 +125,20 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
         <label>Floor above ground <input id="trFloor" type="number" value="0.6" step="0.05" min="0" max="6"> m</label>
         <label id="trDropL" hidden>Ground falls <input id="trDrop" type="number" value="0" step="0.1" min="0" max="12"> m under the high side</label>
       </div>
-      <div class="row wrap"><button class="pill solid" id="trBuild" disabled>Build the twin</button></div>
-      <p class="small tr-truth">Building it runs the full check straight after: drawings, room names, ground, site facts and the code pre-check, each with what a person must check. Sizes come from the written dimensions where they agree with the drawing. Positions read by AI are ± about 150 mm. Heights, roof, finishes and furniture are assumed or proposed until you change them.</p>`;
+      <div id="trOther" class="tr-fold" hidden><div id="trSet" class="tr-set" hidden><p>The AI plan reader can also read a site plan (decks, stairs, paths, planting) and elevations (roof, heights, ground).</p><div id="trSetList"></div></div><div id="trExtra" class="tr-extra" hidden></div></div>
+      <div id="trHow" class="tr-fold" hidden><div id="trReports"></div><div id="trNarrative" hidden></div><p class="tr-truth">Sizes come from the written dimensions where they agree with the drawing. Positions read by AI are within about 150 mm. Heights, roof, finishes and furniture are assumed until you change them. A full check runs once it is built, and says what a person must look at.</p></div>
+      <div class="tr-go"><button class="pill solid" id="trBuild" disabled>Walk through it</button><span id="trGuess" hidden>Roof and heights are a guess until you set them.</span></div>`;
     const prev = [...host.children] as HTMLElement[];
     prev.forEach((c) => (c.hidden = true));
     host.append(card);
     const $ = <T extends HTMLElement>(id: string) => card.querySelector('#' + id) as T;
     const status = (t: string) => ($('trStatus').textContent = t);
+    const title = (t: string) => ($('trTitle').textContent = t);
+    // the row of folds: one open at a time, and none for something that is not there
+    const row = () => [...$('trMore').children] as HTMLElement[];
+    const unfold = (which: HTMLElement | null) => row().forEach((f) => { const on = f === which && f.getAttribute('aria-expanded') !== 'true'; f.setAttribute('aria-expanded', String(on)); $(f.getAttribute('aria-controls')!).hidden = !on; });
+    const folds = () => { $('trMore').hidden = !row().some((f) => !f.hidden); if (row().some((f) => f.hidden && f.getAttribute('aria-expanded') === 'true')) unfold(null); };
+    row().forEach((f) => f.addEventListener('click', () => { unfold(f); $(f.getAttribute('aria-controls')!).scrollIntoView({ block: 'nearest' }); }));
     let doc: PDFDocumentProxy | null = null;
     let page = 1;
     let reads: TraceRead[] = [];
@@ -129,7 +166,7 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
     const showSet = () => {
       const list = $('trSetList');
       const others = sheets.filter((x) => x.page !== page);
-      $('trSet').hidden = !others.length;
+      $('trSet').hidden = !others.length; $('trSetF').hidden = !others.length && $('trExtra').hidden; folds();
       list.innerHTML = others.map((x) => `<label class="tr-setrow"><span>${x.page}: ${esc(x.title.slice(0, 40))}</span><select data-page="${x.page}"><option value="skip">Skip</option><option value="site" ${roles.get(x.page) === 'site' ? 'selected' : ''}>Site plan</option><option value="elevation" ${roles.get(x.page) === 'elevation' ? 'selected' : ''}>Elevations</option></select></label>`).join('');
       list.querySelectorAll('select').forEach((el) => el.addEventListener('change', () => { roles.set(+el.dataset.page!, el.value as Role); }));
     };
@@ -163,15 +200,15 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
       const sk = val('trRoof') === 'skillion';
       $('trHighL').hidden = !sk; $('trDropL').hidden = !elev;
       if (sk && elev) lines.push(`High side: ${val('trHigh') === 'v0' ? 'north' : 'south'} wall (${highFromPlan ? 'assumed: over the more glazed side' : 'as you set it'}). The ground is taken to fall away under it.`);
-      $('trExtra').hidden = !lines.length;
-      $('trExtra').innerHTML = lines.length ? `<p class="small"><b>From the other sheets</b></p><ul class="small">${lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+      $('trExtra').hidden = !lines.length; $('trSetF').hidden = !lines.length && $('trSet').hidden;
+      $('trExtra').innerHTML = lines.length ? `<ul>${lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
     };
     let highFromPlan = true;
     let readT0 = 0, readSecs: number | null = null;
 
     const render = () => {
-      const box = $('trPlans');
-      box.innerHTML = '';
+      const box = $('trPlans'), many = reads.length > 1;
+      box.innerHTML = ''; $('trRooms').innerHTML = ''; $('trReports').innerHTML = '';
       built = reads.map((ir, i) => {
         if (!ir.mmPerPx) return null;
         try {
@@ -192,16 +229,35 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
       showExtra();
       reads.forEach((ir, i) => {
         const b = built[i];
-        const el = document.createElement('div');
+        const el = document.createElement('div'), rooms = b?.building.levels[0].rooms ?? [], fix = '<input type="number" step="0.01" min="1" class="tr-lenv" aria-label="Length of the long side, in metres"> m <button class="pill tr-leng">Use it</button>';
         el.className = 'tr-plan';
-        el.innerHTML = `<div class="tr-plan-head">${reads.length > 1 ? `<label><input type="checkbox" ${include[i] && b ? 'checked' : ''} ${b ? '' : 'disabled'}> build</label>` : ''}<input class="tr-name" value="${esc(ir.label)}" aria-label="Name"><span class="chip ${ir.src === 'drawing' ? 'ok' : 'warn'}">${ir.src === 'drawing' ? 'measured from linework' : 'read by AI · check'}</span></div>
-          <canvas></canvas>
-          ${b ? `<p class="tr-size">${b.W.toFixed(2)} × ${b.D.toFixed(2)} m</p>` : ''}
-          ${b && b.building.levels[0].rooms.length ? `<div class="tr-rooms"><p class="small"><b>Rooms.</b> Check each name before you build; type to change one.</p><ul>${b.building.levels[0].rooms.map((r) => `<li><input class="tr-rn" data-id="${r.id}" value="${esc(r.name)}" aria-label="Room name (${(r.w).toFixed(1)} × ${(r.d).toFixed(1)} m)"><span class="tr-rsrc ${r.nameSrc ?? 'printed'}" title="${esc(chipTitle(r))}">${NAME_CHIP[r.nameSrc ?? 'printed']}</span><span class="tr-rdim">${r.w.toFixed(2)} × ${r.d.toFixed(2)} m</span></li>`).join('')}</ul></div>` : ''}
-          ${!ir.mmPerPx ? `<p class="tr-len">${esc(ir.scaleNote)} The outside length of the long side is <input type="number" step="0.01" min="1" class="tr-lenv"> m <button class="pill tr-leng">Use it</button></p>` : /no dimension strings to check/.test(ir.scaleNote) ? `<p class="tr-len small">Nothing on this sheet confirms the scale. If the size above is wrong, the outside length of the long side is <input type="number" step="0.01" min="1" class="tr-lenv"> m <button class="pill tr-leng">Use it</button></p>` : ''}
-          <ul class="small tr-report">${[`Scale: ${ir.scaleNote}`, ...(b ? b.report : ir.mmPerPx ? ['Too few walls were found to make a building from this crop.'] : [])].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
-        drawPlan(el.querySelector('canvas')!, ir, b);
-        el.querySelectorAll<HTMLInputElement>('.tr-rn').forEach((inp) => inp.addEventListener('input', () => {
+        el.innerHTML = `${many ? `<div class="tr-plan-head"><label><input type="checkbox" ${include[i] && b ? 'checked' : ''} ${b ? '' : 'disabled'} aria-label="Include this one"></label><input class="tr-name" value="${esc(ir.label)}" aria-label="Name"></div>` : ''}
+          <div class="tr-pic"><canvas></canvas><input class="tr-here" aria-label="Room name" hidden></div>
+          <p class="tr-cap">${b ? `<b>${b.W.toFixed(2)} × ${b.D.toFixed(2)} m</b> ` : ''}<span${ir.src === 'drawing' ? '' : ' class="check"'}>${ir.src === 'drawing' ? 'measured from your drawing' : 'read by AI: check it'}</span></p>
+          ${!ir.mmPerPx ? `<p class="tr-len">How long is the long side, outside? ${fix}</p>` : /no dimension strings to check/.test(ir.scaleNote) ? `<p class="tr-len">No sizes are written on this sheet. If that’s wrong, the long side is ${fix}</p>` : ''}`;
+        const cv = el.querySelector('canvas')!, here = el.querySelector<HTMLInputElement>('.tr-here')!;
+        drawPlan(cv, ir, b, many ? [560, 420] : [Math.min(1100, host.clientWidth - (innerWidth > 760 ? 130 : 52)), Math.max(240, host.clientHeight - (innerWidth > 760 ? 460 : 430))]);
+        $('trReports').insertAdjacentHTML('beforeend', `${many ? `<h3>${esc(ir.label)}</h3>` : ''}<ul>${[`Scale: ${ir.scaleNote}`, ...(b ? b.report : ir.mmPerPx ? ['Too few walls were found to make a building from this crop.'] : [])].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
+        const list = document.createElement('div');
+        if (rooms.length) {
+          list.innerHTML = `${many ? `<h3>${esc(ir.label)}</h3>` : ''}<ul>${rooms.map((r) => `<li><input class="tr-rn" data-id="${r.id}" value="${esc(r.name)}" aria-label="Room name (${(r.w).toFixed(1)} × ${(r.d).toFixed(1)} m)"><span class="tr-rsrc ${r.nameSrc ?? 'printed'}" title="${esc(chipTitle(r))}">${NAME_CHIP[r.nameSrc ?? 'printed']}</span><span class="tr-rdim">${r.w.toFixed(2)} × ${r.d.toFixed(2)} m</span></li>`).join('')}</ul>`;
+          $('trRooms').append(list);
+          // touch a room on the drawing and type over its name there
+          let on = -1;
+          cv.classList.add('touch');
+          cv.addEventListener('click', (e) => {
+            const q = cv.getBoundingClientRect(), v = planView(ir, b), x = v[0] + (e.clientX - q.left) / q.width * v[2], y = v[1] + (e.clientY - q.top) / q.height * v[3];
+            const near = b!.labels.map((t, j) => [Math.hypot(t.at[0] - x, t.at[1] - y), j]).sort((m, n) => m[0] - n[0])[0];
+            if (!near) return;
+            on = near[1]; const at = b!.labels[on].at;
+            here.style.left = `${(at[0] - v[0]) / v[2] * 100}%`; here.style.top = `${(at[1] - v[1]) / v[3] * 100}%`;
+            here.value = rooms[on].name; here.hidden = false; here.focus({ preventScroll: true }); here.select();
+          });
+          here.addEventListener('input', () => { const row = list.querySelectorAll<HTMLInputElement>('.tr-rn')[on]; if (row) { row.value = here.value; row.dispatchEvent(new Event('input')); } });
+          here.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') here.blur(); });
+          here.addEventListener('blur', () => { here.hidden = true; });
+        }
+        list.querySelectorAll<HTMLInputElement>('.tr-rn').forEach((inp) => inp.addEventListener('input', () => {
           if (!b) return;
           const rs = b.building.levels[0].rooms, j = rs.findIndex((r) => r.id === inp.dataset.id), r = rs[j];
           if (!r) return;
@@ -210,10 +266,10 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
           if (b.labels[j]) b.labels[j].text = r.name;
           const chip = inp.nextElementSibling as HTMLElement;
           chip.className = `tr-rsrc ${r.nameSrc}`; chip.textContent = NAME_CHIP[r.nameSrc ?? 'printed']; chip.title = chipTitle(r);
-          drawPlan(el.querySelector('canvas')!, ir, b);
+          drawPlan(cv, ir, b);
         }));
         el.querySelector<HTMLInputElement>('input[type=checkbox]')?.addEventListener('change', (e) => { include[i] = (e.target as HTMLInputElement).checked; update(); });
-        el.querySelector<HTMLInputElement>('.tr-name')!.addEventListener('input', (e) => { ir.label = (e.target as HTMLInputElement).value || ir.label; if (built[i]) built[i]!.building.name = ir.label; });
+        el.querySelector<HTMLInputElement>('.tr-name')?.addEventListener('input', (e) => { ir.label = (e.target as HTMLInputElement).value || ir.label; if (built[i]) built[i]!.building.name = ir.label; });
         el.querySelector('.tr-leng')?.addEventListener('click', () => {
           const len = +el.querySelector<HTMLInputElement>('.tr-lenv')!.value;
           if (!(len > 0.5)) return;
@@ -225,22 +281,28 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
         });
         box.append(el);
       });
-      $('trOpts').hidden = !built.some(Boolean);
-      update();
+      $('trOptsF').hidden = !built.some(Boolean); $('trHowF').hidden = !reads.length; $('trRoomsF').hidden = !$('trRooms').children.length;
+      const ask = built.reduce((n, b) => n + (b?.building.levels[0].rooms.filter((r) => r.nameSrc === 'drawn').length ?? 0), 0);
+      $('trRoomsF').textContent = ask ? `Room names: ${ask} to check` : 'Room names';
+      folds(); update();
     };
     const update = () => {
       const n = built.filter((b, i) => b && (reads.length === 1 || include[i])).length;
       ($('trBuild') as HTMLButtonElement).disabled = !n;
-      $('trBuild').textContent = n > 1 ? `Build the twin (${n} homes)` : 'Build the twin';
+      $('trBuild').textContent = n > 1 ? `Walk through them (${n} homes)` : 'Walk through it';
+      $('trGuess').hidden = !n || roofSrc === 'ai' || setByHand;
     };
-    for (const id of ['trPlate', 'trPitch', 'trFloor', 'trRoof', 'trDrop']) $(id).addEventListener('change', render);
+    let setByHand = false;
+    for (const id of ['trPlate', 'trPitch', 'trFloor', 'trRoof', 'trDrop']) $(id).addEventListener('change', () => { setByHand = true; render(); });
     $('trHigh').addEventListener('change', () => { highFromPlan = false; render(); });
 
+    const done = (n: number) => { title(n > 1 ? 'Do these look right?' : 'Does this look right?'); status(n > 1 ? `${n} plans on this sheet. Untick any you don’t want.` : 'Tap a room to change its name.'); $('trStatus').hidden = false; };
     const run = async (useAi: boolean) => {
       const my = ++token;
       $('trAsk').hidden = true;
       $('trPlans').innerHTML = '';
-      $('trOpts').hidden = true;
+      for (const id of ['trOptsF', 'trHowF', 'trRoomsF']) $(id).hidden = true;
+      unfold(null); folds(); title('Reading your plan'); $('trStatus').hidden = false; $('trGuess').hidden = true;
       ($('trBuild') as HTMLButtonElement).disabled = true;
       // a new read starts clean: a plan measured from another sheet must not stand in for this one (the AI button would
       // otherwise take that old linework read as this sheet's plan and only read the rest of the set)
@@ -259,7 +321,7 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
         else got = useAi ? await readImage(file, progress) : null;
         if (my !== token) return;
         if (!got) {
-          status(isPdf ? `Sheet ${page} is an image inside the PDF — ready for the AI plan reader.` : 'Image plan loaded — ready for the AI plan reader to trace into 3D.');
+          title('This one is a picture'); status('The AI plan reader can trace it.');
           if (!isPdf) {
             const url = URL.createObjectURL(file);
             const img = new Image();
@@ -276,8 +338,8 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
             img.onerror = () => URL.revokeObjectURL(url);
             img.src = url;
           }
-          { const n = 1 + extrasWanted().length; $('trAskText').textContent = `${isPdf ? `Crops of ${n} sheet${n > 1 ? 's' : ''}` : 'A crop of this image'} will be read by ${await readerName()} to extract walls, doors, windows and rooms into 3D. The lab does not store your image. (IFC, GLB and plan models stay entirely in your browser.)`; }
-          ($('trAi') as HTMLButtonElement).textContent = isPdf ? 'Read sheet with AI plan reader' : 'Read image with AI plan reader → 3D';
+          { const n = 1 + extrasWanted().length; $('trAskText').textContent = `${isPdf ? `Crops of ${n} sheet${n > 1 ? 's go' : ' go'}` : 'A crop of it goes'} to ${await readerName()}, to find the walls, doors, windows and rooms. The lab does not store it.`; }
+          ($('trAi') as HTMLButtonElement).textContent = 'Read it with the AI plan reader';
           $('trAsk').hidden = false;
           return;
         }
@@ -286,15 +348,15 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
         if (extrasP) { progress('Reading the other sheets…'); extraNotes = await extrasP; }
         if (my !== token) return;
         readSecs = Math.round((performance.now() - readT0) / 100) / 10;
-        status(got.length > 1 ? `${got.length} plans read from sheet ${page}. Untick any you don’t want, check them, then build.` : elevReads.length || siteRead ? 'Set read. Check it against your drawings, then build.' : 'Plan read. Check it against your drawing, then build.');
+        done(got.length);
         render();
         if (!useAi && doc && extrasWanted().length) {
-          { const n = extrasWanted().length; $('trAskText').textContent = `The floor plan was measured from its linework. The AI plan reader can also read the site plan and elevations you picked above: ${n === 1 ? 'a crop of 1 sheet goes' : `crops of ${n} sheets go`} to ${await readerName()} for this read. The lab does not store them.`; }
-          ($('trAi') as HTMLButtonElement).textContent = 'Read the rest of the set with the AI plan reader';
+          { const n = extrasWanted().length; $('trAskText').textContent = `The AI plan reader can read the site plan and the elevations too: ${n === 1 ? 'a crop of 1 sheet goes' : `crops of ${n} sheets go`} to ${await readerName()}. The lab does not store them.`; }
+          ($('trAi') as HTMLButtonElement).textContent = 'Read the other sheets';
           $('trAsk').hidden = false;
         }
       } catch (e) {
-        if (my === token) status(`Couldn’t read it: ${(e as Error).message}`);
+        if (my === token) { title('That didn’t work'); status(`Couldn’t read it: ${(e as Error).message}`); }
       } finally {
         clearInterval(tick);
       }
@@ -303,7 +365,7 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
       if (reads.length && reads[0].src === 'drawing') {
         // the floor plan is already measured: read only the rest of the set
         const my = ++token; $('trAsk').hidden = true;
-        void (async () => { const t1 = performance.now(); try { extraNotes = await readExtras((m) => my === token && status(m)); readSecs = Math.round(((readSecs ?? 0) * 1000 + performance.now() - t1) / 100) / 10; if (my === token) { status('Set read. Check it against your drawings, then build.'); render(); } } catch (e) { status(`Couldn’t read it: ${(e as Error).message}`); } })();
+        void (async () => { const t1 = performance.now(); try { extraNotes = await readExtras((m) => my === token && status(m)); readSecs = Math.round(((readSecs ?? 0) * 1000 + performance.now() - t1) / 100) / 10; if (my === token) { done(reads.length); render(); } } catch (e) { status(`Couldn’t read it: ${(e as Error).message}`); } })();
       } else void run(true);
     });
     $('trBuild').addEventListener('click', () => {
@@ -359,7 +421,7 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
               rawPages.push({ page: pNo, items: items.map((x) => x.str) });
             }
             const { narrative, sheets: classified } = extractPdfSetNarrative(rawPages, file.name);
-            saveNarrative(narrative);
+            if (narrative.source === 'pdf-extracted') saveNarrative(narrative);
             if (narrative.practiceName) {
               try {
                 const existing = JSON.parse(localStorage.getItem(BRAND_KEY) ?? 'null') as { name?: string; logo?: string } | null;
@@ -373,12 +435,11 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
                 sessionStorage.setItem('assembl.nz.pdf-ref-render', rc.toDataURL('image/jpeg', 0.86));
               } catch { /* optional benchmark */ }
             }
+            // Only what the drawings themselves name, and where.
             const narEl = $('trNarrative');
-            const motifBadges = narrative.motifs.map((m) => `<b>${esc(m.term)}</b>`).join(' · ');
-            const varText = narrative.layoutVariants.length ? `<br><span class="mono">Layouts detected: ${narrative.layoutVariants.map((v) => `${esc(v.code)} ${esc(v.mode)} (${v.seats} seats)`).join(' · ')}</span>` : '';
-            const renText = narrative.renderPages.length ? ` · ${narrative.renderPages.length} reference render sheet${narrative.renderPages.length > 1 ? 's' : ''} linked` : '';
-            narEl.innerHTML = `<p class="small"><b>Document &amp; Cultural Narrative Intake (${classified.length} pages scanned${renText})</b><br>${narrative.practiceName ? `Practice: <b>${esc(narrative.practiceName)}</b> · ` : ''}Place: ${esc(narrative.roheOrPlace)}<br>Motifs intertwined: ${motifBadges || 'Manaakitanga · Kaitiakitanga'}<br><i>${esc(narrative.summary.slice(0, 220))}${narrative.summary.length > 220 ? '…' : ''}</i>${varText}</p>`;
-            narEl.hidden = false;
+            const named = narrative.motifs.filter((m) => m.sourcePage);
+            narEl.innerHTML = named.length ? `<p class="small">Named in the drawings: ${named.map((m) => `<b>${esc(m.term)}</b> (page ${m.sourcePage})`).join(', ')}</p>` : '';
+            narEl.hidden = !named.length;
           } catch (narErr) { console.warn('narrative scan skipped:', narErr); }
           const best = [...sheets].sort((a, b) => b.score - a.score)[0];
           page = best.page;
@@ -399,7 +460,8 @@ export function traceDrawing(app: App, file: File, host: HTMLElement): Promise<{
         }
         await run(false);
       } catch (e) {
-        status(`Couldn’t open it: ${(e as Error).message}`);
+        console.warn('the drawing could not be opened', e);
+        title('That file didn’t open'); status('Try another PDF, or a photo of the plan.'); (card.querySelector('.tr-go') as HTMLElement).hidden = true;
       }
     })();
     app.log(`Reading ${file.name}…`);

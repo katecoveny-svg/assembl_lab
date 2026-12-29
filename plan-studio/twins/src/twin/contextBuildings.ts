@@ -6,22 +6,10 @@
 // building through vertex colours, and occlusion is baked into those colours at the foot of the walls and under the eaves.
 import * as THREE from 'three/webgpu';
 import { ASSUMED_HEIGHT, finishFor, orientedBox, OUTLINE_CREDIT, type Finish, type Outline } from './contextRules';
-import { bake, fbm, hex, mix, pbr, reliefPaint, weatherboardPaint, type PBRSet } from '../objects/tex';
+import { drawn, hex, pbr, reliefPaint, weatherboardPaint, type PBRSet } from '../objects/tex';
 
 /** older institutional brick, muted: brown-red stretcher bond, weathered, on recessed grey mortar (230 × 76 mm bricks, 10 mm joints) */
-function mutedBrick(size: number): PBRSet {
-  const nx = 4, ny = 12, B = hex(0x7a5244), Bd = hex(0x5a3b31), Bl = hex(0x8f6a5a), Mo = hex(0xa9a397);
-  const h1 = (a: number, b: number, sd: number) => { const v = Math.sin(a * 127.1 + b * 311.7 + sd * 74.7) * 43758.5453; return v - Math.floor(v); };
-  return bake(size, 0.96, (u, v) => {
-    const row = Math.floor(v * ny), fy = v * ny - row, xx = u * nx + (row % 2 ? 0.5 : 0), col = Math.floor(xx), fx = xx - col;
-    const jx = 0.01 / 0.24, jy = 0.01 / 0.08, sand = fbm(u, v, 128, 128, 2, 41), grime = fbm(u, v, 3, 3, 3, 42);
-    if (fx < jx || fy < jy) { const k = 0.82 + sand * 0.15; return { c: [Mo[0] * k, Mo[1] * k, Mo[2] * k], h: 0.05 + sand * 0.1, r: 0.96, m: 0, o: 0.65 }; }
-    const id = h1(((col % nx) + nx) % nx, row, 7), base = id < 0.3 ? Bd : id > 0.78 ? Bl : B;
-    const k = (0.84 + sand * 0.2) * (0.9 + (grime - 0.5) * 0.25);
-    const t = h1(row, col, 9) * 0.35;
-    return { c: [mix(base[0], Mo[0], t * 0.3) * k, mix(base[1], Mo[1], t * 0.3) * k, mix(base[2], Mo[2], t * 0.3) * k], h: 0.75 + sand * 0.15, r: 0.88 + sand * 0.08, m: 0 };
-  }, 2.4, 'context_brick');
-}
+const mutedBrick = drawn('siteMutedBrick');
 export { outlinesUrl, parseOutlines, toSceneRings, OUTLINE_CREDIT } from './contextRules';
 
 const SIZE = 512, STOREY = 3, EAVE_MIN = 2.4, OVERHANG = 0.45;

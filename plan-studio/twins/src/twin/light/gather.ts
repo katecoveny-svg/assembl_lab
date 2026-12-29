@@ -3,6 +3,7 @@
 // that lets some light through; panes are kept only so that rooms can be told from outdoors.
 import * as THREE from 'three/webgpu';
 import { GLASS, LAND, LEAF, SOLID, type Lamp, type Soup } from './trace';
+import { meanOf } from '../../objects/tex';
 import { called } from './parts';
 import type { PartName } from './slowtrace';
 
@@ -30,6 +31,7 @@ function small(t: THREE.Texture, n: number): Float32Array | null {
 function mean(t: THREE.Texture | null | undefined): RGB {
   if (!t) return [1, 1, 1];
   let m = means.get(t); if (m) return m;
+  const own = meanOf(t); if (own) { means.set(t, own); return own; }
   const p = small(t, 8); m = [1, 1, 1];
   if (p) { m = [0, 0, 0]; for (let i = 0; i < p.length; i += 3) for (let a = 0; a < 3; a++) m[a] += p[i + a] / (p.length / 3); }
   means.set(t, m); return m;
