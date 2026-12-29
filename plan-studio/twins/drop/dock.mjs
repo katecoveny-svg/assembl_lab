@@ -62,6 +62,7 @@ function hold(){
 async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.classList.remove('on')}
 function melt(act){hold();root.classList.add('begun');act();return free()}
 // a plan of your own has its pictures taken here, from each place in turn, while the last view is held up in front
+const shown=(n=3)=>new Promise(done=>{const f=()=>--n?requestAnimationFrame(f):done();requestAnimationFrame(f);setTimeout(done,1500)})   // (a new view is on the canvas only in the browser's own frame)
 async function faces(){
   if(!root.classList.contains('plain')||sample)return
   for(let n=0;n<400&&(app.priming||app.held);n++)await wait(50)   // (nothing is drawn while its surfaces are being made ready)
@@ -70,7 +71,7 @@ async function faces(){
   for(const [i,b] of [...places.children].entries()){
     const s=spots[i];if(!s)continue
     try{
-      camera.position.copy(s.eye);controls.target.copy(s.look);controls.update();app.wake(.2);app.frame()
+      camera.position.copy(s.eye);controls.target.copy(s.look);controls.update();app.wake(.4);await shown()
       const p=document.createElement('canvas'),m=Math.min(c.width,c.height)*.74;p.width=p.height=n;p.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)*.42,m,m,0,0,n,n)
       b.className='pic';b.title=s.label;b.setAttribute('aria-label',s.label);b.replaceChildren(p)
     }catch{}
