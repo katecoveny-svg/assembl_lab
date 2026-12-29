@@ -53,7 +53,7 @@ test('each bird fills the screen: four or five parts to touch, a line for each, 
   for (const bird of BIRDS) {
     const html = readFileSync(join(root, 'manu', bird, 'index.html'), 'utf8');
     assert.match(html, /<html [^>]*class="quiet"/);
-    for (const u of ['/shared/quiet/quiet.css?v=2', '/manu/one.css?v=1', '/manu/one.js?v=2']) { assert.ok(html.includes(u), bird + ' ' + u); assert.ok(built.includes(u), 'the page builder writes ' + u); }
+    for (const u of ['/shared/quiet/quiet.css?v=2', '/manu/one.css?v=2', '/manu/one.js?v=2']) { assert.ok(html.includes(u), bird + ' ' + u); assert.ok(built.includes(u), 'the page builder writes ' + u); }
     const parts = [...html.matchAll(/<li data-anchor="([a-z]+)"[^>]*><span class="mt-n"[^>]*>\d<\/span><div><b>([^<]+)<\/b>([^<]+)/g)];
     assert.ok(parts.length >= 4 && parts.length <= 5, bird + ' has ' + parts.length + ' parts');
     for (const [, at, title, line] of parts) assert.ok(title.length < 26 && line.trim().length > 3 && line.replace(/\([^()]*wing shape is shared[^()]*\)/i, '').trim().length < 130, bird + ' ' + at);
