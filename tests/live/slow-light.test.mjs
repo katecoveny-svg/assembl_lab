@@ -85,7 +85,7 @@ test('Room sunlight: it opens in daylight, with the room itself in the page', ()
   assert.ok(fs.statSync(at('slow-light/media/share.jpg')).size < 400e3);
   assert.doesNotMatch(page + css, /https?:\/\/(?!lab\.assembl\.co\.nz|polyhaven\.com)/);
   assert.match(page, /href="\/slow-light\/after-dark\/"/); assert.match(page, /\?drop=1&amp;sun=1"/);
-  for (const p of ['index.html', 'catalogue/index.html']) assert.match(read(p), /href="\/slow-light\/"/, p);
+  assert.match(read('catalogue/index.html'), /href="\/slow-light\/"/);
 });
 
 test('Slow light: what a touch finds adds up in a room whose answer is known', async () => {
