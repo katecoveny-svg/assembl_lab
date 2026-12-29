@@ -136,3 +136,21 @@ export function cardWork (renderer) {
   }
   return { begin () { now()?.begin() }, end () { now()?.end() }, take () { return now()?.take() } }
 }
+
+/** For the scenes that take `resize(width, height, scale)` and have a `lean` (how many effects to leave out):
+ *  `scale()` is what to hand to resize; a step down also leaves effects out, and they come back with the sharpness. */
+export function sceneSharpness (scene, changed, options = {}) {
+  const full = Math.min(globalThis.devicePixelRatio || 1, 2)
+  const sharp = sharpness({
+    full,
+    card: cardWork(() => scene()?.renderer),
+    onChange: ratio => {
+      const s = scene()
+      if (s) s.lean = ratio > sharp.full - .01 ? 0 : ratio > sharp.floor + .01 ? 1 : 2
+      changed?.()
+    },
+    ...options
+  })
+  sharp.scale = () => sharp.ratio / sharp.full
+  return sharp
+}

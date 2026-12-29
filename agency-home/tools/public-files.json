@@ -33,6 +33,7 @@
     "index.html": "agency-home/showcase/tools.html",
     "architecture/house/src/light-linen.mjs": "architecture/house/src/light-linen.mjs",
     "architecture/yacht/src/scene.mjs": "architecture/yacht/src/scene.mjs",
+    "shared/sharp/sharp.mjs": "shared/sharp/sharp.mjs",
     "shared/garden/coast.mjs": "shared/garden/coast.mjs",
     "shared/rendering/focus.mjs": "shared/rendering/focus.mjs",
     "shared/garden/surface.mjs": "shared/garden/surface.mjs",

@@ -2,6 +2,7 @@
 // gone, or the dark behind it, which is all the room needs to know. Tap a lamp and it sets off at walking pace; drag, and it is pulled back into
 // the lamp; let go, and it carries on. Touch anything else and room/ask.min.js, beside the page, works out how the light got there.
 import {quiet,ICON} from '/shared/quiet/quiet.mjs?v=2'
+import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 import {closer} from '/agency-home/showcase/closer.js?v=1'
 import {sum} from './sum.js?v=1'
 const $=id=>document.getElementById(id),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>x<0?0:x>1?1:x*x*(3-2*x),ask_=new URLSearchParams(location.search)
@@ -9,7 +10,7 @@ const hold=$('hold'),view=()=>hold.querySelector('canvas:not(#ways)'),ways=$('wa
 // Light goes this far in a billionth of a second (metres). Here it goes at a walk (metres a second), and it is followed this far.
 const PACE=1.5,LONG=20,NAMES=['The sofa lamp','The globe lamps','The paper lantern','The kitchen lights'],SEEN={1:[3],2:[0,1],3:[2]},SPOTS=[[2,'Sofa'],[3,'Table'],[1,'Kitchen']]
 
-let scene=null,meta=null,job=0,last=0,clock=40,rate=1,size='',scale=1,slow=0
+let scene=null,meta=null,job=0,last=0,clock=40,rate=1,size='',scale=1
 let place=2,from=2,to=2,walk=1,px=0,py=0,dx=0,dy=0
 // before: which lamps were on already. events: what has been switched since, and how far light had gone when it was.
 let before=[1,1,1,1],events=[],gone=0,playing=false,grab=null,ebb=0,told=0
@@ -114,6 +115,7 @@ function draw(){
 
 // ---- every frame
 function wake(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
+const sharp=sceneSharpness(()=>scene,()=>wake())
 function frame(t){
  job=0;if(!scene)return
  const took=t-last,dt=last?clamp(took*.001,0,.07):.016;last=t
@@ -123,11 +125,11 @@ function frame(t){
  // While light is on its way, nothing else has time to move.
  const calmly=events.length&&(!over()||grab?.on);rate+=((calmly?0:1)-rate)*(1-Math.exp(-dt*(calmly?10:1.8)));clock+=dt*rate
  if(walk<1){walk=Math.min(1,walk+dt/(Math.abs(to-from)>1?3.8:2.6));place=from+(to-from)*ease(walk)}
- if(!(took>400)&&last){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.75,scale-.1);size='';slow=0}}
- const w=hold.clientWidth,h=hold.clientHeight,key=w+'x'+h+'@'+scale;if(key!==size){scene.resize(w,h,scale);size=key}
+ scale=sharp.scale();const w=hold.clientWidth,h=hold.clientHeight,key=w+'x'+h+'@'+scale;if(key!==size){scene.resize(w,h,scale);size=key}
  const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k;const look={...hand.step(dt,false),turn:0}
  scene.slow?.set(...reach())
- let drawn=false;try{drawn=scene.draw(clock,place,px/look.zoom,py/look.zoom,1,look)!==false}catch(e){fell(e);return}
+ let drawn=false;try{sharp.begin();drawn=scene.draw(clock,place,px/look.zoom,py/look.zoom,1,look)!==false;sharp.end()}catch(e){fell(e);return}
+ sharp.frame(t,{drew:drawn})
  if(drawn&&!hold.classList.contains('live')){hold.classList.add('live');shown()}
  hand.live();if(drawn){reading();draw();rings()}
  meter(dt);wake()
