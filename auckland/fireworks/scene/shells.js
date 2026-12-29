@@ -37,7 +37,7 @@ function lay(where,{age,back,size,res,lens,dot_}){
 }
 
 export function shells(scene,{low=false}={}){
- const SLOTS=low?44:84,PER=low?176:232,SEG=low?7:12,raw=Array.from({length:SLOTS*K},()=>new T.Vector4()),data=uniformArray(raw,'vec4'),until=new Float64Array(SLOTS).fill(-1e9)
+ const SLOTS=low?60:84,PER=low?176:232,SEG=low?7:12,raw=Array.from({length:SLOTS*K},()=>new T.Vector4()),data=uniformArray(raw,'vec4'),until=new Float64Array(SLOTS).fill(-1e9)
  for(let i=0;i<SLOTS;i++)raw[i*K].w=-1e6
  const clock=uniform(0),res=uniform(new T.Vector2(1,1)),lens=uniform(800),dot_=uniform(1),wind=uniform(new T.Vector3()),gain=uniform(1)
  const ink=varyingProperty('vec3','fwInk'),at=varyingProperty('vec4','fwAt'),more=varyingProperty('vec4','fwMore'),m=added()

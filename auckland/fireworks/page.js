@@ -1,7 +1,7 @@
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=1'
+import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=2'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,bare=q.has('embed'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 const view=$('view'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 let scene=null,t0=0,now=0,seen=true,kind=null,used=-1e9,sharp=1
@@ -66,8 +66,8 @@ function shut(){ask.hidden=true;word.blur();ui.strip.classList.remove('q-gone');
 function lift(){const v=visualViewport;if(ask.hidden||!v)return;const under=innerHeight-v.height-v.offsetTop;ask.style.bottom=under>60?under+12+'px':''}
 visualViewport?.addEventListener('resize',lift);visualViewport?.addEventListener('scroll',lift)
 async function spell(text,{share=true}={}){
- last=text;used=now+7;list.length=0;const tall=innerWidth<innerHeight;const r=await scene.spell(text,{stay:4.2,v:tall?.33:.29});if(!r)return
- later(r.at+.2,()=>scene.tap(tall?.24:.17,tall?.15:.2,'pohutukawa',{big:.8}));later(r.at+.5,()=>scene.tap(tall?.78:.84,tall?.13:.18,'pohutukawa',{big:.8}));later(r.at+4.6,()=>scene.tap(.5,tall?.16:.2,'willow',{big:1.1}));if(share)later(r.at+2.4,()=>offer())
+ last=text;used=now+8;list.length=0;const tall=innerWidth<innerHeight;const r=await scene.spell(text,{stay:5,v:tall?.33:.29});if(!r)return
+ later(r.at+.2,()=>scene.tap(tall?.24:.17,tall?.15:.2,'pohutukawa',{big:.8}));later(r.at+.5,()=>scene.tap(tall?.78:.84,tall?.13:.18,'pohutukawa',{big:.8}));later(r.at+5.4,()=>scene.tap(.5,tall?.16:.2,'willow',{big:1.1}));if(share)later(r.at+2.4,()=>offer())
 }
 ask.addEventListener('submit',e=>{e.preventDefault();const w=word.value.replace(/\s+/g,' ').trim();if(!w){shut();return}wake();shut();spell(w);const u=new URL(location.href);u.searchParams.set('say',w);history.replaceState(null,'',u)})
 word.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});ask.addEventListener('focusout',e=>{if(!ask.contains(e.relatedTarget))setTimeout(()=>{if(!ask.contains(document.activeElement)&&!word.value)shut()},220)})

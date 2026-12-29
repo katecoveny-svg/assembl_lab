@@ -1,4 +1,4 @@
-// Auckland fireworks (/auckland/fireworks/): the sums behind the viewing spots, the show programme and the page's promises.
+// Auckland fireworks (/auckland/fireworks/): the sums behind the places to watch from, the midnight show and what the page says.
 // Offline: reads the baked heights, buildings and LiDAR grid from the repo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { makeGround, parseBuildings, decodeLidar } from '../../auckland/fireworks/terrain.mjs';
 import * as S from '../../auckland/fireworks/spots.mjs';
-import { buildShow, aliveAt, DURATION, MIDNIGHT, STRIDE } from '../../auckland/fireworks/show.mjs';
-import { arrival, loudness, cutoffHz } from '../../auckland/fireworks/audio.mjs';
+import { midnight, LENGTH } from '../../auckland/fireworks/scene/show.js';
+import { PLACES, TOWER } from '../../auckland/fireworks/scene/places.js';
 
 const root = new URL('../../', import.meta.url), read = (p) => fs.readFileSync(new URL(p, root));
 const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
@@ -57,83 +57,42 @@ test('wind: direction words, and the smoke goes downwind', () => {
   for (const s of placed) { const a = S.assess(s, terrain, sw); assert.ok(a.score >= 0 && a.score <= 100 && Number.isInteger(a.score)); }
 });
 
-test('the show is five minutes, repeatable, and opens with a ten second countdown', () => {
-  const a = buildShow({ density: 0.5 }), b = buildShow({ density: 0.5 });
-  assert.equal(DURATION, 300); assert.equal(MIDNIGHT, 10); assert.deepEqual(a.counts, b.counts);
-  assert.ok(Buffer.from(a.stars[3].data.buffer, a.stars[3].data.byteOffset, 64).equals(Buffer.from(b.stars[3].data.buffer, b.stars[3].data.byteOffset, 64)), 'same seed, same stars');
-  for (const set of [a.stars, a.dust]) for (const c of set) { assert.equal(c.data.length, c.count * STRIDE); for (let i = 0; i < c.count; i += 97) { const t = c.data[i * STRIDE + 6]; assert.ok(t >= c.t0 - 1e-3 && t < c.t0 + 6 + 1e-3 && Number.isFinite(c.data[i * STRIDE])); } }
-  const before = a.bursts.filter((x) => x.t < MIDNIGHT).length; assert.equal(before, 10, 'one tower volley a second before midnight');
-  assert.ok(a.bursts.at(-1).t < DURATION && a.sounds.every((s) => s.t >= 0 && s.t < DURATION));
-  assert.ok(aliveAt(a, 287) > aliveAt(a, 40) * 4, 'the finale is the densest part');
-  const tower = buildShow({ barges: false, density: 0.5 }); assert.equal(tower.barges.length, 0); assert.ok(tower.counts.stars < a.counts.stars && tower.counts.stars > 5000);
-  assert.ok(aliveAt(tower, 287) > aliveAt(tower, 40) * 2.5, 'the tower-only finale is the densest part too');
-  const full = buildShow({ density: 1.5 }); assert.ok(full.counts.stars + full.counts.dust > 300000, 'hundreds of thousands of particles on a desktop');
+test('the six places on the page say what the sums say', () => {
+  const { places } = JSON.parse(read('auckland/fireworks/places.json'));
+  assert.equal(places.length, 6);
+  for (const p of places) {
+    const s = by(p.id), d = S.distanceTo(s), l = S.sightline(s, terrain); assert.ok(s, p.id);
+    assert.ok(s.name.startsWith(p.name), p.name); assert.ok(Math.abs(d / 1000 - p.km) < 0.006, p.id + ' ' + d); assert.ok(Math.abs(S.soundDelay(d) - p.late) < 0.051, p.id); assert.equal(l.lowest, p.seen, p.id);
+    assert.ok(s.ground < 12, 'all at the water, none on a maunga');
+  }
 });
 
-test('sound arrives late by distance at 343 m/s, quieter and duller further away', () => {
-  assert.equal(arrival({ t: 10, x: 0, y: 0, z: 0 }, { x: 3430, y: 0, z: 0 }), 20);
-  assert.ok(loudness(500) > loudness(5000)); assert.ok(cutoffHz(500) > cutoffHz(5000));
+test('the tower in the scene is the tower in the sums, in the city\u2019s own map', () => {
+  // the older map runs from E 1759296 N 5920704, the city from E 1757500 N 5920300
+  assert.ok(Math.abs(TOWER.x - (S.TOWER.x + 1796)) < 1 && Math.abs(TOWER.z - (S.TOWER.z - 404)) < 1); assert.ok(Math.abs(TOWER.top - (S.TOWER.ground + S.TOWER.top)) < 1);
+  for (const p of PLACES) for (const v of [p.view, p.tall]) { assert.ok([v.x, v.y, v.z, v.yaw, v.pitch, v.focal, v.line].every(Number.isFinite)); assert.ok(v.y > 2); }
 });
 
-test('the show loops: the end of one run carries into the next without a gap', () => {
-  const s = buildShow({ barges: false, density: 0.5 });
-  // alive at t when (t - birth) mod DURATION is within the particle's life: the same rule as the shaders (uLoop)
-  const aliveLooped = (t) => { let n = 0; for (const set of [s.stars, s.dust]) for (const c of set) for (let i = 0; i < c.count; i++) { const b = c.data[i * STRIDE + 6], l = c.data[i * STRIDE + 7], age = ((t - b) % DURATION + DURATION) % DURATION; if (age <= l) n++; } return n; };
-  assert.ok(aliveLooped(1) > aliveAt(s, 1), 'stars from the end of the last run are still burning a second into the next');
-  for (let t = 0; t < DURATION; t += 7.5) assert.ok(aliveLooped(t) > 0, 'never an empty sky at ' + t);
-  const js = read('auckland/fireworks/fireworks.mjs').toString();
-  assert.equal((js.match(/if \((age|head) < 0\.0\) \1 \+= uLoop;/g) || []).length, 3, 'stars, dust and smoke all wrap');
+test('midnight: in order, never more in the air than there is room for, and it ends on gold', () => {
+  const L = midnight(); assert.deepEqual(L.map((x) => x.t), L.map((x) => x.t).slice().sort((a, b) => a - b)); assert.deepEqual(midnight(), L, 'the same every time');
+  assert.ok(L.at(-1).t < LENGTH - 5); assert.ok(L.slice(-6).every((x) => x.kind === 'willow'));
+  const parts = { pohutukawa: 3, willow: 2, palm: 2, peony: 3, crackle: 2, ring: 3, split: 2 }, lasts = { willow: 5.9 };
+  for (const x of L) assert.ok(parts[x.kind], x.kind);
+  let most = 0; for (let t = 0; t < LENGTH; t += 0.1) most = Math.max(most, L.reduce((n, x) => n + (t >= x.t && t < x.t + 1.2 + (lasts[x.kind] ?? 3.2) ? parts[x.kind] : 0), 0)); assert.ok(most <= 84, 'at most ' + most);
 });
 
-test('no NaN can black out the frame: shader inputs to pow() are clamped, and the post chain zeroes bad pixels', () => {
-  const fw = read('auckland/fireworks/fireworks.mjs').toString(), app = read('auckland/fireworks/app.js').toString();
-  assert.match(fw, /float tail01 = clamp\(1\.0 - vAlong \/ max\(vLen, 0\.001\), 0\.0, 1\.0\)/, 'the trail varying is clamped before pow()');
-  // every pow() in the shaders takes a clamped, max()-ed or already clamped value
-  for (const m of fw.matchAll(/[^a-z]pow\(([^,)]+),/g)) assert.ok(/^(clamp|max)\(|^tail01$/.test(m[1].trim()), 'pow() of an unclamped value: ' + m[1]);
-  assert.ok(!/pow\(1\.0 - /.test(fw), 'no pow() of a difference that can go negative');
-  assert.match(app, /isnan\(c\)/); assert.match(app, /isinf\(c\)/);
-  assert.match(app, /new T\.WebGLRenderer\(/); assert.ok(!/WebGPURenderer/.test(app), 'plain WebGL 2, not the WebGPU renderer');
+test('the page: plain about what is real, credits the survey, sends nothing anywhere', () => {
+  const html = read('auckland/fireworks/index.html').toString(), js = read('auckland/fireworks/page.js').toString(), css = read('auckland/fireworks/page.css').toString();
+  assert.match(html, /<html lang="en-NZ" class="quiet"/); assert.match(html, /This isn\u2019t the official show/); assert.match(html, /at midnight on Thursday 31 December/); assert.match(html, /skycityauckland\.co\.nz/);
+  assert.match(html, /LINZ and Auckland Council/); assert.match(html, /CC BY 4\.0/); assert.match(html, /OpenStreetMap/); assert.match(html, /Open-Meteo\.com/);
+  assert.match(js, /2027-01-01T01:00\+13:00/, 'the line about the real ones goes once they have gone');
+  const words = html.replace(/<[^>]+>/g, ' '); assert.ok(!/\bsafe(ly|st|r|ty)?\b|uncrowded|quieter spot|family[- ]friendly|accessible/i.test(words), 'no safety or crowd claims'); assert.ok(!/Assembl\b|yacht/.test(words));
+  assert.ok(!/api[_-]?key|AIza|fetch\([^)]*POST/i.test(js + html)); assert.match(js, /slice\(0,18\)/); assert.match(html, /maxlength="18"/); assert.match(js, /prefers-reduced-motion/); assert.ok(!/innerHTML[^;]*(say|word|last)/.test(js), 'a name from a link is never put in the page as markup');
+  assert.match(css, /focus-visible/);
+  for (const f of ['open.webp', 'open-tall.webp', 'share.jpg', 'pohutukawa.webp', 'willow.webp', 'palm.webp', 'peony.webp', 'crackle.webp']) assert.ok(fs.statSync(new URL('auckland/fireworks/img/' + f, root)).size > 900, f);
 });
 
-test('wind: live only when the feed gives a direction, otherwise a stated typical wind', () => {
-  const app = read('auckland/fireworks/app.js').toString();
-  assert.match(app, /Number\.isFinite\(v\.windFromDeg\)/); assert.match(app, /'typical, not live'/);
-  assert.match(app, /'set for checking, not live'/);
-});
-
-test('the page keeps its promises: honest labels, LINZ credit, brand, no Google tiles, no keys', () => {
-  const html = read('auckland/fireworks/index.html').toString(), css = read('auckland/fireworks/fireworks.css').toString();
-  const js = ['app.js', 'city.mjs', 'fireworks.mjs', 'show.mjs', 'spots.mjs', 'terrain.mjs', 'audio.mjs'].map((f) => read('auckland/fireworks/' + f).toString()).join('\n');
-  assert.match(html, /A simulation, not the official show programme/); assert.match(html, /Drawn live in your browser\. Not a photograph\./);
-  assert.match(html, /class="sim[^"]*"[^>]*>Simulation/, 'labelled as a simulation at the top, always visible');
-  assert.match(html, /official information/, 'real times and access: points to the organisers, gives none itself');
-  assert.match(html, /<link rel="stylesheet" href="\/lab\/ui\/assembl-lab\.css">/, 'the shared lab chrome');
-  // no crowd-safety claims, no real dates or times presented as confirmed
-  const words = html.replace(/<[^>]+>/g, ' ') + js;
-  assert.ok(!/\bsafe(ly|st|r|ty)?\b|uncrowded|less crowded|quieter spot|family[- ]friendly|accessible/i.test(words), 'no safety or crowd claims');
-  assert.ok(!/December|\b31 Dec|\b\d{1,2}(:\d\d)?\s?(am|pm)\b|\bstarts at\b/i.test(html), 'no real date or time');
-  assert.match(html, /class="credit">[^<]*LINZ[^<]*<a href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
-  assert.match(html, /OpenStreetMap/); assert.match(html, /Weather data by Open-Meteo\.com/);
-  assert.match(html, /<html lang="en-NZ">/); assert.match(html, />assembl <span>lab<\/span>/); assert.ok(!/Assembl\b/.test(html));
-  for (const c of ['#240B21', '#654A4E', '#916A70', '#F5F1F2', '#FFFDFB']) assert.ok(css.includes(c), c);
-  assert.match(css, /Instrument Sans/); assert.match(css, /IBM Plex Mono/); assert.match(css, /prefers-reduced-motion/);
-  assert.ok(!/google-tiles|tile\.googleapis|maps\.googleapis|photomesh|api[_-]?key|AIza/i.test(js + html), 'no Google tiles and no keys');
-  assert.match(js, /AudioContext/); assert.match(html, /id="sound"/); assert.match(js, /typical/);
-  assert.match(js, /prefers-reduced-motion/); assert.match(html, /class="still-say"/);
-  assert.match(js, /assembl-hero-ready/); assert.match(js, /assembl-hero-scroll/);
-  for (const f of ['poster-wide.webp', 'poster-tall.webp', 'SOURCE.md']) assert.ok(fs.statSync(new URL('auckland/fireworks/' + f, root)).size > 1500, f);
-});
-
-test('showpiece pass: curved trails, crisp glow, phone budget, kinetic words from state, the #490 landmark models', () => {
-  const fw = read('auckland/fireworks/fireworks.mjs').toString(), app = read('auckland/fireworks/app.js').toString(), city = read('auckland/fireworks/city.mjs').toString();
-  const html = read('auckland/fireworks/index.html').toString();
-  assert.match(fw, /export const SEG = \d+;/, 'trails are ribbons of several pieces, so they can bend with gravity');
-  assert.match(app, /antialias: true/); assert.match(app, /phone \? 1\.5 : 1\.75/, 'pixel ratio capped');
-  assert.match(app, /dprNow - 0\.25/, 'adaptive step-down of the pixel ratio'); assert.match(app, /phone \? 0\.5 : 1\.2/, 'a particle budget on phones');
-  assert.match(app, /UnrealBloomPass\(new T\.Vector2\(256, 256\), 0\.5, 0\.04, 1\.25\)/, 'tight, high-threshold bloom');
-  for (const s of ['peony', 'chrys', 'willow', 'crossette', 'ring']) assert.match(app, new RegExp(`${s}: \\['`), s + ' has words');
-  assert.match(html, /id="kin"/); assert.match(html, /aria-live="polite"/);
-  assert.match(city, /from '\.\.\/live\/landmarks-data\.mjs'/, 'the bridge and tower come from the shared landmark placements');
-  assert.ok(!/BoxGeometry\(24, 2\.8/.test(city), 'the old box bridge is gone');
-  const b = buildShow({ barges: false, density: 0.5 }); assert.ok(b.bursts.some((x) => x.style === 'willow') && b.bursts.some((x) => x.style === 'crossette') && b.bursts.some((x) => x.style === 'ring'));
+test('every take lies inside the sound file, and none over another', () => {
+  const js = read('auckland/fireworks/page.js').toString(), cuts = new Function('return ' + js.match(/CUTS=(\{.*\})/)[1])(), all = Object.values(cuts).flat().sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < all.length; i++) assert.ok(all[i - 1][0] + all[i - 1][1] <= all[i][0] + 1e-6); assert.ok(all.at(-1)[0] + all.at(-1)[1] < fs.statSync(new URL('auckland/fireworks/sounds.mp3', root)).size * 8 / 96000 + 0.3);
 });

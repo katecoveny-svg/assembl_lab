@@ -19,7 +19,7 @@ export function midnight({sky,noise}){
   const P=cameraPosition.add(d.mul(float(950).div(y.add(.05)))),R=float(620*620);let lit=vec3(.020,.0155,.0155).add(low(d,y).mul(.55)),air=vec3(0)
   for(let i=0;i<LIGHTS;i++){
    const L=at.element(i).xyz,D=L.sub(P),I=ink.element(i).rgb,dir=normalize(L.sub(cameraPosition)),g=float(.0022).div(float(1.0022).sub(dot(d,dir)))
-   lit=lit.add(I.mul(R.div(dot(D,D).add(R))).mul(.20));air=air.add(I.mul(g).mul(.030))
+   lit=lit.add(I.mul(R.div(dot(D,D).add(R))).mul(.135));air=air.add(I.mul(g).mul(.027))
   }
   base.assign(mix(base,lit.mul(c.mul(1.1).add(.25)),cover.mul(.8)));return base.add(air)
  })()

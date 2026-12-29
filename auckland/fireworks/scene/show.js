@@ -9,10 +9,11 @@ export function midnight(){
  tower(4.9,'palm',0,80,{big:1})
  // then the harbour, from one side to the other and back
  for(let i=0;i<7;i++)add(7+i*.32,'pohutukawa',-.72+i*.24,190+60*Math.sin(i/6*Math.PI),{big:.85})
- tower(9.8,'split',-.7,50,{big:.8});tower(10.2,'split',.7,50,{big:.8})
+ tower(9.8,'split',-.7,50,{big:.8});tower(10.2,'split',.7,50,{big:.8});for(let i=0;i<4;i++)tower(12+i*.7,'crackle',i%2?.9:-.9,30+i*12,{big:.6})
  for(let i=0;i<6;i++)add(11.6+i*.42,'peony',(i%2?.55:-.55)*(1-i*.07),250+r()*50,{big:1})
  add(15.2,'willow',-.42,285,{big:1.05});add(15.7,'willow',.42,285,{big:1.05})
  for(let i=0;i<9;i++)tower(18.4+i*.24,'ring',Math.sin(i*1.7)*1.5,10+30*Math.cos(i*1.1),{big:.55})
+ for(let i=0;i<4;i++)add(19+i*.5,'peony',-.6+i*.4,250+r()*60,{big:.9})
  for(let i=0;i<5;i++)add(21.4+i*.36,'palm',-.6+i*.3,210+r()*70,{big:.9})
  for(let i=0;i<8;i++)add(24.4+i*.3,'crackle',(r()-.5)*1.3,200+r()*110,{big:.85})
  // a breath, one flower
