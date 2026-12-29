@@ -1,0 +1,35 @@
+/* The tools you drag a day through. The tide or the sun is drawn straight over the picture; no card, no rows of buttons. */
+html.quiet main,html.quiet :is(.shore,.flight){height:100%!important;margin:0}
+html.quiet .stage{position:fixed!important;inset:0;height:auto!important;min-height:0!important}
+html.quiet .board{left:0!important;right:0!important;bottom:max(20px,env(safe-area-inset-bottom))!important;max-width:min(1080px,calc(100vw - 40px))!important;margin:0 auto!important;padding:0!important;display:grid!important;grid-template:'play scrub lift' auto/56px minmax(0,1fr) 56px!important;align-items:end;column-gap:20px;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important}
+html.quiet .board>:is(.read,.hint,.row){display:none!important}
+html.quiet .scrub{grid-area:scrub;height:124px!important;margin:0!important}
+.quiet .curve .night{fill:none}.quiet .curve .sea{fill:none}.quiet .curve .past{fill:url(#q-fill)}.quiet .curve .line{stroke:#fffdfb;stroke-width:3.5;filter:drop-shadow(0 1px 3px rgb(33 18 31/.45))}.quiet .curve .mast{stroke:#fffdfb;stroke-width:2}
+.quiet :is(.turns,.hours){display:none!important}
+.quiet .thumb::before{left:-17px;top:-17px;width:34px;height:34px;border-radius:17px;background:var(--plum,#21121f);border:8px solid #f9f6f2;box-shadow:0 6px 20px -4px rgb(33 18 31/.7)}
+.quiet .clock{bottom:auto;top:-46px;padding:0 13px;border-radius:17px;font:600 16px/34px Instrument,system-ui,sans-serif;background:#f9f6f2;color:#33212f;box-shadow:0 8px 26px -12px rgb(33 18 31/.42)}
+html.quiet .q-day{grid-area:play;display:grid;place-items:center;width:56px;height:56px;border-radius:28px;padding:0;margin:0;background:#f9f6f2!important;color:#33212f;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);position:static!important;transition:scale .12s;font-size:0}
+html.quiet .q-day:active{scale:.92}
+html.quiet .q-day.lift{grid-area:lift}
+html.quiet .q-day svg{width:17px;height:18px}
+html.quiet .q-day.lift svg{width:20px;height:20px}
+html.quiet .q-day :is(span,i){display:none}
+html.quiet .q-day[aria-pressed=true]{background:#21121f!important;color:#f9f6f2}
+html.quiet .q-line{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 178px)}
+.quiet .q-pill .height{display:contents}.quiet .q-pill #way{color:inherit;font-size:16px}.quiet .q-pill .height b{font-size:29px;line-height:56px;font-weight:600;letter-spacing:-.045em}.quiet .q-pill .height b small{font-size:.62em;margin-left:.1em}
+/* the sheet keeps the week, the gauge and the sources */
+.q-sheet .measured{display:block;margin-top:18px}
+.q-sheet table.week{margin-top:12px}.q-sheet .week :is(th,td){padding:10px 6px 10px 0}.q-sheet .week b{font-size:15px}.q-sheet .week td span{display:block;margin:0;font-size:13px}.q-sheet .week th a{font-size:15px}.q-sheet .week i{font-size:12px}
+.q-sheet .go{margin-top:14px}.q-sheet .care{padding:14px 16px;font-size:14.5px;margin-top:14px!important}
+.q-sheet .row{display:flex;border:0;margin:0 0 4px;padding:0;gap:4px}.q-sheet .row :is(button,.date){background:#efe6e4;min-height:44px;border-radius:22px}.q-sheet .row .date{padding:0 18px}.q-sheet .row #now{padding:0 18px;text-decoration:none}
+.q-sheet .soon{min-height:0;font-size:16px;margin:0 0 12px}
+.q-sheet #gauge{margin-top:12px}
+@media (max-width:760px){
+ html.quiet .board{max-width:none!important;margin:0 14px!important;grid-template:'scrub scrub' auto 'play lift' auto/1fr 1fr!important;row-gap:16px;bottom:max(16px,env(safe-area-inset-bottom))!important}
+ html.quiet .q-day{width:52px;height:52px}html.quiet .q-day.lift{justify-self:end}
+ html.quiet .scrub{height:104px!important}
+ html.quiet .q-line{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 22px)}
+ .quiet .q-pill .height b{font-size:21px;line-height:48px}.quiet .q-pill #way{display:inline;font-size:13px}
+}
+/* the sun, on its arc */
+.sunday .thumb::before{background:#ffd9a0;border-color:#fff6e6;box-shadow:0 0 0 6px rgb(255 226 176/.35),0 0 34px 10px rgb(255 214 150/.65)}

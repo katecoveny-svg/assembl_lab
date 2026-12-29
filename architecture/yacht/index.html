@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" style="--still:url(/architecture/yacht/dock/open.webp?v=1);--tall:url(/architecture/yacht/dock/open-tall.webp?v=1)">
 <meta charset="utf-8">
+<script>if(!/[?&]tour=/.test(location.search))document.documentElement.classList.add('quiet')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Marine configurator · assembl</title>
+<title>Boat designer | assembl lab</title>
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="../../nz-planting-studio/garden-pool/src/style.css?v=58dd260">
 <script type="importmap">
@@ -53,7 +54,7 @@
 <link rel="modulepreload" href="src/voyage.mjs?v=room2">
 <link rel="modulepreload" href="/shared/design/studio.mjs?v=sea3">
 <link rel="modulepreload" href="src/scene.mjs?v=room2">
-<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=gulf1" data-studio="yacht">
+<link id="studio-entry" rel="modulepreload" href="src/app.mjs?v=pearl1" data-studio="yacht">
 <style>
   body:has(#studio-start) header :is(button,#tour-link){display:none}
   #studio-start{position:fixed;inset:var(--bar,60px) 0 0;z-index:200;background:#f8f6f1;color:#20332e;display:grid;place-items:center;overflow:auto;text-align:center;padding:24px}
@@ -68,6 +69,7 @@
 </style>
 <link rel="stylesheet" href="/shared/design/front.css?v=1">
 <style>@media(max-width:800px),(max-height:500px) and (pointer:coarse){:root{--under:12px}}</style>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="/shared/quiet/studio.css?v=1">
 <header><a href="/" aria-label="assembl">assembl.</a><h1>boat</h1><a id="tour-link" href="?tour=1" target="_blank" rel="noopener"><span>Take a tour ↗</span><span>Tour ↗</span></a><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
   <div role="status"><span>assembling</span><progress aria-label="assembling the boat"></progress></div>
@@ -99,4 +101,16 @@
 <script type="module" src="../../shared/design/loading.mjs?v=gulf1"></script>
 <script type="module" src="../../shared/design/clip.mjs?v=take1"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
+<script type="module">
+import {studio,view,seen,set,get,sweep} from '/shared/quiet/studio.mjs?v=1'
+if(document.documentElement.classList.contains('quiet')){
+ const out=['Exterior','Bow','Stern','Above','Harbour'],sky=['Afternoon','Sunset','Blue hour']
+ const hull=(label,name,swatch)=>({label,swatch,is:()=>get('Boat','Gelcoat')===name,go(){const paint=()=>set('Boat','Gelcoat',name);if(out.includes(seen()))sweep(paint);else{paint();view('Exterior')}}})
+ const go=(label,name,pic)=>({label,pic:'/architecture/yacht/dock/'+pic+'.webp?v=1',go:()=>view(name),is:()=>seen()===name})
+ studio({name:'Boat designer',line:'Pick a colour, then step aboard.',about:'A concept drawn live in your browser, not a photograph. Every other choice is here, with the sizes and the costs.'},()=>({dock:[
+  hull('Pearl','Pacific pearl','linear-gradient(135deg,#fff,#c9d8dc)'),hull('Midnight','Midnight','linear-gradient(135deg,#25405a,#0d1a29)'),hull('Deep jade','Deep jade','linear-gradient(135deg,#1b7c77,#053936)'),hull('Kauri bronze','Kauri bronze','linear-gradient(135deg,#b98d6d,#76543c)'),'|',
+  go('Outside','Exterior','outside'),go('Inside','Saloon','inside'),go('The helm','Helm','helm'),'|',
+  {label:'Change the light',icon:'sun',go(){const next=sky[(sky.indexOf(get('Boat','Light'))+1)%3];sweep(()=>set('Boat','Light',next),'iris',[70,30]);return next}}]}))
+}
+</script>
 </html>

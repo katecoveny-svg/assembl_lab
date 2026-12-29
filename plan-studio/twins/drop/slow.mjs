@@ -45,7 +45,7 @@ function run(kind){how=kind;far=0;playing=true;held=false;rested=0;graph();state
 
 // ---- which lamp, and where to stand
 async function go(i,stay=false,start=true){
- const me=++busy;leave();lamp=i;how='on';far=-1;playing=false;state();body.classList.add('slow-busy');say(day?'One moment. Finding the hour this room gets the most sun.':'One moment. Following this lamp’s light through the building.')
+ const me=++busy;leave();lamp=i;how='on';far=-1;playing=false;state();body.classList.add('slow-busy');say(day?'Finding its sunniest hour.':'Following this lamp’s light.')
  if(!stay){root.classList.add('blink');await wait(200);if(me!==busy)return}
  const ok=await(day?s.shade(i,stay,want):s.choose(i,stay));if(me===busy&&day&&ok)picks();if(me!==busy||!on)return
  if(!ok){root.classList.remove('blink');body.classList.remove('slow-busy');say(day?'The daylight here could not be followed. Try a lamp.':'This lamp’s light could not be followed. Try another.');return}
@@ -67,7 +67,7 @@ $('slowPick').addEventListener('change',e=>{
  const v=e.target.value;if(v[0]==='d'){const d=$('sundate'),q=$('season');d.value=(d.value||'2026-12-21').slice(0,5)+v.slice(1);q.value=v.slice(1);moved=true;const up=app.suns().map(o=>o.h);if(want!==null)want=Math.max(Math.ceil(up[0]),Math.min(Math.floor(up.at(-1)),want))}else want=v==='most'?null:+v.slice(1);go(lamp,true)
 })
 function words(){
- if(day){const at=`${clock(s.hour)} ${when()}`;say(s.sunlit>0?want===null?`${cap(when())} this room gets the most sun at ${clock(s.hour)}. Watch it come in.`:`At ${at} the sun gets ${s.deep.toFixed(1)} metres in from the glass. Watch it come.`:want===null?`Hardly any sun gets into this room ${when()}. Watch the light from the sky come in.`:`No sun gets into this room at ${at}. Watch the light from the sky come in.`);return}
+ if(day){const at=`${clock(s.hour)} ${when()}`;say(s.sunlit>0?'Here comes the sun.':want===null?`Hardly any sun gets into this room ${when()}.`:`No sun gets into this room at ${at}.`);return}
  say((app.built.traced.opened&&!hung?'Few models have lamps in them, so we’ve hung one in each room. ':'')+'Watch one lamp’s light cross the room at walking pace.');hung=true
 }
 let eyes=0,marks=[],hung=false
@@ -106,7 +106,6 @@ async function touch(x,y){
  if(!f){leave();rested=9;state();say('That’s outside. Touch something in the room.');return}show(f)
 }
 const lum=c=>c[0]*.27+c[1]*.6+c[2]*.13,bright=c=>c.map(v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055))),lift=c=>{const m=Math.max(...c),k=.62/Math.max(m,.02);return bright(c.map(v=>Math.min(1,v*k*.8+.1)))}
-const cap=t=>t[0].toUpperCase()+t.slice(1)
 function show(f){
  found=f;$('slowName').textContent=cap(f.on)+'.';const list=$('slowShares');list.replaceChildren();const rows=[],sky=f.sky??0;if(f.own>.004)rows.push({share:f.own,text:day?'straight from the sun':'straight from the lamp',c:[255,220,166],at:f.first});if(sky>.01)rows.push({share:sky,text:'straight from the sky',c:[176,204,250],at:f.skyFirst})
  const big=f.parts.filter(p=>p.share>=.03).slice(0,Math.max(1,4-rows.length-(innerWidth<761?1:0))),rest=1-f.own-sky-big.reduce((a,p)=>a+p.share,0);for(const p of big)rows.push({share:p.share,text:'off '+p.name,c:lift(p.rgb),at:p.first,part:p});if(rest>.012)rows.push({share:rest,text:rows.length?'off everything else':'off all sorts of things',c:[170,155,160],at:f.half})

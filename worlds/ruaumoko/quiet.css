@@ -1,0 +1,26 @@
+/* The block of land on pale paper, and one line of words about the quake you tapped. */
+html.quiet{background:#f6efeb!important;color-scheme:light}
+html.quiet body>header{display:none}
+html.quiet .intro{visibility:hidden;top:0!important;height:70px;overflow:hidden}
+html.quiet .views{visibility:hidden;top:0!important;height:70px;overflow:hidden}
+html.quiet .dashboard{visibility:hidden;bottom:0!important;height:150px;overflow:hidden}
+.quiet #c{animation:none}
+/* nothing sits on the picture until the land is drawn */
+html.quiet:not(.drawn) :is(#cities,#guide,#bearing,#ring,#c){visibility:hidden}
+.quiet #guide span{color:#33212f;text-shadow:0 0 4px #fff,0 0 8px #fff;font:500 13px Instrument,system-ui,sans-serif}
+.quiet #cities span{font:600 13px Instrument,system-ui,sans-serif;letter-spacing:-.01em}
+.quiet #readout{display:none!important}
+.quiet #ring{border:2.5px solid #fff;box-shadow:0 0 0 1px rgb(33 18 31/.35)}
+.quiet #ring::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #fff;animation:q-shake 2s infinite cubic-bezier(.2,.6,.3,1)}
+@keyframes q-shake{from{scale:.8;opacity:.95}to{scale:4.6;opacity:0}}
+.quiet #bearing{color:#33212f;opacity:.75;top:84px!important}
+.quiet #profile-key{color:#33212f}
+.quiet .q-live{align-items:center}.quiet #scale{color:#33212f;border-color:#33212f;text-shadow:none}.quiet .q-live i{width:9px;height:9px;border-radius:5px;background:#c2543f;align-self:center;animation:q-live 1.8s infinite}
+@keyframes q-live{50%{opacity:.25}}
+.quiet .q-credit{color:#5f4f5b;text-shadow:none}
+.quiet .q-line b{font-weight:600}
+.q-sheet .key{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font:500 15px Instrument,system-ui,sans-serif;color:#33212f;margin:0 0 16px}.q-sheet .key span{font:inherit;color:inherit;text-transform:none;letter-spacing:0}.q-sheet .key i{width:12px;height:12px;border-radius:6px;margin-left:8px}
+.quiet dialog{color:#33212f;background:#f9f6f2;color-scheme:light}
+.quiet dialog :is(p,a,button,span){color:inherit}
+@media (prefers-reduced-motion:reduce){.quiet #ring::after,.quiet .q-live{align-items:center}.quiet #scale{color:#33212f;border-color:#33212f;text-shadow:none}.quiet .q-live i{animation:none}}
+@media (max-width:760px){html.quiet .dashboard{height:150px}.quiet .q-credit{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 130px);padding:0;background:none}}

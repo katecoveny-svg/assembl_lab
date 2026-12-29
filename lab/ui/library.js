@@ -131,6 +131,7 @@
       if (count) count.textContent = n === rows.length ? `${n} tools` : `${n} of ${rows.length} tools`;
     };
     input && input.addEventListener('input', apply);
+    import('/agency-home/showcase/click.js').then(({ listen }) => listen({ ticks: '.lib-chip' })).catch(() => {});
     for (const c of chips) c.addEventListener('click', () => {
       filter = c.dataset.filter;
       for (const x of chips) x.setAttribute('aria-pressed', String(x === c));
@@ -147,6 +148,8 @@
       chip.click();
       all.scrollIntoView({block:'start'});
     }
+    const older = document.querySelector('.lib-arch details'), unfold = () => { if (older && location.hash === '#archive') older.open = true; };
+    unfold(); addEventListener('hashchange', unfold);
     addEventListener('hashchange', browse);
     nav?.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => {
       if (a.hash === location.hash) browse();

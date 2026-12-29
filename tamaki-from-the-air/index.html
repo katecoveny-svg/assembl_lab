@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet sunday">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tāmaki Makaurau from the air | assembl lab</title>
+<title>Auckland from the air | assembl lab</title>
 <meta name="description" content="Central Auckland as a laser measured it, under the real sun. Drag the day and every shadow moves. Tap a building for its height, then add floors and see whose sun it takes.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tāmaki Makaurau from the air | assembl lab">
@@ -22,6 +22,11 @@
 <script type="module" src="page.js?v=city2"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <noscript><style>.flight{height:100vh;height:100svh}.board{max-width:560px;margin:0}.board :is(.height,.scrub,.row,.lift,.skip),#zone,p.go{display:none}</style></noscript>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="/shared/quiet/day.css?v=1">
+<script type="module">
+import {day} from '/shared/quiet/day.mjs?v=1'
+day({name:'Auckland from the air',line:'Drag the sun.',reading:false,then:'Now tap a building.',more:['#floors-up','#lidar-about','#real'],lift:['#fly','Fly to the next part of the city']})
+</script>
 </head>
 <body>
 <a class="skip" href="#lidar-about">Skip to what LiDAR is</a>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,6 +24,14 @@
 <link rel="stylesheet" href="page.css?v=1">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <script type="module" src="page.mjs?v=1"></script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>html.quiet main,html.quiet .room{height:100%!important}html.quiet .room{position:fixed!important;inset:0;min-height:0!important}html.quiet .room>.top{display:none!important}.q-line{display:none}.q-sheet .asks{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin:14px 0 0;padding:0;overflow:visible}.q-sheet .asks li{flex:none}.q-sheet .asks h3{font-size:15px;margin:8px 0 0;letter-spacing:-.02em}.q-sheet .asks p{display:none}.q-sheet .own__see{display:none}</style>
+<script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const own=document.createElement('div');own.className='q-acts';own.innerHTML='<a href="/plan-studio/twins/drop/?drop=1&amp;ask=1">Open your own plan</a>'
+const q=quiet({name:'Room planner',about:'Every answer is worked out in the model, so you see it at the right size and in the right light.',more:[own,'.paper','.end']})
+document.querySelector('.asks').addEventListener('click',()=>q.open(false))
+</script>
 </head>
 <body>
 <a class="skip" href="#why">Skip to what it does</a>

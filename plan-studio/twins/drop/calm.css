@@ -1,0 +1,56 @@
+/* Room planner and Room sunlight in the calm frame: no board. One line of words, a few pictures to press, a box to type in or a strip to drag. */
+@font-face{font-family:Instrument;src:url(/lab/v3/instrument.woff) format("woff");font-weight:400 700;font-display:swap}
+.asking #askPanel:not([hidden]),.slow #slow:not([hidden]){left:50%;right:auto;bottom:max(22px,env(safe-area-inset-bottom));translate:-50% 0;max-width:none;margin:0;padding:0;gap:10px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;font-family:Instrument,system-ui,sans-serif;color:#33212f;pointer-events:none}
+:is(.asking #askPanel,.slow #slow)>*{pointer-events:auto}
+.asking :is(.said,.by:not([hidden]),#askTry,#askIn),.slow :is(.words,.strip,.tell .pick,.found){background:#f9f6f2;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* the planner */
+.asking #askPanel:not([hidden]){display:grid;grid-template:'said said' auto 'by by' auto 'try form' auto/auto minmax(0,400px);justify-items:center;width:max-content;max-width:calc(100vw - 28px)}
+.asking .said{min-height:0;max-width:620px;padding:.60em 1.25em .64em;border-radius:26px}
+.asking #askQ{display:none}.asking #askA{margin:0;min-height:0;font-size:18px;line-height:1.35;letter-spacing:-.012em;text-align:center;font-weight:500;max-width:none}
+.asking .by:not([hidden]){width:min(620px,100%);padding:12px 22px;border-radius:30px;box-sizing:border-box}
+.asking #askTry{margin:0;padding:6px;gap:5px;border-radius:36px;-webkit-mask:none;mask:none;overflow-x:auto}
+.asking #askPanel #askTry button.pic{flex:none;width:60px;height:60px;min-height:0;padding:4px;border-radius:30px;box-shadow:none;transition:scale .12s}.asking #askPanel #askTry button.pic:hover{background:none;box-shadow:inset 0 0 0 2px rgb(33 18 31/.25)}.asking #askPanel #askTry button.pic:active{scale:.92}
+.asking #askPanel #askTry button.pic[aria-pressed=true]{box-shadow:inset 0 0 0 3px #21121f}
+.asking #askBy.by-sun :is(.how,.pick){display:none}.asking #askIn::placeholder{color:#5d4b58}
+.asking #askTry .pic img{display:block;width:52px;height:52px;border-radius:26px;object-fit:cover}
+.asking #askTry .pic svg{display:block;width:23px;height:23px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.asking #askForm{width:100%;margin:0}.asking #askIn{height:72px;border-radius:36px;padding:0 74px 0 26px;font-size:17px}.asking #askIn:focus{box-shadow:inset 0 0 0 2px #33212f}
+.asking #askPanel #askForm button{right:8px;top:8px;width:56px;height:56px;background:#21121f}
+/* the sunlight */
+.slow #slow:not([hidden]){display:grid;grid-template:'line line' auto 'strip pick' auto/minmax(0,1fr) auto;width:min(700px,calc(100vw - 28px));justify-items:center}
+.slow .tell{display:contents}.slow .tell h2,.slow :is(.reading,.lamps,.hows){display:none!important}
+.slow .words{grid-area:line;margin:0;padding:.60em 1.25em .64em;border-radius:26px}.slow .words:has(p:empty){display:none}.slow .words p{font-size:18px;font-weight:500;line-height:1.35;letter-spacing:-.012em;text-align:center}
+.slow .strip{grid-area:strip;width:100%;box-sizing:border-box;height:72px;padding:6px 30px 6px 6px;border-radius:36px;gap:18px}
+.slow #slow .play{width:60px;height:60px;border-radius:30px;background:#21121f}.slow .play svg{width:15px;height:16px}
+.slow .run{height:56px}.slow .run svg{inset:8px 0 8px;height:40px}.slow .marks{display:none}.slow .run .edge{stroke:#33212f;stroke-width:1.75}
+.slow .thumb{top:6px;height:44px}.slow .thumb::after{left:-13px;bottom:8px;width:16px;height:16px;border:6px solid #f9f6f2;box-shadow:0 2px 12px rgb(33 18 31/.5)}
+.slow .tell .pick{grid-area:pick;align-self:stretch;margin:0;min-height:72px;padding:0 44px 0 26px!important;border-radius:36px;background-color:#f9f6f2!important;font-size:17px;font-weight:500;color:#33212f}
+.slow .found{left:auto;right:0;bottom:calc(100% + 14px);border-radius:26px;width:min(360px,100%);box-shadow:0 24px 60px -20px rgb(33 18 31/.55)}
+@media (max-width:760px){
+ .asking #askPanel:not([hidden]){bottom:max(14px,env(safe-area-inset-bottom));grid-template:'said' auto 'by' auto 'try' auto 'form' auto/minmax(0,1fr);width:calc(100vw - 20px);max-width:none;row-gap:8px}
+ .asking #askA{font-size:16px}.asking #askTry{max-width:100%;box-sizing:border-box;padding:5px;gap:3px}.asking #askPanel #askTry button.pic{width:56px;height:56px;padding:3.5px}.asking #askTry .pic img{width:49px;height:49px}
+ .asking #askIn{height:58px;border-radius:29px;padding:0 62px 0 22px;font-size:16px}.asking #askPanel #askForm button{right:6px;top:6px;width:46px;height:46px}
+ .slow #slow:not([hidden]){bottom:max(14px,env(safe-area-inset-bottom));grid-template:'line' auto 'pick' auto 'strip' auto/minmax(0,1fr);width:calc(100vw - 20px)}.slow .words p{font-size:16px}
+ .slow .tell .pick{min-height:46px;font-size:15px;justify-self:center}.slow .strip{height:66px}.slow #slow .play{width:54px;height:54px}
+}
+/* nothing under the picture to scroll to any more, so a finger turns it */
+.inpage .stage,.inpage .stage canvas#c{touch-action:none!important}
+/* the example house by itself */
+.plain [data-project=plan] .top{padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+.plain .top>.mark{min-height:56px;padding:0 22px;border-radius:28px;font-size:23px;letter-spacing:-.045em;color:#33212f}.plain .top>.mark span{margin-left:11px;font-size:17px;font-weight:500;letter-spacing:-.012em;color:#33212f}
+.plain .top>nav{gap:8px;padding:0;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.plain .top nav>:is(#dropYourOwnHdr,#panelToggle){min-height:56px;padding:0 24px;border-radius:28px;font-size:17px;background:#f9f6f2;color:#33212f}.plain .top nav>#dropYourOwnHdr{background:#21121f;color:#f9f6f2}
+.plain .top>.mark,.plain .top nav>:is(#dropYourOwnHdr,#panelToggle),.plain .board{background-color:#f9f6f2;box-shadow:0 8px 26px -12px rgb(33 18 31/.42);-webkit-backdrop-filter:none;backdrop-filter:none}.plain .top nav>#dropYourOwnHdr{background-color:#21121f}
+.plain .board{left:50%;right:auto;margin:0;translate:-50% 0;bottom:max(22px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 28px);display:flex;align-items:center;gap:5px;padding:6px;border-radius:36px;overflow-x:auto;scrollbar-width:none;font-family:Instrument,system-ui,sans-serif;color:#33212f}
+.plain .board>:is(.read,.day),.plain .board .season,.plain .board .slide>:is(#goAsk,#goSlow),.plain .places button:not(.pic),.plain .compass{display:none!important}
+.plain .board .places{display:flex;gap:5px;margin:0;padding:0;min-height:0;overflow:visible;-webkit-mask:none;mask:none}
+.plain .places button.pic{width:60px;height:60px;min-height:0;padding:4px;border-radius:30px;background:none!important}.plain .places button.pic[aria-pressed=true]{box-shadow:inset 0 0 0 3px #21121f}.plain .places .pic img{display:block;width:52px;height:52px;border-radius:26px;object-fit:cover}
+.plain .board .row{display:flex;gap:5px;margin:0;padding:0 0 0 11px;border:0;border-left:1px solid rgb(51 33 47/.18)}
+.plain .board .row button{min-height:60px;padding:0 22px;border-radius:30px;font-size:16px}
+.plain .places button:active,.plain .board .row button:active{scale:.94}
+@media (max-width:760px){
+ .plain .top>.mark{min-height:48px;padding:0 15px;font-size:19px}.plain .top>.mark span{display:none}.plain .top nav>:is(#dropYourOwnHdr,#panelToggle){min-height:48px;padding:0 18px;font-size:15px}
+ .plain .board{bottom:max(14px,env(safe-area-inset-bottom));padding:5px;gap:3px;justify-content:flex-start}.plain .places button.pic{width:56px;height:56px;padding:3.5px}.plain .places .pic img{width:49px;height:49px}.plain .board .row button{min-height:56px;padding:0 16px}
+}
+/* no north arrow while the rooms are being lit */
+html:is(.askfirst,.lamplit) .compass{display:none!important}

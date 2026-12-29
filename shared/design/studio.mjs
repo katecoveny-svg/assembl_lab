@@ -536,7 +536,7 @@ export function stage(canvas,design){
     draw(0)
     renderer.setAnimationLoop(t=>draw(t))
   }
-  return {start,rebuild,view,controls,inspect,stopMotion:navigate,saveStill}
+  return {start,rebuild,view,controls,inspect,stopMotion:navigate,saveStill,scene,T}
 }
 
 export async function run(design){
@@ -667,6 +667,8 @@ export async function run(design){
     return
   }
   canvas.style.visibility='visible'
+  // The calm frame puts its touch points on the things themselves.
+  canvas.studio=studio
   status.textContent='Concept · Drawn live in your browser. Not a photograph.'
   if(!design.arrival)mountViews()
   for(const name of [...design.tabs,'Compare'])button(el('tabs'),name,()=>{

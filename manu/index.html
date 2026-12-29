@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Native NZ birds · manu of Aotearoa, up close · assembl lab</title>
+<title>New Zealand birds | assembl lab</title>
 <meta name="description" content="Eight birds of Aotearoa as 3D models you can turn and label, with where each lives, what it eats, its adaptations and conservation status. Every fact cited from DOC, NZ Birds Online, Te Ara and the NZ Threat Classification System.">
 <meta name="theme-color" content="#10262e">
 <link rel="canonical" href="https://lab.assembl.co.nz/manu/">
@@ -18,6 +18,19 @@
 <link rel="stylesheet" href="/lab/ui/assembl-lab.css">
 <link rel="stylesheet" href="/manu/manu.css?v=3b42c3d2">
 <link rel="stylesheet" href="/manu/stage.css?v=19efbc9a">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>
+html.quiet main,html.quiet .atlas{height:100%!important;margin:0!important;padding:0!important}
+html.quiet .fg-stage{position:fixed!important;inset:0!important;height:auto!important;width:auto!important;max-height:none!important;margin:0!important;border-radius:0!important}
+html.quiet :is(.fg-top,.fg-dock,.fg-rail,.fg-credit,.fg-status,.fg-scale),html.quiet body>:not(.q,main,script,svg),html.quiet main>:not(.atlas){display:none!important}
+html.quiet .atlas>.fg-panel{position:absolute!important;visibility:hidden!important;pointer-events:none!important;left:-9999px!important;display:block!important;width:300px!important}
+.q-sheet .told h2{font:600 27px/1.1 Instrument,system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 2px}.q-sheet .told p{font-size:15.5px;line-height:1.45;margin:0 0 10px;color:#5f4f5b}.q-sheet .told .latin{font-style:italic}
+.q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.q-sheet .q-acts :is(button,a){display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;text-decoration:none}
+.quiet .q-dock img{scale:1.28}
+html.quiet .fg-gl{overflow:hidden}html.quiet .fg-gl>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;object-position:53% center!important;transform:none!important}
+@media (max-width:480px){.quiet .q-pill{display:none}}
+@media (max-aspect-ratio:1/1){html.quiet .fg-gl>img{object-fit:contain!important}html.quiet .atlas:not([data-ready]) .fg-gl::before{content:'';position:absolute;inset:-40px;background:var(--saved-bird,url(/manu/stills/tui-scene.webp)) center/cover;filter:blur(28px)}}
+</style>
 </head>
 <body class="mt mt-index">
 <a class="skip" href="#main">Skip to the birds</a>
@@ -230,5 +243,14 @@ requestAnimationFrame(()=>requestAnimationFrame(start));
 </div>
 </footer>
 
+<script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const $=s=>document.querySelector(s),tabs=[...document.querySelectorAll('.fg-dock [role=tab]')]
+const told=document.createElement('div');told.className='told';told.innerHTML='<h2 lang="mi"></h2><p class="latin"></p><p></p><p></p><div class="q-acts"><button type="button">Look closely</button><button type="button">Same scale</button><a href="">More about this bird</a></div>'
+const [big,latin,what,facts,acts]=told.children;acts.children[0].onclick=()=>$('#plate-detail').click();acts.children[1].onclick=()=>$('#plate-shared').click()
+const q=quiet({name:'New Zealand birds',line:'Drag the bird to turn it.',about:'Drawn live in your browser. Not photographs.',more:[told],dock:[...tabs.map(t=>({label:t.textContent.trim(),hush:1,pic:t.querySelector('img').getAttribute('src'),go:()=>t.click(),is:()=>t.getAttribute('aria-selected')==='true'})),'|',{label:'Dusk',face:()=>$('#plate-light').getAttribute('aria-pressed')==='true'?'moon':'sun',icon:'sun',hush:1,go:()=>$('#plate-light').click()}]})
+const pill=document.createElement('div');pill.className='q-pill';pill.innerHTML='<b lang="mi"></b><span></span>';q.right.prepend(pill)
+const name=()=>{const t=s=>$(s)?.textContent||'';big.textContent=pill.firstChild.textContent=t('#atlas-name');pill.lastChild.textContent=t('#plate-length').replace(/^About /,'');latin.textContent=t('#plate-latin');what.textContent=t('#plate-desc');facts.textContent=t('#plate-cue')+' '+t('#plate-habitat');acts.lastChild.href=$('#plate-lesson').getAttribute('href');const now=t('#atlas-name');if(chosen&&now!==chosen&&innerWidth<=480)q.say(now+', '+pill.lastChild.textContent,0);chosen=now};let chosen='';name();new MutationObserver(name).observe($('.fg-panel'),{subtree:true,childList:true,characterData:true,attributes:true})
+</script>
 </body>
 </html>

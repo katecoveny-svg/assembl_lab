@@ -18,7 +18,14 @@ export function eventsForBlock(data) {
     const [x,z]=position(lon,lat);
     if (Math.abs(x)>width/2 || Math.abs(z)>length/2) continue;
     events.set(p.publicID,{id:p.publicID,x,z,y:-p.depth/km,mag:p.magnitude,depth:p.depth,
-      locality:p.locality||'Location not supplied',time:p.time,quality:p.quality});
+      locality:mi(p.locality||'Location not supplied'),time:p.time,quality:p.quality});
   }
   return [...events.values()].sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
 }
+
+// GeoNet's feed leaves the macrons off place names. These are the ones whose spelling is settled.
+const MACRONS=('Hāwera Kaikōura Pōrangahau Ruatōria Taupō Kūiti Tūrangi Whakatāne Whangārei Ōpōtiki Wānaka Ōtaki Ōpunake Kāpiti Manapōuri Ōmārama Ōtorohanga Kāwhia '+
+  'Maketū Paekākāriki Tāneatua Whangamatā Waihī Ōkārito Ōtira Ōhope Ōmokoroa Tākaka Tūtira Nūhaka Māhia Ōhura Pātea Ōkato Ōwhango Ōrewa Pāuanui Mākara Waiōuru Ōakura Kāeo Rāwene Ōmāpere').split(' ');
+const plain=w=>w.normalize('NFD').replace(/\u0304/g,'');
+const BY=new Map(MACRONS.map(w=>[plain(w),w]));
+export function mi(name){return String(name).replace(/[A-Z][a-z]+/g,w=>BY.get(w)??w)}

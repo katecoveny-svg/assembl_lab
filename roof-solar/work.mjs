@@ -4,6 +4,7 @@ import { loadSite, pickBuilding } from './site.mjs'
 import { analyse } from './plan.mjs'
 import { shape, reshape, woods, suburb } from './shapes.mjs'
 let site = null, o = null, R = 0, far = null
+const got = async (u, n = 0) => { try { const x = await fetch(u, n ? { cache: 'reload' } : {}); if (x.ok) return x; throw new Error('The example could not be read.') } catch (e) { if (n > 3) throw e; await new Promise(k => setTimeout(k, 500 * 2 ** n)); return got(u, n + 1) } }
 const grid = g => { const d = new Float32Array(g.n * g.n); let v = 0; for (let i = 0; i < d.length; i++) { const q = g.d[i]; if (q === null) { d[i] = NaN; continue } v += q; d[i] = v / 100 } return { n: g.n, originE: g.originE, originN: g.originN, data: d } }
 // nobody would put one panel up on its own, so any that has not two others beside it comes off
 const neat = plan => { for (let k = 0; k < 2; k++) { const by = p => plan.panels.filter(q => q !== p && q.plane === p.plane && Math.hypot(q.e - p.e, q.n - p.n) < 1.95).length, n = {}; for (const p of plan.panels) n[p.plane] = (n[p.plane] || 0) + 1; plan.panels = plan.panels.filter(p => n[p.plane] < 8 || by(p) > 1) } plan.monthly = plan.monthly.map((_, m) => plan.panels.reduce((s, p) => s + p.year.monthly[m], 0)); return plan }
@@ -19,9 +20,9 @@ self.onmessage = async ({ data: q }) => {
   if (q.kind === 'colours') { colours = q; return seen_() }
   const say = text => self.postMessage({ id: q.id, say: text })
   try {
-    if (q.kind === 'home') { const [r, w] = await Promise.all([fetch(q.url), fetch(q.woods).then(x => x.arrayBuffer())]); far = new Int16Array(w); if (!r.ok) throw new Error('The example could not be read.'); const j = await r.json(); site = { ...j, dsm: grid(j.dsm), dem: grid(j.dem), chosen: j.buildings[j.chosen] }; if (j.plants) { const m = new Uint8Array(site.dsm.n ** 2); let k = 0, v = 0; for (const c of j.plants) { m.fill(v, k, k += c); v ^= 1 } site.plants = m } }
+    if (q.kind === 'home') { const [r, w] = await Promise.all([got(q.url), got(q.woods).then(x => x.arrayBuffer())]); far = new Int16Array(w); const j = await r.json(); site = { ...j, dsm: grid(j.dsm), dem: grid(j.dem), chosen: j.buildings[j.chosen] }; if (j.plants) { const m = new Uint8Array(site.dsm.n ** 2); let k = 0, v = 0; for (const c of j.plants) { m.fill(v, k, k += c); v ^= 1 } site.plants = m } }
     if (q.kind === 'place') { const photo = new Promise(ok => { seen_ = () => ok(colours); setTimeout(() => ok(null), 12000) }); site = await loadSite(q.lat, q.lon, { radius: q.radius || 100, onStage: () => {} , fetch: (...a) => { say('Reading your street'); return fetch(...a) } }); if (!site.chosen) throw new Error('There’s no building on the map within 40 m of that address.'); site.plants = plants(site, await photo) }
-    if (q.kind === 'suburb') { const d = suburb(await fetch(q.url).then(x => x.arrayBuffer())); return self.postMessage({ id: q.id, done: d }, moved(d)) }
+    if (q.kind === 'suburb') { const d = suburb(await got(q.url).then(x => x.arrayBuffer())); return self.postMessage({ id: q.id, done: d }, moved(d)) }
     if (q.kind === 'roof') { site.chosen = q.at != null ? site.buildings[q.at] : pickBuilding(site.buildings, site.point.e + q.x, site.point.n - q.z, 1)?.building; if (!site.chosen) throw new Error('There’s no roof there.') }
     say('Following the sun for a year')
     const plan = neat(await analyse({ dsm: site.dsm, point: site.point, climate: site.climate, rings: site.chosen.rings })); let out

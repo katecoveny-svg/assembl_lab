@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2c3a22" />
-    <title>assembl from scratch | assembl lab</title>
+    <title>Floor plan walkthrough | assembl lab</title>
     <meta name="description" content="Drop in a floor plan and walk through the door: a measured 3D house, on its own ground, lit by the real sun for any hour of the year." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="assembl from scratch | assembl lab" />
@@ -35,6 +35,8 @@
       document.documentElement.classList.toggle('askfirst',query.searchParams.has('ask'))
       // shown inside another page (/slow-light/, /ask-the-house/): no header of its own, and a swipe up the picture scrolls that page
       document.documentElement.classList.toggle('inpage',query.searchParams.has('in'))
+      // the example house by itself: six pictures of where to stand, a fly-through and a walk, and the rest in the drawer
+      document.documentElement.classList.toggle('plain',query.searchParams.get('example')==='1'&&!['slow','ask','in'].some(k=>query.searchParams.has(k)))
     </script>
     <script type="module" src="../entry.mjs?v=light2"></script>
     <script type="module" id="twin-runtime" crossorigin src="./assets/twin-DE3pn6P6.js"></script>
@@ -45,8 +47,9 @@
     <link rel="stylesheet" href="./look.css?v=4">
     <link rel="stylesheet" href="./slow.css?v=8b">
     <link rel="stylesheet" href="./ask.css?v=1">
+    <link rel="stylesheet" href="./calm.css?v=1">
     <script type="module" src="./src/review.mjs?v=light1"></script>
-    <script type="module" src="./dock.mjs?v=7"></script>
+    <script type="module" src="./dock.mjs?v=8"></script>
     <link rel="stylesheet" href="../css/entry.css?v=trace4">
   <style>
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
@@ -59,7 +62,7 @@ body.panel-closed #panel {display:none}
   <body data-project="plan" class="panel-closed">
     <a class="skip" href="#panel">Skip to the twin controls</a>
     <header class="top">
-      <a class="mark" href="/" aria-label="assembl lab home">assembl. <span>from scratch</span></a>
+      <a class="mark" href="/" aria-label="assembl lab home">assembl. <span>Floor plan walkthrough</span></a>
       <nav aria-label="This page"><a class="solid" id="dropYourOwnHdr" href="?drop=1">Open a plan</a><button type="button" id="panelToggle" aria-controls="panel" aria-expanded="false" aria-label="Show details">Details</button><a id="slowOpen" href="?drop=1&amp;slow=1">Your own model</a><a id="askOpen" href="?drop=1&amp;ask=1">Your own plan</a><button type="button" class="solid" id="slowLeave">Done</button></nav>
     </header>
     <noscript>Enable JavaScript to open this 3D model. <a href="/catalogue/">Return to the Lab.</a></noscript>
@@ -236,6 +239,10 @@ body.panel-closed #panel {display:none}
       if (!open()) toggle.click()
     })
   </script>
-</body>
+  <script type="module">
+    // the two calm tools on this page click when they are pressed, like the rest of the lab
+    const q=new URLSearchParams(location.search);if(q.has('ask')||q.has('slow')||document.documentElement.classList.contains('plain'))import('/agency-home/showcase/click.js').then(({listen})=>listen({ticks:'#askTry button,#askForm button,#slowPlay,#askBy button,#places button,.board .row button'}))
+    </script>
+  </body>
 </html>
 

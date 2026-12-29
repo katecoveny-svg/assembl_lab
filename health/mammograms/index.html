@@ -41,7 +41,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pane.light .pin,.pane.light .cross{display:none}
 </style>
-<link rel="stylesheet" href="page.css?v=20">
+<link rel="stylesheet" href="page.css?v=21">
 </head>
 <body>
 <nav class="labbar" aria-label="assembl lab"><a class="lb-home" href="/"><i aria-hidden="true">←</i> assembl lab</a><span class="lb-t">Mammograms, year on year</span><span class="lb-j"><a href="#ltSec">Years</a><a href="#rvSec">Review</a><a href="#mriSec">MRI</a><a href="#viewer">Compare</a></span><span class="lb-n">Not a diagnosis</span></nav>
@@ -79,7 +79,7 @@ button,select,input,textarea{font:inherit;color:inherit}
   <h1>Look closer.</h1>
   <p class="hero-sub">See your mammograms in 3D, year on year. Dense tissue glows, and dense tissue can hide cancer.</p>
   <div class="hero-act"><a class="glass" href="#story">Look inside</a><a class="glass ghost" href="explore.html" id="heroTurn">Turn it in 3D</a><a class="glass ghost" href="review.html">Compare slice by slice</a><a class="glass ghost" href="#useMine" id="heroMine">Use my own scans</a></div>
-  <p class="hero-chip">My own mammograms, 2020 to 2026. In 2020 my right breast had cancer the first biopsy missed. This is my left breast: the strands are from the real 3D scan, with contrast raised so they show. It is scanned pressed flat, so the depth here is rounded. Not a diagnosis.</p>
+  <details class="hero-chip"><summary>About this scan</summary><p>My own mammograms, 2020 to 2026. In 2020 my right breast had cancer the first biopsy missed. This is my left breast: the strands are from the real 3D scan, with contrast raised so they show. It is scanned pressed flat, so the depth here is rounded. Not a diagnosis.</p></details>
 </div></header>
 <div class="sc-con" id="scCon" hidden aria-label="Scan controls">
   <span class="sc-year" id="scYear" aria-live="polite">2025</span>

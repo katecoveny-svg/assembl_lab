@@ -18,12 +18,14 @@ const phone = () => Math.min(innerWidth, innerHeight) < 600 || (coarse && Math.m
 if (QS.has('clean')) root.classList.add('clean');
 const AQ = (window.__aq = { ready: false, err: null, info: () => ({ ready: AQ.ready, err: AQ.err }) });
 
-// the three lights: Kate's day and dusk, and a moonlight beside them
+// the three lights (day is a stop brighter at the glass): Kate's day and dusk, and a moonlight beside them
 const LIGHTS = {
   day:  { key: 3.2, keyCol: 0xfffaf0, hemi: 0.45, env: 0.78, sun: 0xfffaf0, dusk: 0, moon: 0, led: 0xfff8ec, bg: 0xdfe8ea, exp: 1.05 },
   dusk: { key: 1.8, keyCol: 0xaad4ff, hemi: 0.30, env: 0.38, sun: 0x99ccff, dusk: 1, moon: 0, led: 0x9fb4c8, bg: 0x0a1016, exp: 1.0 },
   moon: { key: 0.55, keyCol: 0x8ea6ff, hemi: 0.10, env: 0.14, sun: 0x5f7fd0, dusk: 1, moon: 1, led: 0x1a2030, bg: 0x04060b, exp: 0.95 },
 };
+
+if (root.classList.contains('quiet')) Object.assign(LIGHTS.day, { exp: 1.24, hemi: 0.62 });
 
 function note(text, withGo) {
   $('loading').hidden = true;
@@ -126,16 +128,18 @@ async function start(startPaused) {
   // ---------------------------------------------------------------- camera: the tank fills the frame, calm drift on phones
   const controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, minDistance: 0.19, maxDistance: 3.2, maxPolarAngle: Math.PI * 0.53, enablePan: false });
-  const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+  const home = { pos: new THREE.Vector3(), target: new THREE.Vector3() }, close = root.classList.contains('quiet');
   function frameHome() {
     const aspect = innerWidth / innerHeight;
     const v = THREE.MathUtils.degToRad(camera.fov) / 2, h = Math.atan(Math.tan(v) * aspect);
     // the front glass (z = D/2) is what must fit: 92 % of the width on wide screens, the tank's height on tall ones
     const byW = (TANK.W / 2) / 0.92 / Math.tan(h);
     const byH = (TANK.H / 2 + 0.03) / (aspect < 0.9 ? 0.9 : 0.74) / Math.tan(v);
-    const d = aspect < 0.9 ? Math.max(byH, 0.62) : Math.max(byW, byH);
-    home.target.set(0, TANK.H * 0.5, 0);
-    home.pos.set(0, TANK.H * 0.56, TANK.D / 2 + d);
+    // the calm frame puts you at the glass: the water fills the screen, with no wall, stand or lamp round it
+    const near = Math.min(TANK.W * 0.485 / Math.tan(h), TANK.W * 0.5 / Math.tan(h) - TANK.D, TANK.H * 0.47 / Math.tan(v));
+    const d = close ? near * 0.9 : aspect < 0.9 ? Math.max(byH, 0.62) : Math.max(byW, byH);
+    home.target.set(0, TANK.H * (close ? 0.545 : 0.5), 0);
+    home.pos.set(0, TANK.H * (close ? 0.55 : 0.56), TANK.D / 2 + d);
   }
   frameHome();
   camera.position.copy(home.pos); controls.target.copy(home.target); controls.update();
@@ -260,6 +264,12 @@ async function start(startPaused) {
         chooseView('shoal');
         return;
       }
+    }
+    if (close) { // anywhere in the water: they come to your finger, and the food follows
+      const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.04), new THREE.Vector3());
+      if (!p || Math.abs(p.x) > TANK.W / 2) return;
+      feed(p.x, 0.04); fish.attractor.pos.set(clampVal(p.x, -0.5, 0.5), clampVal(p.y, 0.14, 0.40), 0.06); fish.attractor.strength = 1.4;
+      return;
     }
     const hit = ray.intersectObject(waterMesh, false)[0];
     if (!hit) return;

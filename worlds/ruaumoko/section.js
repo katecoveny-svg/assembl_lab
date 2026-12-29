@@ -1,12 +1,14 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { position, endpoint, width as W, length as L, base as B, km, eventsForBlock } from './geo.mjs';
+import { position, endpoint, width as W, length as L, base as B, km, eventsForBlock } from './geo.mjs?v=macron1';
 
 const $ = id=>document.getElementById(id);
 let canvas=$('c');
 const root=new URL('.',import.meta.url);
 const embedded=new URLSearchParams(location.search).get('embed')==='hero';
 document.documentElement.classList.toggle('embed',embedded);
+// In the calm frame the block of land stands on pale paper, cut out of sea-green glass. Elsewhere it keeps its night.
+const pale=document.documentElement.classList.contains('quiet');
 const hues=['#ff994e','#5ae6ed','#ca98ff'];
 const hue=q=>hues[q.depth<40?0:q.depth<150?1:2];
 const format=new Intl.DateTimeFormat('en-NZ',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Pacific/Auckland'});
@@ -87,7 +89,7 @@ const contact=new T.Mesh(new T.PlaneGeometry(W+4,L+4).rotateX(-Math.PI/2),new T.
   vertexShader:`varying vec2 p; void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 p; uniform vec2 extent; void main(){
     float d=length(max(abs(p-vec2(.13,.12))-extent,vec2(0.)));
-    gl_FragColor=vec4(.003,.008,.015,.72*exp(-d*2.5)*(1.-smoothstep(1.35,1.8,d)));
+    gl_FragColor=vec4(.003,.008,.015,${pale?'.40':'.72'}*exp(-d*2.5)*(1.-smoothstep(1.35,1.8,d)));
   }`
 }));
 contact.position.y=-B-.025;
@@ -134,6 +136,7 @@ async function loadEarth(){
         c+=vec3(.085,.104,.098)*(corner*(.34+.66*u.x)+lip);
         c+=vec3(.44,.64,.66)*(.21*rule(depth/100.)+.027*rule(depth/20.)+
           .046*rule(along*1.11)+.17*rule(u.x)+.17*rule(u.y));
+        ${pale?'c=mix(vec3(.30,.56,.585),vec3(.075,.215,.275),pow(f,.62))*(.93+.12*x)+.16*(c-vec3(.05,.1,.13))+vec3(.5,.66,.66)*(.20*rule(depth/100.)+.10*exp(-(1.-u.y)*70.));':''}
         c+=.012*(fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)-.5);
         gl_FragColor=vec4(c,1.);
       }
@@ -169,7 +172,7 @@ function texture(draw){
 }
 scene.background=texture(ctx=>{
   const g=ctx.createRadialGradient(60,42,1,63,50,88);
-  g.addColorStop(0,'#264859');g.addColorStop(.57,'#102638');g.addColorStop(1,'#06111e');
+  for(const [at,c] of pale?[[0,'#fffdfb'],[.55,'#f6efeb'],[1,'#e3d6d3']]:[[0,'#264859'],[.57,'#102638'],[1,'#06111e']])g.addColorStop(at,c);
   ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
 });
 const glow=texture(ctx=>{
@@ -401,7 +404,7 @@ function drawFlat(){
   const unit=Math.min((w-44)/(portrait?L:W),(bottom-top-32)/(portrait?W:L));
   flat={unit,portrait,x:w/2,y:(top+bottom)/2};
   const bg=ctx.createRadialGradient(flat.x,flat.y,0,flat.x,flat.y,Math.max(w,h)*.75);
-  bg.addColorStop(0,'#233d46');bg.addColorStop(1,'#06111e');
+  bg.addColorStop(0,pale?'#fffdfb':'#233d46');bg.addColorStop(1,pale?'#e3d6d3':'#06111e');
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   if(map2D?.naturalWidth){
     ctx.save();ctx.translate(flat.x,flat.y);if(portrait)ctx.rotate(-Math.PI/2);
@@ -459,7 +462,7 @@ function pick(){
 let recorder=null;
 function frame(){
   frameId=0;
-  if(!document.hidden && (dirty||recorder))draw();
+  if(!document.hidden && (dirty||recorder)){draw();document.documentElement.classList.add('drawn')}
   if((dirty||recorder)&&!frameId&&!document.hidden)frameId=requestAnimationFrame(frame);
 }
 function init(){

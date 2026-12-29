@@ -38,6 +38,7 @@ document.addEventListener('click',e=>{if(e.target.closest?.('[data-sunpreset]'))
 const here=[
   ['Outside',[6,3,17.6],[-4,1.1,3],[5.7,3.3,17.8],[1.2,1.1,5]],['The way up',[-13.6,-3.9,14.6],[1.8,.5,5.4]],['On the deck',[-.9,1.6,10.9],[4.4,1.15,6.2]],['The view',[1.6,1.62,10.3],[-20,-2.2,7.2]],
   ['Living room',[4.55,1.55,7],[.9,1,3.4]],['Kitchen',[4.6,1.55,3.6],[.9,1,.7],[4.2,1.6,4.9],[2.3,1,.9]],['Bedroom',[7.98,1.55,4.72],[10.4,.85,6.45],[8.1,1.6,4.8],[10,.8,6.3]],['Bathroom',[5.3,1.6,.38],[6.95,1.02,1.9]],['The setting',[-58,33,50],[2,-1,4]]]
+const FACE={Outside:'out','On the deck':'deck','The view':'view','Living room':'living',Kitchen:'kitchen',Bedroom:'bed'}
 const wide=()=>app.camera.aspect>=1
 let spots=[]
 function stand(i){
@@ -61,7 +62,7 @@ function lay(){
   spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:k.label==='Approach'?'Outside':k.label,eye:k.eye,look:k.look,out:i<2}))
   if(opened())spots=spots.map(fit)
   app.spots=spots
-  places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
+  places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;const f=root.classList.contains('plain')&&sample&&FACE[k.label];if(f){const im=new Image(52,52);im.src=`media/stand-${f}.webp?v=1`;im.alt='';b.className='pic';b.title=k.label;b.setAttribute('aria-label',k.label);b.replaceChildren(im)}b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
 }
 // ---- a building opened from a file ----
 const opened=()=>app?.built.traced?.opened||null
@@ -145,9 +146,9 @@ leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).cli
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
 // ---- slow light: one lamp, and its light let across at a walk ----
-const slow=()=>import('./slow.mjs?v=4'),slowFirst=new URLSearchParams(location.search).has('slow')
+const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- ask the house: a question in, and the answer done in front of you ----
-const ask=()=>import('./ask.mjs?v=1'),askFirst=new URLSearchParams(location.search).has('ask')
+const ask=()=>import('./ask.mjs?v=2'),askFirst=new URLSearchParams(location.search).has('ask')
 $('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
