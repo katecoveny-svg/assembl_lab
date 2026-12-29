@@ -13,7 +13,9 @@ export function peek(list){
   const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight
   // To the right of the pointer while there is room, then to the left; it doesn't flip back and forth at the change.
   if(mx+44+w>W-20)side=-1;else if(mx+44+w<W-90)side=1
-  return [Math.max(20,Math.min(W-w-20,side>0?mx+44:mx-44-w)),Math.max(20,Math.min(H-h-20,my-h*.5))]
+  // and never over the name it belongs to
+  const name=row?.querySelector('strong')?.getBoundingClientRect().right??0
+  return [Math.max(20,Math.min(W-w-20,Math.max(name+34,side>0?mx+44:mx-44-w))),Math.max(20,Math.min(H-h-20,my-h*.5))]
  }
  // A line that has a film of itself plays it here, over its picture, once there is something of it to see.
  function roll(own){

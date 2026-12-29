@@ -107,7 +107,7 @@ body.resting *{transition:none!important;animation:none!important}
 .tools{border-bottom:1px solid var(--line)}
 .tools li{border-top:1px solid var(--line)}
 .tools a{position:relative;display:grid;grid-template-columns:1.2fr 1fr auto;gap:6px 30px;align-items:center;padding:clamp(18px,2.9svh,32px) 0;transition:padding .5s cubic-bezier(.2,.8,.2,1)}
-.tools strong{font-weight:400;font-size:clamp(25px,2.9vw,50px);line-height:1.06;letter-spacing:-.045em;text-wrap:balance}
+.tools strong{font-family:var(--big);font-weight:300;font-synthesis:none;font-size:clamp(25px,2.9vw,50px);line-height:1.06;letter-spacing:-.049em;text-wrap:balance}
 .tools span{color:var(--mute);font-size:clamp(15px,1.2vw,19px);line-height:1.4}
 .tools svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.3}
 .tools img{object-fit:cover;border-radius:10px}
@@ -160,7 +160,7 @@ dialog{width:min(700px,94%);max-height:85dvh;padding:0 clamp(18px,3vw,34px) 24px
 dialog::backdrop{background:rgb(30 22 18/.52)}
 body:has(dialog[open]){overflow:hidden}
 .dialog-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 12px;background:inherit}
-dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter-spacing:-.045em}
+dialog h2{font:300 clamp(28px,2.6vw,40px)/1.1 var(--big);letter-spacing:-.047em}
 .close{flex:none;width:46px;height:46px;margin-right:-10px;border-radius:50%;font:300 32px/1 Arial,sans-serif}
 /* Selected work: four places, each with room to be looked at. */
 #buyer{width:min(1180px,94%,max(104dvh,680px));max-height:92dvh}
@@ -191,7 +191,7 @@ dialog h2{font:400 clamp(26px,2.4vw,36px)/1.1 Instrument,Arial,sans-serif;letter
 @media(hover:hover) and (pointer:fine) and (min-width:900px){
  .tools{--t:clamp(38px,min(5.2vw,9.4svh),104px)}
  .tools a{grid-template-columns:auto 1fr auto;column-gap:clamp(20px,1.9vw,38px);padding:clamp(14px,2.2svh,26px) 0}
- .tools strong{font-size:var(--t);line-height:1.08;letter-spacing:-.052em}
+ .tools strong{font-size:var(--t);line-height:1.08;letter-spacing:-.05em}
  .tools img{order:0;width:calc(var(--t)*2.7);height:calc(var(--t)*.88);border-radius:calc(var(--t)*.15);transition:opacity .25s,scale .45s cubic-bezier(.2,.85,.25,1)}
  .tools svg{order:1;width:28px}
  .tools span:not([lang]){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
