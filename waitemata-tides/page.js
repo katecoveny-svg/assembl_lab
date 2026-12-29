@@ -173,10 +173,13 @@ function hands(){
  $('day').onchange=e=>{quiet();if(e.target.value)pick(e.target.value)};$('day').addEventListener('click',e=>{try{e.target.showPicker()}catch{/* the browser opens its own */}})
  $('now').onclick=()=>{quiet();pick(T.dateOf(now()))};$('play').onclick=play
  $('weekRows').addEventListener('click',e=>{const a=e.target.closest('a[data-day]');if(!a)return;e.preventDefault();quiet();pick(a.dataset.day);scrollTo({top:0,behavior:reduced?'auto':'smooth'})})
- // The page itself is the lift: scroll and you rise over the beach.
- const shore=$('shore'),climb=()=>Math.max(1,shore.offsetHeight-$('stage').offsetHeight),read=()=>{const l=clamp(scrollY/climb());if(l===lift)return;lift=l;const up=l>.5;if($('lift').getAttribute('aria-pressed')!==String(up)){$('lift').setAttribute('aria-pressed',String(up));$('lift').querySelector('span').textContent=up?'On the sand':'From above'}tell()}
+ // The page itself is the lift: scroll and you rise over the beach. Where it is one picture high and has nowhere to scroll, the button and the wheel take you up.
+ const shore=$('shore'),climb=()=>Math.max(1,shore.offsetHeight-$('stage').offsetHeight),flat=()=>climb()<40;let rising=0
+ const rise=l=>{cancelAnimationFrame(rising);if(reduced)return to(l);const a=lift,s=performance.now(),step=t=>{const u=clamp((t-s)/1900);to(a+(l-a)*u*u*(3-2*u));if(u<1)rising=requestAnimationFrame(step)};rising=requestAnimationFrame(step)}
+ const read=()=>{if(!flat())to(clamp(scrollY/climb()))},to=l=>{if(l===lift)return;lift=l;const up=l>.5;if($('lift').getAttribute('aria-pressed')!==String(up)){$('lift').setAttribute('aria-pressed',String(up));$('lift').querySelector('span').textContent=up?'On the sand':'From above'}tell()}
  addEventListener('scroll',read,{passive:true});addEventListener('resize',read);read()
- $('lift').onclick=()=>scrollTo({top:lift>.5?0:climb(),behavior:reduced?'auto':'smooth'})
+ $('lift').onclick=()=>flat()?rise(lift>.5?0:1):scrollTo({top:lift>.5?0:climb(),behavior:reduced?'auto':'smooth'})
+ $('stage').addEventListener('wheel',e=>{if(!flat()||e.ctrlKey)return;e.preventDefault();cancelAnimationFrame(rising);to(clamp(lift+Math.max(-120,Math.min(120,e.deltaY))*.0011))},{passive:false})
 }
 const settle=()=>{if(EMBED)return;const u=new URL(location.href);u.searchParams.set('date',date);u.searchParams.set('at',String(Math.round(at)));history.replaceState(null,'',u)}
 
