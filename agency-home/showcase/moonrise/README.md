@@ -11,7 +11,7 @@ are only ever put together.
 | `stroll.js` | The homepage's way: the water, in through the door, the sofa, the table (which lays itself), the boat (which rises from the waterline) |
 | `voyage.js` | The lab's way: round the boat's stern and in through her doors, out again to the garden, the room, then overhead for the drawing and down as the house goes up out of it |
 | `house.js`, `house/` | The house and the table laid for six: geometry, traced light, curtains, glass, candles. Made by `tools/house-on-the-water/` |
-| `fire.js` | The two wood fires, their embers and the firebox |
+| `fire.js` | The two wood fires, their embers and the firebox. The flames are worked out as moving gas (`tools/house-on-the-water/fire/`) and kept as a film, `house/flame.webp` |
 | `garden.js`, `garden/` | New Zealand planting, grown in code |
 | `sky.js`, `dusk.js`, `sky/` | The evening sky, its light, and the line of the far shore |
 | `sea.js`, `ocean/` | The sea: a wave spectrum turned into waves on the graphics card every frame (after Poseidon, MIT) |

@@ -16,7 +16,7 @@ import {photographed,scans} from './weave.js'
 import {apple,hasten,blank,facing,breathe} from './ready.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk13'
+const ISSUE='?r=dusk14'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -70,7 +70,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
  const here=n=>new URL(n,root).href,files={},arriving=firmament(here('./sky/'),ISSUE),single=lamps?.load();single?.catch(()=>{})
- const load={house:()=>survey(here('./house/'),low,ISSUE,lab,!!lamps),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
+ const load={house:()=>survey(here('./house/'),low,ISSUE,lab,!!lamps),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house'),low),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
  const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
