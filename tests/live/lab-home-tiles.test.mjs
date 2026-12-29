@@ -85,8 +85,10 @@ test('standalone flight, old bookmarks and direct links survive', () => {
   assert.ok(hrefs(html).includes('https://www.assembl.co.nz/'));
   for (const url of hrefs(html).filter(h => h.startsWith('/'))) assert.ok(resolves(root.pathname,url),url);
   for (const url of hrefs(html).filter(h => h.startsWith('#'))) assert.ok(html.includes('id="' + url.slice(1) + '"'),url);
-  for (const url of ['/roof-solar/','/manu/','/plan-studio/twins/16a/','/auckland/buses/','/auckland/live/?view=3d','/waitemata-tides/tables/','/tamaki-from-the-air/','/catalogue/#archive'])
+  for (const url of ['/roof-solar/','/manu/','/auckland/buses/','/auckland/live/?view=3d','/waitemata-tides/tables/','/tamaki-from-the-air/','/catalogue/#archive'])
     assert.ok(hrefs(html + catalogue).includes(url), url);
+  // off the list, still there for anyone who kept the link
+  for (const url of ['/plan-studio/twins/16a/','/architecture/house/site','/showrooms/coastal-house/']) assert.ok(resolves(root.pathname,url), url);
   const fl = read('tamaki-from-the-air/index.html');
   assert.match(fl, /id="flight"/);
   assert.match(fl, /id="lidar-about"/);

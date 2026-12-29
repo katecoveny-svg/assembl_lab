@@ -18,6 +18,6 @@ export function quiet ({ name, line = '', dock = [], more = [], gone = [], about
   const open = v => { sheet.hidden = !v; i.setAttribute('aria-expanded', String(v)); if (v) shut.focus({ preventScroll: true }) }; i.addEventListener('click', () => open(sheet.hidden)); shut.addEventListener('click', () => { open(false); i.focus({ preventScroll: true }) }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { open(false); i.focus({ preventScroll: true }) } })
   addEventListener('pointerdown', e => { if (!sheet.hidden && !sheet.contains(e.target) && !i.contains(e.target)) open(false); if (!e.target.closest?.('.q')) setTimeout(touch, 500) }, true)
   d.body.append(bar, say_, sheet); if (credit) d.body.append(el('div', { class: 'q q-credit' }, credit)); listen({ ticks: ['.q-dock button', ticks].filter(Boolean).join(',') })
-  if (wait) { root.classList.add('q-wait'); say_.classList.add('low', 'busy'); say_.classList.remove('off'); say_.append(el('i'), el('i'), el('i')); wait.then(c => fill(c || {}), () => { root.classList.remove('q-wait'); say_.classList.add('low'); say(lost, 0) }) } else fill({})
+  if (wait) { root.classList.add('q-wait'); say_.classList.add('low', 'busy'); say_.classList.remove('off'); say_.append(el('i'), el('i'), el('i')); wait.then(c => fill(c || {}), e => { if (/import|module|fetch|load/i.test(e?.message || '') && window.again?.()) return; root.classList.remove('q-wait'); say_.classList.add('low'); say(lost, 0) }) } else fill({})
   return { bar, right, i, sheet, strip, say, sync, open, sound, touch }
 }

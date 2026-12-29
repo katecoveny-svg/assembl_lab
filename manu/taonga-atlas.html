@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
   <head>
     <meta charset="UTF-8" />
+<script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>assembl. — Taonga Atlas</title>
+    <title>Native animals | assembl lab</title>
     <meta name="theme-color" content="#10262e" />
     <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -282,6 +283,18 @@
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { transition: none !important; animation: none !important; }
       }
+    </style>
+  <link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
+    <style>
+      html.quiet{background-color:#eceeed!important}
+      html.quiet .plate-grid{position:fixed!important;inset:0!important;display:block!important;height:auto!important}
+      html.quiet .canvas-stage{position:absolute!important;inset:0!important;height:auto!important;min-height:0!important;max-height:none!important;background-size:100% 100%}
+      html.quiet :is(.topbar,.notes-panel,.plate-caption,.action-bar,.stage-credit){display:none!important}
+      html.quiet body.dusk .q-line{color:#33212f}
+      .quiet .q-dock img{scale:1.06}
+      .q-sheet .told h2{font:600 27px/1.1 Instrument,system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 2px;color:#33212f}.q-sheet .told p{font:400 15.5px/1.45 Instrument,system-ui,sans-serif;margin:0 0 10px;color:#5f4f5b}.q-sheet .told .latin{font-style:italic}
+      .q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.q-sheet .q-acts :is(button,a){display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font:500 15px/1 Instrument,system-ui,sans-serif;text-decoration:none}
+      @media (max-width:480px){.quiet .q-pill{display:none}}
     </style>
   </head>
   <body>
@@ -1211,7 +1224,7 @@ maxVertexBuffers:(()=>{let H=0;return s.traverse(Q=>{if(Q.isMesh&&Q.geometry){co
 function O(){
 a.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 const H=t.clientWidth||window.innerWidth,Q=t.clientHeight||window.innerHeight;
-a.setSize(H,Q,!1),i.aspect=H/Math.max(Q,1),i.updateProjectionMatrix();
+a.setSize(H,Q,!1),i.aspect=H/Math.max(Q,1),i.fov=Math.atan(Math.tan(34*Math.PI/360)*Math.max(1,1.12/i.aspect))*360/Math.PI,i.updateProjectionMatrix();
 }
 window.addEventListener("resize",O),O(),M(y,!0);
 const z=new w,K=new w,ce=new Bt;
@@ -1260,5 +1273,15 @@ io.observe(sf);
 }
 updateLoopState();
 }TE()})();</script>
-  </body>
+  <script type="module">
+if(!document.documentElement.classList.contains('embed-hero')){
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=2'),$=s=>document.querySelector(s),make=(t,c)=>{const e=document.createElement(t);e.className=c;return e},tabs=[...document.querySelectorAll('.sp-tab')],reo=t=>t.textContent.replace(/^[\s\d]+/,'').trim()
+const told=make('div','told'),big=make('h2',''),latin=make('p','latin'),acts=make('div','q-acts'),rec=make('button',''),more=make('a','');big.lang='mi';rec.type='button';rec.textContent='Record ten seconds';rec.onclick=()=>{q.open(false);$('#btn-rec').click()};more.href='/manu/';more.textContent='Eight birds, close up';acts.append(rec,more);told.append(big,latin,acts)
+const q=quiet({name:'Native animals',line:'Drag to turn it.',about:'',more:[told],credit:'',dock:[...tabs.map(t=>({label:reo(t),hush:1,pic:`/manu/stills/ten/${t.dataset.specimen}.webp?v=1`,go:()=>t.click(),is:()=>t.classList.contains('active')})),'|',{label:'Watch it move',icon:'play',hush:1,go:()=>{$('#btn-action').click();q.say($('#lbl-action').textContent.trim())}},{label:'Dusk',icon:'sun',face:()=>document.body.classList.contains('dusk')?'moon':'sun',hush:1,go:()=>$('#btn-dusk').click()}]})
+const pill=make('div','q-pill');pill.append(document.createElement('b'),document.createElement('span'));pill.firstChild.lang='mi';q.right.prepend(pill)
+let was='';const name=()=>{const[l,e='']=$('#sp-sci').textContent.split('·').map(x=>x.trim()),n=$('#sp-name').textContent.trim();big.textContent=pill.firstChild.textContent=n;pill.lastChild.textContent={Tuatara:'reptile','Pāua':'abalone'}[n]??e.replace(/^NZ /,'').toLowerCase();latin.textContent=l;if(was&&was!==n&&innerWidth<=480)q.say(n+(e?', '+pill.lastChild.textContent:''),0);was=n}
+name();new MutationObserver(name).observe($('.notes-panel'),{subtree:true,childList:true,characterData:true})
+}
+</script>
+</body>
 </html>

@@ -188,14 +188,14 @@
       "fit": "contain"
     },
     "manu/taonga-atlas.html": {
-      "title": "Taonga specimen atlas",
-      "promise": "A natural-history atlas of Aotearoa, beginning with the kōtare, its feathers lit in real time.",
+      "title": "Native animals",
+      "promise": "Ten animals of Aotearoa to turn over, from a kōtare to a kōura.",
       "flagship": true,
       "archive": true
     },
     "manu/compare/index.html": {
-      "title": "Compare two birds",
-      "promise": "Put two birds side by side: length, weight, bill, diet and conservation status, every fact cited.",
+      "title": "Two birds, real size",
+      "promise": "Any two of eight native birds, side by side at the size they really are.",
       "archive": true
     },
     "manu/tui/index.html": {

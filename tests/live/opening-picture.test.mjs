@@ -19,3 +19,13 @@ test('the opening picture is asked for first, in the shape of the screen', () =>
     }
   }
 });
+
+test('a tool asks for itself again when one of its files goes missing on the way, ahead of everything else, and only so often', async () => {
+  const { tools, put, line } = await import('../../tools/quiet/again.mjs'), all = tools(); assert.ok(all.length >= 24, String(all.length));
+  for (const p of all) { const s = fs.readFileSync(p, 'utf8'), at = s.indexOf(line()), name = path.relative(root, p); assert.ok(at > 0, name + ': run node tools/quiet/again.mjs'); assert.equal(put(s), s, name); for (const later of ['<script src', '<script type="module"', '<link ']) { const i = s.indexOf(later); assert.ok(i < 0 || i > at, name + ': ' + later); } }
+  // played out: a missing script, a missing icon, a stranger's script, and the same page over and over
+  const told = [], heard = {}, box = {}, run = () => new Function('window', 'location', 'sessionStorage', 'addEventListener', 'setTimeout', line().replace(/<\/?script>/g, ''))(win, { pathname: '/x/', origin: 'https://lab.assembl.co.nz', reload: () => told.push('again') }, box, (n, f) => { heard[n] = f; }, (f, ms) => { if (ms < 15000) { told.push(ms); f(); } }), win = {};
+  run(); const lost = (tagName, src, rel) => heard.error({ target: { tagName, src, rel } }), here = 'https://lab.assembl.co.nz/a.js';
+  lost('LINK', here, 'icon'); lost('SCRIPT', 'https://elsewhere.example/a.js'); lost('SCRIPT', 'https://lab.assembl.co.nz/cdn-cgi/a.js'); lost('IMG', here); assert.equal(told.length, 0);
+  for (let i = 0; i < 6; i++) lost(i % 2 ? 'LINK' : 'SCRIPT', here, i % 2 ? 'stylesheet' : undefined); assert.deepEqual(told, [900, 'again', 3000, 'again', 9000, 'again']); assert.equal(win.again(), false);
+});

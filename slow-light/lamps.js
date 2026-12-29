@@ -39,7 +39,7 @@ function hint(){const t=['Drag to pull it back.','Now touch a wall.'][told];told
 
 // ---- pulling the light back
 function pull(){if(!events.length){const i=SEEN[to].find(now)??SEEN[to][0];before=[0,1,2,3].map(now);before[i]=0;events=[{lamp:i,to:1,at:0}];gone=LONG}return went()}
-hold.addEventListener('pointerdown',e=>{fingers.add(e.pointerId);if(ebb){ebb=0;playing=true}grab=!scene||e.button||fingers.size>1?null:{id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,on:false,from:0}})
+hold.addEventListener('pointerdown',e=>{ui.touch();fingers.add(e.pointerId);if(ebb){ebb=0;playing=true}grab=!scene||e.button||fingers.size>1?null:{id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,on:false,from:0}})
 addEventListener('pointermove',e=>{
  if(!grab||e.pointerId!==grab.id)return;const x=e.clientX-grab.x
  if(!grab.on){if(Math.abs(x)<10||Math.abs(x)<Math.abs(e.clientY-grab.y))return;leave();grab.on=true;grab.from=pull();grab.x=e.clientX;told=Math.max(told,1);return}
