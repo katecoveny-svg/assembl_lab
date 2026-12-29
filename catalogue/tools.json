@@ -614,7 +614,7 @@
   {
    "slug": "roof-solar",
    "title": "Solar roof",
-   "promise": "Find any New Zealand roof and see the power it could make.",
+   "promise": "Type your address, see your own roof and drag the sun across it. One number: the power it would make in a year.",
    "group": "architecture",
    "url": "/roof-solar/",
    "also": [],
@@ -624,12 +624,23 @@
     "solar",
     "sun",
     "roof",
-    "panels"
+    "panels",
+    "power",
+    "electricity",
+    "energy",
+    "house",
+    "address",
+    "kWh",
+    "estimate",
+    "shade",
+    "season",
+    "LINZ"
    ],
-   "poster": "/roof-solar/media/place-wide.webp",
-   "poster_w": 1600,
-   "poster_h": 900,
-   "alt": "Solar panels laid out on the library and Artworks at Oneroa, Waiheke, drawn over an aerial photo"
+   "poster": "/lab/ui/new/solar.webp",
+   "poster_w": 1280,
+   "poster_h": 800,
+   "alt": "A boating club by a beach with solar panels on its roof, pōhutukawa in flower, boats on the water and Rangitoto behind",
+   "compact": "/lab/ui/new/solar-small.webp"
   },
   {
    "slug": "auckland-live",
