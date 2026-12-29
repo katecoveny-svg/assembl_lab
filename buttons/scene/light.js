@@ -34,7 +34,7 @@ export function light(renderer,low){
   const leaf=texture(leaves,vec2(a.mul(.42).add(U.sway.mul(.010)).add(.5),b.mul(-.42).add(.42).add(U.sway.mul(.006)))).level(rough.mul(9).add(2)).r
   return bar(a,float(.62)).mul(bar(b,float(.74))).mul(float(1).sub(max(slot(a,.02),slot(b.sub(.14),.016)))).mul(mix(leaf.mul(.34).add(.66),float(.85),smoothstep(.04,.07,rough))).mul(smoothstep(.02,.2,f)).div(e.mul(e).mul(1.4).add(1))})
  // a pale room with one big window: brighter towards it, and dim behind whoever is looking, which is what gives metal its darks
- const sky=(d,rough=float(0))=>{const to=dot(d,wall),spread=rough.mul(.55).add(.25),room=smoothstep(spread.negate().sub(.15),spread.add(.72),to),skirt=mix(smoothstep(-.02,.46,d.y).mul(.80).add(.20),float(1),rough),day=mix(vec3(.085,.075,.080),vec3(.98,.98,1.0),room).mul(skirt),night=mix(vec3(.018,.012,.014),vec3(.066,.050,.058),room)
+ const sky=(d,rough=float(0))=>{const to=dot(d,wall),spread=rough.mul(.55).add(.25),room=smoothstep(spread.negate().sub(.15),spread.add(.72),to),skirt=mix(smoothstep(-.02,.46,d.y).mul(.80).add(.20),float(1),rough),day=mix(vec3(.085,.075,.080),vec3(.98,.98,1.0),room).mul(skirt),night=mix(vec3(.012,.008,.010),vec3(.050,.037,.044),room)
   return mix(night,day,U.day).add(mix(vec3(.34,.25,.27),vec3(5.2,4.9,4.5),U.day).mul(panes(d,rough)))}
 
  // ---- is the sun in view: a cone followed towards it over the heights, widening as it goes. What is clear stains the light instead of stopping it

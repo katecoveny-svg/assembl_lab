@@ -241,12 +241,12 @@ function bloom(L,scene,low){
  thing(L,scene,g,{name:'bloom',move,colour:({q})=>tone(q),
   paint:({P,N,V,q})=>Fn(()=>{const n=select(dot(N,V).lessThan(0),N.negate(),N).toVar(),leaf=step(which,4.5),vein=sin(q.z.mul(210).add(sin(q.x.mul(40)).mul(.6))).mul(.018).mul(leaf).mul(smoothstep(-.12,.0,q.x)),c=tone(q).mul(vein.add(1)),back=L.beam(P).mul(max(dot(n,U.sun.negate()),0)).mul(c).mul(leaf).mul(.55)
    return vec4(L.lit({P,N:n,V,colour:c,rough:mix(float(.36),float(.46),leaf),coat:mix(float(.8),float(.12),leaf),soft:.18,glow:back.add(U.jelly.mul(0))}),1)})(),more:{side:T.DoubleSide}})
- const sp=Array.from({length:PET},(_,k)=>({x:new Spring(5.4,.38,1),done:false}));sp.forEach(s=>s.x.to=1);const mid=new Spring(6,.3,0);let held=false,t=0,done=0,rest=0,sink=0,gone=0
+ const sp=Array.from({length:PET},(_,k)=>({x:new Spring(5.4,.38,1),done:false}));sp.forEach(s=>s.x.to=1);const mid=new Spring(6,.3,0);let held=false,t=0,done=0,rest=0,alone=0
  const REST={out:.115,tilt:1.16}
  const place=()=>{for(let k=0;k<PET;k++){const e=Math.max(sp[k].x.x,-.12);state.array[k].set(REST.out*e,REST.tilt*e+.05,.012+.085*Math.max(0,e*(1-e))*4-.012*e,lerp(1.10,.84,sat(e,-.2,1)))}state.array[PET].set(0,0,-.05+.052*Math.min(1.15,mid.x),Math.max(.62,.62+.38*mid.x))};place()
  return {name:'bloom',half:.42,round:.42,top:.08,held:()=>held,get done(){return done>PET},hover(v){if(!held&&done===0)sp.forEach(s=>s.x.to=v?.90:1)},
-  down(){if(gone>0)return 'soft';held=true;if(done>PET){mid.kick(5);return 'again'}t=Math.max(t,done*.17);return 'soft'},move(){},up(){held=false;return null},knock(k=1){if(done>PET)mid.kick(3*k)},
-  step(dt,say){let on=held;if(held&&done<=PET){t+=dt;while(done<=PET&&t>=.10+done*.17){if(done<PET){sp[done].x.to=0;sp[done].x.kick(-7);say('lock',.75+done*.06)}else{mid.to=1;mid.kick(6);say('home',1)}done++}}
+  down(){held=true;alone=0;if(done>PET){mid.kick(5);return 'again'}t=Math.max(t,done*.17);return 'soft'},move(){},up(){held=false;return null},knock(k=1){if(done>PET)mid.kick(3*k)},
+  step(dt,say){let on=held;if(done>PET&&!held&&(alone+=dt)>40){done=PET;mid.to=0;t=0}if(held&&done<=PET){t+=dt;while(done<=PET&&t>=.10+done*.17){if(done<PET){sp[done].x.to=0;sp[done].x.kick(-7);say('lock',.75+done*.06)}else{mid.to=1;mid.kick(6);say('home',1)}done++}}
    if(!held&&done>0&&done<=PET){rest+=dt;on=true;if(rest>.22){rest=0;done--;t=done*.17;sp[done].x.to=1}}else rest=0
    for(let k=0;k<PET;k++){const s=sp[k].x;if(!s.still){s.step(dt);on=true}}if(!mid.still){mid.step(dt);on=true}place();return on}}
 }
