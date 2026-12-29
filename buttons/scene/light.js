@@ -47,7 +47,7 @@ export function light(renderer,low){
   const r=red.toVar(),g=green.toVar(),stain=exp(RED.mul(r).mul(-1)).mul(smoothstep(.0,.62,r).mul(1.25).add(mix(float(1),float(.72),smoothstep(0,.06,r)))).mul(exp(GREEN.mul(g).mul(-.8))).mul(mix(mix(float(1),float(.42),smoothstep(0,.03,g)),float(3.6),smoothstep(.16,.25,g))).mul(float(1).sub(smoothstep(0,.05,film).mul(.16)))
   return stain.mul(open).mul(smoothstep(-.02,.10,dot(N,s)))
  })
- const toSun=walk(low?16:30),toSunWell=walk(low?24:40)
+ const toSun=walk(low?16:30),toSunWell=walk(low?22:34)
  // (each point starts its walk a little differently, so that the strides never show as steps in an edge)
  const sunAt=(P,N,corner=false)=>toSun(P,N,corner?float(.6):dither().mul(.9).add(.15))
  // the nīkau between here and the sun: soft, since it is a long way off, and moving a little
@@ -86,7 +86,7 @@ export function light(renderer,low){
  /** The same, roughly, for the picture from above. */
  const thrown=(P,N,colour,glow=null)=>{const c=colour.mul(beam(P).mul(sunAt(P,N)).mul(max(dot(N,U.sun),0)).add(sky(vec3(0,1,0),float(1)).mul(.72)).add(lamps(P,N))).toVar();if(glow)c.addAssign(glow);return c}
  // The board fills most of the picture and is seen from above, so what falls on it is worked out once a frame from above, and read from there.
- const flatRT=n=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),N3=low?512:1024,N4=low?192:320,sunny=flatRT(N3),soft=flatRT(N4),quad=new T.QuadMesh
+ const flatRT=n=>new T.RenderTarget(n,n,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),N3=low?512:900,N4=low?192:320,sunny=flatRT(N3),soft=flatRT(N4),quad=new T.QuadMesh
  const sheet=f=>{const m=new T.NodeMaterial;m.depthTest=m.depthWrite=false;m.fragmentNode=Fn(()=>{const u=uv(),p=vec2(u.x.sub(.5).mul(SPAN.x),u.y.sub(.5).mul(SPAN.y)).toVar(),h=board(p),e=.004,N=normalize(vec3(board(p.sub(vec2(e,0))).sub(board(p.add(vec2(e,0)))),2*e,board(p.sub(vec2(0,e))).sub(board(p.add(vec2(0,e)))))).toVar();return f(vec3(p.x,h,p.y).toVar(),N)})();return m}
  const mSun=sheet((P,N)=>vec4(toSunWell(P,N,float(.6)),N.x)),mSky=sheet((P,N)=>vec4(around(P,N),N.z))
  /** On the board at p (world x and z): the sun that gets there, the sky and everything else, and which way it faces. Beyond the pictures, open sky. */

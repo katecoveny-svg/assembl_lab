@@ -256,7 +256,7 @@ export function all(L,scene,low,only){const F={jelly,toggle,dial,key,metal,wrap,
 /** The board itself. */
 export function ground(L,scene,low,noise,wide){
  const mk=(w,d,s,to,color)=>{const nx=Math.round(w/s),nz=Math.round(d/s),g=new T.PlaneGeometry(w,d,nx,nz).rotateX(-Math.PI/2),m=new T.MeshBasicNodeMaterial();m.fog=false;m.toneMapped=false;const p=positionGeometry,h=Fn(()=>vec3(p.x,board(p.xz),p.z))();m.positionNode=h;if(to===scene)m.colorNode=color(varying(h));else m.fragmentNode=color(varying(h));const k=new T.Mesh(g,m);k.frustumCulled=false;to.add(k);return k}
- const slope=(p,e=.004)=>Fn(()=>{const h=q=>board(q);return normalize(vec3(h(p.sub(vec2(e,0))).sub(h(p.add(vec2(e,0)))),2*e,h(p.sub(vec2(0,e))).sub(h(p.add(vec2(0,e))))))})()
+ const slope=(p,e=.005)=>Fn(()=>{const a=p.sub(vec2(e*.33)).toVar(),h=board(a).toVar();return normalize(vec3(h.sub(board(a.add(vec2(e,0)))),e,h.sub(board(a.add(vec2(0,e))))))})()
  const plaster=vec3(.885,.872,.855),floors=(P,fine)=>{const a=smoothstep(.0,-.014,rbox(P.xz.sub(at.wrap),.455,.11)),b=smoothstep(.0,-.014,length(P.xz.sub(at.bloom)).sub(.44));return mix(mix(plaster,fine?card(P.xz):FILM.mul(.8).add(vec3(.80,.62,.60).mul(.2)),a),BED,b)}
  const open_=varying(L.bare())
  const paint=P=>Fn(()=>{const a=texture(noise,P.xz.mul(.62)),b=texture(noise,P.xz.mul(2.9)),e=.0035,f=p=>texture(noise,p.mul(2.9)).a.mul(.5).add(texture(noise,p.mul(1.3)).b),bump=vec3(f(P.xz.sub(vec2(e,0))).sub(f(P.xz.add(vec2(e,0)))),0,f(P.xz.sub(vec2(0,e))).sub(f(P.xz.add(vec2(0,e))))).mul(.055),N=normalize(slope(P.xz).add(bump)),tone=floors(P,true).mul(a.g.sub(.5).mul(.045).add(1)).mul(b.a.sub(.5).mul(.03).add(1))
