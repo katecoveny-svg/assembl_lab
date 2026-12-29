@@ -2,16 +2,19 @@
 // its own lamps through it with the hull, the deck and the roof in place. Here it is drawn with that light, and mirrors what is outside.
 // Made by tools/boat-saloon. It belongs to the boat: everything is measured from her, x forward, y up from the waterline, z to starboard.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,min,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,length,dFdx,dFdy} from 'three/tsl'
+import {Fn,cross,exp,vec2,vec3,float,uniform,attribute,texture,positionLocal,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,reflect,max,min,dot,pow,mix,smoothstep,abs,sin,cos,step,varying,length,dFdx,dFdy} from 'three/tsl'
 import {unfold} from './fold.js'
+
+/** the wheel at her helm: its middle, and the way its shaft points, in her own measure */
+export const WHEEL={at:[1.880,2.075,1.03],axis:[.91355,-.40674,0],wide:.2015}
 
 export async function fitout(base,low,issue=''){
  const get=async n=>{const r=await fetch(base+n+issue);if(!r.ok)throw new Error(n);return r}
  const [meta,bytes,light]=await Promise.all([get('saloon.json').then(r=>r.json()),get('saloon.pack').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),new T.TextureLoader().loadAsync(base+'saloon'+(low?'-s':'')+'.webp'+issue)])
  unfold(bytes,meta.fold);return {meta,bytes,light}
 }
-export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{}){
- const root=new T.Group(),used=[light],glow=uniform(1.3),fabric=uniform(new T.Color(1,1,1)),clock=sky.clock
+export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{},hand=false){
+ const root=new T.Group(),used=[light],glow=uniform(1.3),was=uniform(new T.Color(1,1,1)),fabric=uniform(new T.Color(1,1,1)),front=uniform(99),tap=uniform(new T.Vector3()),wheel=uniform(0),clock=sky.clock
  light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=T.LinearFilter
  const p=positionLocal,v=normalize(cameraPosition.sub(positionWorld)),n=normalWorld,facing=max(dot(n,v),0)
  // Two pictures, one above the other: what the evening gives, and what her lamps give.
@@ -43,6 +46,11 @@ export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{}){
    // Travertine: soft beds of colour, and here and there a pit.
    const bed=noise(vec2(p.x.mul(.42).add(p.z.mul(.16)),p.z.mul(1.5).add(p.y))).r.mul(.6).add(noise(vec2(p.x.mul(1.9),p.z.mul(4.1))).g.mul(.4)),pit=smoothstep(.76,.84,noise(vec2(p.x.mul(5.1),p.z.mul(8.3))).b);c=mix(c,c.mul(bed.sub(.5).mul(.62).add(1)).mul(mix(float(1),float(.78),pit)),fin.z)
   }
+  if(kind==='cloth'||kind==='hide'){
+   // New covers run along the settee from where it was touched, a little raised at the edge, and the seats at the helm go with them.
+   const run=length(p.sub(tap)),edge=run.sub(front.sub(.05)).div(.09),lift=exp(edge.mul(edge).negate()).mul(step(front,9)).mul(.55).add(1),cover=mix(fabric,was,smoothstep(front.sub(.16),front,run))
+   c=c.mul(kind==='hide'?cover.mul(1.7).min(1).mul(lift):mix(vec3(1),cover.mul(lift),fin.z))
+  }
   if(kind==='hide'){
    // Hide: a fine pebble in the grain, and softer where it is sat on.
    c=c.mul(mix(float(1),scan.face('hide',p,normalLocal),.6))
@@ -52,9 +60,14 @@ export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{}){
   const spec=mix(vec3(F.mul(.96).add(.04)).mul(gloss),base.mul(1.25).add(F.mul(.4)),metal)
   return c.mul(metal.mul(-.86).add(1)).mul(lit).add(mirrored(lit).mul(spec))
  }
+ // The wheel can be turned (hand): everything inside its rim goes round. The rim is the same all the way round, so it stays.
+ const steer=()=>{
+  const c=vec3(...WHEEL.at),a=vec3(...WHEEL.axis),d=positionLocal.sub(c),along=dot(d,a),out=d.sub(a.mul(along)),r=length(out),spoke=max(step(r,.1695),step(length(vec2(r.sub(.186),along)),.0147)).mul(step(abs(along),.030))
+  return c.add(a.mul(along)).add(mix(out,out.mul(cos(wheel)).add(cross(a,out).mul(sin(wheel))),spoke))
+ }
  const made=new Map(),look=(kind,charted)=>{
   const k=kind+charted;if(made.has(k))return made.get(k)
-  const m=new T.MeshBasicNodeMaterial({side:kind==='leaf'||kind==='cloth'&&!charted?T.DoubleSide:T.FrontSide});m.fog=false
+  const m=new T.MeshBasicNodeMaterial({side:kind==='leaf'||kind==='cloth'&&!charted?T.DoubleSide:T.FrontSide});m.fog=false;if(hand&&kind==='plain')m.positionNode=steer()
   if(kind==='glow'){
    // Opal glass has a shape: brightest where it faces you.
    const g=attribute('col','vec4'),e=g.rgb.mul(g.rgb).mul(g.rgb).mul(32);m.side=T.DoubleSide;m.colorNode=e.mul(mix(float(1),pow(abs(dot(n,v)),.7).mul(.5).add(.55).mul(glow),g.a))
@@ -73,8 +86,9 @@ export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{}){
   root.add(new T.Mesh(g,look(f.kind,f.uv!==undefined)));used.push(g)
  }
  boat.root.add(root)
- return {root,glow,covers:null,
-  // New covers for the sofa, changed over about half a second.
-  dress(r,g,b){this.covers=new T.Color(r,g,b)},settle(dt){if(this.covers)fabric.value.lerp(this.covers,1-Math.exp(-dt*7))},
+ return {root,glow,wheel,covers:null,
+  // New covers for the sofa, starting from a place on it. from: null has them on at once.
+  dress(r,g,b,from=[-2.9,1.7,1.5]){was.value.copy(fabric.value);fabric.value.setRGB(r,g,b);if(from){tap.value.set(...from);front.value=0}else{was.value.copy(fabric.value);front.value=99}},get fresh(){return front.value<9},
+  settle(dt){if(front.value<9)front.value+=dt*(1.1+front.value*2.4)},
   dispose(){boat.root.remove(root);for(const x of used)x.dispose()}}
 }

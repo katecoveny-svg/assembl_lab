@@ -495,21 +495,21 @@
   {
    "slug": "yacht",
    "title": "Boat designer",
-   "promise": "Pick a colour, then step aboard.",
+   "promise": "Paint the hull, step aboard, take the wheel.",
    "group": "water",
-   "url": "/architecture/yacht/?hero=1",
+   "url": "/architecture/yacht/",
    "also": [
     {
-     "label": "Stern",
-     "url": "/architecture/yacht/?view=stern"
+     "label": "On deck",
+     "url": "/architecture/yacht/?view=deck"
     },
     {
-     "label": "Saloon",
-     "url": "/architecture/yacht/?view=saloon"
+     "label": "Inside",
+     "url": "/architecture/yacht/?view=inside"
     },
     {
-     "label": "Flybridge at dusk",
-     "url": "/architecture/yacht/?view=upper%20table&time=dusk"
+     "label": "At the helm",
+     "url": "/architecture/yacht/?view=helm"
     }
    ],
    "place": "tl",
@@ -520,11 +520,11 @@
     "marine",
     "hull"
    ],
-   "poster": "/lab/ui/tiles/yacht.webp",
+   "poster": "/lab/ui/tiles/boat.webp",
    "poster_w": 1600,
    "poster_h": 1000,
-   "alt": "A pale motor boat on calm water, with Rangitoto behind",
-   "compact": "/lab/ui/tiles/yacht-s.webp"
+   "alt": "A pale motor boat at anchor on a still evening, with a lit house on the shore behind",
+   "compact": "/lab/ui/tiles/boat-s.webp"
   },
   {
    "slug": "ocean",

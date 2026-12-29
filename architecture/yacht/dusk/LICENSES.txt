@@ -1,0 +1,41 @@
+scene.min.js includes (as agency-home/showcase/moonrise does):
+
+three.js 0.188.0 (https://threejs.org) - MIT License - Copyright (c) 2010-2026 three.js authors
+
+Ocean spectrum and inverse FFT (ocean/) after Poseidon by owenyuwono (https://github.com/owenyuwono/poseidon),
+itself after gasgiant/FFT-Ocean - MIT License - Copyright (c) 2026 owenyuwono
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+The sky is made in code (agency-home/tools/house-on-the-water/sky). Every plant is grown in code.
+From Poly Haven, CC0 1.0 (public domain). No credit is required; the sources are kept here so anyone can check them.
+  The light on the house, the garden and the boat was traced under a real evening, photographed in high dynamic range, and the broad
+  colours of the sky lean towards it   https://polyhaven.com/a/belfast_sunset_puresky
+  Leaf floor of the beds  https://polyhaven.com/a/forest_leaves_03
+  Ponga bark              https://polyhaven.com/a/palm_bark
+  Nīkau bark              https://polyhaven.com/a/palm_tree_bark
+  Tī kōuka, pōhutukawa bark  https://polyhaven.com/a/bark_brown_02
+  Surfaces in the rooms, the boat and the garden walls (agency-home/tools/house-on-the-water/scans.py): each is evened out and used as how
+  much lighter or darker a thing is at a point than its own colour
+    Oak                   https://polyhaven.com/a/oak_veneer_01  https://polyhaven.com/a/red_oak_veneer
+    The rug               https://polyhaven.com/a/dirty_carpet
+    The sofa              https://polyhaven.com/a/curly_teddy_natural
+    Linen                 https://polyhaven.com/a/rough_linen
+    Leather               https://polyhaven.com/a/fabric_leather_02
+    Concrete              https://polyhaven.com/a/concrete_layers_02  https://polyhaven.com/a/wood_textured_concrete
+
+The line of the far shore, with Rangitoto
+Heights from the AWS Terrain Tiles open data set (https://registry.opendata.aws/terrain-tiles/), which uses LINZ data in New Zealand:
+sourced from the LINZ Data Service, CC BY 4.0. Only the outline of the land is used, worked out in agency-home/tools/house-on-the-water/horizon.py.
+
+saloon/ (the room inside the boat)
+An assembl design, modelled in code at real sizes and lit by tracing. Cushions, pillows and the blanket were stuffed and draped with
+Blender's cloth simulation. Only the surfaces listed above come from outside.

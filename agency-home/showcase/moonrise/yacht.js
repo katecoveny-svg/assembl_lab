@@ -2,7 +2,7 @@
 import * as T from 'three/webgpu'
 import {vec2,vec3,float,uniform,positionWorld,normalWorld,cameraPosition,normalize,max,dot,abs,pow,mix,smoothstep,texture,uv,reflect,cos,sin,lights} from 'three/tsl'
 
-export async function moored(scene,sky,{parts,finishes,fitted,hollow},pause=()=>{}){
+export async function moored(scene,sky,{parts,finishes,fitted,hollow},pause=()=>{},brush=false){
  const air=sky.around(),root=new T.Group(),paint=[],cloth=[],used=[air],hide=uniform(-1e4),way=uniform(new T.Vector2(1,0)),band=uniform(.55),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0),aboard=uniform(0)
  const maps=new Map(),map=p=>{
   if(!p)return null
@@ -23,6 +23,8 @@ export async function moored(scene,sky,{parts,finishes,fitted,hollow},pause=()=>
  // With a saloon of her own (saloon.js) only the glow through the open doors is left to do.
  const lamps=(hollow?[[-5.1,2.1,.3,.8,3.0]]:fitted?[[-2.66,2.88,0,3.4,3.84],[.91,2.91,0,2.7,3.84],[-1.42,2.54,0,.5,1.4]]:[[-3.1,2.82,0,30,5.2],[-.9,2.82,0,36,5.2],[1.5,2.82,0,26,5.2]]).map(([x,y,z,power,reach])=>{
   const l=new T.PointLight(fitted?0xffd3a0:0xffc88c,power,reach,fitted?2:1.7);l.position.set(x,y,z);l.layers.set(1);root.add(l);return l}),own=lights(lamps)
+ // A new colour runs along her from where she was touched, wet at its edge (brush). ship: a place in her own measure, x forward, z to starboard.
+ const q0=p.sub(at),ship=vec3(q0.x.mul(cos(turn)).sub(q0.z.mul(sin(turn))),p.y,q0.x.mul(sin(turn)).add(q0.z.mul(cos(turn)))),was=uniform(new T.Color()),now=uniform(new T.Color()),front=uniform(99),tap=uniform(new T.Vector3()),run=ship.sub(tap).length()
  const materials=finishes.map(f=>{
   const C=f.kind==='physical'?T.MeshPhysicalNodeMaterial:f.kind==='basic'?T.MeshBasicNodeMaterial:T.MeshStandardNodeMaterial
   const m=new C({color:new T.Color().fromArray(f.color),transparent:f.transparent,opacity:f.opacity,side:f.side,depthWrite:f.depthWrite,vertexColors:f.vertexColors,blending:f.blending,alphaTest:f.alphaTest||0})
@@ -38,6 +40,7 @@ export async function moored(scene,sky,{parts,finishes,fitted,hollow},pause=()=>
    // The edge being built is still bright with dust.
    m.emissiveNode=(f.emissive?vec3(...f.emissive).mul(f.emissiveIntensity??1):vec3(0)).add(vec3(...sky.seam).mul(edge))
    if(f.hull)paint.push(m)
+   if(f.hull&&brush){m.colorNode=mix(now,was,smoothstep(front.sub(.5),front,run));m.emissiveNode=m.emissiveNode.add(mix(now,vec3(1),.55).mul(pow(max(float(1).sub(abs(run.sub(front)).mul(2.4)),0),2)).mul(.55))}
    m.lightsNode=own
   }else if(!f.transparent)m.colorNode=f.map&&fitted?texture(map(f.map)).rgb.mul(.62):vec3(...f.color).mul(1.7)
   // Under her roof there is less sky to light things by.
@@ -58,8 +61,9 @@ export async function moored(scene,sky,{parts,finishes,fitted,hollow},pause=()=>
  }
  root.visible=false;scene.add(root)
  return {root,air,paint,hide,way,band,turn,at,below,aboard,
-  colour(hex){for(const m of paint)m.color.setHex(hex)},
+  colour(hex){for(const m of paint)m.color.setHex(hex);was.value.setHex(hex);now.value.setHex(hex);front.value=99},
+  sweep(hex,x,y,z){was.value.copy(now.value);now.value.setHex(hex);tap.value.set(x,y,z);front.value=0},get wet(){return front.value<26},painted:paint,
   // New covers, changed over about half a second.
-  covers:null,dress(hex){this.covers=new T.Color(hex)},settle(dt){if(this.covers)for(const m of cloth)m.color.lerp(this.covers,1-Math.exp(-dt*7))},
+  lamps:lamps.map(l=>[l,l.intensity]),covers:null,dress(hex){this.covers=new T.Color(hex)},settle(dt){if(front.value<26)front.value+=dt*(5+front.value*1.5);if(this.covers)for(const m of cloth)m.color.lerp(this.covers,1-Math.exp(-dt*7))},
   dispose(){scene.remove(root);for(const x of used)x.dispose()}}
 }
