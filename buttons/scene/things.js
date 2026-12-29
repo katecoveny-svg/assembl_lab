@@ -266,6 +266,6 @@ export function ground(L,scene,low,noise,wide){
   const here=L.floorAt(P.xz,open_),V=eye(P),nl=max(dot(N,U.sun),0).toVar(),ray=L.beam(P).mul(here.sun).toVar(),F=L.fresnel(N,V,.03)
   return vec4(tone.mul(ray.mul(nl).add(here.sky)).add(ray.mul(nl).mul(L.ggx(N,V,U.sun,float(.58))).mul(F).mul(2.4)).add(here.sky.mul(F).mul(.5)).add(glow),1)})()
  const far=g=>{const m=new T.MeshBasicNodeMaterial();m.fog=false;const P=varying(positionGeometry);m.colorNode=paint(P);const k=new T.Mesh(g,m);k.frustumCulled=false;scene.add(k)}
- mk(9,6.6,low?.03:.019,scene,paint);/* and further out, where it is only flat */for(const k of[-1,1]){const g=new T.PlaneGeometry(30,12).rotateX(-Math.PI/2);g.translate(0,0,k*9.3);far(g)}for(const k of[-1,1]){const g=new T.PlaneGeometry(12,6.6).rotateX(-Math.PI/2);g.translate(k*10.5,0,0);far(g)}
+ mk(9,6.6,low?.028:.0155,scene,paint);/* and further out, where it is only flat */for(const k of[-1,1]){const g=new T.PlaneGeometry(30,12).rotateX(-Math.PI/2);g.translate(0,0,k*9.3);far(g)}for(const k of[-1,1]){const g=new T.PlaneGeometry(12,6.6).rotateX(-Math.PI/2);g.translate(k*10.5,0,0);far(g)}
  const big=5.6;mk(big,big,.022,L.tops,P=>vec4(P.y,P.y,0,1));mk(big,big,.04,L.shades,P=>Fn(()=>vec4(L.thrown(P,slope(P.xz,.012),floors(P),U.bead.mul(smoothstep(.02,-.02,capsule(P.xz.sub(at.bead),GROOVE.half,GROOVE.r-.05))).mul(smoothstep(.05,-.05,P.x.sub(U.beadAt.x)))),P.y))())
 }

@@ -18,7 +18,7 @@ export const RED=vec3(.22,3.1,2.15),GREEN=vec3(4.6,.7,2.0)
 // ---- the board: smooth plaster with a shallow place pressed into it for each thing ----
 export const rbox=(p,h,r)=>{const q=abs(p).sub((typeof h==='number'?float(h):h).sub(r)).toVar();return length(max(q,0)).add(min(max(q.x,q.y),0)).sub(r)}
 export const capsule=(p,h,r)=>length(vec2(max(abs(p.x).sub(h),0),p.y)).sub(r)
-const HOLES={jelly:[p=>rbox(p,.80,.46),.055,.034],key:[p=>rbox(p,.425,.145),.15,.018],dial:[p=>length(p).sub(.425),.065,.026],metal:[p=>length(p).sub(.425),.085,.03],wrap:[p=>rbox(p,.455,.11),.03,.02],wool:[p=>rbox(p,.44,.2),.07,.03],bloom:[p=>length(p).sub(.44),.06,.03],toggle:[p=>length(p).sub(.385),.045,.026]}
+const HOLES={jelly:[p=>rbox(p,.80,.46),.055,.034],key:[p=>rbox(p,.428,.145),.15,.025],dial:[p=>length(p).sub(.425),.065,.026],metal:[p=>length(p).sub(.425),.085,.03],wrap:[p=>rbox(p,.455,.11),.03,.02],wool:[p=>rbox(p,.44,.2),.07,.03],bloom:[p=>length(p).sub(.44),.06,.03],toggle:[p=>length(p).sub(.385),.045,.026]}
 export const GROOVE={half:.30,r:.135,deep:.10}
 /** How high the board is at a place (world x and z). */
 export function board(p){

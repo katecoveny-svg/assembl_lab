@@ -28,7 +28,7 @@ export async function open(canvas,{low=false,webgl=false,say=()=>{},only=null,ca
  }
  function resize(w,h,dpr=1){W=w;H=h;const t=w/h<.86;if(t!==tall||resize.first!==1){tall=t;resize.first=1;size=lay(tall).size;L.span(size[0]+1.3,size[1]+1.3)}renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit();wake()}
  // ---- the light the dial, the bead and the switch are holding ----
- const day=new Spring(1.5,.9,1),warm=new Spring(2.2,.9,.42),noon=new T.Color(1.98,1.93,1.86),gold=new T.Color(3.35,2.0,1.10),moon=new T.Color(.22,.165,.20),c1=new T.Color
+ const day=new Spring(1.5,.9,1),warm=new Spring(2.2,.9,.42),noon=new T.Color(1.80,1.76,1.70),gold=new T.Color(3.35,2.0,1.10),moon=new T.Color(.22,.165,.20),c1=new T.Color
  day.to=1;warm.to=warm.x;it.dial?.start(-3);it.bead?.start(.42)
  const set=()=>{const a=it.dial?it.dial.angle:-Math.PI/4,k=sat(warm.x),d=sat(day.x),el=lerp(56,25,k)*Math.PI/180;U.sun.value.set(Math.sin(a)*Math.cos(el),Math.sin(el),-Math.cos(a)*Math.cos(el));c1.copy(noon).lerp(gold,k*k*(3-2*k));U.beam.value.copy(moon).lerp(c1,d);U.day.value=d;const n=(1-d)**1.4;U.jelly.value.setRGB(2.5*n,.74*n,.40*n);U.bead.value.setRGB(.36*n,1.02*n,.58*n);open_.value=lerp(.98,.485,d)}
  // ---- time ----
