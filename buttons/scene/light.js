@@ -15,7 +15,8 @@ function fronds(){
  const frond=(x,y,a,long,wide,bow)=>{const N=26,P=[];for(let i=0;i<=N*2;i++){P.push([x,y,a]);x+=Math.cos(a)*long/N/2;y+=Math.sin(a)*long/N/2;a+=bow*(.4+i/N)/N}
   for(let i=1;i<P.length;i++){g.lineWidth=11*(1-i/P.length)+2.5;g.beginPath();g.moveTo(P[i-1][0],P[i-1][1]);g.lineTo(P[i][0],P[i][1]);g.stroke()}
   for(let i=5;i<=N;i++){const[X,Y,Q]=P[i*2],u=i/N,l=wide*Math.sin(Math.PI*(.16+.80*u))**.6*(.9+R()*.2);for(const k of[-1,1])blade(X,Y,Q+k*(1.02-.55*u)+(R()-.5)*.09,l,13-5*u,k*-.16+(R()-.5)*.05)}}
- frond(-60,120,.30,900,300,.34);frond(-40,560,-.16,620,250,-.30);frond(1080,860,3.36,700,270,-.32);frond(980,1080,-1.86,560,230,.26)
+ // (drawn over the edges and round again, so that the picture repeats without a join)
+ ;[[-90,90,.34,700,270,.30],[1120,420,2.66,560,225,-.26],[930,960,3.42,640,240,-.30]].forEach((f,i)=>{for(const X of[-n,0,n])for(const Y of[-n,0,n]){s=11+i*7;g.setTransform(1,0,0,1,X,Y);frond(...f)}})
  const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t
 }
 
@@ -40,7 +41,7 @@ export function light(renderer,low){
  // ---- is the sun in view: a cone followed towards it over the heights, widening as it goes. What is clear stains the light instead of stopping it
  const SPREAD=.068
  const dither=()=>fract(fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))).mul(52.9829189)),walk=steps=>Fn(([P,N,shift])=>{
-  const s=U.sun,flat=max(length(s.xz),.08).toVar(),up=s.y.div(flat).toVar(),way=s.xz.div(flat).toVar(),q0=P.xz.add(N.xz.mul(.012)).toVar(),y0=P.y.add(.007).add(max(N.y,0).mul(.004)).toVar(),reach=float(.60).div(max(up,.42)).toVar(),open=float(1).toVar(),red=float(0).toVar(),green=float(0).toVar(),film=float(0).toVar(),last=float(0).toVar(),stretch=up.mul(up).add(1).sqrt().toVar()
+  const s=U.sun,flat=max(length(s.xz),.08).toVar(),up=s.y.div(flat).toVar(),way=s.xz.div(flat).toVar(),q0=P.xz.add(N.xz.mul(.012)).toVar(),y0=P.y.add(.007).add(max(N.y,0).mul(.004)).add(max(N.y,0).oneMinus().mul(.030)).toVar(),reach=float(.60).div(max(up,.42)).toVar(),open=float(1).toVar(),red=float(0).toVar(),green=float(0).toVar(),film=float(0).toVar(),last=float(0).toVar(),stretch=up.mul(up).add(1).sqrt().toVar()
   Loop(steps,({i})=>{const f=float(i).add(shift).div(steps),t=f.mul(f).mul(reach).toVar(),w=t.mul(SPREAD).add(.0045),q=q0.add(way.mul(t)).toVar(),y=y0.add(up.mul(t)).toVar(),m=H(q,log2(w.div(texel)).max(0)).toVar()
    open.assign(min(open,smoothstep(w.negate(),w,y.sub(m.g))))
    const in_=smoothstep(-.012,.012,m.r.sub(y)).mul(smoothstep(.02,.05,m.r.sub(m.g))).mul(t.sub(last)).mul(stretch).toVar(),J=step(length(q.sub(at.jelly)),1.25),B=step(length(q.sub(at.bead)),.62);red.addAssign(in_.mul(J));green.addAssign(in_.mul(B));film.addAssign(in_.mul(float(1).sub(max(J,B))));last.assign(t)})
