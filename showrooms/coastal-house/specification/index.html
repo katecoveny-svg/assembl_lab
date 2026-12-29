@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="quiet">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Room studio, Coastal House · assembl</title>
+  <title>Room finishes | assembl lab</title>
   <meta name="description" content="Walk through a coastal home. Try finishes, fittings and furnishings in place, compare two design schemes and take away a selections schedule with an indicative NZD budget.">
   <meta name="theme-color" content="#faf8f5">
   <meta name="referrer" content="no-referrer">
@@ -65,6 +65,21 @@ header nav{margin-left:auto}
   #role{padding-inline:6px}
   #enquire{padding-inline:15px}
 }
+</style>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<style>
+html.quiet body{display:block!important}
+html.quiet body>header,html.quiet main>:is(#line,#tray,#note,#toast),html.quiet #brushTip{display:none!important}
+html.quiet main{position:fixed!important;inset:0;height:auto!important}
+.q-dock #swatches{display:flex!important;gap:5px;flex:none}
+.q-dock #swatches .sample{display:grid;place-items:center;width:60px;height:60px;min-height:0;min-width:0;padding:0;border:0;border-radius:30px;background:none;touch-action:none}
+.q-dock #swatches .sample .copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.q-dock #swatches .swatch{width:52px!important;height:52px!important;border-radius:26px;box-shadow:inset 0 0 0 1px rgb(33 18 31/.16)}
+.q-dock #swatches .swatch svg{display:none!important}
+.q-dock #swatches .sample[aria-checked=true]{box-shadow:inset 0 0 0 3px #21121f}
+.quiet button.q-pill{border:0;cursor:pointer;color:inherit;font:inherit;align-items:center}.quiet .q-pill>span{line-height:1.15;text-align:left}
+.q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px}.q-sheet .q-acts button{min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500}
+@media (max-width:760px){.q-dock #swatches .sample{width:56px;height:56px}.q-dock #swatches .swatch{width:49px!important;height:49px!important}.quiet .q-pill>span{display:none}}
 </style>
 </head>
 <body>
@@ -179,5 +194,17 @@ header nav{margin-left:auto}
     <div class="body"><h2 id="sheetTitle" tabindex="-1"></h2><div id="details"></div></div>
   </dialog>
   <dialog id="model" aria-label="Private model study"></dialog>
+<script type="module">
+import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+const $=s=>document.querySelector(s),sel=(id,n)=>{const e=$(id);e.selectedIndex=n;e.dispatchEvent(new Event('change'))},acts=document.createElement('div');acts.className='q-acts'
+const main=$('main'),up=new Promise(ok=>{const t=setInterval(()=>{if(main.dataset.ready==='true'||(document.querySelector('.sample')&&!$('#cover').hidden)){clearInterval(t);ok()}},150)})
+let q;for(const [id,t] of [['compare','Compare the two schemes'],['cost','Budget and schedule'],['inspect','This finish, up close'],['brush','Paint it on by hand'],['play','Walk me through'],['undo','Undo'],['redo','Redo'],['save','Save or share'],['role','Client or architect']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}
+const room=(label,n,pic)=>({label,pic:'/showrooms/coastal-house/specification/dock-'+pic+'.webp?v=1',go:()=>sel('#stop',n),is:()=>$('#stop').selectedIndex===n})
+q=quiet({name:'Room finishes',line:'Tap a wall, the floor or the sofa.',about:'An example house. Colours vary with light, so check a real sample. The prices are indicative, in New Zealand dollars.',wait:up.then(()=>({more:[acts],dock:[$('#swatches'),'|',room('Living room',0,'living'),room('Kitchen',1,'kitchen'),room('Bedroom',2,'bed'),'|',{label:'Change the light',icon:'sun',face:()=>$('#light').selectedIndex===1?'moon':'sun',hush:1,go:()=>sel('#light',$('#light').selectedIndex===1?0:1)}]}))})
+const pill=document.createElement('button');pill.type='button';pill.className='q-pill';pill.innerHTML='<b></b><span></span>';pill.onclick=()=>$('#cost').click();q.right.prepend(pill)
+let used=false;$('#view').addEventListener('pointerup',()=>{used=true},true);$('#swatches').addEventListener('click',()=>{used=true},true)
+const words=()=>{const d=$('#delta').textContent;pill.hidden=!/\d/.test(d);pill.firstChild.textContent=d.replace(/\.\d\d$/,'');pill.lastChild.innerHTML='Estuary over<br>Pumice';const on=$('#swatches [aria-checked=true]');if(used&&on){const [n,c]=on.getAttribute('aria-label').split(' · ');q.say($('#targetName').textContent+': '+n+(/\d/.test(c||'')?', '+c.replace('/m²',' a square metre'):''),3600)}}
+words();for(const id of ['#delta','#swatches','#targetName'])new MutationObserver(words).observe($(id),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-checked']})
+</script>
 </body>
 </html>

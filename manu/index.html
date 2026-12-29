@@ -23,10 +23,9 @@
 html.quiet main,html.quiet .atlas{height:100%!important;margin:0!important;padding:0!important}
 html.quiet .fg-stage{position:fixed!important;inset:0!important;height:auto!important;width:auto!important;max-height:none!important;margin:0!important;border-radius:0!important}
 html.quiet :is(.fg-top,.fg-dock,.fg-rail,.fg-credit,.fg-status,.fg-scale),html.quiet body>:not(.q,main,script,svg),html.quiet main>:not(.atlas){display:none!important}
-html.quiet .atlas>.fg-panel{display:none!important}
-.q-sheet .fg-panel{position:static!important;display:block!important;width:auto!important;max-height:none!important;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.q-sheet .fg-panel .chap-k{display:none}.q-sheet .fg-panel h1{font:600 27px/1.1 Instrument,system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 2px}
-.q-sheet .fg-panel :is(p,dd,summary){font-size:15.5px}
+html.quiet .atlas>.fg-panel{position:absolute!important;visibility:hidden!important;pointer-events:none!important;left:-9999px!important;display:block!important;width:300px!important}
+.q-sheet .told h2{font:600 27px/1.1 Instrument,system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 2px}.q-sheet .told p{font-size:15.5px;line-height:1.45;margin:0 0 10px;color:#5f4f5b}.q-sheet .told .latin{font-style:italic}
+.q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.q-sheet .q-acts :is(button,a){display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;text-decoration:none}
 .quiet .q-pill i{font-style:normal}
 </style>
 </head>
@@ -244,9 +243,11 @@ requestAnimationFrame(()=>requestAnimationFrame(start));
 <script type="module">
 import {quiet} from '/shared/quiet/quiet.mjs?v=1'
 const $=s=>document.querySelector(s),tabs=[...document.querySelectorAll('.fg-dock [role=tab]')]
-const q=quiet({name:'New Zealand birds',line:'Drag the bird to turn it.',about:'Drawn live in your browser. Not photographs.',more:['.fg-panel'],dock:[...tabs.map(t=>({label:t.textContent.trim(),hush:1,pic:t.querySelector('img').getAttribute('src'),go:()=>t.click(),is:()=>t.getAttribute('aria-selected')==='true'})),'|',{label:'Dusk',face:()=>$('#plate-light').getAttribute('aria-pressed')==='true'?'moon':'sun',icon:'sun',hush:1,go:()=>$('#plate-light').click()}]})
+const told=document.createElement('div');told.className='told';told.innerHTML='<h2 lang="mi"></h2><p class="latin"></p><p></p><p></p><div class="q-acts"><button type="button">Look closely</button><button type="button">Same scale</button><a href="">More about this bird</a></div>'
+const [big,latin,what,facts,acts]=told.children;acts.children[0].onclick=()=>$('#plate-detail').click();acts.children[1].onclick=()=>$('#plate-shared').click()
+const q=quiet({name:'New Zealand birds',line:'Drag the bird to turn it.',about:'Drawn live in your browser. Not photographs.',more:[told],dock:[...tabs.map(t=>({label:t.textContent.trim(),hush:1,pic:t.querySelector('img').getAttribute('src'),go:()=>t.click(),is:()=>t.getAttribute('aria-selected')==='true'})),'|',{label:'Dusk',face:()=>$('#plate-light').getAttribute('aria-pressed')==='true'?'moon':'sun',icon:'sun',hush:1,go:()=>$('#plate-light').click()}]})
 const pill=document.createElement('div');pill.className='q-pill';pill.innerHTML='<b lang="mi"></b><span></span>';q.right.prepend(pill)
-const name=()=>{pill.firstChild.textContent=$('#atlas-name').textContent;pill.lastChild.textContent=$('#plate-length').textContent.replace(/^About /,'')};name();new MutationObserver(name).observe($('.fg-panel')||$('.q-sheet'),{subtree:true,childList:true,characterData:true})
+const name=()=>{const t=s=>$(s)?.textContent||'';big.textContent=pill.firstChild.textContent=t('#atlas-name');pill.lastChild.textContent=t('#plate-length').replace(/^About /,'');latin.textContent=t('#plate-latin');what.textContent=t('#plate-desc');facts.textContent=t('#plate-cue')+' '+t('#plate-habitat');acts.lastChild.href=$('#plate-lesson').getAttribute('href')};name();new MutationObserver(name).observe($('.fg-panel'),{subtree:true,childList:true,characterData:true,attributes:true})
 </script>
 </body>
 </html>
