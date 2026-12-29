@@ -194,5 +194,7 @@ export function fitSay(r){
 }
 export const nightSay=({name,h,md})=>`${cap(called(name))} at ${clock(h)} ${when(md)}, with the lamps on.`
 export const madeSay='The walls, the windows, the deck and the land are from the plans. The furniture, the colours and the garden are ours.'
+/** an answer in one line, for over the picture: the first sentence, with the one after it when the first is only a yes or a no */
+export const brief=t=>{const p=String(t).replace(/([.!?]) (?=[A-Z])/g,'$1\n').split('\n'),n=/^(Yes|No|Not in the \w+)\.$/.test(p[0])&&p[1]?2:1;return p.slice(0,n).join(' ').replace(/, with a little (more )?at [^,.]+\.$/,'.')}
 /** what it says when it cannot answer */
 export const NO={what:'That one’s beyond it. It knows this house’s light, its colours and its sizes.',cost:'No prices in here. The drawings don’t have any, and it won’t guess.',heat:'It follows light, not heat, so it can’t say yet.',view:'It can’t judge a view yet. It can take you to the window.',rules:'That’s one for the council or your architect. It only knows the house.'}

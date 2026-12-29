@@ -1,7 +1,7 @@
 // Ask the house: a question in, and the answer done in front of you. What was meant and how it is put are in ask-words.mjs; the working out, and everything
 // that moves in the house, is the viewer's (src/twin/light/asked.ts). This is the page's side: the box to type in, what is said, the strip, the swatches
 // and the things to press, where you stand to see it, and the labels that sit on the picture.
-import*as W from'./ask-words.mjs?v=1'
+import*as W from'./ask-words.mjs?v=2'
 const $=id=>document.getElementById(id),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),root=document.documentElement,body=document.body,stage=document.querySelector('.stage'),canvas=$('c')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),wait=ms=>new Promise(r=>setTimeout(r,ms)),params=new URLSearchParams(location.search),inpage=root.classList.contains('inpage')
 const panel=$('askPanel'),box=$('askIn'),by=$('askBy'),said=$('askA'),tags=$('askTags')
@@ -38,7 +38,7 @@ async function best(i){const f=await E.sun(i);if(i<0)return fair(f);const p=f.pa
 async function shown(i,me,within=1.6){const h=await best(i);if(me!==turn)return false;if(E.lit||Math.abs(E.h-h)>within){await E.rest(h);if(me!==turn)return false}if(i>=0&&await E.dim(i)&&me===turn)await E.lamps(E.h,1);return me===turn}
 
 // ---- what is said
-function say(text,q){body.classList.remove('ask-wait');said.textContent=text;if(q!==undefined)$('askQ').textContent=q}
+function say(text,q){body.classList.remove('ask-wait');said.textContent=W.brief(text);if(q!==undefined)$('askQ').textContent=q}
 /** what is painted, and what it was called: one of them after another */
 const worn=new Map()
 const button=(text,act,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=act;return b}
@@ -60,10 +60,11 @@ const NEXT={
 const second=()=>{const b=names.filter(n=>/bed/i.test(n));return W.called(b[1]??b[0]??'bedroom')}
 /** whether this house has what a question is about */
 const able=(t,q0)=>{const s=t.toLowerCase();if(/bed/.test(s)&&!names.some(n=>/bed/i.test(n))||/deck/.test(s)&&E.deck===null||/kitchen/.test(s)&&!names.some(n=>/kitchen/i.test(n))||/living/.test(s)&&!names.some(n=>/living|lounge|family/i.test(n)))return false;const q=W.meant(t,{rooms:names,here:E.room,last:q0??last});return q.kind!=='paint'||E.find(q.thing).length>0}
-/** six things to press, each a picture of its own answer, and the one question that follows on from the last */
+/** six things to press, each a picture of its own answer. The one question that follows on from the last waits in the box, and the arrow asks it */
 const PICS=[['Where does the sun land?','sun',q=>['sun','most','ends'].includes(q.kind)],['Make the kitchen navy','navy',q=>q.kind==='paint'],['Would a three metre table fit?','table',q=>q.kind==='fit'&&q.put!=='piano'],['Would a piano fit?','piano',q=>q.put==='piano'],['How big is the living room?','size',q=>q.kind==='size'],['What’s it like at night?','night',q=>q.kind==='night']]
 const pic=([t,f,is],q)=>{const b=button('',()=>ask(t),'pic'),i=new Image(52,52);i.src=`media/ask-dock-${f}.webp?v=1`;i.alt='';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',String(!!q&&is(q)));b.append(i);return b}
-function next(q){const asked=(q?.said??''),then=q?(NEXT[q.kind]??NEXT.no)(q).filter(t=>W.tidyUp(t)!==asked&&able(t,q)&&!PICS.some(p=>p[0]===t))[0]:null;$('askTry').replaceChildren(...PICS.filter(([t])=>able(t,q)).map(p=>pic(p,q)),...(then?[button(then,()=>ask(then),'then')]:[]));$('askTry').scrollLeft=0}
+let hint=''
+function next(q){const asked=(q?.said??''),then=q?(NEXT[q.kind]??NEXT.no)(q).filter(t=>W.tidyUp(t)!==asked&&able(t,q)&&!PICS.some(p=>p[0]===t))[0]:null;hint=then??'';box.placeholder=hint||'Ask the house';$('askTry').replaceChildren(...PICS.filter(([t])=>able(t,q)).map(p=>pic(p,q)));$('askTry').scrollLeft=0}
 
 // ---- the strip: how much of the floor the sun is on, all day; drag along it and the day goes with you
 let day=null
@@ -172,7 +173,7 @@ async function ask(text,known){
  try{await(DO[q.kind]??DO.no)(q,me)}catch(e){console.warn('that could not be answered',e);if(me===turn)say('Something went wrong working that out. Try asking it another way.')}
  if(me!==turn||!on)return;busy(false);body.classList.remove('ask-wait');if(q.kind!=='no')last=q;next(q)
 }
-$('askForm').addEventListener('submit',e=>{e.preventDefault();ask(box.value)});box.addEventListener('focus',()=>{typing++;if(box.dataset.own){box.value='';delete box.dataset.own}});box.addEventListener('input',()=>{typing++;delete box.dataset.own})
+$('askForm').addEventListener('submit',e=>{e.preventDefault();ask(box.value.trim()||hint)});box.addEventListener('focus',()=>{typing++;if(box.dataset.own){box.value='';delete box.dataset.own}});box.addEventListener('input',()=>{typing++;delete box.dataset.own})
 /** left alone, it asks something itself */
 async function first(){const me=++typing;await wait(700);for(let i=1;i<=FIRST.length;i++){if(me!==typing||!on)return;box.dataset.own=1;box.value=FIRST.slice(0,i);await wait(FIRST[i-1]===' '?70:34)}await wait(420);if(me!==typing||!on)return;delete box.dataset.own;ask(FIRST)}
 
@@ -201,7 +202,7 @@ if(inpage)addEventListener('message',e=>{if(e.source!==parent||e.origin!==locati
 /** `straight`: the page came here first, so nothing has been drawn yet */
 export async function open(straight=false){
  if(on||opening)return false;app=window.__twin;if(app?.traced&&!app.traced.plan){opening=true;await Promise.race([app.followed(),wait(6e4)]);opening=false}
- E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say('Ask me anything about this room.','');next(null)
+ E=app?.asking?.();if(!E)return false;on=true;names=E.layout.rooms.map(r=>r.name);last=null;spot=null;md='12-21';back={eye:app.camera.position.clone(),look:app.controls.target.clone()};app.pickHook=()=>true;app.orbitOn=false;body.classList.add('asking','ask-busy');panel.hidden=false;tags.hidden=false;offer('');say('Tap a picture, or ask.','');next(null)
  if(!straight){root.classList.add('blink');await wait(200)}app.paused=true;await E.enter(9.25,md);const v=await where(main(),'sun');app.camera.position.set(...v.eye);app.controls.target.set(...v.look);app.controls.update();E.ready(true);await app.prime();E.ready(false);app.updateInterior(9)
  if(!on)return false;app.paused=false;app.wake(2);await app.drawn();if(!on)return false;was=0;requestAnimationFrame(tick);root.classList.remove('blink');root.classList.add('live');busy(false);const q=queued??params.get('q');queued=null;if(q)ask(q);else if(!calm.matches)first();else ask(FIRST);return true
 }

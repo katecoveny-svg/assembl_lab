@@ -20,7 +20,7 @@
     const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=dd9a8c1e8359' : 'src/app.mjs?v=front1'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=dd9a8c1e8359' : 'src/app.mjs?v=front2'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed
@@ -55,7 +55,7 @@
         '/shared/garden/bark.mjs?v=plates2',
         '/shared/garden/woodland.mjs?v=plates2',
         '/shared/design/nz-finishes.mjs',
-        '/shared/design/studio.mjs?v=daylight13',
+        '/shared/design/studio.mjs?v=daylight14',
         'src/scene.mjs?v=daylight13',
         'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
       ]

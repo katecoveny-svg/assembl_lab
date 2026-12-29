@@ -146,9 +146,9 @@ leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).cli
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
 // ---- slow light: one lamp, and its light let across at a walk ----
-const slow=()=>import('./slow.mjs?v=4'),slowFirst=new URLSearchParams(location.search).has('slow')
+const slow=()=>import('./slow.mjs?v=5'),slowFirst=new URLSearchParams(location.search).has('slow')
 // ---- ask the house: a question in, and the answer done in front of you ----
-const ask=()=>import('./ask.mjs?v=1'),askFirst=new URLSearchParams(location.search).has('ask')
+const ask=()=>import('./ask.mjs?v=2'),askFirst=new URLSearchParams(location.search).has('ask')
 $('goAsk').addEventListener('click',async()=>{if(!app)return;if(app.playing)play.click();if(app.walk.on)walk.click();if(open())shut();const m=await ask();if(!await m.open())say(status,'This only works on a home drawn from a plan.');lift()})
 addEventListener('assembl:askshut',()=>{frame();lift();for(const b of places.children)if(b.getAttribute('aria-pressed')==='true')b.focus({preventScroll:true})})
 new MutationObserver(()=>{if(app){frame();lift()}}).observe($('askPanel'),{attributes:true,attributeFilter:['hidden']})
