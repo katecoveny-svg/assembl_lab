@@ -828,11 +828,11 @@
     "tank",
     "aquarium"
    ],
-   "poster": "/lab/ui/tiles/aquarium.webp",
+   "poster": "/lab/ui/tiles/aquarium-stone.webp",
    "poster_w": 1280,
    "poster_h": 800,
    "alt": "A planted aquarium with dark stones, driftwood and a school of small fish",
-   "compact": "/lab/ui/tiles/aquarium-s.webp"
+   "compact": "/lab/ui/tiles/aquarium-stone-s.webp"
   },
   {
    "slug": "mammograms",
