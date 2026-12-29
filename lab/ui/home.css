@@ -88,74 +88,46 @@ body.roam .journey{touch-action:pan-y}
 .paper .open{background:#33212f;color:#fff}
 .resting .sheet{display:none}
 
-/* What came out last: four films of the tools at work (home.js), each over a still of its own first picture. The second pair starts level with the heading. */
-.new,.more{position:relative;z-index:4;background:#f9f6f2;padding:clamp(70px,14svh,150px) var(--lib-gut) clamp(60px,12svh,130px)}
-.lib-home :is(.new,.more) h2{font-size:clamp(46px,min(7.4vw,14svh),132px);font-weight:340;letter-spacing:-.056em;line-height:.96;margin-bottom:clamp(32px,7svh,84px);max-width:9ch}
-.new{display:grid;gap:52px;padding-bottom:0}
-.new>div{display:grid;gap:52px;align-content:start}
-.new h2+a{margin-top:-52px}
-.new a{display:grid;gap:7px;text-decoration:none}
-.film{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;margin-bottom:11px;border-radius:10px;background:#eadcdf}
-.film img,.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* What came out last, and more: one wall of pictures, each with its name on it, and a film of itself where there is one (home.js). */
+.wall{position:relative;z-index:4;background:#f9f6f2;padding:clamp(64px,12svh,130px) var(--w) clamp(44px,8svh,90px);--w:clamp(10px,1.1vw,20px)}
+.lib-home .wall h2{margin:0 0 clamp(20px,4svh,46px) calc(var(--lib-gut) - var(--w));font-size:clamp(46px,min(7.4vw,14svh),132px);font-weight:340;letter-spacing:-.056em;line-height:.96}
+.lib-home .wall ul+h2{margin-top:clamp(56px,12svh,130px)}
+.wall ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--w)}
+.wall a:has(.film){position:relative;display:block;height:clamp(230px,27vw,580px);border-radius:clamp(14px,1.4vw,26px);overflow:hidden;background:#eadcdf;text-decoration:none}
+.film,.film :is(img,video){position:absolute;inset:0;width:100%;height:100%}
+.film :is(img,video){object-fit:cover}
+.film[data-film=garden] :is(img,video){object-position:100% 50%}/* its price is in the corner */
 .film video{opacity:0;transition:opacity .5s}
 .film.on video{opacity:1}
-.film:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #33212f1a}
-.lib .new a:focus-visible{outline:0}
-.lib .new a:focus-visible .film{outline:2px solid #33212f;outline-offset:4px}
+.wall strong{position:absolute;left:clamp(10px,.9vw,18px);bottom:clamp(10px,.9vw,18px);max-width:calc(100% - 20px);display:flex;flex-direction:column;justify-content:center;min-height:clamp(48px,3.5vw,62px);padding:0 1.1em .06em;border-radius:31px;background:#f9f6f2;font-size:clamp(18px,1.45vw,27px);font-weight:500;line-height:1.15;letter-spacing:-.025em;transition:background .3s,color .3s}
+.wall small{font-size:13px;font-weight:400;letter-spacing:0}
+.lib .wall a:focus-visible{outline:2px solid #33212f;outline-offset:3px}
 .films .motion{box-shadow:0 0 0 1px var(--lib-line)}
-@media(min-width:700px){
- .new{grid-template-columns:5fr 6fr;column-gap:clamp(22px,3vw,54px)}
- .new>div{gap:clamp(44px,8svh,84px)}
- .new h2+a{margin-top:calc(-1*clamp(44px,8svh,84px))}
-}
-/* The rest: each name with its picture set into the line. The picture opens out beside the pointer (agency-home/showcase/peek.js). */
-.more ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--lib-line)}
-.more li{border-top:1px solid var(--lib-line)}
-.more li a{position:relative;display:grid;grid-template-columns:1.2fr 1fr auto;gap:6px 30px;align-items:center;padding:clamp(16px,2.6svh,28px) 0;text-decoration:none;transition:padding .5s cubic-bezier(.2,.8,.2,1)}
-.new strong,.more strong{font-weight:400;font-size:clamp(25px,2.7vw,46px);line-height:1.08;letter-spacing:-.043em}
-.new a>span:not(.film),.more li a>span{color:#756771;font-size:clamp(15px,1.2vw,19px);line-height:1.4}
-.more svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.3}
-.more li img{object-fit:cover;border-radius:10px}
-.peek{position:fixed;left:0;top:0;z-index:7;width:min(38vw,660px);aspect-ratio:16/10;border-radius:14px;overflow:hidden;pointer-events:none;opacity:0;scale:.93;background:#eadcdf;box-shadow:0 30px 70px -22px rgb(51 33 47/.42);transition:opacity .22s,scale .5s cubic-bezier(.2,.85,.25,1)}
-.peek.on{opacity:1;scale:1}
-.peek img{position:absolute;inset:-4%;width:108%;height:108%;max-width:none;object-fit:cover;opacity:0;transition:opacity .3s}
-.peek img.on{opacity:1}
-.peek p{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);margin:0;padding:.62em 1.05em;border-radius:22px;background:#f9f6f2;color:#33212f;font-size:clamp(14px,1.05vw,17px);line-height:1.3;letter-spacing:-.012em}
-@media(hover:hover) and (pointer:fine) and (min-width:900px){
- .more ul{--t:clamp(34px,min(4.4vw,8svh),88px)}
- .more li a{grid-template-columns:auto 1fr auto;column-gap:clamp(20px,1.9vw,38px);padding:clamp(12px,1.9svh,22px) 0}
- .more strong{font-size:var(--t);line-height:1.08;letter-spacing:-.052em}
- .more li img{width:calc(var(--t)*2.7);height:calc(var(--t)*.88);border-radius:calc(var(--t)*.15);transition:opacity .25s,scale .45s cubic-bezier(.2,.85,.25,1)}
- .more svg{order:1;width:28px}
- .more li a>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- .more li a.peeked{padding-left:22px}
- .more li a.peeked img{opacity:0;scale:.86}
- .more ul:has(.peeked) a:not(.peeked){opacity:.4}
-}
-/* No pointer to follow, so each picture sits above its name and the whole of it is the link. */
-@media(hover:none),(pointer:coarse),(max-width:899px){
- .peek{display:none}
- .more ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:52px 28px;border:0}
- .more li{border:0}
- .more li a{grid-template-columns:1fr;gap:7px;padding:0}
- .more li img{order:-1;width:100%;height:auto;aspect-ratio:16/10;margin-bottom:11px;background:#eadcdf;outline:1px solid #33212f1a;outline-offset:-1px}
- .new strong,.more strong{font-size:clamp(28px,7.4vw,34px);text-wrap:balance}
- .new a>span:not(.film),.more li a>span{font-size:17px;line-height:1.42;max-width:34ch;color:#5d4b58;text-wrap:pretty}
- .more svg{display:none}
-}
-.everything{display:inline-flex;align-items:center;min-height:52px;margin-top:clamp(30px,6svh,60px);padding:0 1.6em;border:1px solid #33212f66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:background .35s,color .35s}
+@media(hover:hover){.film{transition:scale .9s cubic-bezier(.2,.75,.25,1)}.wall a:hover .film{scale:1.04}.wall a:hover strong{background:#33212f;color:#fff}}
+@media(min-width:1000px){.wall ul{grid-template-columns:repeat(12,minmax(0,1fr))}.wall li{grid-column:span var(--s,4)}.wall .big a{height:clamp(300px,41vw,860px)}.wall .small a{height:clamp(200px,20vw,430px)}}
+@media(min-width:700px) and (max-width:999px){.wall ul{grid-template-columns:1fr 1fr}.wall li:last-child:nth-child(odd){grid-column:span 2}.wall a:has(.film){height:44vw}}
+@media(max-width:699px){.wall ul{grid-template-columns:1fr 1fr}.wall li{grid-column:span 2}.wall a:has(.film){height:86vw}.wall strong{font-size:21px;min-height:50px}.wall .small{grid-column:span 1}.wall .small a{height:54vw}.wall .small strong{left:8px;bottom:8px;max-width:calc(100% - 16px);min-height:42px;padding:.45em .95em .5em;border-radius:22px;font-size:16px}}
+.everything{display:inline-flex;align-items:center;min-height:52px;margin:clamp(26px,5svh,52px) 0 0 calc(var(--lib-gut) - var(--w));padding:0 1.6em;border:1px solid #33212f66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:background .35s,color .35s}
 @media(hover:hover){.lib .everything:hover{background:#33212f;color:#fff}}
 
-.lib-home .lib-close{position:relative;z-index:4;margin-top:-1px;/* no seam for the picture behind to show through */background:#f1eae9;border-top:0;padding-top:clamp(60px,12svh,140px)}
-.lab-contact{display:grid;gap:20px;justify-items:start;margin-bottom:clamp(50px,10svh,110px)}
-.lib-home .lib-close h2{font-size:clamp(44px,min(6.6vw,13svh),120px);font-weight:340;letter-spacing:-.055em;line-height:.98;max-width:12ch}
-.lab-contact p{margin:0;color:#5d4b58;font-size:clamp(17px,1.4vw,22px);line-height:1.45;max-width:36ch}
-.lib-home .lib-foot{font:400 14px/1.45 var(--lib-sans);letter-spacing:0}
-.lib-home :is(.lib-foot,.lib-fold p){color:#5d4b58}
-.lab-contact .lib-btn{min-height:54px;padding:0 1.7em;font-size:clamp(17px,1.2vw,18px);background:#33212f;border-color:#33212f;color:#fff!important}
+.wall .lib-fold{margin:clamp(26px,5svh,52px) calc(var(--lib-gut) - var(--w)) 0}
+/* The end, from the stern: the same evening, live again behind the last of the paper (home.js), or a picture of that view. */
+.lib-home .lib-close{position:relative;z-index:4;isolation:isolate;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;scroll-margin-top:-2px;min-height:100lvh;padding:0 var(--lib-gut) max(18px,env(safe-area-inset-bottom));border:0;background:none;text-align:center}
+.lib-close>.still{position:sticky;inset:0 auto auto;flex:none;width:100vw;height:100lvh;margin-bottom:-100lvh}
+.sea .lib-close>.still{opacity:0}
+.lab-contact{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:40px;padding:max(98px,13.4svh) 0 clamp(18px,4svh,40px)}
+.lib-home .lib-close h2{max-width:15ch;font-size:min(6.9vw,11.4svh);font-weight:340;letter-spacing:-.052em;line-height:1;text-wrap:balance}
+.lab-contact .lib-btn{min-height:64px;padding:0 1.8em;font-size:clamp(18px,1.35vw,22px);background:#33212f;border-color:#33212f;color:#fff!important}
+.lib-home .lib-foot{justify-content:center;gap:0 18px;width:max-content;max-width:100%;margin:0;padding:0 20px;border:0;border-radius:24px;background:#f9f6f2;color:#5d4b58;font:400 15px/1.45 var(--lib-sans);letter-spacing:0}
+.lib-home .lib-foot a{display:inline-flex;align-items:center;min-height:46px;margin:0;font:inherit}
+.lib-home .lib-fold p{color:#5d4b58}
+.shore .motion{visibility:visible!important}
+.lib-home.shore .lib-nav{background:linear-gradient(#fff7ef6b,transparent);box-shadow:none}
 
 @media(max-height:560px) and (min-aspect-ratio:1/1){.title p{display:none}.say p{display:none}}
 @media(max-aspect-ratio:1/1){
+ .lab-contact{padding-top:max(92px,12.5svh)}
+ .lib-home .lib-close h2{font-size:min(13.4vw,8.2svh);line-height:.98}
  .title{padding:max(92px,12.5svh) var(--lib-gut) 0}
  .lib-home .title h1{font-size:min(15.5vw,9.2svh)}
  .title p{margin:1.8svh auto 0;max-width:31ch}
@@ -169,6 +141,8 @@ body.roam .journey{touch-action:pan-y}
  .stop[data-stop='4']{--shade:.28}
 }
 @media(max-width:620px){
+ .lib-foot>span{display:none}
+ .lib-home .lib-foot{align-self:flex-start;gap:0 11px;max-width:calc(100% - 52px);padding:0 13px;font-size:13.5px}
  .lib-home .lib-nav,.lib-home .lib-nav__in{height:auto}
  .lib-home .lib-nav__in{padding-block:max(12px,env(safe-area-inset-top),2.4svh) 12px}/* where the homepage has it */
  .lib-home .lib-nav__in{gap:14px}

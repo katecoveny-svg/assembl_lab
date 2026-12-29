@@ -7,12 +7,14 @@ import {unpack as readSpec,pack as writeSpec,ledger,money,lightNames,brief as sp
 
 const $=id=>document.getElementById(id)
 const servicesByName={
+  'Agents':'AI agents',
   'AI agents':'AI agents',
   'Enquiries and quotes':'help with enquiries and quotes',
   'Customer tools':'a tool for our customers',
   '3D showroom':'an interactive 3D showroom',
   'Plans and property':'plans and property',
   'Live data':'live data people can use',
+  'Strategy':'AI strategy',
   'AI strategy':'AI strategy',
   'Campaign':'a campaign'
 }

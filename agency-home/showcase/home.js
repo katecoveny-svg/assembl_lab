@@ -4,8 +4,8 @@
 import {views} from './views.js?v=2'
 import {closer} from './closer.js?v=1'
 import {listen} from './click.js?v=1'
-import {peek} from './peek.js?v=1'
-import {contact} from './world/brief.js?v=work9'
+import {peek} from './peek.js?v=2'
+import {contact} from './world/brief.js?v=work10'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 contact(()=>$('ask').scrollIntoView({block:'start'}))
 const offer=$('offer')
@@ -13,7 +13,7 @@ $('services').onclick=()=>{offer.showModal();offer.scrollTop=0}
 offer.querySelector('.close').onclick=()=>offer.close()
 if(location.hash==='#what')$('services').click()
 
-const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold'),arrival=journey.querySelector('.arrival'),stops=[...journey.querySelectorAll('.stop')],sheet=$('useful'),body=document.body
+const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold'),arrival=journey.querySelector('.arrival'),stops=[...journey.querySelectorAll('.stop')],sheet=$('useful'),end=$('last'),body=document.body
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),low=matchMedia('(pointer:coarse)').matches||innerWidth<780
 let scene=null,asked=false,paused=calm.matches,job=0,last=0,clock=0,entry=0,at=null,size='',scale=1,slow=0,paint=1
 let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[],why='loading'
@@ -37,10 +37,13 @@ function where(y){
 function wake(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
 function frame(t){
  job=0
- const h=hold.clientHeight,cover=sheet.getBoundingClientRect().top,past=!paused&&cover<=0,talking=!!document.querySelector('dialog[open]')
+ const h=hold.clientHeight,cover=sheet.getBoundingClientRect().top,foot=end.getBoundingClientRect().top,talking=!!document.querySelector('dialog[open]')
+ // Under the last of the paper the evening is there again, looking out to sea. That view has everything in it, so it waits for all of it.
+ const out=!paused&&cover<=0&&foot<h,sea=out&&!!scene&&able(scene),past=!paused&&cover<=0&&!sea
  hold.classList.toggle('past',past)
  body.classList.toggle('contacting',cover<Math.max(h*.1,84))
- body.classList.toggle('asking',$('ask').getBoundingClientRect().top<h*.2)
+ body.classList.toggle('shore',foot<60)
+ body.classList.toggle('sea',sea)
  const took=t-last,dt=last?Math.min(.09,took*.001):.016;last=t
  const goal=paused?0:where(scrollY)
  // The camera glides to where the page is, so a wheel's steps never show.
@@ -51,7 +54,7 @@ function frame(t){
  // Words come up where they will stay, once the page is holding them, so none slide past the buttons.
  for(const[i,s]of stops.entries())s.style.setProperty('--say',paused?1:ease((at-(i+1-.15))/.09)*(i<stops.length-1?1-ease((at-(i+1+.13))/.12):1))
  if(past)return
- const seen=!!scene&&able(scene,paused?0:at)
+ const seen=sea||!!scene&&able(scene,paused?0:at)
  if(!seen){pictures.show(paused?0:at);hold.classList.remove('live');whole=false}
  if(seen&&!talking){
   if(!paused){
@@ -65,8 +68,8 @@ function frame(t){
   // It starts exactly where the still is, then begins to breathe.
   const wakes=paused?0:ease(entry/3)
   // Steady while you are looking closely at something.
-  const look=hand.step(dt,paused),hush=wakes/look.zoom
-  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  const look=sea?{zoom:1,x:0,y:0,turn:w>H?-1:-.55}:hand.step(dt,paused),hush=wakes/look.zoom
+  try{const drawn=scene.draw(clock,sea?0:at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);if(!sea)hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){fell(e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  gauge(dt)
@@ -112,16 +115,21 @@ function setMotion(value){
 motion.onclick=()=>setMotion(!paused)
 calm.addEventListener('change',()=>setMotion(calm.matches))
 listen({ticks:'.tools a,.try button,.chips button'})
+// The pictures over the box say their names in the line above them.
+const picks=$('picks'),wants=[...$('ask').querySelectorAll('.chip-btn')],invite=picks.textContent,called=b=>b.textContent.trim()
+function name(over){const on=wants.filter(b=>b.getAttribute('aria-pressed')==='true').map(called);if(over&&!on.includes(called(over)))on.push(called(over));picks.textContent=on.join(' + ')||invite}
+for(const b of wants){b.onpointerenter=e=>{if(e.pointerType==='mouse')name(b)};b.onpointerleave=b.onblur=()=>name();b.onfocus=()=>{if(b.matches(':focus-visible'))name(b)};b.addEventListener('click',()=>name())}
+addEventListener('hashchange',()=>name());name()
 
 // The view leans with the pointer, and the water answers it.
 addEventListener('pointermove',e=>{
  if(paused||e.pointerType==='touch')return
  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
- if(at<.5&&dy>.08&&e.timeStamp-ripple>160&&!e.target.closest('a,button')){scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,.52);ripple=e.timeStamp}
+ if((at<.5||body.classList.contains('sea'))&&dy>.08&&e.timeStamp-ripple>160&&!e.target.closest('a,button,textarea,#useful')){scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,.52);ripple=e.timeStamp}
 },{passive:true})
 document.documentElement.addEventListener('pointerleave',()=>{dx=dy=0})
 addEventListener('pointerdown',e=>{
- if(paused||at>=.6&&at<3.7||e.target.closest('a,button,dialog,#useful,.end'))return
+ if(paused||!body.classList.contains('sea')&&at>=.6&&at<3.7||e.target.closest('a,button,textarea,dialog,#useful'))return
  scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5)
 })
 addEventListener('scroll',()=>{

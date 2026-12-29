@@ -4,9 +4,8 @@
 import {views} from '/agency-home/showcase/views.js?v=2'
 import {closer} from '/agency-home/showcase/closer.js?v=1'
 import {listen} from '/agency-home/showcase/click.js?v=1'
-import {peek} from '/agency-home/showcase/peek.js?v=1'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
-const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),fresh=document.querySelector('.new')
+const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),fresh=document.querySelector('.wall'),end=document.querySelector('.lib-close')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
@@ -44,7 +43,9 @@ function where(y){
 function frame(t){
  job=0
  const h=hold.clientHeight,cover=sheet.getBoundingClientRect(),list=fresh.getBoundingClientRect()
- const past=!paused&&list.top<=0
+ // Under the last of the paper the evening is there again, from the stern. Everything is in that view, so it waits for all of it.
+ const foot=end.getBoundingClientRect().top,sea=!paused&&list.top<=0&&foot<h&&!!scene&&able(scene),past=!paused&&list.top<=0&&!sea
+ body.classList.toggle('sea',sea);body.classList.toggle('shore',foot<60)
  hold.classList.toggle('past',past)
  if(document.hidden)return
  const dt=last?Math.min(.09,(t-last)*.001):.016,took=t-last;last=t
@@ -58,7 +59,7 @@ function frame(t){
  body.classList.toggle('on-paper',!paused&&cover.top<40&&cover.bottom>40||list.top<40)
  body.classList.toggle('films',list.top<40&&list.bottom>h*.6)
  // Whether there is sky behind the header, or a ceiling.
- const seen=!!scene&&able(scene,paused?0:at),place=paused?where(scrollY):at,under=(a,b)=>place>a&&place<b
+ const seen=sea||!!scene&&able(scene,paused?0:at),place=paused?where(scrollY):at,under=(a,b)=>place>a&&place<b
  body.classList.toggle('indoors',seen?under(.85,1.38)||under(2.35,3.735):under(.48,1.48)||under(2.48,3.79))
  arrival.style.setProperty('--fade',paused?1:1-ease((at-.10)/.20))
  // Words come up where they will stay, once the page is holding them.
@@ -76,8 +77,8 @@ function frame(t){
   const k=1-Math.exp(-dt*4.6);px+=(dx-px)*k;py+=(dy-py)*k
   const wake=paused?0:ease(entry/3)
   // Steady while you are looking closely at something.
-  const look=hand.step(dt,paused),hush=wake/look.zoom
-  try{const drawn=scene.draw(clock,at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  const look=sea?{zoom:1,x:0,y:0,turn:w>H?-.55:-.25}:hand.step(dt,paused),hush=wake/look.zoom
+  try{const drawn=scene.draw(clock,sea?0:at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);if(!sea)hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){console.warn('Journey shown as pictures',e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
@@ -119,7 +120,7 @@ addEventListener('pointermove',e=>{
  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
 },{passive:true})
 document.documentElement.addEventListener('pointerleave',()=>{dx=dy=0})
-addEventListener('pointerdown',e=>{if(!paused&&at<.6&&!e.target.closest('a,button'))scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5)})
+addEventListener('pointerdown',e=>{if(!paused&&(at<.6||body.classList.contains('sea'))&&!e.target.closest('a,button,.wall'))scene?.disturb(e.clientX/innerWidth,e.clientY/innerHeight,1.5)})
 addEventListener('scroll',()=>{
  const step=scrollY-before
  if(Math.abs(step)>6){body.classList.toggle('tucked',step>0&&scrollY>innerHeight*1.2);before=scrollY}
@@ -160,5 +161,5 @@ const films=[...document.querySelectorAll('.film[data-film]')].map(box=>{
  return f
 })
 
-peek(document.querySelector('.more ul'));listen({ticks:'.more li a,.new a,.try button'})
+listen({ticks:'.wall a,.try button'})
 paused=!paused;setMotion(!paused)
