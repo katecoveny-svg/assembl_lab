@@ -11,6 +11,7 @@ import { finishesPanel } from './finishesUI';
 import { setInteriorLights } from './fitout';
 import { fillSlots } from './library';
 import { planting, type Species, type Placement as PlantPlacement } from './plants';
+import { farHills, outside, rooms } from './places';
 import { bedPlanting, mulchBed, pathRibbon } from './landscape';
 import { twinMats } from './mats';
 import { early, scanSet, scanTex, scannedFinishes } from './scanned';
@@ -207,6 +208,8 @@ async function bush(trees: NonNullable<Terrain['trees']>, groundAt: (x: number, 
   g.userData = { kind: 'planting', name: 'Bush', source: 'survey', note: 'One crown per tree top in the LiDAR canopy; height and spread from the survey, colour from the aerial photo. Species are not identified by the survey: the forms shown (kānuka and broadleaf crowns, pōhutukawa in flower on the broadest, ponga beneath) are typical of regenerating coastal bush here and are proposed.' };
   return g;
 }
+/** what a plan is clad in until someone says: the drawings are silent on it */
+const PLAIN = { claddingProfile: 'metal', claddingColour: '#d9d3c7', claddingSaid: 'vertical profiled cladding, warm white (assumed)' };
 /** a finished building model, set on the plan model's frame: the model's front runs along +Z, so it is turned to put the downhill wall at x = 0 */
 async function asBuiltModel(a: NonNullable<PlanModel['asBuilt']>) {
   const gltf = await new GLTFLoader().loadAsync(a.glb), inner = gltf.scene, root = new THREE.Group();
@@ -624,7 +627,7 @@ async function chooser(app: App): Promise<{ input: Input; palette: string }> {
       <p>Drop a <b>PDF</b>, <b>JPEG / PNG</b> floor plan, <b>IFC</b>, <b>GLB / GLTF</b> or plan model. It opens as a measured 3D twin on real LINZ ground with specialist checks ready to run.</p>
       <div class="row wrap"><label class="pill solid" tabindex="0">Choose a file<input type="file" id="dropFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.json,.ifc,.glb,.gltf" hidden></label><a class="pill" href="?example=1" style="text-decoration:none;display:inline-flex;align-items:center">Try Waiheke sample</a><button class="pill" type="button" id="dropSample">Try 16A sample</button></div>
       <label class="slider">Finishes <select id="dropPalette">${Object.entries(PRESETS)
-        .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
+        .map(([k, v]) => `<option value="${k}"${k === 'cedar-charcoal' ? ' selected' : ''}>${v.name}</option>`)
         .join('')}</select></label>
       <details class="small" style="margin-top:10px"><summary>How it reads each format, and what leaves your browser</summary><p class="small">Drop a <b>PDF</b> or <b>JPEG / PNG</b> of a floor plan and the AI plan reader traces walls, openings and rooms into 3D. Drop a <b>plan model</b> (.json) to skip tracing. Drop an <b>IFC</b>, <b>GLB</b> or <b>GLTF</b> from Revit, ArchiCAD or Blender to inspect it directly on LINZ 1 m LiDAR ground with aerial imagery.</p><p class="small">Plan models, IFC, GLB and GLTF files stay in your browser. Vector PDFs are measured locally; raster PDFs and JPEGs ask your confirmation before sending a crop to the lab’s AI plan reader, which does not store it.</p></details>
       <p class="small" style="margin:10px 0 0"><a href="/architecture/">Open Architecture workspace</a> · <a href="/">assembl. lab</a></p>
@@ -779,6 +782,7 @@ export const projectPlan: Project = {
     let siteNorth: [number, number] | undefined;
     let terrain: Terrain | null = null;
     let bushObj: THREE.Object3D | null = null;
+    let scenery: THREE.Object3D | null = null;   // hills on the skyline, where the plan says nothing of the land
     const keys: Key[] = [];
     // an opened IFC or GLB: what its file says of its site, and how far it was moved to stand at the origin (scene = file + shift)
     let ifcInfo: IfcSiteInfo | null = null;
@@ -791,6 +795,8 @@ export const projectPlan: Project = {
       const fall = P.site?.fall;
       const T = P.site?.terrain;
       terrain = T ?? null;
+      // a plan read from a drawing says nothing of its land, its colours or where to look from
+      const nowhere = !T && !P.asBuilt && !P.views?.length;
       const plane = (x: number, z: number) => (T ? (inside(T, T.centre, x, z) || !T.far ? gridAt(T, T.centre, x, z) : gridAt(T.far, T.centre, x, z)) : fall ? fall.y + fall.slopeX * (x - fall.at[0]) + fall.slopeZ * (z - fall.at[1]) : 0);
       // pads under each footprint and its decks
       const pads: { x0: number; x1: number; z0: number; z1: number; y: number; poly?: [number, number][] }[] = [];
@@ -829,12 +835,12 @@ export const projectPlan: Project = {
         }
         const pl: Placement = { origin: [b.origin[0], -b.origin[1]], u: [1, 0], v: [0, -1], ffl: b.floorLevel ?? 0, bearing: 90 };
         app.log(`Generating ${b.name ?? b.id}…`);
-        const h = buildHome({ key: b.id, spec: b, placement: pl, limits: [], ground: groundAt, quality: q, finishes: fin, claddingSaid: (b as unknown as { finish?: { claddingSaid?: string } }).finish?.claddingSaid });
+        const h = buildHome({ key: b.id, spec: b, placement: pl, limits: [], ground: groundAt, quality: q, finishes: fin, claddingSaid: (b as unknown as { finish?: { claddingSaid?: string } }).finish?.claddingSaid ?? (nowhere ? PLAIN.claddingSaid : undefined) });
         model.add(h);
         h.updateMatrixWorld(true);
         box.expandByObject(h);
       }
-      { app.log('Loading scanned materials…'); try { const fin0 = (P.buildings[0] as unknown as { finish?: { claddingProfile?: string; claddingColour?: string } }).finish; await scannedFinishes(model, M.sets, fin0?.claddingProfile === 'metal' ? { cladding: 'metal', claddingColour: fin0.claddingColour ? new THREE.Color(fin0.claddingColour).getHex() : undefined } : {}); } catch (e) { console.warn('scanned materials unavailable; keeping the drawn ones', e); } }
+      { app.log('Loading scanned materials…'); try { const fin0 = (P.buildings[0] as unknown as { finish?: { claddingProfile?: string; claddingColour?: string } }).finish ?? (nowhere ? PLAIN : undefined); await scannedFinishes(model, M.sets, fin0?.claddingProfile === 'metal' ? { cladding: 'metal', claddingColour: fin0.claddingColour ? new THREE.Color(fin0.claddingColour).getHex() : undefined } : {}); } catch (e) { console.warn('scanned materials unavailable; keeping the drawn ones', e); } }
       app.log('Furnishing the rooms…');
       // a dropped plan is furnished entirely in code; only a finished building model still draws on the objects library
       if (P.asBuilt) await fillSlots(model);
@@ -896,7 +902,7 @@ export const projectPlan: Project = {
         }
         // where the rooms are, for the light traced through them (light/trace.ts)
         traced = {
-          layout: layoutOf(P.buildings.filter((b) => !isFreeform(b)) as never), house: model, around: () => [realGround ?? ground, landObj, bushObj, plantObj].filter((o): o is THREE.Object3D => !!o), groundAt: (x, z) => groundAt(x, -z),
+          layout: layoutOf(P.buildings.filter((b) => !isFreeform(b)) as never), mown: () => nowhere && !realGround, house: model, around: () => [realGround ?? ground, landObj, bushObj, plantObj].filter((o): o is THREE.Object3D => !!o), groundAt: (x, z) => groundAt(x, -z),
           built: (() => {
             const steps = (P.site?.features ?? []).filter((f) => f.pts?.length && f.kind !== 'boundary' && f.kind !== 'tree').map((f) => { const w = (f.width ?? 1) / 2 + 0.25, xs = f.pts.map((q) => q[0]), zs = f.pts.map((q) => q[1]); return [Math.min(...xs) - w, Math.max(...xs) + w, Math.min(...zs) - w, Math.max(...zs) + w]; });
             return (x: number, z: number) => pads.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || steps.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]);
@@ -974,7 +980,13 @@ export const projectPlan: Project = {
           const mid = (best.from + best.to) / 2, len = best.to - best.from, dist = Math.max(10, len * 1.35), ox = b0.origin[0], oz = b0.origin[1], y0 = b0.floorLevel ?? 0;
           const wm = best.axis === 'x' ? new THREE.Vector3(ox + mid, y0, oz + best.at) : new THREE.Vector3(ox + best.at, y0, oz + mid);
           const nrm = best.axis === 'x' ? new THREE.Vector3(0, 0, best.out) : new THREE.Vector3(best.out, 0, 0), along = new THREE.Vector3(-nrm.z, 0, nrm.x);
-          if (!(T?.views ?? P.views)?.length && !T) keys.unshift({ label: 'Hero', eye: wm.clone().addScaledVector(nrm, dist).addScaledVector(along, dist * 0.32).setY(y0 + 1.45), look: wm.clone().setY(y0 + 1.25) });
+          if (nowhere) {
+            // across the corner that has more glass round it
+            const end = (k: 1 | -1) => ws.filter((w) => w.axis !== best.axis && Math.sign((w.axis === 'x' ? along.z : along.x) * w.out) === k).reduce((t, w) => t + w.openings.reduce((n, o) => n + o.b - o.a, 0), 0), side = end(1) >= end(-1) ? 1 : -1;
+            const st = document.querySelector('.stage'), shape = (st?.clientWidth || innerWidth) / (st?.clientHeight || innerHeight), solid: THREE.Box3[] = []; for (const f of fitouts) for (const o of f.children) { const q = new THREE.Box3().setFromObject(o); if (!q.isEmpty() && q.max.x - q.min.x < 5 && q.max.z - q.min.z < 5) solid.push(q); }
+            keys.length = 0; keys.push(...outside(box, centre, y0, nrm, along, side as 1 | -1, shape >= 1 ? 42 : Math.min(62, 42 + (1 - shape) * 34), shape));
+            for (const b of P.buildings) if (!isFreeform(b)) keys.push(...rooms(b as never, solid, P.buildings.length > 1 ? 1 : 3));
+          }
           heroFront = { nrm, along };
           sunFace = nrm;
         }
@@ -1000,7 +1012,7 @@ export const projectPlan: Project = {
           app.onFrame.push((dt) => { tt += dt; for (const n of np.sway) { n.node.rotation.z = Math.sin(tt * 0.9 + n.phase) * n.amp; n.node.rotation.x = Math.cos(tt * 0.7 + n.phase * 1.3) * n.amp * 0.6; } });
         }
       }
-      if (!(T?.views ?? P.views)?.length) for (const b of P.buildings) {
+      if (!(T?.views ?? P.views)?.length && !(nowhere && keys.length > 2)) for (const b of P.buildings) {
         const ffl = b.floorLevel ?? 0;
         const o = new THREE.Vector3(b.origin[0], ffl, b.origin[1]);
         keys.push({ label: `${b.name ?? b.id} outside`, eye: o.clone().add(new THREE.Vector3(-3, 1.6, 14)), look: o.clone().add(new THREE.Vector3(5.4, 1.2, 3)) });
@@ -1092,7 +1104,7 @@ export const projectPlan: Project = {
       }
     }
     // ground: a lawn following the model's fall, cut to pads, fading to context
-    const R = input.kind === 'plan' ? Math.max(40, radius * 2.2) : Math.max(150, radius * 4);   // an IFC or GLB may go onto a 140 m square of LiDAR: the flat ground before it is as wide
+    const R = input.kind === 'plan' && terrain ? Math.max(40, radius * 2.2) : Math.max(150, radius * 4);   // an IFC or GLB may go onto a 140 m square of LiDAR: the flat ground before it is as wide
     const N = 160;
     const g = new THREE.PlaneGeometry(R * 2, R * 2, N, N);
     g.rotateX(-Math.PI / 2);
@@ -1105,6 +1117,7 @@ export const projectPlan: Project = {
     const ground = new THREE.Mesh(g, (input.kind === 'plan' && !terrain) || traceOpened ? hillsideMat(M.sets.lawn.tile) : M.lawn);
     ground.name = 'ground';
     ground.receiveShadow = true;
+    if (input.kind === 'plan' && !terrain && !input.plan.asBuilt) scenery = farHills(centre);
     ground.userData = { kind: 'terrain', name: 'Ground', source: 'assumed', note: 'From the plan model’s fall plane, or flat; not a survey.' };
     // the model carries its own ground (a site surface far wider than the building): the flat plane would fight it where they meet
     if (dressed?.ownGround) {
@@ -1221,7 +1234,7 @@ export const projectPlan: Project = {
       if (traceOpened && dressed) {
         const D = dressed, whole = wholeBox ?? box, tall = whole.max.y - whole.min.y;
         traced = {
-          house: model, around: () => [modelGround, contextRoot, ...D.layers.filter((l) => l.id === 'dress-planting').map((l) => l.object!)], groundAt: (x, z) => (onModelGround ? onModelGround.yAt(x, z) : D.level(x, z)), built: (x, z) => D.blocked(x, z),
+          mown: () => !onModelGround, house: model, around: () => [modelGround, contextRoot, ...D.layers.filter((l) => l.id === 'dress-planting').map((l) => l.object!)], groundAt: (x, z) => (onModelGround ? onModelGround.yAt(x, z) : D.level(x, z)), built: (x, z) => D.blocked(x, z),
           floors: [{ x0: whole.min.x, x1: whole.max.x, z0: whole.min.z, z1: whole.max.z, y: whole.min.y }],
           // two storeys may need four spaces one above another (below, above, a roof space and the sky); taller ones, six
           opened: { box: whole, deep: tall > 9 ? 6 : 4, lights: D.lights },
@@ -1284,7 +1297,8 @@ export const projectPlan: Project = {
       onChange: () => brandSuiteRef?.refresh(),
       opened: input.kind !== 'plan',
       // profiled metal on the drawings: the panel's nearest is ribbed steel in charcoal
-      drawn: input.kind === 'plan' && (input.plan.buildings[0] as unknown as { finish?: { claddingProfile?: string } } | undefined)?.finish?.claddingProfile === 'metal' ? { cladding: 'colorsteel-marine' } : undefined,
+      drawn: input.kind === 'plan' && (input.plan.buildings[0] as unknown as { finish?: { claddingProfile?: string } } | undefined)?.finish?.claddingProfile === 'metal' || scenery ? { cladding: 'colorsteel-marine' } : undefined,
+      planted: !!scenery,
     });
     const brandSuite = mountPracticeBrandAndAgents({
       app,
@@ -1320,6 +1334,7 @@ export const projectPlan: Project = {
     if (input.kind !== 'plan') layers.push({ id: 'context', label: 'Existing buildings', note: 'the site as it is now: LINZ building outlines, heights from LiDAR (or assumed where it does not reach); weatherboard or brick, roofs and windows proposed by rule, not surveyed', visible: true, object: contextRoot });
     if (input.kind !== 'plan') layers.push({ id: 'camera-path', label: 'Camera path', note: 'the sketch laid on the ground, and the path: amber while proposed, white once a person confirms it', visible: true, object: pathRoot });
     if (topsObj) layers.push({ id: 'tops', label: 'Tree and building tops', note: 'from LINZ’s surface model less its ground model, as plain blocks; trees and buildings are not told apart. Off to start with, so they do not hide the house', visible: false, object: topsObj });
+    if (scenery) layers.push({ id: 'hills', label: 'Hills', note: String(scenery.userData.note), visible: true, object: scenery });
     if (bushObj) layers.push({ id: 'bush', label: 'Bush', note: bushObj.userData.clearing ? 'tree tops from the LiDAR canopy; the clearing round the house, the kept specimens and the species are proposed, not surveyed' : 'tree tops from the LiDAR canopy; native species shown are typical, not surveyed', visible: true, object: bushObj });
     if (plantObj) layers.push({ id: 'planting', label: 'Planting', note: plantObj.name === 'native_planting' ? 'proposed, to frame the building; not from the plan' : 'from the plan model', visible: true, object: plantObj });
     // landscape: the layer now carries the proposed deck uplights as well as the soffit downlights

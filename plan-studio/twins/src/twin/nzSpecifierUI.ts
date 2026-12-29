@@ -135,6 +135,8 @@ export interface SpecifierHostOpts {
   opened?: boolean;
   /** what the drawings themselves say, where the panel has a match for it: it starts from these, and paints nothing over them until something else is picked */
   drawn?: Partial<SpecSelections>;
+  /** it stands in planting of its own already: the ring of plants comes only when a garden is picked here */
+  planted?: boolean;
 }
 
 function estimateFloorArea(bounds: THREE.Box3): number {
@@ -245,7 +247,7 @@ export function applySpecToScene(host: SpecifierHostOpts, selections: SpecSelect
   }
   const density = lnd.render.floraDensity ?? 1.0;
   const palette = lnd.render.floraPalette ?? 'coastal';
-  if (density > 0.45 && on('landscaping')) {
+  if (density > 0.45 && on('landscaping') && !(host.planted && selections.landscaping === completeSpecSelections(host.drawn).landscaping)) {
     const cx = (host.bounds.min.x + host.bounds.max.x) / 2;
     const cz = (host.bounds.min.z + host.bounds.max.z) / 2;
     const rx = Math.max(8, (host.bounds.max.x - host.bounds.min.x) / 2 + 4.2);

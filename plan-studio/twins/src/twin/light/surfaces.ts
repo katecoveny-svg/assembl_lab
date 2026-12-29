@@ -1,7 +1,7 @@
 // What a generated home and its bush are made of once their light is traced: clear glass, leaves that let the sun through, round
 // poles with the grain running up them, and a forest floor in place of the tops of trees printed on the ground.
 import * as THREE from 'three/webgpu';
-import { abs, clamp, diffuseColor, dot, float, materialColor, materialNormal, materialRoughness, max, mix, mx_fractal_noise_float, mx_noise_float, negateOnBackSide, normalView, normalViewGeometry, normalWorldGeometry, pmremTexture, positionViewDirection, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, clamp, diffuseColor, dot, float, materialColor, materialNormal, materialRoughness, max, mix, mx_fractal_noise_float, mx_noise_float, negateOnBackSide, normalView, normalViewGeometry, normalWorldGeometry, pmremTexture, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { scanTex } from '../scanned';
 import type { TracedLight } from './gi';
 
@@ -94,16 +94,20 @@ class GroundLight extends THREE.PhysicalLightingModel {
 }
 
 /** the ground close to: leaf litter under the trees, rough grass where it has been cleared, and the aerial photograph only far off */
-export function forestFloor(old: THREE.MeshStandardMaterial, litter: THREE.Texture, traced: TracedLight, house: { x: number; z: number }, photo0 = true) {
+export function forestFloor(old: THREE.MeshStandardMaterial, litter: THREE.Texture, traced: TracedLight, house: { x: number; z: number }, photo0 = true, mown = false) {
   const m = new THREE.MeshStandardNodeMaterial(); m.name = 'forest_floor'; m.normalMap = old.normalMap; m.roughnessMap = old.roughnessMap; m.normalScale.copy(old.normalScale); m.roughness = 1;
   const p = positionWorld as N, q = p.xz as N, far = smoothstep(62, 96, q.sub(vec2(house.x, house.z)).length()) as N, cover = traced.shade() as N;
   const big = mx_fractal_noise_float(vec3(q.x.mul(0.17), 3.1, q.y.mul(0.17)), 3) as N, mid = mx_fractal_noise_float(vec3(q.x.mul(0.9), 7.7, q.y.mul(0.9)), 3) as N, small = mx_noise_float(vec3(q.x.mul(9), 1.3, q.y.mul(9))) as N;
   // the same litter at two sizes and two turns, so it never lines up with itself
   const l1 = texture(litter, q.div(2.3)).rgb as N, l2 = texture(litter, vec2(q.x.mul(0.83).sub(q.y.mul(0.56)), q.x.mul(0.56).add(q.y.mul(0.83))).div(5.1)).rgb as N, leaf0 = mix(l1, l2, 0.42).mul(big.mul(0.35).add(1.05)) as N, leaf = mix(leaf0, vec3(dot(leaf0, vec3(0.3, 0.6, 0.1))), 0.3).mul(vec3(0.96, 1, 0.94)) as N;
-  const turf = mix(vec3(0.075, 0.098, 0.03), vec3(0.2, 0.18, 0.082), clamp(mid.mul(0.9).add(small.mul(0.22)).add(big.mul(0.4)).add(0.42), 0, 1)).mul(dot(l1, vec3(0.3, 0.6, 0.1)).mul(7.5).add(0.32)) as N;
-  const bare = clamp(cover.mul(2.6).add(mid.mul(0.55)).add(big.mul(0.4)).sub(0.32), 0, 1) as N;
-  const near = mix(turf, leaf, max(bare, 0.18)) as N, photo = (photo0 ? texture(old.map!, uv().mul(vec2(old.map!.repeat.x, old.map!.repeat.y))).rgb.mul(vec3(old.color.r, old.color.g, old.color.b)) : near) as N;
-  const land = (photo0 ? mix(near, photo, far) : near) as N;
+  const rough = mix(vec3(0.075, 0.098, 0.03), vec3(0.2, 0.18, 0.082), clamp(mid.mul(0.9).add(small.mul(0.22)).add(big.mul(0.4)).add(0.42), 0, 1)).mul(dot(l1, vec3(0.3, 0.6, 0.1)).mul(7.5).add(0.32)) as N;
+  // a lawn: close and green, a shade lighter where the mower went away from you, and drier in patches
+  const blade = mown ? (mx_noise_float(vec3(q.x.mul(46), 2.2, q.y.mul(46))) as N) : null, stripe = mown ? (smoothstep(-0.35, 0.35, sin(q.x.mul(2.62))).mul(0.13).add(0.935) as N) : null;
+  const turf = (mown ? mix(vec3(0.047, 0.083, 0.02), vec3(0.108, 0.138, 0.045), clamp(mid.mul(0.42).add(small.mul(0.24)).add(big.mul(0.5)).add(0.46), 0, 1)).mul(blade!.mul(0.34).add(1)).mul(stripe!) : rough) as N;
+  const bare0 = clamp(cover.mul(2.6).add(mid.mul(0.55)).add(big.mul(0.4)).sub(0.32), 0, 1) as N;
+  const bare = (mown ? smoothstep(0.34, 0.8, bare0) : max(bare0, 0.18)) as N;
+  const near = mix(turf, leaf, bare) as N, photo = (photo0 ? texture(old.map!, uv().mul(vec2(old.map!.repeat.x, old.map!.repeat.y))).rgb.mul(vec3(old.color.r, old.color.g, old.color.b)) : near) as N;
+  const land = (photo0 ? mix(near, mown ? vec3(0.083, 0.108, 0.036).mul(big.mul(0.42).add(mid.mul(0.16)).add(1)) : photo, far) : near) as N;
   // some files stop at the walls and draw no floor at all: indoors the ground is then a plain concrete one, and not a clearing in the bush
   const roofed = traced.deep > 1 ? (traced.indoors().toVar() as N) : null, slab = vec3(0.4, 0.385, 0.36).mul(big.mul(0.06).add(mid.mul(0.07)).add(small.mul(0.025)).add(1)) as N;
   m.colorNode = roofed ? mix(land, slab, roofed) : land; if (roofed) { m.roughnessNode = mix(materialRoughness as any, float(0.52), roofed as any); m.normalNode = mix(materialNormal as any, normalViewGeometry as any, roofed as any).normalize(); }
@@ -119,7 +123,7 @@ function lining(m: THREE.MeshPhysicalMaterial, traced: TracedLight, only: 'lined
   n.colorNode = mix((n.colorNode ?? (materialColor as N).rgb) as any, vec3(0.83, 0.8, 0.745), k as any); n.normalNode = mix(materialNormal as any, (negateOnBackSide as any)(normalViewGeometry), k as any).normalize(); n.roughnessNode = mix(materialRoughness as any, float(0.9), k as any); m.needsUpdate = true;
 }
 /** changes the finishes over, in place */
-export async function finishSurfaces(house: THREE.Object3D, around: THREE.Object3D[], traced: TracedLight, centre: THREE.Vector3) {
+export async function finishSurfaces(house: THREE.Object3D, around: THREE.Object3D[], traced: TracedLight, centre: THREE.Vector3, mown = false) {
   const litter = await scanTex('floor_col', true), edges: [THREE.Object3D, THREE.Object3D][] = [];
   for (const root of [house, ...around]) root.traverse((o) => {
     const mesh = o as THREE.Mesh, m = mesh.material as THREE.MeshPhysicalMaterial | undefined;
@@ -139,8 +143,8 @@ export async function finishSurfaces(house: THREE.Object3D, around: THREE.Object
     else if (/decking/.test(name)) m.color.set(0xb79e84);
     else if (name === 'stair_hardwood') mesh.material = boards();
     else if (name === 'painted_door') { m.map = null; m.color.set(0xe9e4db); m.normalScale?.set(0.07, 0.07); m.needsUpdate = true; }   // a painted leaf is close to flat
-    else if (name === 'hillside_grass' && m.map) mesh.material = forestFloor(m, litter, traced, { x: centre.x, z: centre.z });
-    else if (name === 'dress_lawn' && m.map) mesh.material = turf.get(m) ?? (turf.set(m, forestFloor(m, litter, traced, { x: centre.x, z: centre.z }, false)), turf.get(m)!);   // a lawn the model draws itself
+    else if (name === 'hillside_grass' && m.map) mesh.material = forestFloor(m, litter, traced, { x: centre.x, z: centre.z }, true, mown);
+    else if (name === 'dress_lawn' && m.map) mesh.material = turf.get(m) ?? (turf.set(m, forestFloor(m, litter, traced, { x: centre.x, z: centre.z }, false, mown)), turf.get(m)!);   // a lawn the model draws itself
     else if (o.name === 'ground_survey' && m.map) mesh.material = forestFloor(m, litter, traced, { x: centre.x, z: centre.z });
   });
   for (const [m, e] of edges) m.add(e);

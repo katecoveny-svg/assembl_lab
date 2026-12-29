@@ -57,6 +57,8 @@ export interface Built {
   look?: 'editorial';
   /** a generated home on its ground: its light is traced (light/) in place of an even sky glow and lamps that shine through walls */
   traced?: {
+    /** it stands on a lawn, not in cleared bush: nobody has said what the land is */
+    mown?: () => boolean;
     house: THREE.Object3D; around: () => THREE.Object3D[]; floors: FloorRect[]; groundAt: (x: number, z: number) => number; /** where nothing may grow: under the building, its decks and its steps */ built: (x: number, z: number) => boolean;
     /** a building opened from a file: the box it stands in, how many spaces may stand one above another in it, and the group its proposed lights go in */
     /** what the plan says of its rooms, decks and doors, for asking after them (light/asked.ts) */
@@ -501,10 +503,10 @@ export class App {
     if (g.crowns) t.cover(g.crowns.n, g.crowns.min, g.crowns.span, g.crowns.data);
     // a building of several storeys gets more points to hold its light, and fewer rays from each
     void t.start(g.soup, b.floors, g.house, this.rays = { inner: small ? 0.95 : 0.8, outer: small ? 2 : 1.6, margin: small ? 4 : 5, raysIn: small ? 256 : o ? 288 : 384, raysOut: small ? 128 : 192, most: small ? 2600 : o ? 7000 : 5200 }).then((ok) => { if (ok && o) { L.downlights(o.lights, t.hang); this.wake(1); } });
-    await L.finishSurfaces(b.house, b.around(), t, this.built.focus);
+    await L.finishSurfaces(b.house, b.around(), t, this.built.focus, !!b.mown?.());
     if (g.crowns) {
       const K = g.crowns, un = THREE.DataUtils.fromHalfFloat, cover = (x: number, z: number) => { const i = Math.floor(((x - K.min[0]) / K.span) * K.n), j = Math.floor(((z - K.min[1]) / K.span) * K.n); return i < 0 || j < 0 || i >= K.n || j >= K.n ? 1 : un(K.data[(j * K.n + i) * 4]); };
-      const u = L.undergrowth({ at: { x: this.built.focus.x, z: this.built.focus.z }, groundAt: b.groundAt, cover, blocked: b.built, few: this.phone, out: o ? Math.max(0, this.built.radius / 0.9 / 2 - 7) : 0 }), home = this.built.layers.find((l) => l.id === 'bush' || l.id === 'dress-planting')?.object ?? this.plain;
+      const u = L.undergrowth({ at: { x: this.built.focus.x, z: this.built.focus.z }, groundAt: b.groundAt, cover, blocked: b.built, few: this.phone, mown: !!b.mown?.(), out: o ? Math.max(0, this.built.radius / 0.9 / 2 - 7) : 0 }), home = this.built.layers.find((l) => l.id === 'bush' || l.id === 'dress-planting')?.object ?? this.plain;
       if (this.grass) { this.grass.removeFromParent(); this.grass.traverse((m) => { const im = m as THREE.InstancedMesh; if (im.isInstancedMesh) { im.geometry.dispose(); im.dispose(); } }); } home.add((this.grass = u)); L.wake(this.scene);
     }
   }
