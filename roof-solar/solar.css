@@ -5,7 +5,7 @@ html,body{height:100%;overflow:hidden;background:#cfe0ee;color:var(--ink);font:5
 button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:none;padding:0;cursor:pointer}
 :focus-visible{outline:2.5px solid var(--plum);outline-offset:3px}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#stage{position:fixed;inset:0;background:#cfe0ee url(media/open-wide.webp?v=1) center/cover no-repeat;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0;background:#cfe0ee url(media/open-wide.webp?v=1) center/auto 100% no-repeat;user-select:none;-webkit-user-select:none}
 @media (max-aspect-ratio:4/5){#stage{background-image:url(media/open-tall.webp?v=1)}}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .7s,filter .8s;cursor:grab}
 #scene:active{cursor:grabbing}
