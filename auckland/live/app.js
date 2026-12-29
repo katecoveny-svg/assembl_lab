@@ -46,7 +46,9 @@ const [routesJson, stopsJson] = await Promise.all([fetch(DATA + 'routes.json').t
 S.index = X.buildIndex(routesJson, stopsJson, SCHOOL_ROUTES); S.gtfs = routesJson;
 const mode = qs.get('view');
 const listOnly = !EMBED && mode === 'list';
-let aerial = !EMBED && !listOnly && mode !== '3d' && (phone || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches);
+// In the calm frame the city is the page, on a phone as well. Anyone saving data gets the photograph and the list (index.html takes the frame off).
+const calmFrame = document.documentElement.classList.contains('quiet') && !EMBED;
+let aerial = !EMBED && !listOnly && mode !== '3d' && !calmFrame && (phone || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches);
 const switchView = $('#switch-view');
 function viewLink(view) {
   const url = new URL(location.href);
@@ -72,6 +74,7 @@ if (!listOnly && !aerial) try {
   window.liveWorld = S.world;
 } catch (e) {
   console.warn('3D city unavailable; using the Auckland aerial.', e);
+  if (calmFrame) { location.replace(viewLink('list')); await new Promise(() => {}); }
   aerial = true;
   $('#city-unavailable').hidden = false;
   $('#open-city').textContent = 'Retry 3D city';

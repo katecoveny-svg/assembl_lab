@@ -71,7 +71,7 @@ header nav{margin-left:auto}
 html.quiet body{display:block!important}
 html.quiet body>header,html.quiet main>:is(#line,#tray,#note,#toast),html.quiet #brushTip{display:none!important}
 html.quiet main{position:fixed!important;inset:0;height:auto!important;background:var(--still) center/cover no-repeat!important}html.quiet #cover{background:none}@media (max-aspect-ratio:4/5){html.quiet main{background-image:var(--tall)!important}}
-html.quiet .ramble .walk-guide{display:none!important}
+html.quiet .ramble :is(.walk-guide,.walk-pad){display:none!important}
 .q-dock #swatches{display:flex!important;gap:5px;flex:none}
 .q-dock #swatches .sample{display:grid;place-items:center;width:60px;height:60px;min-height:0;min-width:0;padding:0;border:0;border-radius:30px;background:none;touch-action:none}
 .q-dock #swatches .sample .copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

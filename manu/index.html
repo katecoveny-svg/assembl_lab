@@ -28,6 +28,7 @@ html.quiet .atlas>.fg-panel{position:absolute!important;visibility:hidden!import
 .q-sheet .q-acts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.q-sheet .q-acts :is(button,a){display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:21px;background:#efe6e4;color:#33212f;font-size:15px;font-weight:500;text-decoration:none}
 .quiet .q-dock img{scale:1.28}
 html.quiet .fg-gl{background:linear-gradient(145deg,#647155,#203020)!important;overflow:hidden}html.quiet .fg-gl>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;object-position:53% center!important;transform:none!important}
+@media (max-width:480px){.quiet .q-pill{display:none}}
 @media (max-aspect-ratio:1/1){html.quiet .fg-gl>img{object-fit:contain!important}html.quiet .fg-gl::before{content:'';position:absolute;inset:-40px;background:var(--saved-bird,url(/manu/stills/tui-scene.webp)) center/cover;filter:blur(28px);opacity:.78}}
 </style>
 </head>
@@ -249,7 +250,7 @@ const told=document.createElement('div');told.className='told';told.innerHTML='<
 const [big,latin,what,facts,acts]=told.children;acts.children[0].onclick=()=>$('#plate-detail').click();acts.children[1].onclick=()=>$('#plate-shared').click()
 const q=quiet({name:'New Zealand birds',line:'Drag the bird to turn it.',about:'Drawn live in your browser. Not photographs.',more:[told],dock:[...tabs.map(t=>({label:t.textContent.trim(),hush:1,pic:t.querySelector('img').getAttribute('src'),go:()=>t.click(),is:()=>t.getAttribute('aria-selected')==='true'})),'|',{label:'Dusk',face:()=>$('#plate-light').getAttribute('aria-pressed')==='true'?'moon':'sun',icon:'sun',hush:1,go:()=>$('#plate-light').click()}]})
 const pill=document.createElement('div');pill.className='q-pill';pill.innerHTML='<b lang="mi"></b><span></span>';q.right.prepend(pill)
-const name=()=>{const t=s=>$(s)?.textContent||'';big.textContent=pill.firstChild.textContent=t('#atlas-name');pill.lastChild.textContent=t('#plate-length').replace(/^About /,'');latin.textContent=t('#plate-latin');what.textContent=t('#plate-desc');facts.textContent=t('#plate-cue')+' '+t('#plate-habitat');acts.lastChild.href=$('#plate-lesson').getAttribute('href')};name();new MutationObserver(name).observe($('.fg-panel'),{subtree:true,childList:true,characterData:true,attributes:true})
+const name=()=>{const t=s=>$(s)?.textContent||'';big.textContent=pill.firstChild.textContent=t('#atlas-name');pill.lastChild.textContent=t('#plate-length').replace(/^About /,'');latin.textContent=t('#plate-latin');what.textContent=t('#plate-desc');facts.textContent=t('#plate-cue')+' '+t('#plate-habitat');acts.lastChild.href=$('#plate-lesson').getAttribute('href');const now=t('#atlas-name');if(chosen&&now!==chosen&&innerWidth<=480)q.say(now+', '+pill.lastChild.textContent,0);chosen=now};let chosen='';name();new MutationObserver(name).observe($('.fg-panel'),{subtree:true,childList:true,characterData:true,attributes:true})
 </script>
 </body>
 </html>
