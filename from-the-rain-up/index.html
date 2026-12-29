@@ -25,9 +25,9 @@
 <link rel="stylesheet" href="page.css?v=1">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <script type="module" src="assets/rain.js?v=2" onerror="document.documentElement.classList.add('flat','failed')"></script>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="quiet.css?v=1">
 <script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),trip=$('#trip'),steps=[...document.querySelectorAll('#steps li')],told=document.createElement('div'),still=matchMedia('(prefers-reduced-motion:reduce)')
 told.className='told';for(const s of steps.slice(1)){const d=document.createElement('div'),h=document.createElement('h3');h.textContent=s.querySelector('h2').textContent;d.append(h);for(const p of s.querySelectorAll('p')){const c=p.cloneNode(true);c.className='';d.append(c)}told.append(d)}
 const span=()=>trip.offsetHeight-innerHeight,at=()=>scrollY/span();let ride=0

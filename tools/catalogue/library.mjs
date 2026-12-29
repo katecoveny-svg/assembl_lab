@@ -195,7 +195,7 @@ ${home ? '' : '  <link rel="stylesheet" href="/lab/ui/wall.css?v=1">\n'}  <scrip
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=lab-clean10">
-  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=wall1" defer></script>'}
+  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=wall2" defer></script>'}
 </head>`;
 
 export function homePage(data) {

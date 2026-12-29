@@ -1,6 +1,6 @@
 // studio.mjs  puts the calm frame (quiet.mjs) round the studios that share shared/design/studio.mjs: the boat, the houses and the lamp room.
 // It works them through their own buttons and lists, so their undo, their sums and their schedules carry on as they were.
-import { quiet } from './quiet.mjs?v=1'
+import { quiet } from './quiet.mjs?v=2'
 const all = s => [...document.querySelectorAll(s)], tab = name => { const b = all('#tabs button').find(b => b.textContent === name); if (b && b.getAttribute('aria-pressed') !== 'true') b.click() }, row = label => all('#tools label').find(l => l.firstChild?.textContent.trim().startsWith(label)), still = matchMedia('(prefers-reduced-motion: reduce)')
 export const view = name => all('#views button').find(b => b.textContent === name)?.click(), seen = () => all('#views button').find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
 export const get = (t, label) => { tab(t); const f = row(label)?.querySelector('select,input'); return f && (f.type === 'range' ? +f.value : f.value) }

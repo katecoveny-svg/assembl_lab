@@ -633,9 +633,9 @@
   {
    "slug": "auckland-live",
    "title": "Buses, trains and ferries",
-   "promise": "A dot for every one, over the real city.",
+   "promise": "Drag the day, tap a bus, ride along.",
    "group": "live-data",
-   "url": "/auckland/live/",
+   "url": "/auckland/buses/",
    "also": [
     {
      "label": "Tāmaki Makaurau from the air",
@@ -661,7 +661,7 @@
    "poster": "/lab/ui/tiles/auckland-live.webp",
    "poster_w": 1600,
    "poster_h": 1000,
-   "alt": "Central Auckland from over the harbour, with a dot on every bus, train and ferry",
+   "alt": "Central Auckland and the Sky Tower in evening light, with a number over every bus, train and ferry on the move",
    "fy": "12%",
    "compact": "/lab/ui/tiles/auckland-live-s.webp"
   },

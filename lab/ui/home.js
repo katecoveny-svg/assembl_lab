@@ -3,7 +3,7 @@
 // can't draw the scene keeps them, reduced motion sets them one under another, and every place is a plain link either way.
 import {views} from '/agency-home/showcase/views.js?v=2'
 import {closer} from '/agency-home/showcase/closer.js?v=1'
-import {listen} from '/agency-home/showcase/click.js?v=1'
+import {listen} from '/agency-home/showcase/click.js?v=2'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
 const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),fresh=document.querySelector('.wall'),end=document.querySelector('.lib-close')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body

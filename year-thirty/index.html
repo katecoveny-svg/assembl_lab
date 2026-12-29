@@ -25,9 +25,9 @@
 <link rel="stylesheet" href="page.css?v=1">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <script type="module" src="assets/year.js?v=2" onerror="document.documentElement.classList.add('flat','failed')"></script>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1"><link rel="stylesheet" href="quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="quiet.css?v=1">
 <script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),pick=(n,v)=>$(`[name=${n}][value="${v}"]`),P='/year-thirty/media/'
 const choose=(label,n,v,pic)=>({label,pic:P+pic+'.webp?v=1',go:()=>pick(n,v).click(),is:()=>pick(n,v).checked})
 quiet({name:'House in 30 years',line:'Drag through thirty years.',more:['#note','.board .row','#why','#stakes','#sure','#yours','#how','.end'],gone:['.top'],dock:[

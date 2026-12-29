@@ -8,15 +8,16 @@ body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33
 .lib-home .lib-mark{transition:filter .4s}
 .lib-home .lib-word__lab{color:inherit}
 .lib-home .lib-nav a:not(.lib-word):not(.lib-btn){display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.2vw,18px);text-decoration:none;letter-spacing:-.01em}
-.lib-home .lib-btn{border:1px solid currentColor;border-radius:99px;padding:.3em 1.25em;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:background .35s,color .35s}
-@media(hover:hover){.lib-home .lib-btn:hover{background:#33212f;color:#fff!important}}
+/* The buttons are keys, as in every tool (shared/quiet/quiet.css). */
+.lib-home{--key:linear-gradient(#fffefc,#f3eae6);--up:inset 0 1px 0 #fff,inset 0 -2px 3px -1px rgb(110 72 86/.24),0 2px 0 #cdb9b8,0 4px 5px -1px rgb(33 18 31/.24),0 12px 22px -12px rgb(33 18 31/.55);--in:inset 0 3px 7px rgb(70 36 52/.34),inset 0 0 2px rgb(70 36 52/.34),0 0 0 #cdb9b8,0 1px 0 rgb(255 255 255/.7),0 0 0 rgb(33 18 31/0);--lacquer:radial-gradient(95% 105% at 50% -12%,#8a6680 0,#4a2e46 34%,#21121f 72%);--lift:inset 0 1px 0 rgb(255 226 240/.5),inset 0 -3px 5px -1px rgb(8 2 8/.6),0 2px 0 #10070e,0 4px 6px -1px rgb(33 18 31/.4),0 14px 24px -12px rgb(33 18 31/.7);--sunk:inset 0 3px 7px rgb(5 0 5/.75),inset 0 -1px 0 rgb(255 226 240/.22),0 1px 0 rgb(255 255 255/.35);--spring:cubic-bezier(.3,1.7,.5,1);--over:inset 0 1px 0 #fff,inset 0 -2px 3px -1px rgb(110 72 86/.2),0 4px 0 #cdb9b8,0 7px 8px -2px rgb(33 18 31/.26),0 18px 26px -12px rgb(33 18 31/.55)}
+.lib-home .lib-btn{border:0;border-radius:99px;padding:.3em 1.25em;min-height:46px;background:var(--key);box-shadow:var(--up);color:#33212f!important;font-size:clamp(15px,1.2vw,18px);letter-spacing:-.01em;text-decoration:none;transition:box-shadow .16s,translate .16s}
+.lib-home :is(.lib-btn,.everything,.motion):active{box-shadow:var(--in);translate:0 2px}
+@media(hover:hover){.lib-home :is(.lib-btn,.everything,.motion):hover:not(:active){box-shadow:var(--over);translate:0 -2px}.lib-home .go:hover:not(:active){box-shadow:var(--over);translate:0 -2px}}
 /* The header is ink over sky and paper, and light under a ceiling. */
 .indoors .lib-nav{color:#fff;background:linear-gradient(rgb(var(--dark)/.42),transparent)}
 .lib-home.indoors .lib-mark{filter:brightness(0) invert(1)}
-@media(hover:hover){.lib-home.indoors .lib-btn:hover{background:#fff;color:#33212f!important}}
 .on-paper .lib-nav{color:#33212f;background:#f9f6f2;box-shadow:0 1px var(--lib-line)}/* solid, so the list never shows through it */
 .lib-home.on-paper .lib-mark{filter:none}
-@media(hover:hover){.lib-home.on-paper .lib-btn:hover{background:#33212f;color:#fff!important}}
 
 /* The scene stays put. Everything else scrolls over it. It fills the screen as it is once a phone's browser bars have slid away (lvh), and
    the words keep to the part that always shows (svh), so nothing stops short and nothing moves when the bars do. --bars is the difference. */
@@ -35,12 +36,12 @@ body.roam .journey{touch-action:pan-y}
 .lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
 .title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-wrap:balance}
 .goes{position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:flex;gap:10px;opacity:var(--fade,1)}
-.go{white-space:nowrap;display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:#f9f6f2;color:#33212f;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;text-decoration:none;transition:background .35s,color .35s;pointer-events:auto}
-@media(hover:hover){.lib :is(.go,.motion):hover{background:#33212f;color:#fff}}
+.go{white-space:nowrap;display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--key);box-shadow:var(--up);color:#33212f;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;text-decoration:none;transition:box-shadow .16s,translate .16s;pointer-events:auto}
+.go:active{box-shadow:var(--in)!important;translate:0 2px!important}
 .lib :is(.go,.motion):focus-visible{outline:2px solid #33212f;outline-offset:2px;box-shadow:0 0 0 6px #f9f6f2}
 
 /* Pause, in the corner where the homepage has it. Its words are there to be read out. */
-.lib .motion{position:fixed;z-index:5;right:var(--lib-gut);top:calc(100svh - max(18px,3svh) - 47px);display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:#f9f6f2;color:#33212f;font-size:0;transition:background .35s,color .35s}
+.lib .motion{position:fixed;z-index:5;right:var(--lib-gut);top:calc(100svh - max(18px,3svh) - 47px);display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--key);box-shadow:var(--up);color:#33212f;font-size:0;transition:box-shadow .16s,translate .16s}
 .motion:before{content:'';width:10px;height:13px;border-inline:3px solid}
 .resting .motion:before{width:0;height:0;margin-left:3px;border:7px solid transparent;border-left:11px solid;border-right:0}
 .on-paper:not(.films) .motion{visibility:hidden}
@@ -102,13 +103,12 @@ body.roam .journey{touch-action:pan-y}
 .wall strong{position:absolute;left:clamp(10px,.9vw,18px);bottom:clamp(10px,.9vw,18px);max-width:calc(100% - 20px);display:flex;flex-direction:column;justify-content:center;min-height:clamp(48px,3.5vw,62px);padding:0 1.1em .06em;border-radius:31px;background:#f9f6f2;font-size:clamp(18px,1.45vw,27px);font-weight:500;line-height:1.15;letter-spacing:-.025em;transition:background .3s,color .3s}
 .wall small{font-size:13px;font-weight:400;letter-spacing:0}
 .lib .wall a:focus-visible{outline:2px solid #33212f;outline-offset:3px}
-.films .motion{box-shadow:0 0 0 1px var(--lib-line)}
+
 @media(hover:hover){.film{transition:scale .9s cubic-bezier(.2,.75,.25,1)}.wall a:hover .film{scale:1.04}.wall a:hover strong{background:#33212f;color:#fff}}
 @media(min-width:1000px){.wall ul{grid-template-columns:repeat(12,minmax(0,1fr))}.wall li{grid-column:span var(--s,4)}.wall .big a{height:clamp(300px,41vw,860px)}.wall .small a{height:clamp(200px,20vw,430px)}}
 @media(min-width:700px) and (max-width:999px){.wall ul{grid-template-columns:1fr 1fr}.wall li:last-child:nth-child(odd){grid-column:span 2}.wall a:has(.film){height:44vw}}
 @media(max-width:699px){.wall ul{grid-template-columns:1fr 1fr}.wall li{grid-column:span 2}.wall a:has(.film){height:86vw}.wall strong{font-size:21px;min-height:50px}.wall .small{grid-column:span 1}.wall .small a{height:54vw}.wall .small strong{left:8px;bottom:8px;max-width:calc(100% - 16px);min-height:42px;padding:.45em .95em .5em;border-radius:22px;font-size:16px}}
-.everything{display:inline-flex;align-items:center;min-height:52px;margin:clamp(26px,5svh,52px) 0 0 calc(var(--lib-gut) - var(--w));padding:0 1.6em;border:1px solid #33212f66;border-radius:99px;text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:background .35s,color .35s}
-@media(hover:hover){.lib .everything:hover{background:#33212f;color:#fff}}
+.everything{display:inline-flex;align-items:center;min-height:52px;margin:clamp(26px,5svh,52px) 0 0 calc(var(--lib-gut) - var(--w));padding:0 1.6em;border-radius:99px;background:var(--key);box-shadow:var(--up);text-decoration:none;font-size:clamp(16px,1.2vw,19px);transition:box-shadow .16s,translate .16s}
 
 .wall .lib-fold{margin:clamp(26px,5svh,52px) calc(var(--lib-gut) - var(--w)) 0}
 /* The end, from the stern: the same evening, live again behind the last of the paper (home.js), or a picture of that view. */
@@ -117,7 +117,8 @@ body.roam .journey{touch-action:pan-y}
 .sea .lib-close>.still{opacity:0}
 .lab-contact{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:40px;padding:max(98px,13.4svh) 0 clamp(18px,4svh,40px)}
 .lib-home .lib-close h2{max-width:15ch;font-size:min(6.9vw,11.4svh);font-weight:340;letter-spacing:-.052em;line-height:1;text-wrap:balance}
-.lab-contact .lib-btn{min-height:64px;padding:0 1.8em;font-size:clamp(18px,1.35vw,22px);background:#33212f;border-color:#33212f;color:#fff!important}
+/* the one you came to press: dark lacquer, with the light on it */
+.lib-home .lab-contact .lib-btn{min-height:66px;padding:0 1.8em;font-size:clamp(18px,1.35vw,22px);background:var(--lacquer);box-shadow:var(--lift);color:#fff!important}.lib-home .lab-contact .lib-btn:active{box-shadow:var(--sunk)}
 .lib-home .lib-foot{justify-content:center;gap:0 18px;width:max-content;max-width:100%;margin:0;padding:0 20px;border:0;border-radius:24px;background:#f9f6f2;color:#5d4b58;font:400 15px/1.45 var(--lib-sans);letter-spacing:0}
 .lib-home .lib-foot a{display:inline-flex;align-items:center;min-height:46px;margin:0;font:inherit}
 .lib-home .lib-fold p{color:#5d4b58}

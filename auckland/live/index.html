@@ -20,8 +20,8 @@
 }
 :where(button,a,select,summary,canvas[tabindex]):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 </style>
-<script>if(/[?&](embed|list|view=list)/.test(location.search)||navigator.connection?.saveData)document.documentElement.classList.remove('quiet')</script>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<script>if(!location.search&&!location.hash)location.replace('/auckland/buses/');/* the city and the timetable are there now; the list, the embed and this earlier version keep their own links */if(/[?&](embed|list|view=list)/.test(location.search)||navigator.connection?.saveData)document.documentElement.classList.remove('quiet')</script>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
 html.quiet body>:is(.top,.views,.harbour-feature,#waterfront,.status-key,.weather,.bstack,#poster){display:none!important}
 html.quiet .panel{left:auto!important;right:18px!important;top:84px!important;bottom:auto!important;width:min(380px,calc(100vw - 36px))!important;max-height:calc(100% - 210px)!important;border-radius:26px!important;background:#f9f6f2!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 24px 60px -20px rgb(33 18 31/.55)!important;padding:18px 20px!important;color:#33212f;font-family:Instrument,system-ui,sans-serif}
@@ -117,7 +117,7 @@ html.quiet .panel[hidden]{display:none!important}html.quiet .panel .grip,html.qu
 <script type="module" src="./app.js?v=dots3"></script>
 <script type="module">
 if(document.documentElement.classList.contains('quiet')&&!document.body.classList.contains('embed')){
-const {quiet}=await import('/shared/quiet/quiet.mjs?v=1')
+const {quiet}=await import('/shared/quiet/quiet.mjs?v=2')
 const $=s=>document.querySelector(s),acts=document.createElement('div');acts.className='q-acts'
 for(const [id,t] of [['light-mode','Change the light'],['akl-still','Save the picture']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>$('#'+id).click();acts.append(b)}
 const mode=(label,id,icon)=>({label,icon,go:()=>$('[data-mode='+(on(id)?'all':id)+']').click(),is:()=>on(id)}),on=id=>$('[data-mode='+id+']').getAttribute('aria-pressed')==='true',see=(label,id)=>({label,pic:'/auckland/live/img/dock-'+id+'.webp?v=1',go:()=>$('[data-view='+id+']').click()})

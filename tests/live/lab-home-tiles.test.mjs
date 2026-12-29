@@ -43,10 +43,10 @@ test('home is one journey: the yacht, four places to stop with a tool at each, t
   }
 });
 
-test('under the journey is one wall of pictures: the newest five, then more, each with its name on it and nothing else', () => {
+test('under the journey is one wall of pictures: the newest six, then more, each with its name on it and nothing else', () => {
   const wall = html.match(/<section class="wall"[\s\S]*?<\/section>/)[0], [fresh, more] = wall.match(/<ul role="list">[\s\S]*?<\/ul>/g);
   assert.match(html, /<a class="go" href="#new">/);
-  assert.deepEqual(hrefs(fresh).sort(), ['/ask-the-house/', '/from-the-rain-up/', '/garden/', '/roof-solar/', '/year-thirty/']);
+  assert.deepEqual(hrefs(fresh).sort(), ['/ask-the-house/', '/auckland/buses/', '/from-the-rain-up/', '/garden/', '/roof-solar/', '/year-thirty/']);
   for (const url of hrefs(fresh)) assert.ok(!hrefs(more).includes(url), url);
   for (const li of (fresh + more).match(/<li\b[\s\S]*?<\/li>/g)) {
     assert.match(li, /<span class="film"[^>]*><img\b/);
@@ -85,7 +85,7 @@ test('standalone flight, old bookmarks and direct links survive', () => {
   assert.ok(hrefs(html).includes('https://www.assembl.co.nz/'));
   for (const url of hrefs(html).filter(h => h.startsWith('/'))) assert.ok(resolves(root.pathname,url),url);
   for (const url of hrefs(html).filter(h => h.startsWith('#'))) assert.ok(html.includes('id="' + url.slice(1) + '"'),url);
-  for (const url of ['/roof-solar/','/manu/','/plan-studio/twins/16a/','/auckland/live/','/waitemata-tides/tables/','/tamaki-from-the-air/','/catalogue/#archive'])
+  for (const url of ['/roof-solar/','/manu/','/plan-studio/twins/16a/','/auckland/buses/','/auckland/live/?view=3d','/waitemata-tides/tables/','/tamaki-from-the-air/','/catalogue/#archive'])
     assert.ok(hrefs(html + catalogue).includes(url), url);
   const fl = read('tamaki-from-the-air/index.html');
   assert.match(fl, /id="flight"/);

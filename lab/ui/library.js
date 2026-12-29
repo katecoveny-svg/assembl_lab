@@ -131,7 +131,7 @@
       if (count) count.textContent = n === rows.length ? `${n} tools` : `${n} of ${rows.length} tools`;
     };
     input && input.addEventListener('input', apply);
-    import('/agency-home/showcase/click.js').then(({ listen }) => listen({ ticks: '.lib-chip' })).catch(() => {});
+    import('/agency-home/showcase/click.js?v=2').then(({ listen }) => listen({ ticks: '.lib-chip' })).catch(() => {});
     for (const c of chips) c.addEventListener('click', () => {
       filter = c.dataset.filter;
       for (const x of chips) x.setAttribute('aria-pressed', String(x === c));

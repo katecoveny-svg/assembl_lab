@@ -67,7 +67,7 @@ header nav{margin-left:auto}
   #enquire{padding-inline:15px}
 }
 </style>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
 html.quiet body{display:block!important}
 html.quiet body>header,html.quiet main>:is(#line,#tray,#note,#toast),html.quiet #brushTip{display:none!important}
@@ -198,7 +198,7 @@ html.quiet .ramble :is(.walk-guide,.walk-pad){display:none!important}
   </dialog>
   <dialog id="model" aria-label="Private model study"></dialog>
 <script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),sel=(id,n)=>{const e=$(id);e.selectedIndex=n;e.dispatchEvent(new Event('change'))},acts=document.createElement('div');acts.className='q-acts'
 const main=$('main'),up=new Promise(ok=>{const t=setInterval(()=>{if(main.dataset.ready==='true'||(document.querySelector('.sample')&&!$('#cover').hidden)){clearInterval(t);ok()}},150)})
 let q;for(const [id,t] of [['compare','Compare the two schemes'],['cost','Budget and schedule'],['inspect','This finish, up close'],['brush','Paint it on by hand'],['play','Walk me through'],['undo','Undo'],['redo','Redo'],['save','Save or share'],['role','Client or architect']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}

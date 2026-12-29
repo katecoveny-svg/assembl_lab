@@ -107,7 +107,7 @@
   }
 }
 </script>
-<link rel="stylesheet" href="/shared/quiet/quiet.css?v=1">
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2">
 <style>
 html.quiet body>:is(header,footer,#launch){display:none!important}
 .q-sheet :is(.actions,#route){display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 10px!important;position:static}
@@ -901,7 +901,7 @@ if (view.searchParams.has('still')) {
   retry.textContent = 'Open the 3D fiord';
 } else start().catch(failed);
 </script><script type="module">
-import {quiet} from '/shared/quiet/quiet.mjs?v=1'
+import {quiet} from '/shared/quiet/quiet.mjs?v=2'
 const $=s=>document.querySelector(s),press=s=>$(s).click(),mood=(label,id,sw)=>({label,swatch:sw,go:()=>press('[data-preset='+id+']'),is:()=>{const b=$('[data-preset='+id+']');return b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')||b.classList.contains('active')}})
 const up=new Promise((ok,no)=>{const t=setInterval(()=>{if(document.body.classList.contains('live')){clearInterval(t);ok()}else if(document.body.classList.contains('fallback')){clearInterval(t);no()}},150)})
 quiet({name:'Fiordland at night',line:'Stroke the water.',wait:up,about:'An imagined night on Piopiotahi, Milford Sound, drawn live in your browser.',more:['#route','#options aside'],dock:[mood('Night','biolum','radial-gradient(circle at 40% 75%,#48e5dd 0 12%,#0f3b52 45%,#081a2c)'),mood('Aurora','aurora','linear-gradient(170deg,#123048 15%,#46d9a0 48%,#7b5bd0 70%,#0b1f33)'),mood('Dawn','dawn','linear-gradient(180deg,#8fa9cf,#f2b9a0 62%,#40566f)'),'|',{label:'Light the whole fiord',icon:'<path d="M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18.500c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 3v5M7 5.500l2 3M17 5.500l-2 3"/>',go:()=>press('#btnPulse')},{label:'The next lookout',icon:'walk',hush:1,go:()=>press('#forward')}]})
