@@ -1,10 +1,11 @@
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
+import {sharpness,cardWork} from '../../shared/sharp/sharp.mjs?v=1'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=5'
+import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=6'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,bare=q.has('embed'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 const view=$('view'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
-let scene=null,t0=0,now=0,seen=true,kind=null,used=-1e9,sharp=1
+let scene=null,t0=0,now=0,seen=true,kind=null,used=-1e9,sharp=null
 
 // ---- the bangs: one small file (tools/sounds/make_fireworks.py), each take [where it starts, how long] in seconds ----
 export const CUTS={lift:[[.05,.75],[.86,.75],[1.67,.75]],boom:[[2.48,2.9],[5.44,2.9],[8.4,2.9],[11.36,2.9]],big:[[14.32,3.3],[17.68,3.3]],pop:[[21.04,1.2],[22.3,1.2],[23.56,1.2]],crackle:[[24.82,1.9],[26.78,1.9]],sizzle:[[28.74,2.7]],volley:[[31.5,1.1],[32.66,1.1]]}
@@ -30,7 +31,9 @@ const quieten=()=>{for(const s of playing)try{s.stop()}catch{}playing.clear()}
 // ---- the scene ----
 async function start(webgl=q.has('webgl')){
  const c=view.querySelector('canvas'),s=await open(c,{low,webgl,home:new URL('/tamaki-from-the-air/city/',location.href).href,stars:new URL('/waitemata-tides/bay/sky/',location.href).href,heard:hear})
- s.go(q.get('from'));s.resize(innerWidth,innerHeight);return scene=s
+ s.go(q.get('from'));s.resize(innerWidth,innerHeight)
+ sharp=sharpness({full:s.city.full,card:cardWork(()=>s.city.renderer),onChange:ratio=>{s.set({ratio});s.resize(innerWidth,innerHeight)}})
+ return scene=s
 }
 const clock=()=>performance.now()/1000-t0,ready=start(),SPOT='<path d="M12 21c4.500-5 7-8.200 7-11.500a7 7 0 1 0-14 0C5 12.800 7.500 16 12 21z"/><circle cx="12" cy="9.500" r="2.400"/>',NAME='<path d="M3.500 18.500 8.500 5.500l5 13M5.300 14h6.400"/><circle cx="18" cy="15.300" r="3.100"/><path d="M21.100 12.200v6.300"/>',TWELVE='<circle cx="12" cy="12" r="8.500"/><path d="M12 12V6.200M12 12V8.600"/><path d="M12 3.500v.01"/>'
 const year=()=>{const d=new Date(Date.now()+13*36e5);return String(d.getUTCFullYear()+(d.getUTCMonth()>5?1:0))}
@@ -81,16 +84,14 @@ fetch('places.json?v=1').then(r=>r.json()).then(({places})=>{const ul=$('places'
 ready.then(s=>{s.wind(1.6,-1.1);fetch('/api/live/?feeds=weather&place=auckland').then(r=>r.ok?r.json():null).then(j=>{const v=j?.feeds?.weather?.values,k=v?.windKmh,d=v?.windFromDeg;if(!Number.isFinite(k)||!Number.isFinite(d))return;const a=(d+180)*Math.PI/180,m=Math.min(14,k/3.6*1.57);s.wind(Math.sin(a)*m,-Math.cos(a)*m)}).catch(()=>{})},()=>{})
 
 // ---- time ----
-let before=0,gaps=[],next=0;function tick(ms){
+let next=0;function tick(ms){
  requestAnimationFrame(tick);if(!scene||!seen)return
  now=clock();while(list.length&&list[0][0]<=now)list.shift()[1]()
  for(const h of held.values())if(now-h.last>(h.n?.19:.42)){h.last=now;h.n++;fire(clamp(h.u+(Math.random()-.5)*.09),clamp(h.v+(Math.random()-.5)*.08),kind,.7+Math.random()*.3)}
  // left alone, it goes on by itself, quietly
  if(now-used>7&&now>next&&!reduced){next=now+2.6+Math.random()*2.6;scene.tap(.16+Math.random()*.68,(innerWidth<innerHeight?.12:.14)+Math.random()*.2,Math.random()<.3?'pohutukawa':null,{big:.8+Math.random()*.35})}
  lean.X+=(lean.x-lean.X)*.045;lean.Y+=(lean.y-lean.Y)*.045;scene.lean(lean.X,lean.Y)
- const drew=scene.draw(now),gap=ms-before;before=ms
- // if this machine cannot keep up at full sharpness, give up a little of it
- if(drew&&gap<200){gaps.push(gap);if(gaps.length>=50){gaps.sort((a,b)=>a-b);const m=gaps[25];gaps=[];if(m>25&&sharp>.36&&!q.has('sharp')){sharp*=.78;scene.set({quality:sharp});scene.resize(innerWidth,innerHeight)}}}
+ sharp.begin();const drew=scene.draw(now);sharp.end();sharp.frame(ms,{drew})
 }
 ready.then(s=>{
  t0=performance.now()/1000-1;now=clock();s.resize(innerWidth,innerHeight);s.draw(now);s.begin(now);s.draw(now);used=now-3.4
@@ -99,6 +100,6 @@ ready.then(s=>{
  if(bare){try{parent.postMessage({type:'assembl-hero-ready'},'*')}catch{}}
  ;(window.requestIdleCallback??(f=>setTimeout(f,1200)))(()=>{if(!navigator.connection?.saveData&&!bare)fetchTape()})
 },e=>console.warn(e))
-addEventListener('resize',()=>{scene?.resize(innerWidth,innerHeight);lift()})
+addEventListener('resize',()=>{scene?.resize(innerWidth,innerHeight);if(scene)sharp.limit(scene.city.full);lift()})
 document.addEventListener('visibilitychange',()=>{seen=!document.hidden;if(document.hidden){away_=performance.now();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}else{t0+=(performance.now()-away_)/1000;if(ctx)ctx.resume().catch(()=>{})}});let away_=performance.now()
 if(q.has('debug'))window.sky={get scene(){return scene},get now(){return now},hear,midnight,spell}

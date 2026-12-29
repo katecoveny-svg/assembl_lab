@@ -1,6 +1,7 @@
 // Waitematā tides: the page. Published LINZ values are shown exactly as published. Anything between a high and a low is worked out by us, and
 // says "about". All times are New Zealand time (Pacific/Auckland), daylight saving included.
 import * as T from './tide.js'
+import {sharpness,cardWork} from '../shared/sharp/sharp.mjs?v=1'
 import {dryAhead,edgeAt,spell,near} from './sand.js'
 
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),root=document.documentElement
@@ -129,15 +130,15 @@ async function openBay(){
  if(q.has('poster'))return plain()
  const canvas=$('view').querySelector('canvas'),r=T.heightAt(events,at)
  try{
-  const {open}=await import('./bay/bay.min.js?v=bay4'),hi=T.lastHigh(events,at)
+  const {open}=await import('./bay/bay.min.js?v=sharp1'),hi=T.lastHigh(events,at)
   bay=await open(canvas,{low,webgl:q.has('webgl'),time:at,level:r?r.h:1.6,wet:r?wetLine(at,r.h):2,strand:hi?hi.h:3,rise:riseOf(lift)})
-  bay.lost=e=>{bay=null;plain(e)};sized();root.classList.add('live');moment(at);begin()
+  bay.lost=e=>{bay=null;plain(e)};sharp=sharpness({full:bay.full,card:cardWork(()=>bay?.renderer),onChange:ratio=>{if(bay){bay.ask.ratio=ratio;bay.resize()}}});sized();root.classList.add('live');moment(at);begin()
   window.tides={bay,go:t=>{follow=false;pick(T.dateOf(t),{t})}}
  }catch(e){plain(e?.message||e)}
 }
-const sized=()=>{const v=$('view');vw=v.clientWidth;vh=v.clientHeight;wide.clear();if(vw&&vh)bay?.resize(vw,vh)}
+const sized=()=>{const v=$('view');vw=v.clientWidth;vh=v.clientHeight;wide.clear();if(vw&&vh){bay?.resize(vw,vh);if(bay)sharp.limit(bay.full)}}
 const riseOf=l=>lerp(small.matches?.27:.24,1,smooth(l))
-let raf=0,seen=true,shown=.0,slow=0,fast=0,then=0
+let raf=0,seen=true,shown=.0,sharp=null,then=0
 function begin(){
  const view=$('view');new ResizeObserver(sized).observe(view)
  new IntersectionObserver(([e])=>{seen=e.isIntersecting;wake()}).observe(view)
@@ -148,10 +149,9 @@ function frame(ms){
  raf=0;if(!bay||!seen||document.hidden)return
  const dt=then?ms-then:16;then=ms;roll(ms)
  const to=riseOf(lift);shown=shown||to;shown=reduced||STILL?to:shown+(to-shown)*(1-Math.exp(-dt*.006));bay.ask.rise=shown;bay.ask.yaw+=(yaw-bay.ask.yaw)*(1-Math.exp(-dt*.01));bay.ask.still=reduced||STILL
- if(!bay.draw(reduced||STILL?8:ms/1000))return
+ sharp.begin();const drew=bay.draw(reduced||STILL?8:ms/1000);sharp.end();if(!drew)return
+ sharp.frame(ms,{drew})
  labels()
- // If frames come slowly for a while, draw fewer points rather than fewer frames.
- if(dt>30&&dt<400){if(++slow>40&&bay.ask.quality>.4){bay.ask.quality*=.75;slow=0;bay.resize()}}else slow=Math.max(0,slow-2)
  raf=requestAnimationFrame(frame)
 }
 
