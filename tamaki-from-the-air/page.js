@@ -150,16 +150,17 @@ function frame(ms){
 let gauge=null
 if(q.has('debug')){const p=document.createElement('p');p.className='gauge';$('stage').append(p);let n=0,s=0;const t_=performance.now();gauge=dt=>{n++;s+=dt;if(s<500)return;const [w,h,d]=city.pixels;p.textContent=`${Math.round(n*1000/s)} frames a second\n${w} × ${h}, ${d.toFixed(2)}× of ${devicePixelRatio}×\n${city.real?'WebGPU':'WebGL 2'}, quality ${city.ask.quality.toFixed(2)}\n${city.report}`;n=s=0}}
 
-// ---- the way through: the page's own scroll ----
-const run=()=>Math.max(1,$('flight').offsetHeight-$('stage').offsetHeight);let stop=-1,gliding=null
+// ---- the way through: the page's own scroll; or, where the page is one picture high and has nowhere to scroll, the wheel and the button ----
+const run=()=>Math.max(1,$('flight').offsetHeight-$('stage').offsetHeight),flat=()=>run()<40;let stop=-1,gliding=null,way=0
 function read(){
- const a=q.has('along')?+q.get('along'):clamp(scrollY/run());if(Math.abs(a-aim)>.004)yaw=pitch=0;aim=a;const k=Math.round(a*6);if(k===stop)return;stop=k
+ const a=q.has('along')?+q.get('along'):flat()?way:clamp(scrollY/run());if(Math.abs(a-aim)>.004)yaw=pitch=0;aim=a;const k=Math.round(a*6);if(k===stop)return;if(stop>=0)dispatchEvent(new CustomEvent('assembl:over',{detail:STOPS[k]}));stop=k
  $('where').textContent=STOPS[k];const f=$('fly');f.querySelector('span').textContent=NEXT[k];f.setAttribute('aria-label',k<6?'Fly on to '+NEXT[k]:'Fly back to Westhaven');f.classList.toggle('home',k===6)
 }
 function glideTo(y,ms){
- gliding?.();if(reduced){scrollTo(0,y);return Promise.resolve(true)}
- return new Promise(done=>{const from=scrollY,s=performance.now(),ev=['wheel','touchstart','keydown'];let on=true;const end=whole=>{if(!on)return;on=false;for(const n of ev)removeEventListener(n,cut);gliding=null;done(whole)},cut=()=>end(false);for(const n of ev)addEventListener(n,cut,{passive:true});gliding=cut
-  const go=t=>{if(!on)return;const u=clamp((t-s)/ms),e=u<.5?4*u**3:1-(2-2*u)**3/2;scrollTo(0,from+(y-from)*e);u<1?requestAnimationFrame(go):end(true)};requestAnimationFrame(go)})
+ const put=v=>{if(flat()){way=clamp(v/run());read()}else scrollTo(0,v)}
+ gliding?.();if(reduced){put(y);return Promise.resolve(true)}
+ return new Promise(done=>{const from=flat()?way*run():scrollY,s=performance.now(),ev=['wheel','touchstart','keydown'];let on=true;const end=whole=>{if(!on)return;on=false;for(const n of ev)removeEventListener(n,cut);gliding=null;done(whole)},cut=()=>end(false);for(const n of ev)addEventListener(n,cut,{passive:true});gliding=cut
+  const go=t=>{if(!on)return;const u=clamp((t-s)/ms),e=u<.5?4*u**3:1-(2-2*u)**3/2;put(from+(y-from)*e);u<1?requestAnimationFrame(go):end(true)};requestAnimationFrame(go)})
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 // Ten more floors on a building by the Viaduct, to show how it goes
@@ -190,6 +191,7 @@ function hands(){
  $('now').onclick=()=>{quiet();follow=true;pick(T.dateOf(now()),{t:now()});settle()};$('play').onclick=play;$('try').onclick=tryIt
  $('fly').onclick=()=>stop<6?glideTo(run()*(stop+1)/6,2600):glideTo(0,5200)
  addEventListener('scroll',read,{passive:true});addEventListener('resize',read)
+ $('stage').addEventListener('wheel',e=>{if(!flat()||e.ctrlKey)return;e.preventDefault();way=clamp(way+Math.max(-120,Math.min(120,e.deltaY))*.00026);read()},{passive:false})
 }
 
 function main(){
