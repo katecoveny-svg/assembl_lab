@@ -1,5 +1,6 @@
 /* The lab home: one evening, one unbroken shot. A single live scene stays behind while its captions pass over it. It ends on a
    floor plan, the plan becomes a drawing on paper, and the paper carries on as the list of everything else. */
+@font-face{font-family:Inlet;font-weight:300;src:url('/agency-home/showcase/inlet.woff2') format('woff2');font-display:swap}/* the thin one, for everything set large: the same as the homepage */
 html{background:#f9f6f2;color-scheme:light;--bars:calc(100lvh - 100svh);--dark:30 22 18}
 html:has(>.lib-home){scroll-padding-top:0}/* the header slides away as you go down, so a place is reached at the very top */
 body.lib-home{-webkit-tap-highlight-color:#916a7029;background:#f9f6f2;color:#33212f;--lib-paper:#f9f6f2;--lib-ink:#33212f;--lib-body:#756771;--lib-line:#33212f24;--lib-chalk:#f9f6f2;--lib-rose:#855a62}
@@ -33,7 +34,8 @@ body.roam .journey{touch-action:pan-y}
 
 .arrival{position:relative;z-index:2;height:100svh;pointer-events:none}
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,13svh) var(--lib-gut) 0;font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1)}
-.lib-home .title h1{font-weight:320;font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
+.lib-home .title h1,.lib-home .say h2,.lib-home .wall h2,.lib-home .lib-close h2{font-family:Inlet,Instrument,Arial,sans-serif;font-weight:300;font-synthesis:none}
+.lib-home .title h1{font-size:min(7.6vw,12.4svh);line-height:1;letter-spacing:-.052em;color:#33212f}
 .title p{margin:clamp(14px,2.2svh,24px) 0 0;max-width:48ch;font-size:1em;line-height:1.45;text-wrap:balance}
 .goes{position:absolute;left:50%;translate:-50% 0;bottom:max(20px,3.4svh);display:flex;gap:10px;opacity:var(--fade,1)}
 .go{white-space:nowrap;display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--key);box-shadow:var(--up);color:#33212f;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;text-decoration:none;transition:box-shadow .16s,translate .16s;pointer-events:auto}
@@ -55,7 +57,7 @@ body.roam .journey{touch-action:pan-y}
    so no edge shows as the words leave. */
 .view .say:before{content:'';position:absolute;z-index:-1;inset:-110px auto calc(-40svh - var(--bars)) calc(-1*var(--lib-gut));width:min(1100px,74vw);background:rgb(var(--dark)/var(--shade,.44));mask:linear-gradient(transparent,#000 190px),linear-gradient(90deg,#000 34%,transparent);mask-composite:intersect}
 .view .say :is(h2,p){text-shadow:0 1px 20px rgb(var(--dark)/.5)}
-.say h2{font-weight:380;font-size:clamp(42px,min(5.6vw,10.4svh),104px);line-height:.98;letter-spacing:-.052em;max-width:12ch;text-wrap:balance}
+.say h2{font-size:clamp(42px,min(5.6vw,10.4svh),104px);line-height:.98;letter-spacing:-.052em;max-width:12ch;text-wrap:balance}
 .say p{margin:.75em 0 0;max-width:34ch;text-wrap:balance}
 .say .open,.say .try{pointer-events:auto}
 .say .open{display:inline-flex;align-items:center;gap:.55em;min-height:50px;margin-top:1.15em;padding:0 1.35em;border-radius:99px;background:#fff;color:#33212f;text-decoration:none;font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:background .35s,color .35s}
@@ -91,7 +93,7 @@ body.roam .journey{touch-action:pan-y}
 
 /* What came out last, and more: one wall of pictures, each with its name on it, and a film of itself where there is one (home.js). */
 .wall{position:relative;z-index:4;background:#f9f6f2;padding:clamp(64px,12svh,130px) var(--w) clamp(44px,8svh,90px);--w:clamp(10px,1.1vw,20px)}
-.lib-home .wall h2{margin:0 0 clamp(20px,4svh,46px) calc(var(--lib-gut) - var(--w));font-size:clamp(46px,min(7.4vw,14svh),132px);font-weight:340;letter-spacing:-.056em;line-height:.96}
+.lib-home .wall h2{margin:0 0 clamp(20px,4svh,46px) calc(var(--lib-gut) - var(--w));font-size:clamp(46px,min(7.4vw,14svh),132px);letter-spacing:-.05em;line-height:.96}
 .lib-home .wall ul+h2{margin-top:clamp(56px,12svh,130px)}
 .wall ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--w)}
 .wall a:has(.film){position:relative;display:block;height:clamp(230px,27vw,580px);border-radius:clamp(14px,1.4vw,26px);overflow:hidden;background:#eadcdf;text-decoration:none}
@@ -103,7 +105,7 @@ body.roam .journey{touch-action:pan-y}
 .film[data-film=birds] :is(img,video){object-position:68% 50%}.film[data-film=aquarium] :is(img,video){object-position:72% 50%}/* a face, and the fish */
 .film video{inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);opacity:0;transition:opacity .5s}/* a hair over the edge, so that none of the picture under it shows */
 .film.on video{opacity:1}
-.wall strong{position:absolute;left:clamp(10px,.9vw,18px);bottom:clamp(10px,.9vw,18px);max-width:calc(100% - 20px);display:flex;flex-direction:column;justify-content:center;min-height:clamp(48px,3.5vw,62px);padding:0 1.1em .06em;border-radius:31px;background:#f9f6f2;font-size:clamp(18px,1.45vw,27px);font-weight:500;line-height:1.15;letter-spacing:-.025em;transition:background .3s,color .3s}
+.wall strong{position:absolute;left:clamp(10px,.9vw,18px);bottom:clamp(10px,.9vw,18px);max-width:calc(100% - 20px);display:flex;flex-direction:column;justify-content:center;min-height:clamp(48px,3.5vw,62px);padding:0 1.1em .06em;border-radius:31px;background:#f9f6f2;font-size:clamp(18px,1.45vw,27px);font-weight:400;line-height:1.15;letter-spacing:-.025em;transition:background .3s,color .3s}
 .wall small{font-size:13px;font-weight:400;letter-spacing:0}
 .lib .wall a:focus-visible{outline:2px solid #33212f;outline-offset:3px}
 
@@ -119,7 +121,7 @@ body.roam .journey{touch-action:pan-y}
 .lib-close>.still{position:sticky;inset:0 auto auto;flex:none;width:100vw;height:100lvh;margin-bottom:-100lvh}
 .sea .lib-close>.still{opacity:0}
 .lab-contact{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:40px;padding:max(98px,13.4svh) 0 clamp(18px,4svh,40px)}
-.lib-home .lib-close h2{max-width:15ch;font-size:min(6.9vw,11.4svh);font-weight:340;letter-spacing:-.052em;line-height:1;text-wrap:balance}
+.lib-home .lib-close h2{max-width:15ch;font-size:min(6.9vw,11.4svh);letter-spacing:-.05em;line-height:1;text-wrap:balance}
 /* the one you came to press: dark lacquer, with the light on it */
 .lib-home .lab-contact .lib-btn{min-height:66px;padding:0 1.8em;font-size:clamp(18px,1.35vw,22px);background:var(--lacquer);box-shadow:var(--lift);color:#fff!important}.lib-home .lab-contact .lib-btn:active{box-shadow:var(--sunk)}
 .lib-home .lib-foot{justify-content:center;gap:0 18px;width:max-content;max-width:100%;margin:0;padding:0 20px;border:0;border-radius:24px;background:#f9f6f2;color:#5d4b58;font:400 15px/1.45 var(--lib-sans);letter-spacing:0}
