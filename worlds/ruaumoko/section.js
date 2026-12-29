@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { position, endpoint, width as W, length as L, base as B, km, eventsForBlock } from './geo.mjs';
+import { position, endpoint, width as W, length as L, base as B, km, eventsForBlock } from './geo.mjs?v=macron1';
 
 const $ = id=>document.getElementById(id);
 let canvas=$('c');
@@ -462,7 +462,7 @@ function pick(){
 let recorder=null;
 function frame(){
   frameId=0;
-  if(!document.hidden && (dirty||recorder))draw();
+  if(!document.hidden && (dirty||recorder)){draw();document.documentElement.classList.add('drawn')}
   if((dirty||recorder)&&!frameId&&!document.hidden)frameId=requestAnimationFrame(frame);
 }
 function init(){

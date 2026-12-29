@@ -5,6 +5,8 @@ html.quiet .intro{visibility:hidden;top:0!important;height:70px;overflow:hidden}
 html.quiet .views{visibility:hidden;top:0!important;height:70px;overflow:hidden}
 html.quiet .dashboard{visibility:hidden;bottom:0!important;height:150px;overflow:hidden}
 .quiet #c{animation:none}
+/* nothing sits on the picture until the land is drawn */
+html.quiet:not(.drawn) :is(#cities,#guide,#bearing,#ring,#c){visibility:hidden}
 .quiet #guide span{color:#33212f;text-shadow:0 0 4px #fff,0 0 8px #fff;font:500 13px Instrument,system-ui,sans-serif}
 .quiet #cities span{font:600 13px Instrument,system-ui,sans-serif;letter-spacing:-.01em}
 .quiet #readout{display:none!important}

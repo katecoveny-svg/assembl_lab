@@ -844,7 +844,7 @@ export async function createWorld(canvas, { phone = false, capture = false, time
       v3.set(v.x, v.y + lift, v.z).project(camera); if (v3.z > 1) continue; const d = Math.hypot((v3.x * 0.5 + 0.5) * w - px, (-v3.y * 0.5 + 0.5) * h - py); if (d < bd) { bd = d; best = v.id; } }
     return best;
   }
-  function screenOf(id, lift = 20) { const s = state.get(id); if (!s) return null; v3.set(s.x, s.y + lift, s.z); const far = v3.distanceTo(camera.position); v3.project(camera); if (v3.z > 1) return null; return [(v3.x * 0.5 + 0.5) * canvas.clientWidth, (-v3.y * 0.5 + 0.5) * canvas.clientHeight, far]; }
+  function screenOf(id, lift = 20) { const s = state.get(id); if (!s) return null; v3.set(s.x, s.y + lift, s.z); const far = v3.distanceTo(camera.position); v3.project(camera); if (v3.z > 1) return null; return [(v3.x * 0.5 + 0.5) * canvas.clientWidth, (-v3.y * 0.5 + 0.5) * canvas.clientHeight, far, isLand(s.x, s.z)]; }
 
   // ---------------------------------------------------------------- Google Photorealistic 3D Tiles layer
   let photoAttrCallback = null;

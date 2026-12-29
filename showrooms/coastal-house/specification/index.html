@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-NZ" class="quiet">
+<html lang="en-NZ" class="quiet" style="--still:url(/showrooms/coastal-house/specification/open.webp?v=1);--tall:url(/showrooms/coastal-house/specification/open-tall.webp?v=1)">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -70,7 +70,7 @@ header nav{margin-left:auto}
 <style>
 html.quiet body{display:block!important}
 html.quiet body>header,html.quiet main>:is(#line,#tray,#note,#toast),html.quiet #brushTip{display:none!important}
-html.quiet main{position:fixed!important;inset:0;height:auto!important}
+html.quiet main{position:fixed!important;inset:0;height:auto!important;background:var(--still) center/cover no-repeat!important}html.quiet #cover{background:none}@media (max-aspect-ratio:4/5){html.quiet main{background-image:var(--tall)!important}}
 html.quiet .ramble .walk-guide{display:none!important}
 .q-dock #swatches{display:flex!important;gap:5px;flex:none}
 .q-dock #swatches .sample{display:grid;place-items:center;width:60px;height:60px;min-height:0;min-width:0;padding:0;border:0;border-radius:30px;background:none;touch-action:none}
@@ -201,7 +201,7 @@ const $=s=>document.querySelector(s),sel=(id,n)=>{const e=$(id);e.selectedIndex=
 const main=$('main'),up=new Promise(ok=>{const t=setInterval(()=>{if(main.dataset.ready==='true'||(document.querySelector('.sample')&&!$('#cover').hidden)){clearInterval(t);ok()}},150)})
 let q;for(const [id,t] of [['compare','Compare the two schemes'],['cost','Budget and schedule'],['inspect','This finish, up close'],['brush','Paint it on by hand'],['play','Walk me through'],['undo','Undo'],['redo','Redo'],['save','Save or share'],['role','Client or architect']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{q.open(false);$('#'+id).click()};acts.append(b)}
 const room=(label,n,pic)=>({label,pic:'/showrooms/coastal-house/specification/dock-'+pic+'.webp?v=1',go:()=>sel('#stop',n),is:()=>$('#stop').selectedIndex===n})
-q=quiet({name:'Room finishes',line:'Tap a wall, the floor or the sofa.',about:'An example house. Colours vary with light, so check a real sample. The prices are indicative, in New Zealand dollars.',wait:up.then(()=>({more:[acts],dock:[$('#swatches'),'|',room('Living room',0,'living'),room('Library',1,'library'),room('Kitchen',2,'kitchen'),'|',{label:'Change the light',icon:'sun',face:()=>$('#light').selectedIndex===1?'moon':'sun',hush:1,go:()=>sel('#light',$('#light').selectedIndex===1?0:1)}]}))})
+q=quiet({name:'Room finishes',line:'Tap a wall, the floor or the sofa.',about:'An example house. Colours vary with light, so check a real sample. The prices are indicative, in New Zealand dollars.',wait:up.then(()=>({more:[acts],dock:[$('#swatches'),'|',room('Living room',0,'living'),room('Sofa',1,'library'),room('Kitchen',2,'kitchen'),'|',{label:'Change the light',icon:'sun',face:()=>$('#light').selectedIndex===1?'moon':'sun',hush:1,go:()=>sel('#light',$('#light').selectedIndex===1?0:1)}]}))})
 const pill=document.createElement('button');pill.type='button';pill.className='q-pill';pill.innerHTML='<b></b><span></span>';pill.onclick=()=>$('#cost').click();q.right.prepend(pill)
 let used=false;$('#view').addEventListener('pointerup',()=>{used=true},true);$('#swatches').addEventListener('click',()=>{used=true},true)
 const words=()=>{const d=$('#delta').textContent;pill.hidden=!/\d/.test(d);pill.firstChild.textContent=d.replace(/\.\d\d$/,'');pill.lastChild.innerHTML='Estuary over<br>Pumice';const on=$('#swatches [aria-checked=true]');if(used&&on){const [n,c]=on.getAttribute('aria-label').split(' · ');q.say($('#targetName').textContent+': '+n+(/\d/.test(c||'')?', '+c.replace('/m²',' a square metre'):''),3600)}}
