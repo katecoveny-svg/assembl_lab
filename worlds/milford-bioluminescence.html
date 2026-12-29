@@ -218,8 +218,8 @@ if (!context) {
   fallback('WebGL 2 is unavailable here. To explore the fiord, open this page in a browser with 3D graphics enabled.');
   return;
 }
-const [THREE, {OrbitControls}] = await Promise.all([
-  import('three'), import('three/addons/controls/OrbitControls.js')
+const [THREE, {OrbitControls}, {sharpness, cardWork, isPhone}] = await Promise.all([
+  import('three'), import('three/addons/controls/OrbitControls.js'), import('/shared/sharp/sharp.mjs?v=1')
 ]);
 if (stopped) return;
 const renderer = new THREE.WebGLRenderer({canvas, context, antialias:true});
@@ -838,11 +838,15 @@ btnRec.addEventListener('click', () => {
   }, 10000);
 });
 
+// A step down only if the card cannot keep up with the moving water; see shared/sharp.
+const pace=sharpness({full:Math.min(devicePixelRatio,2),card:cardWork(renderer),onChange:()=>{resize();dirty=true}});
 function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<1 ? Math.min(69,44/camera.aspect) : 44;
   camera.updateProjectionMatrix();
-  renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.5,Math.sqrt(2300000/(innerWidth*innerHeight))));
+  // The screen's own ratio up to two; a phone keeps its smaller budget.
+  pace.limit(Math.min(devicePixelRatio,2,Math.sqrt((isPhone()?2300000:5300000)/(innerWidth*innerHeight))));
+  renderer.setDrawingBufferSize(innerWidth,innerHeight,pace.ratio);
   renderer.getDrawingBufferSize(u.resolution.value);
   const rs=matchMedia('(pointer:coarse)').matches ? .46 : .55;
   reflection.setSize(Math.ceil(canvas.width*rs), Math.ceil(canvas.height*rs));
@@ -895,7 +899,10 @@ function tick(now){
     }
   }
   controls.update();
+  pace.begin();
   render();
+  pace.end();
+  if(!paused)pace.frame(now);
   if(!live && !stopped && !context.isContextLost()){
     live=true;
     clearTimeout(waiting);
