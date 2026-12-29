@@ -114,7 +114,7 @@ export function listen({ticks='[data-tick]'}={}){
  },{capture:true,passive:true})
  addEventListener('pointermove',e=>{if(p&&!p.mouse&&e.pointerId===p.id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>10)let_(true)},{capture:true,passive:true})
  addEventListener('pointercancel',()=>let_(true),{capture:true,passive:true})
- addEventListener('pointerup',e=>{if(!p||e.pointerId!==p.id)return;clearTimeout(p.wait);const q=p;if(!q.went){go();setTimeout(()=>rise(q.el),80)}else rise(q.el);if(q.heard&&!own({target:q.el}))sound(deep(q.el)?'lift':'up');q.up=e.timeStamp;setTimeout(()=>{if(p===q)p=null},400)},{capture:true,passive:true})
+ addEventListener('pointerup',e=>{if(!p||e.pointerId!==p.id)return;clearTimeout(p.wait);const q=p,quick=!q.went;/* a tap can be over before it has gone down: give it time to */if(quick){go();setTimeout(()=>rise(q.el),80)}else rise(q.el);if(q.heard&&!own({target:q.el}))sound(deep(q.el)?'lift':'up',quick?.075:0);q.up=e.timeStamp;setTimeout(()=>{if(p===q)p=null},400)},{capture:true,passive:true})
  addEventListener('click',e=>{if(!e.isTrusted)return;const el=key(e);if(!el)return;const q=p;p=null;if(!own(e)&&!(q?.heard)){const d=deep(el);sound(d?'deep':'down');sound(d?'lift':'up',.08)}if(!q){sink(el);setTimeout(()=>rise(el),90)}if(!q?.mouse)knock(9)},true)
  let over=null
  addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const t=e.target.closest?.(ticks)??null;if(t&&t!==over)sound('tick');over=t},{passive:true})

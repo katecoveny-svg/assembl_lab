@@ -136,8 +136,8 @@ function tick(ms){
 try{
  const bin=fetch('./data/day.bin?v=1').then(r=>{if(!r.ok)throw new Error('timetable '+r.status);return unzip(r)}),mod=import('./scene.min.js?v=2');mod.catch(()=>{});table=openTimes(await bin)
  const now=Date.now()/1000;let d=N.dateOf(now),t=now-midnight(d);if(t<A){d=N.addDays(d,-1);t+=86400}
- // the city is seen by day: before six and after dark it opens on the morning instead, and says so on the clock
- const sun=N.sunPosition(now).alt;if(t<6*3600||t>=86400||sun<4)t=8.25*3600;if(q.get('at')){const[h,m]=q.get('at').split(':').map(Number);if(h>=0)t=h*3600+(m||0)*60}
+ // before six and once it is dark it opens on the morning instead, and the clock says so
+ const sun=N.sunPosition(now).alt;if(t<6*3600||t>=86400||sun<-2)t=8.25*3600;if(q.get('at')){const[h,m]=q.get('at').split(':').map(Number);if(h>=0)t=h*3600+(m||0)*60}
  if(!covers(table,d)){const w=new Date(d+'T00:00:00Z').getUTCDay();let k=table.from;while(new Date(k+'T00:00:00Z').getUTCDay()!==w)k=N.addDays(k,1);d=N.addDays(k,7)}
  {const e=N.addDays(table.from,table.days-1);$('until').textContent=', the timetable to '+N.shortDate(e)}
  rush=reduced||q.has('still')?0:1;s=clamp(t-(rush?390:0),A,B);setDate(d);const {open}=await mod
