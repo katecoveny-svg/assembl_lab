@@ -35,7 +35,7 @@ export function undergrowth(o: { at: { x: number; z: number }; groundAt: (x: num
   for (let i = 0; i < 6000 && ferns.length < (o.few ? 60 : 210); i++) { const d = 7 + out + 30 * Math.sqrt(r()), a = r() * 6.283, x = o.at.x + Math.cos(a) * d, z = o.at.z + Math.sin(a) * d; if (!o.blocked(x, z) && o.cover(x, z) > 0.34 && Math.sin(x * 0.45 + 2) * Math.cos(z * 0.5) > -0.25) ferns.push([x, z, 0.62 + r() * 0.5]); }
   spots.forEach((list, k) => {
     if (!list.length) return; const im = new THREE.InstancedMesh(tuft(11 + k * 7, o.few ? 8 : mown ? 11 : 13, mown ? 1 : o.few ? 2 : 3), leaf, list.length);
-    list.forEach(([x, z, h, tone], i) => { m.compose(v.set(x, o.groundAt(x, z), z), q.setFromEuler(e.set((r() - 0.5) * 0.25, r() * 6.283, (r() - 0.5) * 0.25)), mown ? s.set(h * 3.4, h, h * 3.4) : s.set(h * 1.15, h, h * 1.15)); im.setMatrixAt(i, m); im.setColorAt(i, mown ? c.setRGB(tone * (0.5 + r() * 0.12), tone * 0.86, tone * 0.56) : c.setRGB(tone * (0.95 + r() * 0.25), tone, tone * 0.9)); });
+    list.forEach(([x, z, h, tone], i) => { m.compose(v.set(x, o.groundAt(x, z), z), q.setFromEuler(e.set((r() - 0.5) * 0.25, r() * 6.283, (r() - 0.5) * 0.25)), mown ? s.set(h * 2.6, h, h * 2.6) : s.set(h * 1.15, h, h * 1.15)); im.setMatrixAt(i, m); im.setColorAt(i, mown ? c.setRGB(tone * (0.68 + r() * 0.16), tone * 1.12, tone * 0.72) : c.setRGB(tone * (0.95 + r() * 0.25), tone, tone * 0.9)); });
     im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; im.receiveShadow = true; im.frustumCulled = false; im.name = 'grass'; im.raycast = () => {}; g.add(im);
   });
   if (ferns.length) {

@@ -63,7 +63,7 @@ async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.cla
 function melt(act){hold();root.classList.add('begun');act();return free()}
 // a plan of your own has its pictures taken here, from each place in turn, while the last view is held up in front
 // (a new view is drawn in the browser's own next frame, and can be copied only while that frame is being made)
-const seen=take=>new Promise(done=>{let n=3,late=setTimeout(done,2000);const f=()=>{if(--n)return requestAnimationFrame(f);clearTimeout(late);try{app.wake(.2);app.frame();take()}catch{}done()};requestAnimationFrame(f)})
+const seen=take=>new Promise(done=>{let n=3,late=setTimeout(()=>{late=0;done()},20000);const f=()=>{if(!late)return;if(--n)return requestAnimationFrame(f);clearTimeout(late);try{app.wake(.2);app.frame();take()}catch{}done()};requestAnimationFrame(f)})
 async function faces(){
   if(!root.classList.contains('plain')||sample)return
   for(let n=0;n<400&&(app.priming||app.held);n++)await wait(50)   // (nothing is drawn while its surfaces are being made ready)
@@ -130,9 +130,11 @@ addEventListener('assembl:neighbours',()=>{
   if(there&&spots[i]&&spots[i].eye.distanceTo(was)>.05)stand(i)
   void faces()
 })
+// the ground a plan of your own stands on, up to about its ridge
+function plot(){const f=app.built.traced.floors,V=app.camera.position,at=(k,pick)=>pick(...f.map(q=>q[k])),min=V.clone().set(at('x0',Math.min),at('y',Math.min),at('z0',Math.min)),max=V.clone().set(at('x1',Math.max),at('y',Math.max)+4.5,at('z1',Math.max));return {min,max,getCenter:t=>t.copy(min).add(max).multiplyScalar(.5)}}
 // once round it from above the trees, and down again to where it began
 function round(){
-  const b=opened().box,V=app.camera.position,s=spots[0],mid=b.getCenter(V.clone()),d=s.eye.clone().sub(mid),r0=Math.hypot(d.x,d.z),a0=Math.atan2(d.z,d.x),size=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),top=Math.max(17,b.max.y+7,size*.42),eye=V.clone(),look=V.clone(),soft=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+  const b=opened()?.box||plot(),V=app.camera.position,s=spots[0],mid=b.getCenter(V.clone()),d=s.eye.clone().sub(mid),r0=Math.hypot(d.x,d.z),a0=Math.atan2(d.z,d.x),size=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),top=Math.max(17,b.max.y+7,size*.42),eye=V.clone(),look=V.clone(),soft=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
   return {dur:Math.min(46,26+size*.25)*1000,at(e){const up=soft(e/.17)*soft((1-e)/.17),a=a0+e*2*Math.PI,r=r0+(Math.max(r0*.86,size*.75)-r0)*up;return {eye:eye.set(mid.x+Math.cos(a)*r,s.eye.y+(top-s.eye.y)*up,mid.z+Math.sin(a)*r),look:look.set(s.look.x+(mid.x-s.look.x)*up,s.look.y+(b.min.y+(b.max.y-b.min.y)*.45-s.look.y)*up,s.look.z+(mid.z-s.look.z)*up)}}}
 }
 
@@ -162,12 +164,12 @@ function goWalk(){
   const p=app.camera.position,b=app.built.traced?.floors[0],inHere=b&&p.x>b.x0-1&&p.x<b.x1+4&&p.z>b.z0-1&&p.z<b.z1+4&&p.y>b.y&&p.y<b.y+3
   if(!inHere&&spots.length){
     if(sample){p.set(.35,1.65,10.8);app.controls.target.set(1.85,1.5,6)}
-    else{const s=spots.find(s=>/deck|living/i.test(s.label))||spots.find(s=>/inside/i.test(s.label));if(s){p.copy(s.eye);app.controls.target.copy(s.look)}}
+    else{const s=spots.find(s=>/deck|living/i.test(s.label))||spots.find(s=>/inside/i.test(s.label))||spots[2];if(s){p.copy(s.eye);app.controls.target.copy(s.look)}}
     app.controls.update()
   }
   walk.click()
 }
-$('goWalk').addEventListener('click',()=>melt(goWalk));$('goPlay').addEventListener('click',()=>melt(()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened())app.flight=round()}play.click()}))
+$('goWalk').addEventListener('click',()=>melt(goWalk));$('goPlay').addEventListener('click',()=>melt(()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened()||app.built.traced?.floors)app.flight=round()}play.click()}))
 leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
@@ -222,6 +224,7 @@ async function begin(){
   app=window.__twin;if(!app?.built){app=null;return}
   // an opened Revit file doesn't say what each of its parts is for
   $('goAsk').hidden=!!opened()
+  if(!sample){$('goPlay').innerHTML='Fly<span> round</span>';$('goPlay').setAttribute('aria-label','Fly round it')}
   if(!sample)$('hint').textContent=opened()?'Drag to look round.':'Drag to look round. The roof, heights and garden are a guess.'
   frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
