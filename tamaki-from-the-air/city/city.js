@@ -20,7 +20,8 @@ import {apple,hasten,blank,facing,breathe} from '../../agency-home/showcase/moon
 
 const ISSUE='?r=city1',clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,smooth=x=>clamp(x)**2*(3-2*clamp(x))
 
-export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,along=0,rise=1,tick=null}={}){
+// `home` is where data/ and sky/ are, for a page elsewhere that puts this city in its own bundle (auckland/buses)
+export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,along=0,rise=1,tick=null,home=null}={}){
  let scene=null,plain=webgl||!navigator.gpu,used=false,over=false,falls=0,going=false,size=null
  const began=performance.now(),said=[],PARTS=17;let parts=0;const got=()=>tick?.(Math.min(1,++parts/PARTS)),note=x=>{said.push(x);if(said.length>8)said.shift()},after=()=>((performance.now()-began)/1000).toFixed(1)+' s'
  const ask={time,along,rise,yaw:0,pitch:0,still:false,quality:1,chosen:-1,more:0}
@@ -28,7 +29,7 @@ export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,al
   for(;;){
    if(used){const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;api.canvas=next}
    used=true;let s=null
-   try{s=await stage(canvas,{low,webgl:plain,ask,fell,got,note:x=>{got();note(x+' '+after())}});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
+   try{s=await stage(canvas,{low,webgl:plain,ask,fell,got,home,note:x=>{got();note(x+' '+after())}});if(size)s.resize(...size);await s.first();if(over)throw new Error('Closed');note((s.real?'WebGPU':'WebGL 2')+' on show after '+after());return s}
    catch(e){s?.dispose();note((plain?'WebGL 2':'WebGPU')+' stopped: '+String(e?.message||e).slice(0,140));if(plain||over)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);plain=true}
   }
  }
@@ -46,8 +47,8 @@ export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,al
  scene=await start();return api
 }
 
-async function stage(canvas,{low,webgl,ask,fell,note,got}){
- const here=new URL('./',import.meta.url).href,vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches,s_=low?'-s':''
+async function stage(canvas,{low,webgl,ask,fell,note,got,home}){
+ const here=home??new URL('./',import.meta.url).href,vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches,s_=low?'-s':''
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  const get=async n=>{const r=await fetch(here+'data/'+n+ISSUE);if(!r.ok)throw new Error(n+' '+r.status);return unzip(r)}
  // AVIF is a third of the weight; the few browsers without it get a smaller WebP
@@ -144,5 +145,5 @@ async function stage(canvas,{low,webgl,ask,fell,note,got}){
   if(p.y<.3||ground===null)return {kind:'water',i:-1,x:p.x,y:-.55,z:p.z,tall:0};if(p.y-ground<2.6)return {kind:'ground',i:-1,eye,x:p.x,y:ground,z:p.z,ground,tall:0};const c=crown(g,p.x,p.z),low_=q.level(c.x,c.z)??ground;return {kind:'tree',i:-1,x:c.x,y:c.y,z:c.z,ground:low_,top:c.y,tall:c.y-low_}
  }
  function dispose(){closed=true;release();shade.dispose();wood.dispose();glass.dispose();scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});for(const s of Object.values(skies))s.dispose();for(const t of[cityMap,suburbs,hills,open_,...finer])t.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,project,one,pick,hours:(p,a,b)=>known().then(g=>hours(g,p,a,b,sunPosition)),get buildings(){return B.buildings},dispose,real,renderer,cam,scene,shade,sky,parts:{houses,wood,landmarks,fleet,sea,look,dome,front},expose,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,project,one,pick,level:q.level,hours:(p,a,b)=>known().then(g=>hours(g,p,a,b,sunPosition)),get buildings(){return B.buildings},dispose,real,renderer,cam,scene,shade,sky,parts:{houses,wood,landmarks,fleet,sea,look,dome,front},expose,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
