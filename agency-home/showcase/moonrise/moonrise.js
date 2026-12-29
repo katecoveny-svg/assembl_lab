@@ -69,7 +69,7 @@ export async function opening(canvas,low,{webgl=false,front=true,boat,at=()=>0,r
 
 async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,brush}){
  // On a screen that can show it, highlights are sent brighter than white. Not on a phone, where it doubles what the canvas takes.
- const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches
+ const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches,trial=globalThis.MOONRISE||{}
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
  const here=n=>new URL(n,root).href,files={},arriving=firmament(here('./sky/'),ISSUE,low),single=lamps?.load();single?.catch(()=>{})
@@ -93,7 +93,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
- const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:trial.mirror??4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const scan=scans()
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
@@ -105,7 +105,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  await sea.start()
 
  // Light that is brighter than the screen spills a little, the way it does in a lens.
- const frame=pass(scene,cam,{samples:4}),light=frame.getTextureNode('output'),steady=real&&!low?new Steady(light,frame.getTextureNode('depth')):null
+ const frame=pass(scene,cam,{samples:trial.samples??4}),light=frame.getTextureNode('output'),steady=real&&!low&&trial.steady!==false?new Steady(light,frame.getTextureNode('depth')):null
  const halo=bloom(steady?Fn(()=>vec4(free(steady.out.rgb),1))():light,.022,.42,2.2)
  const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),lamplit=uniform(0),room=uniform(vivid?.22:0)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
@@ -132,7 +132,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   if(width===w&&height===h&&ratio===dpr&&ask.lean===lean)return
   w=width;h=height;grade=quality;dpr=ratio;lean=ask.lean
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
-  const k=(low?.5:.7)*[1,.72,.6][lean];mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
+  const k=(low?.5:trial.k??.7)*[1,.72,.6][lean];mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
  }
  let line=.5,place=null,home=null,slow=null,vessel=null,cabin=null,shown=-1
  const PLAIN={zoom:1,x:0,y:0,turn:0},straight=new T.Matrix4();let look=PLAIN
