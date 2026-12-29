@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-NZ" class="quiet">
 <meta charset="utf-8">
-<script>{const q=new URLSearchParams(location.search),v=(q.get('view')||'').toLowerCase(),k=q.get('study')==='lighting'?'lamp':q.get('study')||['coastal','pavilion'].includes(q.get('house'))||(v&&v!=='exterior')?'':q.get('time')==='dusk'?'tent-dusk':'tent';if(k)for(const [n,f] of [['--still',''],['--tall','-tall']])document.documentElement.style.setProperty(n,'url(/architecture/house/dock/open-'+k+f+'.webp?v=1)')}</script>
+<script>{const q=new URLSearchParams(location.search),v=(q.get('view')||'').toLowerCase(),k=q.get('study')==='lighting'?'lamp':q.get('study')||['coastal','pavilion'].includes(q.get('house'))||(v&&v!=='exterior')?'':q.get('time')==='dusk'?'tent-dusk':'tent';if(k)for(const [n,f,m] of [['--still','','min'],['--tall','-tall','max']]){const u='/architecture/house/dock/open-'+k+f+'.webp?v=1',l=document.createElement('link');document.documentElement.style.setProperty(n,'url('+u+')');l.rel='preload';l.as='image';l.href=u;l.media='('+m+'-aspect-ratio:4/5)';l.fetchPriority='high';document.head.append(l)}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House designer | assembl lab</title>
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
