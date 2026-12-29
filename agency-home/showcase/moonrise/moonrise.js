@@ -1,7 +1,7 @@
 // One evening on the water, drawn with three.js on WebGPU (WebGL 2 where a browser has no WebGPU yet). The homepage and the lab each
 // take their own way through it: stroll.js and voyage.js.
 import * as T from 'three/webgpu'
-import {pass,vec3,vec4,uniform,renderOutput,mix,smoothstep,positionWorld,cameraPosition,normalize,Fn,max,dot,pow} from 'three/tsl'
+import {pass,vec2,vec3,vec4,ivec2,float,uniform,renderOutput,mix,smoothstep,positionWorld,cameraPosition,normalize,Fn,max,min,dot,pow,clamp as held,floor,fract,screenCoordinate} from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 import {heavens} from './sky.js'
 import {water} from './sea.js'
@@ -14,13 +14,16 @@ import {stroll} from './stroll.js'
 import {fitout,saloon} from './saloon.js'
 import {photographed,scans} from './weave.js'
 import {apple,hasten,blank,facing,breathe} from './ready.js'
+import {Steady,free} from './steady.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk14'
+const ISSUE='?r=dusk15'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
 const LAND={wide:1.6,tall:.46,at:.36}
+// How much the camera deepens the picture out of doors. tools/house-on-the-water/sky/evening.py turns the same curve round for the sky.
+const PUNCH=.10
 const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
 // What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
 const ACTS=['house','ground','surfaces','rooms','garden','boat']
@@ -69,7 +72,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
- const here=n=>new URL(n,root).href,files={},arriving=firmament(here('./sky/'),ISSUE),single=lamps?.load();single?.catch(()=>{})
+ const here=n=>new URL(n,root).href,files={},arriving=firmament(here('./sky/'),ISSUE,low),single=lamps?.load();single?.catch(()=>{})
  const load={house:()=>survey(here('./house/'),low,ISSUE,lab,!!lamps),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house'),low),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
  const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
@@ -102,29 +105,37 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  await sea.start()
 
  // Light that is brighter than the screen spills a little, the way it does in a lens.
- const frame=pass(scene,cam,{samples:4}),light=frame.getTextureNode('output'),halo=bloom(light,.022,.42,2.2)
- const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),lamplit=uniform(0),room=uniform(vivid?1.22:1)
+ const frame=pass(scene,cam,{samples:4}),light=frame.getTextureNode('output'),steady=real&&!low?new Steady(light,frame.getTextureNode('depth')):null
+ const halo=bloom(steady?Fn(()=>vec4(free(steady.out.rgb),1))():light,.022,.42,2.2)
+ const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),lamplit=uniform(0),room=uniform(vivid?.22:0)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
+ // A little of the softness that comes with averaging is taken back, never past what lies beside it.
+ const crisp=steady?Fn(()=>{
+  const p=ivec2(screenCoordinate.xy),end=ivec2(steady.size).sub(1),at=(x,y)=>steady.out.load(held(p.add(ivec2(x,y)),ivec2(0),end)).rgb,c=at(0,0).toVar(),a=at(1,0).toVar(),b=at(-1,0).toVar(),d=at(0,1).toVar(),e=at(0,-1).toVar()
+  const low_=min(min(min(a,b),min(d,e)),c),high=max(max(max(a,b),max(d,e)),c);return free(held(c.add(c.mul(4).sub(a).sub(b).sub(d).sub(e).mul(.16)),low_,high))
+ })():light.rgb
  const tone=Fn(([c])=>{
-  // In a room lit by lamps, colour settles a little and the shadows deepen, the way a camera takes it.
-  const l=max(dot(c,vec3(.30,.50,.20)),.00002),s=mix(c,vec3(l),lamplit.mul(.10)).mul(pow(l.div(.25),lamplit.mul(.19)))
-  // Keep a highlight's own colour as it rolls off.
-  const x=s.mul(expose).mul(balance).toVar(),peak=max(max(x.r,x.g),x.b),span=room.sub(.62),to=peak.greaterThan(.62).select(room.sub(span.mul(span).div(peak.sub(.62).add(span))),peak)
+  // The way a camera takes it: darks a little deeper, lights a little lighter. In a room lit by lamps more so, and colour settles.
+  const l=max(dot(c,vec3(.30,.50,.20)),.00002),s=mix(c,vec3(l),lamplit.mul(.10)).mul(pow(l.div(.25),lamplit.mul(.09).add(PUNCH)))
+  // Keep a highlight's own colour as it rolls off. On a screen that can show it, only what is truly bright goes past white.
+  const x=s.mul(expose).mul(balance).toVar(),peak=max(max(x.r,x.g),x.b),to=peak.greaterThan(.62).select(float(1).sub(float(.1444).div(max(peak,.62).sub(.24))),peak).mul(room.mul(smoothstep(1.6,9,peak)).add(1))
   const y=x.mul(to.div(max(peak,.0001)))
   return mix(y,vec3(to),smoothstep(1.4,7,peak).mul(.22))
  })
- pipe.outputNode=renderOutput(vec4(tone(light.rgb.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true)
+ // The last grain hides the steps between one shade and the next.
+ const grain_=fract(fract(dot(floor(screenCoordinate.xy),vec2(.06711056,.00583715))).mul(52.9829189)).sub(.5).div(255)
+ pipe.outputNode=renderOutput(vec4(tone(crisp.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true).add(vec4(vec3(grain_),0))
 
  function resize(width=w,height=h,quality=grade){
   // A fixed budget of pixels, so a large screen is drawn steadily sharp, not sharp then soft.
-  const ratio=Math.min(devicePixelRatio*quality,low?2.25:2,Math.sqrt((low?2600000:4600000)/(width*height)))
+  const ratio=Math.min(devicePixelRatio*quality,low?2.25:2,Math.sqrt((low?2600000:6000000)/(width*height)))
   if(width===w&&height===h&&ratio===dpr&&ask.lean===lean)return
   w=width;h=height;grade=quality;dpr=ratio;lean=ask.lean
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   const k=(low?.5:.7)*[1,.72,.6][lean];mirror.setSize(Math.round(w*dpr*k),Math.round(h*dpr*k))
  }
  let line=.5,place=null,home=null,slow=null,vessel=null,cabin=null,shown=-1
- const PLAIN={zoom:1,x:0,y:0,turn:0};let look=PLAIN
+ const PLAIN={zoom:1,x:0,y:0,turn:0},straight=new T.Matrix4();let look=PLAIN
  function pose(t,u,dx,dy){
   const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
   cam.aspect=w/h;cam.fov=k.fov;line=k.line
@@ -136,6 +147,8 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   const A=tall?LAND.tall:LAND.wide,y=lerp(1,Math.max(w/(h*A),1),first),z=look.zoom,H=h*y*z,W=w*y*z,X=(w*y-w)/2*z+look.x*w,Y=((.5-line)*h*y+(h*y-h)*LAND.at)*z+look.y*h
   cam.setViewOffset(W,H,X,Y,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(W,H,X,-Y+(H-h),w,h);under.updateMatrixWorld()
+  // Each frame is drawn from a slightly different place inside a point (steady.js).
+  if(steady){straight.copy(cam.projectionMatrix);const[x,y]=steady.step();cam.setViewOffset(W,H,X+x/dpr,Y+y/dpr,w,h);steady.seen(cam,straight)}
   return {tall,k}
  }
  const v=new T.Vector3(),ray=new T.Raycaster()
@@ -283,6 +296,6 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
   pipe.render()
  }
- function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();pipe.dispose?.();renderer.dispose()}
+ function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();steady?.dispose();pipe.dispose?.();renderer.dispose()}
  return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get boat(){return vessel&&{vessel,cabin,cam,root:vessel.root}},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
