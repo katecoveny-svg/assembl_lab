@@ -1,13 +1,13 @@
 // Room sunlight: the sun is yours to move. Drag it across its sky and the light goes round the room with it. Touch anything in the room and the sun comes to it,
 // and the sky shows everywhere the sun can be and still reach it. Pull it under and the lamps come on. The light is followed by the viewer
 // (src/twin/light/asked.ts), the window of sky is sunsky.mjs, and this is the page's side of it.
-import{SPAN,STEPS,calendar,clock,sunSky}from'./sunsky.mjs?v=2'
+import{SPAN,STEPS,calendar,clock,sunSky}from'./sunsky.mjs?v=3'
 import{sound}from'/agency-home/showcase/click.js'
 const $=id=>document.getElementById(id),RAD=Math.PI/180,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),root=document.documentElement,body=document.body,stage=document.querySelector('.stage'),canvas=$('c')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),wait=ms=>new Promise(r=>setTimeout(r,ms)),params=new URLSearchParams(location.search),inpage=root.classList.contains('inpage'),el=(t,c,...k)=>{const e=document.createElement(t);e.className=c;e.append(...k);return e}
 /** the hour of midsummer's day that it opens at: the one in the picture that is there first */
 const OPEN=8.25
-let app=null,E=null,on=false,names=[],night=false,room=-1,back=null,spot=null,asks=0,later=0,touched=false
+let app=null,E=null,on=false,names=[],night=false,room=-1,back=null,spot=null,pin=null,asks=0,later=0,touched=false
 
 // ---- before the house is here the sun is already up, where it is over the Hauraki Gulf; after that it is the house's own
 const gulf=(h,md)=>{const[M,D]=md.split('-').map(Number),dst=M>9||M<4||M===9&&D>=27||M===4&&D<5,d=Date.UTC(2026,M-1,D)/864e5+(h-(dst?13:12))/24-.5+2440588-2451545,G=RAD*(357.5291+.98560028*d),L=G+RAD*(1.9148*Math.sin(G)+.02*Math.sin(2*G))+RAD*102.9372+Math.PI,e=RAD*23.4397,dec=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.sin(L)*Math.cos(e),Math.cos(L)),H=RAD*(280.16+360.9856235*d)+RAD*175-ra,p=RAD*-36.8;return Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H))/RAD}
@@ -62,23 +62,38 @@ function runs(lit,cols,f){
 }
 /** the nearest place in the sky that the sun gets to it from, and well inside it: along the day it is, sooner than at another time of the year */
 function nearest(lit,soft,rows,cols){
- const s=S.now();let best=null;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const q=r*cols+c;if(lit[q]<.6)continue;const h=Hof(c),f=r/2,low=cal.up(h,f),cost=((h-s.H)/38)**2+((f-s.f)/1.9)**2+(1-soft[q])*1.7+(low<.14?(.14-low)*7:0);if(!best||cost<best.cost)best={H:h,f,cost}}
+ const s=S.now(),most=lit.reduce((a,b)=>Math.max(a,b),0),least=Math.min(.6,most-.01);let best=null;if(most<.25)return null;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const q=r*cols+c;if(lit[q]<least)continue;const h=Hof(c),f=r/2,low=cal.up(h,f),cost=((h-s.H)/38)**2+((f-s.f)/1.9)**2+(1-soft[q])*1.7+(low<.14?(.14-low)*7:0);if(!best||cost<best.cost)best={H:h,f,cost}}
  return best
 }
-async function touch(x,y){
- begun();stopDay();const me=++asks,w=ways();sound('pop');const got=await E.reach(x,y,w.v);if(me!==asks||!on)return
- if(!got){drop();return}
- const soft=smooth(got.lit,w.rows,w.cols);spot={...got,cols:w.cols,ever:null};const[nx,ny,nz]=got.normal,k=Math.abs(ny)>.9?[1,0,0]:[0,1,0],u=cross(got.normal,k),v=cross(got.normal,u);spot.ring=Array.from({length:37},(_,i)=>{const a=i/36*Math.PI*2;return got.spot.map((q,e)=>q+(u[e]*Math.cos(a)+v[e]*Math.sin(a))*.095)})
- S.sees({rows:w.rows,cols:w.cols,lit:soft});const to=nearest(got.lit,soft,w.rows,w.cols);spot.ever=!!to;label();place()
- if(to){const s=S.now(),far=Math.abs(to.H-s.H)/60+Math.abs(to.f-s.f)/5;if(far>.03){await S.to(to.H,to.f,clamp(.7+far*.75,.8,2.6));if(me===asks&&on)settle()}}else{box.classList.remove('no');void box.offsetWidth;box.classList.add('no');sound('off')}
+/** what is there, and the sky it sees */
+async function find(x,y){
+ const w=ways(),got=await E.reach(x,y,w.v);if(!got||!on)return null;const c=app.camera.position;if(Math.hypot(got.spot[0]-c.x,got.spot[1]-c.y,got.spot[2]-c.z)>18)return null
+ const[,ny]=got.normal,k=Math.abs(ny)>.9?[1,0,0]:[0,1,0],u=cross(got.normal,k),v=cross(got.normal,u),ring=Array.from({length:37},(_,i)=>{const a=i/36*Math.PI*2;return got.spot.map((q,e)=>q+(u[e]*Math.cos(a)+v[e]*Math.sin(a))*.095)}),most=got.lit.reduce((a,b)=>Math.max(a,b),0)
+ return{...got,ring,rows:w.rows,cols:w.cols,soft:smooth(got.lit,w.rows,w.cols),ever:most<.25?'Never in the sun':most<.6?'Hardly ever in the sun':''}
 }
+/** puts the ring, the label and the gold on a spot, or takes them all away */
+function present(q){if(q===spot)return;spot=q;if(!q){tag.hidden=true;ring.setAttribute('d','');S.sees(null);return}S.sees({rows:q.rows,cols:q.cols,lit:q.soft});label();place()}
+async function touch(x,y){
+ begun();stopDay();at=null;const me=++asks;sound('pop');const q=await find(x,y);if(me!==asks||!on)return
+ pin=q;present(q);if(!q)return;const to=nearest(q.lit,q.soft,q.rows,q.cols)
+ if(!to){box.classList.remove('no');void box.offsetWidth;box.classList.add('no');sound('off');return}
+ const s=S.now(),far=Math.abs(to.H-s.H)/60+Math.abs(to.f-s.f)/5;if(far>.03){await S.to(to.H,to.f,clamp(.7+far*.75,.8,2.6));if(me===asks&&on)settle()}
+}
+// a mouse going over the room shows, as it goes, the sky that each thing under it sees. What was pressed is come back to when it leaves
+let at=null,looking=false
+async function hover(){
+ if(looking)return;looking=true;while(at&&on){const[x,y]=at;at=null;if(S.held||S.flying)break;const q=await find(x,y);if(!on||!inside||S.held||S.flying)break;present(q??pin);await new Promise(r=>requestAnimationFrame(r))}looking=false
+}
+let inside=false
+canvas.addEventListener('pointermove',e=>{if(!on||e.pointerType!=='mouse'||e.buttons||fingers.size)return;inside=true;const r=canvas.getBoundingClientRect();at=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];void hover()})
+canvas.addEventListener('pointerleave',()=>{inside=false;at=null;if(on)present(pin)})
 const cross=(a,b)=>{const c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...c)||1;return c.map(v=>v/l)}
-function drop(){asks++;spot=null;tag.hidden=true;ring.setAttribute('d','');S.sees(null)}
+function drop(){asks++;pin=null;present(null)}
 /** an hour to the nearest five minutes, and its am or pm only where the next one hasn't the same */
 const span=([a,b])=>{const p=clock(a),q=clock(b);return(p.slice(-2)===q.slice(-2)?p.slice(0,-3):p)+' – '+q}
 function label(){
  const s=S.now(),n=cal.noon(s.md),r=runs(spot.lit,spot.cols,s.f).map(([a,b])=>[n+a/15,n+b/15]),what=spot.on.replace(/^the /,''),name=what[0].toUpperCase()+what.slice(1)
- const t=r.length?r.slice(0,2).map(span).join(', '):spot.ever?`No sun in ${s.month}`:'Never in the sun';if(tag.dataset.t!==name+t){tag.dataset.t=name+t;tag.replaceChildren(el('b','',name),' '+t)}tag.classList.toggle('none',!r.length);tag.hidden=false
+ const t=r.length?r.slice(0,2).map(span).join(', '):spot.ever||`No sun in ${s.month}`;if(tag.dataset.t!==name+t){tag.dataset.t=name+t;tag.replaceChildren(el('b','',name),' '+t)}tag.classList.toggle('none',!r.length);tag.hidden=false
 }
 /** the ring lies on what was touched, and its label stands over it */
 function place(){
@@ -98,7 +113,7 @@ canvas.addEventListener('pointermove',e=>{
  if(fingers.size===2){const[a,b]=[...fingers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d;turn(dx/w/2,dy/h/2);return}
  if(down)down.far+=Math.hypot(dx,dy);if(!down||down.far>6){begun();turn(dx/w,dy/h);spin=[dx/w,dy/h]}
 },true)
-for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(!fingers.delete(e.pointerId))return;e.stopImmediatePropagation();pinch=0;const d=down;down=null;if(n==='pointercancel'){spin=[0,0];return}if(on&&d&&d.far<9&&e.timeStamp-d.t<700){spin=[0,0];const r=canvas.getBoundingClientRect();void touch((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}},true)
+for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(!fingers.delete(e.pointerId))return;e.stopImmediatePropagation();pinch=0;const d=down;down=null;if(n==='pointercancel'){spin=[0,0];return}if(on&&d&&d.far>=9)present(pin);if(on&&d&&d.far<9&&e.timeStamp-d.t<700){spin=[0,0];const r=canvas.getBoundingClientRect();void touch((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}},true)
 canvas.addEventListener('wheel',e=>{if(!on)return;e.preventDefault();e.stopImmediatePropagation();zoom(Math.exp(clamp(e.deltaY,-90,90)*.0022))},{capture:true,passive:false})
 addEventListener('keydown',e=>{if(!on||e.key!=='Escape')return;if(spot)drop();else if(!inpage)shut()})
 

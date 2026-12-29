@@ -28,10 +28,10 @@ const files=['day','low','dusk']
 /** root: where it goes. cal: a calendar. moved({h,md,f,H,alt},how) is told of every step, how being 'drag', 'fly' or 'set'. held(on): the sun is taken hold of, or let go */
 export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},sound=()=>{},calm=false}){
  root.classList.add('sunsky');root.innerHTML=`<div class="sunsky__win"><canvas aria-hidden="true"></canvas><button type="button" class="sunsky__sun" role="slider" aria-label="The sun. Left and right for the hour, up and down for the time of year." aria-valuemin="0" aria-valuemax="24"></button></div><p class="sunsky__when"><b></b><span></span></p>`
- const win=root.firstChild,cv=win.firstChild,sun=win.lastChild,big=root.querySelector('b'),small=root.querySelector('span'),g=cv.getContext('2d'),sky={};let cal=given,W=0,T=0,wide=1,H=-75,f=0,mask=null,hole=null,shown='',fly=0,flight=null,grab=null,dirty=true,shift=0
+ const win=root.firstChild,cv=win.firstChild,sun=win.lastChild,big=root.querySelector('b'),small=root.querySelector('span'),g=cv.getContext('2d'),sky={};let cal=given,W=0,T=0,wide=1,H=-75,f=0,mask=null,hole=null,grid=null,stale=true,shown='',fly=0,flight=null,grab=null,dirty=true,shift=0
  for(const n of files){const i=new Image;i.onload=()=>{sky[n]=i;dirty=true};i.src=`${base}sky-${n}.webp?v=1`}
  const X=h=>W/2+h/SPAN*(W/2),TOP=()=>T-(T<150?20:27),Y=u=>T-u/.975*TOP(),now=()=>{const u=cal.up(H,f),d=cal.day(f);return{H,f,md:d.md,day:d.day,month:d.month,h:cal.noon(d.md)+H/15,alt:Math.asin(clamp(u,-1,1))/RAD,u}}
- const size=()=>{const r=win.getBoundingClientRect();if(!r.width)return;W=win.clientWidth;T=win.clientHeight;wide=Math.min(2.5,devicePixelRatio||1);cv.width=Math.round(W*wide);cv.height=Math.round(T*wide);hole=null;dirty=true}
+ const size=()=>{const r=win.getBoundingClientRect();if(!r.width)return;W=win.clientWidth;T=win.clientHeight;wide=Math.min(2.5,devicePixelRatio||1);cv.width=Math.round(W*wide);cv.height=Math.round(T*wide);stale=true;dirty=true}
  new ResizeObserver(size).observe(win);size()
  const warmth=alt=>{const low=1-ease(2,24,alt),red=1-ease(-3,7,alt);return[255,Math.round(lerp(lerp(247,196,low),142,red)),Math.round(lerp(lerp(220,112,low),84,red))]}
  /** one of the skies: as wide as it has to be to go right across, its foot on the horizon. `glow`: where along it the light comes from, which is kept to the side the sun is on */
@@ -41,9 +41,11 @@ export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},so
  function line(F,a,w){g.beginPath();for(let h=-SPAN;h<=SPAN;h+=2)g.lineTo(X(h),Y(cal.up(h,F)));g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=w;g.stroke()}
  /** the part of the sky that a spot in the room can see the sun in: clear, with gold round it. The rest is behind something */
  function cut(){
-  const k=1.5,w=Math.round(W*k),t=Math.round(T*k),{rows,cols,lit}=mask,A=new Float32Array(w*t);hole=document.createElement('canvas');hole.width=w;hole.height=t
-  for(let i=0;i<w;i++){const h=((i+.5)/k/W*2-1)*SPAN,cx=clamp((h+SPAN)/(2*SPAN)*(cols-1),0,cols-1.001),c=Math.floor(cx),fx=cx-c;for(let j=0;j<t;j++){const u=(T-(j+.5)/k)/TOP()*.975,F=cal.year(h,u);if(F<-1.2||F>STEPS+1.2||u<0)continue;const ry=clamp(F/STEPS*(rows-1),0,rows-1.001),r=Math.floor(ry),fy=ry-r,v=(q,e)=>lit[q*cols+e];A[j*w+i]=lerp(lerp(v(r,c),v(r,c+1),fx),lerp(v(r+1,c),v(r+1,c+1),fx),fy)*clamp(1-Math.max(-F,F-STEPS,0)/1.2)}}
-  const c=hole.getContext('2d'),im=c.createImageData(w,t),o=im.data;for(let q=0;q<w*t;q++){const a=ease(.36,.5,A[q]),rim=a*(1-ease(.5,.64,A[q]));o[q*4]=255;o[q*4+1]=Math.round(lerp(205,255,rim));o[q*4+2]=Math.round(lerp(84,250,rim));o[q*4+3]=Math.round(255*lerp(a*.62,.96*a,rim))}c.putImageData(im,0,0)
+  const k=wide>1.4?1.5:1,w=Math.round(W*k),t=Math.round(T*k),{rows,cols,lit}=mask,n=w*t
+  // where in the table each point of the window looks, which only changes with its size
+  if(!grid||grid.w!==w||grid.t!==t||grid.cal!==cal||grid.rows!==rows||grid.cols!==cols){grid={w,t,cal,rows,cols,q:new Int32Array(n).fill(-1),fx:new Float32Array(n),fy:new Float32Array(n),a:new Float32Array(n)};for(let i=0;i<w;i++){const h=((i+.5)/k/W*2-1)*SPAN,cx=clamp((h+SPAN)/(2*SPAN)*(cols-1),0,cols-1.001),c=Math.floor(cx);for(let j=0;j<t;j++){const u=(T-(j+.5)/k)/TOP()*.975;if(u<0)continue;const F=cal.year(h,u);if(F<-1.2||F>STEPS+1.2)continue;const ry=clamp(F/STEPS*(rows-1),0,rows-1.001),r=Math.floor(ry),p=j*w+i;grid.q[p]=r*cols+c;grid.fx[p]=cx-c;grid.fy[p]=ry-r;grid.a[p]=clamp(1-Math.max(-F,F-STEPS,0)/1.2)}}}
+  if(!hole||hole.width!==w||hole.height!==t){hole=document.createElement('canvas');hole.width=w;hole.height=t}
+  const c=hole.getContext('2d'),im=c.createImageData(w,t),o=im.data;for(let q=0;q<n;q++){const g0=grid.q[q];if(g0<0)continue;const x=grid.fx[q],y=grid.fy[q],v=((lit[g0]*(1-x)+lit[g0+1]*x)*(1-y)+(lit[g0+cols]*(1-x)+lit[g0+cols+1]*x)*y)*grid.a[q];if(v<=.36)continue;const a=ease(.36,.5,v),rim=a*(1-ease(.5,.64,v));o[q*4]=255;o[q*4+1]=Math.round(lerp(205,255,rim));o[q*4+2]=Math.round(lerp(84,250,rim));o[q*4+3]=Math.round(255*lerp(a*.62,.96*a,rim))}c.putImageData(im,0,0)
  }
  function paint(){
   if(!W)return;dirty=false;const{alt,u}=now(),x=X(H),y=Y(u),low=1-ease(9,27,alt),dusk=1-ease(-3.5,4,alt),deep=1-ease(-8,-3,alt)
@@ -51,7 +53,7 @@ export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},so
   cloud(sky.day,1);cloud(sky.low,low,.9);cloud(sky.dusk,dusk,.84)
   const black=1-ease(-14.5,-7,alt);if(deep>0){g.fillStyle=`rgba(33,18,31,${1-(1-.42*deep)*(1-.78*black)})`;g.fillRect(0,0,W,T)}
   const c=warmth(alt),glow=(r,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);for(const[p,k]of[[0,1],[.18,.55],[.45,.18],[1,0]])q.addColorStop(p,`rgba(${c},${a*k})`);g.fillStyle=q;g.fillRect(0,0,W,T)},on=ease(-8,0,alt);glow(W*.5,.5*on);glow(T*.55,.75*on)
-  if(mask){if(!hole)cut();g.fillStyle=`rgba(255,253,251,${.2*(1-dusk*.7)})`;g.fillRect(0,0,W,T);g.drawImage(hole,0,0,W,T)}
+  if(mask){if(stale){cut();stale=false}g.fillStyle=`rgba(255,253,251,${.2*(1-dusk*.7)})`;g.fillRect(0,0,W,T);g.drawImage(hole,0,0,W,T)}
   line(0,.6,1);line(STEPS,.6,1);line(f,1,2)
   const n=cal.noon(cal.day(f).md);g.fillStyle='#fff';for(let h=Math.ceil(n-8);h<=n+8;h++){const q=(h-n)*15,v=cal.up(q,f);if(v<.02)continue;g.beginPath();g.arc(X(q),Y(v),h%6?1.9:3,0,7);g.fill()}
   g.font=`500 ${T<150?11:12.5}px Instrument,system-ui,sans-serif`;g.textAlign='center';g.fillStyle='#fff';g.shadowColor='rgba(33,40,80,.45)';g.shadowBlur=5;const top=cal.falls?0:STEPS;g.fillText(cal.day(top).month,X(0),Y(cal.up(0,top))-7);g.fillText(cal.day(STEPS-top).month,X(0),Y(cal.up(0,STEPS-top))+(T<150?13:16));g.shadowBlur=0;g.shadowColor='transparent'
@@ -72,10 +74,10 @@ export function sunSky(root,{cal:given,base='media/',moved=()=>{},held=()=>{},so
  /** takes the sun there across the sky, over so many seconds. Says whether it got there */
  function to(h,nf,secs=1.2,curve=t=>t*t*t*(t*(t*6-15)+10)){stop();const a=H,b=f,me=++fly,t0=performance.now();return flight=new Promise(done=>{const step=()=>{if(me!==fly){done(false);return}const t=calm?1:clamp((performance.now()-t0)/1000/secs),k=curve(t);put(lerp(a,h,k),lerp(b,nf,k),'fly');if(t<1)requestAnimationFrame(step);else{flight=null;done(true)}};step()})}
  function stop(){fly++;flight=null}
- return{root,now,to,stop,sun,use(c){cal=c;hole=null;dirty=true},
+ return{root,now,to,stop,sun,use(c){cal=c;stale=true;dirty=true},
   /** puts it anywhere, under the ground as well */
   set(h,nf){stop();return put(h,nf,'set')},at(h,md){/* an hour by the clock */return(h-cal.noon(md))*15},
   /** the spot that was touched: rows by the time of year, columns from one side of the window to the other, how much of the sun gets there from each. Null puts it away */
-  sees(m){mask=m;hole=null;dirty=true},
-  frame(){if(dirty)paint()},get held(){return!!grab}}
+  sees(m){mask=m;stale=true;dirty=true},
+  frame(){if(dirty)paint()},get held(){return!!grab},get flying(){return!!flight}}
 }
