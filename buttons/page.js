@@ -33,15 +33,17 @@ const BUZZ={thock:14,'switch-on':18,'switch-off':18,detent:5,pop:11,squelch:9,pl
 function buzz(kind,k){const m=BUZZ[kind];if(m&&coarse&&k>.7)try{navigator.vibrate?.(m)}catch{}}
 
 // ---- the board ----
-const view=$('view'),hands=$('hands');let scene=null,DPR=Math.min(devicePixelRatio||1,2),slow=0,quick=0,seen=true
+const view=$('view'),hands=$('hands');let scene=null,seen=true
+// always the screen's own sharpness, up to two points a pixel, and nothing here ever lowers it
+const sharp=()=>Math.min(devicePixelRatio||1,2)
 const say=(kind,k,name)=>{const s=name&&scene?scene.spot(name):null;play(kind,k,name,s?(s.x+s.w/2)/innerWidth*2-1:0);tell()}
 async function start(webgl=q.has('webgl')){
  let canvas=view.querySelector('canvas');if(canvas.dataset.used){const c=canvas.cloneNode(false);canvas.replaceWith(c);canvas=c}canvas.dataset.used=1
- try{const s=await open(canvas,{low,webgl,calm:reduced,say});s.resize(innerWidth,innerHeight,DPR);await s.first?.();s.lost=()=>{scene=null;start(true).catch(()=>{})};return scene=s}
+ try{const s=await open(canvas,{low,webgl,calm:reduced,say});s.resize(innerWidth,innerHeight,sharp());await s.first?.();s.lost=()=>{scene=null;start(true).catch(()=>{})};return scene=s}
  catch(e){if(webgl)throw e;console.warn('WebGPU did not hold here, so this is WebGL 2',e);return start(true)}
 }
 const ready=start(),ui=quiet({name:'Satisfying buttons',line:'Press everything.',more:['#notes>*'],wait:ready.then(()=>({}))});ui.right.prepend($('hush'))
-addEventListener('resize',()=>{scene?.resize(innerWidth,innerHeight,DPR);place()})
+addEventListener('resize',()=>{scene?.resize(innerWidth,innerHeight,sharp());place()})
 document.addEventListener('visibilitychange',()=>{seen=!document.hidden;if(document.hidden&&ctx?.state==='running')ctx.suspend().catch(()=>{});else if(ctx&&!document.hidden)ctx.resume().catch(()=>{})})
 
 // ---- fingers: as many as you have ----
@@ -68,11 +70,9 @@ function place(){if(!scene)return;for(const n in real){const s=scene.spot(n);Obj
 function tell(){if(!scene||!real.toggle)return;const s=scene.state();real.toggle.setAttribute('aria-checked',String(!!s.day));real.dial.sync(((s.sun%24)+24)%24);real.bead.sync(Math.round(s.warm*10));real.wrap.setAttribute('aria-label',`Bubble wrap, ${s.left} left`)}
 
 // ---- time ----
-let before=0,gaps=[];function tick(now){
+function tick(now){
  requestAnimationFrame(tick);if(!scene||!seen)return
- const drew=scene.draw(now/1000),gap=now-before;before=now;const r=scene.it.bead?.rolling||0;if(roll&&ctx)roll.gain.setTargetAtTime(Math.min(.5,r*.32),ctx.currentTime,.03)
- // if this machine cannot keep up at full sharpness, give up a little of it
- if(drew&&gap<200){gaps.push(gap);if(gaps.length>=50){gaps.sort((a,b)=>a-b);const m=gaps[25];gaps=[];if(m>25&&DPR>1&&!q.has('sharp')){DPR=Math.max(1,DPR*.8);scene.resize(innerWidth,innerHeight,DPR)}}}
+ scene.draw(now/1000);const r=scene.it.bead?.rolling||0;if(roll&&ctx)roll.gain.setTargetAtTime(Math.min(.5,r*.32),ctx.currentTime,.03)
 }
 ready.then(async s=>{build();s.draw(performance.now()/1000,{force:true});requestAnimationFrame(tick);requestAnimationFrame(()=>view.classList.add('on'));(window.requestIdleCallback??(f=>setTimeout(f,900)))(()=>fetchTape());if(!reduced&&!q.has('still'))setTimeout(()=>s.wave('jelly',.62),650)},e=>console.warn(e))
 if(q.has('debug'))window.board={get scene(){return scene},play}
