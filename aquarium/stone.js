@@ -51,7 +51,13 @@ export function boulder(unit, [rx, ry, rz], seed, pos, rot, ground, top) {
   // how hollow or how proud each point is, against the points round it
   const sum = new Float32Array(N * 3), n = new Uint16Array(N), T = unit.tri;
   for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) { const a = T[i + k], b = T[i + (k + 1) % 3]; for (let j = 0; j < 3; j++) { sum[a * 3 + j] += P[b * 3 + j]; sum[b * 3 + j] += P[a * 3 + j]; } n[a]++; n[b]++; }
-  for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const m = sum[i * 3 + j] / n[i]; sum[i * 3 + j] = m; P[i * 3 + j] += (m - P[i * 3 + j]) * .30; }
+  for (let i = 0; i < N * 3; i++) sum[i] /= n[i / 3 | 0];
+  // Where the surface folds over on itself it would show teeth: there each point settles towards its neighbours, and hardly at all elsewhere.
+  const near = new Float32Array(N); for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) { const a = T[i + k], b = T[i + (k + 1) % 3], d = Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]); near[a] += d / n[a]; near[b] += d / n[b]; }
+  let from = sum; for (let round = 0; round < 4; round++) {
+    const at = new Float32Array(N * 3); if (round) { for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) { const a = T[i + k], b = T[i + (k + 1) % 3]; for (let j = 0; j < 3; j++) { at[a * 3 + j] += P[b * 3 + j]; at[b * 3 + j] += P[a * 3 + j]; } } for (let i = 0; i < N * 3; i++) at[i] /= n[i / 3 | 0]; from = at; }
+    const Q = P.slice(); for (let i = 0; i < N; i++) { const d = Math.hypot(from[i * 3] - P[i * 3], from[i * 3 + 1] - P[i * 3 + 1], from[i * 3 + 2] - P[i * 3 + 2]), w = clamp((d / near[i] - .16) * 2.6, round ? 0 : .12, .85); for (let j = 0; j < 3; j++) Q[i * 3 + j] += (from[i * 3 + j] - P[i * 3 + j]) * w; } P.set(Q);
+  }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   const keep = []; for (let i = 0; i < T.length; i += 3) { const a = T[i], b = T[i + 1], c = T[i + 2], low = ground(P[a * 3], P[a * 3 + 2]) - .014; if (P[a * 3 + 1] > low || P[b * 3 + 1] > low || P[c * 3 + 1] > low) keep.push(a, b, c); }
   g.setIndex(keep.length ? new THREE.BufferAttribute(new Uint32Array(keep), 1) : null); g.computeVertexNormals(); const M = g.attributes.normal.array, size = (rx + ry + rz) / 3;
@@ -69,7 +75,7 @@ const fine = (at, every) => { const w = max(length(dFdx(at)), length(dFdy(at))).
 
 export function stoneSkin(caustics, light, low) {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: .95, metalness: 0 }), p = positionLocal, worn = attribute('worn', 'vec2');
-  const lie = v => vec3(v.x.mul(.70).add(v.y.mul(.71)), v.x.mul(-.71).add(v.y.mul(.70)), v.z), beds = v => mx_fractal_noise_float(lie(v).mul(vec3(170, 34, 170)), low ? 2 : 3), lumps = v => mx_noise_float(v.mul(30)), grits = v => mx_fractal_noise_float(v.mul(150), low ? 1 : 3), sharp = fine(p, 1150).toVar(), pits = v => mx_noise_float(v.mul(1150));
+  const lie = v => vec3(v.x.mul(.70).add(v.y.mul(.71)), v.x.mul(-.71).add(v.y.mul(.70)), v.z), beds = v => mx_fractal_noise_float(lie(v).mul(vec3(170, 34, 170)), low ? 2 : 3), lumps = v => mx_noise_float(v.mul(30)), grits = v => mx_fractal_noise_float(v.mul(150), low ? 2 : 3), sharp = fine(p, 1150).toVar(), pits = v => mx_noise_float(v.mul(1150));
   const bed = beds(p).toVar(), lump = lumps(p).toVar(), grit = grits(p).toVar(), pit = pits(p).mul(sharp).toVar();
   // sheets of calcite cut right through, so on the face they run nearly straight, cross one another and break off
   const sheet = (d, every, wide, shift) => { const x = dot(p, vec3(...d)).mul(every).add(mx_noise_float(p.mul(11).add(shift)).mul(.34)).add(mx_noise_float(p.mul(64).add(shift)).mul(.030)).add(shift); return smoothstep(wide, wide * .15, abs(fract(x).sub(.5)).div(every)).mul(smoothstep(.04, .30, mx_noise_float(p.mul(13).add(shift * 7)))); };
@@ -82,7 +88,7 @@ export function stoneSkin(caustics, light, low) {
   // a green film where the lamp falls, and moss creeping up from the soil
   const film = smoothstep(.05, .85, normalWorld.y).mul(smoothstep(-.25, .45, mx_noise_float(p.mul(19).add(2.2)))).mul(.42), foot = smoothstep(.115, .062, p.y.add(lump.mul(.022))).mul(.75);
   c = mix(c, mix(vec3(.050, .082, .026), vec3(.115, .165, .050), tone), max(film, foot));
-  m.colorNode = c; m.normalNode = rough(v => { const h = beds(v).mul(.0006).add(lumps(v).mul(.0013)).add(grits(v).mul(.0013)); return low ? h : h.add(pits(v).mul(sharp).mul(.00022)); }, p); m.roughnessNode = float(.95);
+  m.colorNode = c; m.normalNode = rough(v => { const h = beds(v).mul(.0006).add(lumps(v).mul(.0013)).add(grits(v).mul(.0013)); return h.add(pits(v).mul(sharp).mul(.00022)); }, p); m.roughnessNode = float(.95);
   m.emissiveNode = light.mul(caustics(positionWorld)).mul(max(normalWorld.y.mul(.8).add(.2), 0)).mul(c).mul(2.2);
   m.envMapIntensity = .5; return m;
 }
@@ -95,7 +101,7 @@ export function barkSkin(caustics, light, low) {
   const tone = fibre.mul(.42).add(thread.mul(.48)).add(dust.mul(.22)).add(.43).add(blot.mul(.22)).clamp(0, 1);
   let c = mix(vec3(.036, .023, .016), vec3(.285, .190, .122), tone.mul(tone).mul(.5).add(tone.mul(.5))).mul(tint); c = mix(c, vec3(.36, .27, .19), smoothstep(.74, 1, tone).mul(.35)); c = c.mul(mix(1, .22, split));
   const film = smoothstep(.25, .9, normalWorld.y).mul(smoothstep(-.15, .35, blot)).mul(.55); c = mix(c, vec3(.075, .115, .035), film);
-  m.colorNode = c; m.normalNode = rough(v => { const g = fibres(v).mul(.0008).sub(cracks(v).mul(.0012)); return low ? g : g.add(threads(v).mul(sharp).mul(.00048)); }, f); m.roughnessNode = float(.96); m.emissiveNode = light.mul(caustics(positionWorld)).mul(max(normalWorld.y, 0)).mul(c).mul(2.2); m.envMapIntensity = .4; return m;
+  m.colorNode = c; m.normalNode = rough(v => { const g = fibres(v).mul(.0008).sub(cracks(v).mul(.0012)); return g.add(threads(v).mul(sharp).mul(.00048)); }, f); m.roughnessNode = float(.96); m.emissiveNode = light.mul(caustics(positionWorld)).mul(max(normalWorld.y, 0)).mul(c).mul(2.2); m.envMapIntensity = .4; return m;
 }
 
 /** moss on whatever faces the lamp: many small sprigs, each a few curved leaves */

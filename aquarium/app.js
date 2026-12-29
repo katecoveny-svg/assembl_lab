@@ -58,7 +58,7 @@ async function start(startPaused) {
   // Keep still views free of renderer, shader and simulation downloads.
   const [THREE, { OrbitControls }, tank] = await Promise.all([
     import('three/webgpu'), import('/aquarium/vendor/OrbitControls.js'),
-    import('/aquarium/tank.js?v=stone1'), import('three/tsl')
+    import('/aquarium/tank.js?v=stone2'), import('three/tsl')
   ]);
   const {
     TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,
@@ -100,7 +100,7 @@ async function start(startPaused) {
   // retaining all fish and controls.
   const gl = backend === 'webgl2' ? renderer.getContext() : null;
   const info = gl?.getExtension('WEBGL_debug_renderer_info');
-  const cpu = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const cpu = !!info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) && !/[?&]full\b/.test(location.search);   // ?full: everything, however slow (for the stills)
   const sm = cpu ? 512 : phone() ? 1024 : 2048;
   keyLight.shadow.mapSize.set(sm, sm);
   Object.assign(keyLight.shadow.camera, { near: 0.3, far: 3.2, left: -0.75, right: 0.75, top: 0.75, bottom: -0.75 });

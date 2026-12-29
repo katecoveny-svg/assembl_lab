@@ -3,14 +3,15 @@
 // change as possible: the scene, plants, stones, fish and boids are hers. Changes for the lab: a stale duplicate
 // createFinGeo removed (it stopped the page loading), the GLB importer and recorder dropped, a moonlight state added
 // beside her dusk, the water's unused 'reflectivity' (three.js warned) dropped, and the module exports its builders
-// so /aquarium/app.js can run it.
+// so /aquarium/app.js can run it. 30 Dec 2026: the five stones and the root keep her places and sizes, but their shape and
+// surface up close, and the moss on them, come from stone.js.
 import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, uv, positionLocal, positionWorld, normalWorld, modelPosition,
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
   pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture
 } from 'three/tsl';
-import { ball, boulder, stoneSkin, barkSkin, moss, noise } from './stone.js?v=1';
+import { ball, boulder, stoneSkin, barkSkin, moss, noise } from './stone.js?v=2';
 
 // =========================================================================
 // 1. CONSTANTS, STATE & SHARED TSL UNIFORMS (ADA 120P: 1.20m x 0.50m x 0.50m)
@@ -704,14 +705,14 @@ function buildDriftwood(scene, mobile = false) {
   g.setIndex(indices); g.computeVertexNormals();
   const wood = new THREE.Mesh(g,material);
   wood.castShadow = wood.receiveShadow = true; scene.add(wood);
-  scene.add(moss(g, mobile ? 2600 : 9500, rand, (p, n) => clampVal((n.y - .12) * 1.7, 0, 1) * clampVal((noise(p.x * 21, p.y * 21, p.z * 21) - .43) * 9, 0, 1), computeCaustics, uSunTint));
+  scene.add(moss(g, mobile ? 5200 : 9500, rand, (p, n) => clampVal((n.y - .12) * 1.7, 0, 1) * clampVal((noise(p.x * 21, p.y * 21, p.z * 21) - .43) * 9, 0, 1), computeCaustics, uSunTint));
 }
 
 function buildHardscape(scene, mobile = false) {
   hardscapeColliders.length = 0;
   buildDriftwood(scene, mobile);
   // The stones are Kate's five, in her places; stone.js says what they are made of.
-  const unit = ball(mobile ? 46 : 96), stoneMat = stoneSkin(computeCaustics, uSunTint, mobile);
+  const unit = ball(mobile ? 64 : 96), stoneMat = stoneSkin(computeCaustics, uSunTint, mobile);
   function createSmoothSeiryuStone(rx, ry, rz, seed, pos, rot) {
     const geo = boulder(unit, [rx, ry, rz], seed, pos, rot, getSubstrateHeight, TANK.WATER_Y - .016), p = geo.attributes.position;
     const mesh = new THREE.Mesh(geo, stoneMat);
@@ -760,7 +761,7 @@ function buildHardscape(scene, mobile = false) {
   ));
   scene.add(g);
   const rand = mulberry32(551);
-  for (const [i, stone] of g.children.slice().entries()) scene.add(moss(stone.geometry, Math.round((mobile ? 260 : 1100) * [1.2, 1, .7, .6, .8][i]), rand,
+  for (const [i, stone] of g.children.slice().entries()) scene.add(moss(stone.geometry, Math.round((mobile ? 520 : 1100) * [1.2, 1, .7, .6, .8][i]), rand,
     (p, n) => clampVal((n.y - .52) * 3, 0, 1) * clampVal((noise(p.x * 31, p.y * 31, p.z * 31) - .44) * 6, 0, 1) * clampVal(1.25 - (p.y - .06) * 4.4, 0, 1), computeCaustics, uSunTint));
 }
 
