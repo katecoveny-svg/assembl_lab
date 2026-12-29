@@ -39,6 +39,11 @@ colour, so the light that was traced still holds. Every board, chair and cushion
 `python3 parcel.py` is the last step before a release. It sorts the house, the living room and the garden into what shows from the water
 and what lies about inside or grows, each with a file of its own, so a phone has less than half as much to fetch before the scene starts.
 
+## The fires (`fire/`)
+`BUOY=11 SEEP=9 PATCH=-.42 LEAN=3.0 SWIRL=.05 SUB=3 python3 burn.py big.npy 200 176 45 7` follows the burning gas of a wood fire through the air: fuel seeps
+from three logs in patches, and where it meets enough air it burns in a thin sheet. Ten minutes on one core. `python3 film.py big.npy flame.webp flame-s.webp`
+makes 144 small pictures of it, a thirtieth of a second apart, for `showcase/moonrise/house/`. `showcase/moonrise/fire.js` draws them. Needs numpy, scipy and numba.
+
 ## The table
 `dinner.py` lays the table for six and says when each thing is put down. `python3 table.py bake 2048 64` traces it, empty and laid, under the sky and under the lamps; `python3 table.py pack 2048` writes `showcase/moonrise/house/table.*`. `python3 table.py look out.jpg ...` draws a quick picture of it.
 
