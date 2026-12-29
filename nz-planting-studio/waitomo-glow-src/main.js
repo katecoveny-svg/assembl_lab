@@ -6,6 +6,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sharpness, cardWork } from '../../shared/sharp/sharp.mjs?v=1';
 
 const TEX_COL = new URL('./tex/limestone-col.webp', import.meta.url).href;
 const TEX_NRM = new URL('./tex/limestone-nrm.webp', import.meta.url).href;
@@ -39,11 +40,11 @@ try {
   if (!context) throw new Error('no webgl2');
   renderer = new THREE.WebGLRenderer({canvas, context, ...options});
 } catch (e) { document.getElementById('fallback').style.display = 'grid'; document.body.classList.add('nogl'); throw e; }
-// pixel ratio: phones capped at 1.5 (antialias stays on), desktop 1.75; steps down at run time if frames run long
-const DPR_MAX = LOW ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 1.75);
-const DPR_MIN = Math.min(DPR_MAX, LOW ? 0.9 : 1.0);
-let DPR = DPR_MAX;
+// pixel ratio: the screen's own up to 2 (a small machine up to 1.5); steps down only if the card cannot keep up, see shared/sharp
+const DPR_MAX = Math.min(devicePixelRatio, LOW ? 1.5 : 2);
+let DPR = DPR_MAX;          // what a saved still is drawn at; saveStill raises it for a moment
 renderer.setPixelRatio(DPR);
+const pace = sharpness({ full: DPR_MAX, card: cardWork(renderer), onChange: () => resize() });
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
@@ -824,7 +825,8 @@ function resize(exporting=false) {
   const w = Math.max(1,innerWidth), h = Math.max(1,innerHeight);
   // Bound all dependent HDR/mirror allocations together, never the still export.
   const full = exporting===true || STILL!==null || Q.get('quality')==='high';
-  const ratio = full ? DPR : Math.min(DPR, Math.sqrt((LOW?1250000:2900000)/(w*h)));
+  if (!full) pace.limit(Math.min(DPR_MAX, Math.sqrt((LOW?1250000:5300000)/(w*h))));
+  const ratio = full ? DPR : pace.ratio;
   renderer.setDrawingBufferSize(w,h,ratio);
   const pw = Math.max(1,Math.floor(w * ratio)), ph = Math.max(1,Math.floor(h * ratio));
   rt.setSize(pw, ph);
@@ -1087,20 +1089,6 @@ const look = new THREE.Vector3(), eye = new THREE.Vector3(), tmp = new THREE.Vec
 if (STILL !== null) { // seed a few rings for the still
   for (let i = 0; i < 4; i++) { const F = frame(Math.min(.99, sNow + 0.008 + i * 0.006)); water.material.uniforms.uDrips.value[i].set(F.c.x + (i - 1.5) * 1.3, F.c.z, clock - 0.6 - i * 1.1, 1); }
 }
-// adaptive quality: if frames run long, step the pixel ratio down; at the floor, drop the bloom
-let perfN = 0, perfT = 0;
-function adapt(dtMs) {
-  if (STILL !== null || document.hidden) return;
-  perfN++; perfT += dtMs;
-  if (perfN < 90) return;
-  const avg = perfT / perfN; perfN = 0; perfT = 0;
-  if (avg > 26) {
-    const drawnRatio = renderer.getPixelRatio();
-    if (drawnRatio > DPR_MIN + 0.01) { DPR = Math.max(DPR_MIN, drawnRatio - 0.2); resize(); }
-    else if (useBloom) useBloom = false;
-  }
-  window.__glow.dpr = renderer.getPixelRatio(); window.__glow.bloom = useBloom; window.__glow.ms = Math.round(avg);
-}
 const ease = t => t * t * (3 - 2 * t);
 function renderFrame(dt) {
   const dark = document.body.classList.contains('dark');
@@ -1175,6 +1163,16 @@ function renderFrame(dt) {
   if (useBloom) bloom.render(renderer, null, rt, dt, false);
   renderer.setRenderTarget(null); fsq.render(renderer);
 }
+// at the bottom step and still behind with a moving picture, the bloom goes too
+let behind = 0;
+function keepPace(now, drawMs) {
+  const moving = !paused && !foldOpen;
+  if (!moving) { pace.still(); return; }
+  pace.frame(now);
+  behind = pace.ratio <= pace.floor + 0.001 && (pace.last.work ?? pace.last.gap ?? 0) > 45 ? behind + 1 : 0;
+  if (behind > 120) useBloom = false;
+  window.__glow.dpr = renderer.getPixelRatio(); window.__glow.bloom = useBloom; window.__glow.ms = Math.round(pace.last.work ?? pace.last.gap ?? drawMs);
+}
 function frameLoop(now) {
   pending = 0;
   const dms = now - prev, dt = Math.min(0.05, dms / 1000); prev = now;
@@ -1183,9 +1181,9 @@ function frameLoop(now) {
     if (!REDUCED && !EMBED && !foldOpen && now - lastInput > 2500 && introHold <= 0 && closeK < 0.3) sTarget += dt * 0.0016;
     if (clock > nextDrip) { addDrip(clock); nextDrip = clock + 0.8 + Math.random() * 2.2; }
     if (TOOL && beatI < BEATS.length && sNow > BEATS[beatI][0] && !document.body.classList.contains('dark')) { const b = BEATS[beatI++]; say(b[1], b[2], b[3]); }
-    adapt(dms);
   }
-  renderFrame(dt);
+  pace.begin(); renderFrame(dt); pace.end();
+  if (STILL === null) keepPace(now, dms);
   if (saveReq) { saveReq = false; saveStill(); }
   if (!window.__shown && (window.__f2 = (window.__f2 || 0) + 1) > 2) {
     window.__shown = true; document.body.classList.add('live');
