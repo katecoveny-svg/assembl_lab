@@ -74,3 +74,13 @@ test('Drag the sun: the page opens on it, with one line of words, and what was t
   // nothing sounds by itself
   assert.doesNotMatch(sun, /new Audio|\.mp3/);
 });
+
+test('Drag the sun: the view is held back when the eye opens for a room, and only then', () => {
+  const app = read('plan-studio/twins/src/twin/app.ts'), gi = read('plan-studio/twins/src/twin/light/gi.ts'), sun = read('plan-studio/twins/drop/sun.mjs');
+  // every other page draws what is outside at full strength
+  assert.match(gi, /held = shared\(1\)/); assert.match(app, /held = view \? Math\.max\([^;]+\) : 1;/); assert.match(sun, /E\.grade=\{[^}]*view:[\d.]+\}/); assert.match(sun, /E\.grade=null/);
+  // what the windows mirror is a picture of the outside as it is
+  assert.match(app, /view\.value = 1;\s+try \{ cube\.update/);
+  // lamps and daylight cross: the eye goes with the light while it changes, and the day comes up through theirs
+  assert.match(app, /asked && this\.traced\.fading \?/); assert.match(read('plan-studio/twins/src/twin/light/asked.ts'), /if \(this\.dawn\) \{ this\.dawn = false; t\.soft = 0\.7; t\.toward\(v\); \} else t\.lead\(v\);/);
+});

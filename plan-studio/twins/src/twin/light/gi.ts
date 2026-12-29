@@ -32,6 +32,8 @@ export class TracedLight {
   stray = shared(1);
   /** how much of what is outside a pane mirrors on the side of it that faces a room: less when the eye is wide open for the room (slow.ts) */
   glare = shared(1);
+  /** 1 and a pane mirrors the room on the side of it that faces one, as glass does, instead of what is outside */
+  roomy = shared(0);
   /** how much of its light what is out of doors keeps in a picture taken from in a room, as a photographer holds the view back so the garden is not lost in the glare (app.ts, updateInterior) */
   held = shared(1);
   private iMin = shared(new THREE.Vector3()); private iStep = shared(new THREE.Vector3(1, 1, 1)); private iN = shared(new THREE.Vector3(1, 1, 1));
@@ -220,7 +222,7 @@ class RoomLight extends THREE.EnvironmentNode {
     // a place that gets a tenth of the open sky mirrors a tenth of it; a room mirrors itself
     const seen = clamp(dot(g.lands, LUM).div(max(dot(glow, LUM as any), 1e-4)).mul(1.15), 0, 1) as N, part = mix(gap, seen, g.sure) as N;
     // (a mirror on a wall shows the room it is in, softly, and not the sky)
-    const own = !!builder.material.envNode && !/mirror/.test(builder.material.name ?? ''), fix = (s: N) => (own ? s.mul(mix(float(1), this.from.glare as unknown as N, g.room)) : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;
+    const own = !!builder.material.envNode && !/mirror/.test(builder.material.name ?? ''), fix = (s: N) => (own ? mix(s.mul(mix(float(1), this.from.glare as unknown as N, g.room)), g.mirror.mul(0.5), g.room.mul(this.from.roomy as any) as any) : mix(s.mul(part), g.mirror.add(s.mul(seen).mul(0.25)), g.room)) as N;
     R.addAssign(fix(shine)); if (coat && coatShine) coat.addAssign(fix(coatShine));
     void clearcoatNormalView;
   }

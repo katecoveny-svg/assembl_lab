@@ -311,11 +311,11 @@
     "midwinter",
     "evening"
    ],
-   "poster": "/lab/ui/tiles/slow-light.webp",
-   "compact": "/lab/ui/tiles/slow-light-s.webp",
+   "poster": "/lab/ui/tiles/sunlight.webp",
+   "compact": "/lab/ui/tiles/sunlight-s.webp",
    "poster_w": 1440,
    "poster_h": 900,
-   "alt": "A bright living room with a white kitchen, the morning sun part of the way across its oak floor"
+   "alt": "A bright living room under a window of blue sky with the sun in it, at 8:15 on a midsummer morning"
   },
   {
    "slug": "ridge-house",

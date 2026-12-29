@@ -1548,7 +1548,7 @@ export class App {
   private tmpA = new THREE.Vector3();
   updateInterior(dt: number) {
     // one lamp being watched: the eye is set for its room, wherever in it you look
-    if (this.slow?.on) { const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; this.veil.value = Math.min(1, 3 / r.toneMappingExposure); c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; } this.veil.value = 1;
+    if (this.slow?.on) { if (this.heldBack) { this.traced!.held.value = 1; this.traced!.roomy.value = 0; this.L.heldLines(1); this.heldBack = false; } const k = 1 - Math.exp(-dt / 0.22), r = this.renderer, c = this.tint.value as THREE.Color, w = this.slow.tint; r.toneMappingExposure += (this.slow.exposure - r.toneMappingExposure) * k; this.veil.value = Math.min(1, 3 / r.toneMappingExposure); c.lerp(w, k); this.labelsEl.style.opacity = '0'; return; } this.veil.value = 1;
     // something is being tried in place of something else: the eye holds still, or it would hide the difference
     if (this.asked?.steady) return;
     if (!this.interiors) {
@@ -1586,7 +1586,7 @@ export class App {
       this.adapt += (to(0) - this.adapt) * near; c.r += (to(1) - c.r) * near; c.g += (to(2) - c.g) * near; c.b += (to(3) - c.b) * near;
       this.renderer.toneMappingExposure = this.exposureBase * this.adapt; this.labelsEl.style.opacity = String(1 - f);
       // the wider the eye is open for a room, the more what is outside its windows would burn out: a photographer holds the view back
-      const view = asked?.grade?.view, held = view ? Math.max(0.24, Math.min(1, Math.pow(view / Math.max(this.adapt, 0.01), 1.3))) : 1; if (view || this.heldBack) { this.traced.held.value = this.traced.glare.value = held; this.L.heldLines(held); this.heldBack = !!view; }
+      const view = asked?.grade?.view, held = view ? Math.max(0.24, Math.min(1, Math.pow(view / Math.max(this.adapt, 0.01), 1.3))) : 1; if (view || this.heldBack) { this.traced.held.value = this.traced.glare.value = held; this.traced.roomy.value = view ? 1 : 0; this.L.heldLines(held); this.heldBack = !!view; }
       return;
     }
     this.renderer.toneMappingExposure = this.exposureBase * (1 + (this.editorial ? 0.22 : 1.3) * f);
