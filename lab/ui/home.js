@@ -13,7 +13,7 @@ const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
 let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,paused=calm.matches,at=null
 let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 // Behind the paper the view changes to the drawing on the bare deck, and the house comes up out of that.
-const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=2"><img src="/lab/ui/journey/deck-wide.webp?v=2" alt="">'
+const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=3"><img src="/lab/ui/journey/deck-wide.webp?v=3" alt="">'
 const places=stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')}));places[3].melt=[3.70,3.88];places.splice(3,0,{u:3.6,from:deck,melt:[3.40,3.42],rest:.2})
 // The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
 let whole=false
