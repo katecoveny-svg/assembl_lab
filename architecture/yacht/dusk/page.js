@@ -107,7 +107,7 @@ const rule=document.createElement('hr'),rules=()=>{rule.hidden=where==='helm';co
 const dock=[...HULLS.map((_,i)=>swatch(HULLS,i,()=>hull,paint,()=>where==='out')),...COVERS.map((_,i)=>swatch(COVERS,i,()=>cover,dress,()=>where==='inside'||where==='deck')),rule,
  ...[['out','Outside'],['deck','On deck'],['inside','Inside'],['helm','At the helm']].map(([n,label])=>({label,pic:PIC(n),is:()=>where===n,go:()=>go(n)})),'|',{label:'Lamps',icon:LAMP,is:()=>!!lit,go:lamps}]
 const ready=(async()=>{
- const[s,b]=await Promise.all([import('./scene.min.js?v=3'),import('/agency-home/showcase/boat.js?v=5')]);m=s;view=s.view
+ const[s,b]=await Promise.all([import('./scene.min.js?v=5'),import('/agency-home/showcase/boat.js?v=7')]);m=s;view=s.view
  // Where the page was asked to open, and links to the older page
  const h=(asked.get('hull')||'').toLowerCase(),i=HULLS.findIndex(x=>x[0].toLowerCase()===({'pacific pearl':'pearl',titanium:'silver'}[h]||h)),c=COVERS.findIndex(x=>x[3]&&x[3]===asked.get('palette')),v={saloon:'inside',inside:'inside',helm:'helm',stern:'deck',deck:'deck'}[asked.get('view')];if(v){where=v;told.add(v)}rules()
  W=hold.clientWidth;H=hold.clientHeight;Object.assign(view,where==='out'?orbit():stand(where))
