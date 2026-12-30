@@ -93,7 +93,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
- const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:trial.mirror??(low||real?0:4),generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:trial.mirror??(low?0:4),generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const scan=scans()
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
@@ -148,7 +148,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   cam.setViewOffset(W,H,X,Y,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(W,H,X,-Y+(H-h),w,h);under.updateMatrixWorld()
   // Each frame is drawn from a slightly different place inside a point (steady.js).
-  if(steady){straight.copy(cam.projectionMatrix);const[x,y]=steady.step();cam.setViewOffset(W,H,X+x/dpr,Y+y/dpr,w,h);steady.seen(cam,straight)}
+  if(steady){straight.copy(cam.projectionMatrix);const[x,y]=steady.step(),k=1/dpr/(mirror.width/(w*dpr));cam.setViewOffset(W,H,X+x/dpr,Y+y/dpr,w,h);steady.seen(cam,straight);under.setViewOffset(W,H,X+x*k,-Y+(H-h)+y*k,w,h)}
   return {tall,k}
  }
  const v=new T.Vector3(),ray=new T.Raycaster()
@@ -291,8 +291,8 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
   sea.step(t,dt)
-  dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*.5)}if(vessel)vessel.below.value=1;if(home)home.below.value=1
-  renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)
+  dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*(trial.half??.5))}if(vessel)vessel.below.value=1;if(home)home.below.value=1
+  if(!trial.nomirror){renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)}
   dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
   pipe.render()
  }
