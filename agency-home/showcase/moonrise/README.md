@@ -11,11 +11,11 @@ are only ever put together.
 | `stroll.js` | The homepage's way: the water, in through the door, the sofa, the table (which lays itself), the boat (which rises from the waterline) |
 | `voyage.js` | The lab's way: round the boat's stern and in through her doors, out again to the garden, the room, then overhead for the drawing and down as the house goes up out of it |
 | `house.js`, `house/` | The house and the table laid for six: geometry, traced light, curtains, glass, candles. Made by `tools/house-on-the-water/` |
-| `fire.js` | The two wood fires, their embers and the firebox |
+| `fire.js` | The two wood fires, their embers and the firebox. The flames are worked out as moving gas (`tools/house-on-the-water/fire/`) and kept as a film, `house/flame.webp` |
 | `garden.js`, `garden/` | New Zealand planting, grown in code |
 | `sky.js`, `dusk.js`, `sky/` | The evening sky, its light, and the line of the far shore |
 | `sea.js`, `ocean/` | The sea: a wave spectrum turned into waves on the graphics card every frame (after Poseidon, MIT) |
-| `yacht.js`, `../boat.js` | The boat, with materials for this light. `boat(low, cabin, true)` gives her shell alone, for a room of its own |
+| `yacht.js`, `../boat.js`, `boat/` | The boat: her shapes, written in code (`boat.js`), her materials for this light, and the light itself, traced once. `boat(low, _, true)` gives her shell alone, for a room of its own. Made with `tools/boat-hull/` |
 | `saloon.js`, `saloon/` | That room, on the lab only: geometry and traced light. Made by `tools/boat-saloon/` |
 
 Whole numbers are the places you stop. The page turns the scroll into a place (`../home.js`, `lab/ui/home.js`) and shows a still of each

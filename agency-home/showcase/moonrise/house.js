@@ -20,10 +20,10 @@ export async function survey(base,low,issue='',drawn=false,single=false){
  return {meta,bytes,table,day,lamp,things,plan}
 }
 // What lies about in the rooms has files of its own, and so has the table laid for dinner. They follow (tools/house-on-the-water/parcel.py).
-export async function contents(base,issue,surveyed){
- const pack=n=>read(base,n+'.pack'+issue).then(open),[inside,set,more,cloth]=await Promise.all([pack('house-in'),pack('table'),pack('lounge-in'),picture(base+'table.webp'+issue)])
+export async function contents(base,issue,surveyed,low=false){
+ const pack=n=>read(base,n+'.pack'+issue).then(open),[inside,set,more,cloth,flames]=await Promise.all([pack('house-in'),pack('table'),pack('lounge-in'),picture(base+'table.webp'+issue),picture(base+(low?'flame-s':'flame')+'.webp'+issue)])
  const {meta,table,things}=await surveyed;unfold(inside,meta.near);unfold(set,table.fold);unfold(more,things.meta.near)
- return {inside,set,more,cloth}
+ return {inside,set,more,cloth,flames}
 }
 // pause: a chance to hand the page back, so that building it never holds the page up.
 // slow: the lamps one at a time, their light still on its way through the rooms (slow-light/src/lamps.js). Without it they are all on, as one picture.
@@ -185,12 +185,12 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
  }
  const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth,scan,about,slow},pause);await suite.add(things.bytes)
  // The rest of what is in the rooms, and the fire.
- async function fill({inside,set,more,cloth:c}){
+ async function fill({inside,set,more,cloth:c,flames:film}){
   cloth=keep(c)
   for(const f of meta.finishes)if(f.in)await build(f,inside)
   for(const f of table.finishes)await build({...f,set:1},set)
   await suite.add(more,1);await pause()
-  for(const o of fires(sky,{lit:up.lit,glow,low})){put(o);used.push(o.geometry,o.material)}
+  for(const o of fires(sky,{lit:up.lit,glow,low,flames:keep(film)})){put(o);used.push(o.geometry,o.material)}
   // The island is a cupboard, not a box of air: without this you see the lit floor behind it through the gaps between its boards.
   if(slow){const g=new T.BoxGeometry(3.15,.88,.955).translate(-6.95,1.541,.391),m=new T.MeshBasicNodeMaterial();m.colorNode=vec3(.0022,.0024,.0030);put(new T.Mesh(g,m));used.push(g,m)}
   candles()

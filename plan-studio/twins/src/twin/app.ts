@@ -190,14 +190,19 @@ export class App {
     this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: true, forceWebGL: force });
     await this.renderer.init();
     this.webgpu = !!(this.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend;
-    // phones: less sharp to begin with, coarser contact shading, a smaller shadow. The low tier (an old phone, or ?tier=low) draws the
+    // phones: coarser contact shading, a smaller shadow. The low tier (an old phone, or ?tier=low) draws the
     // same light and colour in one pass. An iPhone says it has four cores whatever it has, so that count is only believed elsewhere.
     const tierQ = new URLSearchParams(location.search).get('tier');
     this.phone = tierQ === 'low' || tierQ === 'phone' || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
     const nav = navigator as Navigator & { deviceMemory?: number }, apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
     this.lowTier = tierQ === 'low' || (this.phone && tierQ !== 'phone' && ((nav.deviceMemory ?? 8) <= 3 || (!apple && (navigator.hardwareConcurrency ?? 8) <= 4)));
-    this.sharp = Math.min(devicePixelRatio, this.phone ? 1.75 : 2); this.sharpest = Math.min(devicePixelRatio, this.phone ? 2.25 : 2);
-    this.renderer.setPixelRatio(this.sharp);
+    // the screen's own ratio, up to two (an old phone a little under it): see shared/sharp
+    const full = Math.min(devicePixelRatio, this.lowTier && this.phone ? 1.75 : 2);
+    this.renderer.setPixelRatio(full);
+    try {
+      const at = '/shared/sharp/sharp.mjs?v=1', s = await import(/* @vite-ignore */ at);
+      this.keep = s.sharpness({ full, phone: this.phone, card: s.cardWork(() => this.renderer), onChange: (r: number) => { this.renderer.setPixelRatio(r); this.resize(); this.wake(0.1); } });
+    } catch (e) { console.warn('drawn at full sharpness throughout', e); }
     this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = 0.62;
     this.renderer.shadowMap.enabled = true;
@@ -778,27 +783,19 @@ export class App {
     return vec4(mix(rich, s2, 0.4).mul(float(1).sub(v.mul(v).mul(0.2))), 1);
   }
 
-  private sharp = 1;
-  private sharpest = 1;
-  private beat = { born: 0, list: [] as number[], good: 0, slow: 0, ease: 0, tries: 0 };
-  /** keeps it moving: a little less sharp when a device falls behind, sharper again when it has time to spare, and as a last step no contact shading */
-  private pace(ms: number) {
-    if (!this.traced || document.hidden || (navigator.webdriver && !new URLSearchParams(location.search).has('pace'))) return;
-    // the middle one of the last second or so of frames: a single long one, while something loads, says nothing about the device
-    const b = this.beat, now = performance.now(); b.born ||= now; if (now - b.born < 2500) return;
-    b.list.push(Math.min(ms, 250)); const n = b.list.length; if (n < 12 || (n < 90 && b.list.reduce((q, v) => q + v, 0) < 1200)) return;
-    const each = b.list.sort((p, q) => p - q)[n >> 1], least = Math.min(devicePixelRatio, this.phone ? 1.2 : 1), most = Math.min(devicePixelRatio, this.phone ? 2.25 : 2); b.list = [];
-    const to = (r: number) => { this.sharp = r; this.renderer.setPixelRatio(r); this.resize(); };
-    if (each > 140) return;   // a few frames a second is a page that is covered up or held back by the browser: it says nothing about the device either
-    if (each > 24) {
-      b.good = b.ease = 0;
-      if (this.sharp > least + 0.01) { this.sharpest = Math.max(least, this.sharp * 0.92); to(Math.max(least, this.sharp * Math.max(0.7, Math.sqrt(18 / each)))); }
-      else if (each > 34 && ++b.slow > 1 && !this.lowTier) { this.lowTier = true; this.setupPipeline(); }
-    } else if (each < 17.6) {
-      if (this.sharp < this.sharpest - 0.01) { if (++b.good > 2) { b.good = 0; to(Math.min(this.sharpest, this.sharp * 1.15)); } }
-      // keeping up for a good while: whatever slowed it has passed, so it may try a little sharper than it last managed
-      else if (this.sharpest < most - 0.01 && ++b.ease > 9 * (b.tries + 1) && b.tries < 4) { b.ease = 0; b.tries++; this.sharpest = Math.min(most, this.sharpest * 1.18); }
-    }
+  private keep: { ratio: number; floor: number; last: { gap?: number; work?: number }; frame(now: number, o: { drew: boolean }): number; begin(): void; end(): void } | null = null;
+  private from = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  private behind = 0;
+  /** full sharpness, moving or still; a step down only when the card cannot keep up with a moving picture, and at the bottom step no contact shading */
+  private pace(now: number) {
+    const k = this.keep;
+    if (!k || !this.traced || document.hidden || (navigator.webdriver && !new URLSearchParams(location.search).has('pace'))) return;
+    const c = this.camera, moved = this.playing || this.walk.on || this.stir > 0 || !this.from.p.equals(c.position) || !this.from.q.equals(c.quaternion);
+    this.from.p.copy(c.position); this.from.q.copy(c.quaternion);
+    k.frame(now, { drew: moved });
+    const slow = moved && k.ratio <= k.floor + 0.001 && (k.last.work ?? k.last.gap ?? 0) > 45;
+    this.behind = slow ? this.behind + 1 : 0;
+    if (this.behind > 120 && !this.lowTier) { this.lowTier = true; this.setupPipeline(); }
   }
 
   private ready: Light.Ready | null = null;
@@ -1493,7 +1490,7 @@ export class App {
   frame() {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.lastT) / 1000);
-    if (!this.paused && this.seen.wait === 0) this.pace(now - this.lastT);
+    if (!this.paused && !this.held && !this.priming) this.pace(now);
     this.lastT = now;
     if (this.paused || this.held || this.priming) return;
     if (this.playing) this.stepPlay();
@@ -1505,6 +1502,7 @@ export class App {
     if (this.look && this.round) { this.look = false; this.lookRound(); }
     if (this.clear) { const m = this.L.mirrors as unknown as { value: number }; m.value += (1 - m.value) * (1 - Math.exp(-dt / 0.35)); if (m.value > 0.995) { m.value = 1; this.clear = false; } else this.awake = Math.max(this.awake, 0.1); }
     if (this.traced) { this.stir -= dt; const sh = this.sun.shadow; sh.autoUpdate = false; if (this.stir > 0) sh.needsUpdate = true; }
+    this.keep?.begin();
     if (this.pipeline) {
       try {
         this.pipeline.render();
@@ -1514,6 +1512,7 @@ export class App {
         this.renderer.render(this.scene, this.camera);
       }
     } else this.renderer.render(this.scene, this.camera);
+    this.keep?.end();
     if (this.traced && !this.resting && ++this.shown > 2) void this.rest();
     this.drawLabels();
     // north arrow

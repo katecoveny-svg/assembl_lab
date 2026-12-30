@@ -79,7 +79,7 @@ export function mountPanels(api){
     const signal=cancel.signal
     message('Preparing the local viewer…')
     try{
-      const {mountModel}=await import('./model.mjs')
+      const {mountModel}=await import('./model.mjs?v=sharp1')
       if(signal.aborted)return
       close();mountModel($('model'))
     }catch{if(!signal.aborted)message('Could not open the private viewer. The example stays available.')}

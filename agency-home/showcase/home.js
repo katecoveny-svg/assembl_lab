@@ -4,6 +4,7 @@
 import {views} from './views.js?v=2'
 import {closer} from './closer.js?v=1'
 import {listen} from './click.js?v=2'
+import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 import {peek} from './peek.js?v=3'
 import {contact} from './world/brief.js?v=work10'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -15,7 +16,7 @@ if(location.hash==='#what')$('services').click()
 
 const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold'),arrival=journey.querySelector('.arrival'),stops=[...journey.querySelectorAll('.stop')],sheet=$('useful'),end=$('last'),body=document.body
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),low=matchMedia('(pointer:coarse)').matches||innerWidth<780
-let scene=null,asked=false,paused=calm.matches,job=0,last=0,clock=0,entry=0,at=null,size='',scale=1,slow=0,paint=1
+let scene=null,asked=false,paused=calm.matches,job=0,last=0,clock=0,entry=0,at=null,size='',scale=1,paint=1
 let dx=0,dy=0,px=0,py=0,before=scrollY,ripple=0,marks=[],why='loading'
 // The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
 let whole=false
@@ -35,6 +36,7 @@ function where(y){
  const[a,u]=marks[i],[b,v]=marks[i+1];return u+(v-u)*clamp((y-a)/Math.max(1,b-a))
 }
 function wake(){if(!job&&!document.hidden)job=requestAnimationFrame(frame)}
+const sharp=sceneSharpness(()=>scene,()=>wake())
 function frame(t){
  job=0
  const h=hold.clientHeight,cover=sheet.getBoundingClientRect().top,foot=end.getBoundingClientRect().top,talking=!!document.querySelector('dialog[open]')
@@ -59,8 +61,8 @@ function frame(t){
  if(seen&&!talking){
   if(!paused){
    clock+=dt;entry=Math.min(5,entry+dt)
-   // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
-   if(whole&&took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
+   // Full sharpness, unless the card shows it cannot keep up (shared/sharp).
+   scale=sharp.scale()
   }
   const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
   if(key!==size){scene.resize(w,H,scale);size=key}
@@ -69,7 +71,7 @@ function frame(t){
   const wakes=paused?0:ease(entry/3)
   // Steady while you are looking closely at something.
   const look=sea?{zoom:1,x:0,y:0,turn:w>H?-1:-.55}:hand.step(dt,paused),hush=wakes/look.zoom
-  try{const drawn=scene.draw(clock,sea?0:at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);if(!sea)hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  try{sharp.begin();const drawn=scene.draw(clock,sea?0:at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;sharp.end();if(paused)sharp.still();else sharp.frame(t,{drew:drawn});hold.classList.toggle('live',drawn);if(!sea)hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){fell(e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  gauge(dt)
@@ -98,7 +100,7 @@ async function open(){
  if(low&&dropped()){why='the last visit was dropped while the scene came in';return}
  risky=true;keep()
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=garden7'),import('./boat.js?v=4')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=garden8'),import('./boat.js?v=5')])
   const s=await m.opening(canvas,low,{at:()=>at??0,boat:()=>boat(low)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake();setTimeout(safe,4000)

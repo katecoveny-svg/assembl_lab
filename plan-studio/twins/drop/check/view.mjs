@@ -118,7 +118,7 @@ export function viewer(root,keys,engine){
  }
  function resize(){
   if(!active||!root.clientWidth||!root.clientHeight)return
-  const ratio=Math.min(1.65,devicePixelRatio),W=root.clientWidth,H=root.clientHeight
+  const ratio=Math.min(2,devicePixelRatio),W=root.clientWidth,H=root.clientHeight
   cam.aspect=W/H;cam.updateProjectionMatrix()
   if(gpu){gpu.setPixelRatio(ratio);gpu.setSize(W,H,false)}
   else{canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio)}

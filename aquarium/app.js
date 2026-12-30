@@ -72,8 +72,9 @@ async function start(startPaused) {
   let PR;
   function fitBuffer() {
     const mobile = phone();
-    const native = Math.min(devicePixelRatio || 1, mobile ? 1.6 : 2);
-    const cap = mobile ? 1250000 : 4200000;
+    // the screen's own ratio up to two; 5.3 million pixels is 1440 x 900 at that
+    const native = Math.min(devicePixelRatio || 1, 2);
+    const cap = mobile ? 1250000 : 5300000;
     PR = QS.has('capture') || QS.has('clean') ? native :
       Math.min(native, Math.sqrt(cap / Math.max(1, innerWidth * innerHeight)));
     renderer.setDrawingBufferSize(innerWidth, innerHeight, PR);

@@ -67,7 +67,9 @@ export async function saloon(boat,sky,scan,{meta,bytes,light},pause=()=>{},hand=
  }
  const made=new Map(),look=(kind,charted)=>{
   const k=kind+charted;if(made.has(k))return made.get(k)
-  const m=new T.MeshBasicNodeMaterial({side:kind==='leaf'||kind==='cloth'&&!charted?T.DoubleSide:T.FrontSide});m.fog=false;if(hand&&kind==='plain')m.positionNode=steer()
+  const m=new T.MeshBasicNodeMaterial({side:kind==='leaf'||kind==='cloth'&&!charted?T.DoubleSide:T.FrontSide});m.fog=false;
+  // The beam over her doors was made for a thicker roof than she has now: what would stick up through it is left out.
+  if(kind==='plain')m.maskNode=positionLocal.y.lessThan(3.425);if(hand&&kind==='plain')m.positionNode=steer()
   if(kind==='glow'){
    // Opal glass has a shape: brightest where it faces you.
    const g=attribute('col','vec4'),e=g.rgb.mul(g.rgb).mul(g.rgb).mul(32);m.side=T.DoubleSide;m.colorNode=e.mul(mix(float(1),pow(abs(dot(n,v)),.7).mul(.5).add(.55).mul(glow),g.a))

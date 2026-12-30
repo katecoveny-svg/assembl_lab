@@ -1,6 +1,7 @@
 // Tāmaki Makaurau from the air: the page. The city itself is in city/. Heights are the survey's, the sun is worked out for the date and time shown,
 // and anything we have worked out from the two says "about". All times are New Zealand time (Pacific/Auckland), daylight saving included.
 import * as T from '../waitemata-tides/tide.js'
+import {sharpness,cardWork} from '../shared/sharp/sharp.mjs?v=1'
 
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),root=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,CLEAN=q.has('clean'),STILL=q.has('still')
@@ -121,14 +122,14 @@ async function openCity(){
  if(q.has('poster'))return plain()
  root.classList.add('loading')
  try{
-  const {open}=await import('./city/city.min.js?v=city4'),whole=reduced||STILL
+  const {open}=await import('./city/city.min.js?v=sharp1'),whole=reduced||STILL
   city=await open($('view').querySelector('canvas'),{low,webgl:q.has('webgl'),time:at,along:along??aim,rise:whole?1:0,tick:f=>$('hint').style.setProperty('--done',f.toFixed(2))})
-  city.lost=e=>{city=null;plain(e)};sized();root.classList.remove('loading');root.classList.add('live');moment(at);begin()
+  city.lost=e=>{city=null;plain(e)};sharp=sharpness({full:city.full,card:cardWork(()=>city?.renderer),onChange:ratio=>{city?.set({ratio});city?.resize()}});sized();root.classList.remove('loading');root.classList.add('live');moment(at);begin()
   window.tamaki={city,go:t=>pick(T.dateOf(t),{t,user:true})}
  }catch(e){plain(e?.message||e)}
 }
-const sized=()=>{const v=$('view');vw=v.clientWidth;vh=v.clientHeight;if(vw&&vh)city?.resize(vw,vh)}
-let raf=0,seen=true,slow=0,then=0
+const sized=()=>{const v=$('view');vw=v.clientWidth;vh=v.clientHeight;if(vw&&vh){city?.resize(vw,vh);if(city)sharp.limit(city.full)}}
+let raf=0,seen=true,sharp=null,then=0
 function begin(){
  const view=$('view');new ResizeObserver(sized).observe(view);new IntersectionObserver(([e])=>{seen=e.isIntersecting;wake()}).observe(view)
  document.addEventListener('visibilitychange',wake);wake()
@@ -141,10 +142,9 @@ function frame(ms){
  if(a.rise<1){born=born||ms+450;a.rise=clamp((ms-born)/4600)}
  const to=calm?Math.round(aim*6)/6:aim;along=along===null||calm?to:along+(to-along)*ease(.0045);a.along=along;a.yaw+=(yaw-a.yaw)*ease(.008);a.pitch+=(pitch-a.pitch)*ease(.008);a.still=calm
  if(pin?.kind==='building'){const g=floors*FLOOR;a.more=calm||Math.abs(g-a.more)<.08?g:a.more+(g-a.more)*ease(.012)}
- if(!city.draw(calm?8:ms/1000))return
+ sharp.begin();const drew=city.draw(calm?8:ms/1000);sharp.end();if(!drew)return
+ sharp.frame(ms,{drew})
  marker();gauge?.(dt)
- // If frames come slowly for a while, draw fewer points rather than fewer frames.
- if(a.rise>=1&&!playing){if(dt>30&&dt<400){if(++slow>40&&a.quality>.4){a.quality*=.75;slow=0;city.resize()}}else slow=Math.max(0,slow-2)}
  raf=requestAnimationFrame(frame)
 }
 let gauge=null

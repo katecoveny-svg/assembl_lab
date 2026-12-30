@@ -17,7 +17,7 @@ import {apple,hasten,blank,facing,breathe} from './ready.js'
 import {Steady,free} from './steady.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=garden7'
+const ISSUE='?r=garden8'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -27,6 +27,9 @@ const PUNCH=.10
 const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
 // What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
 const ACTS=['house','ground','surfaces','rooms','garden','boat']
+// In the first minute after a release a file can still be missing somewhere. It is asked for again a moment later, by another name, because browsers
+// remember a miss.
+const patient=async(get,k=0)=>{try{return await get(k?ISSUE+'&again='+k:ISSUE)}catch(e){if(k>2)throw e;await new Promise(r=>setTimeout(r,1500*(k+1)));return patient(get,k+1)}}
 
 // front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht. at: where on the way the page is.
 // It resolves as soon as the view from there can be drawn. settle() goes on with the rest, ready(u) says whether everything seen from u is in, and
@@ -72,9 +75,9 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  const vivid=!low&&!webgl&&matchMedia('(dynamic-range: high)').matches,trial=globalThis.MOONRISE||{}
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
- const here=n=>new URL(n,root).href,files={},arriving=firmament(here('./sky/'),ISSUE,low),single=lamps?.load();single?.catch(()=>{})
- const load={house:()=>survey(here('./house/'),low,ISSUE,lab,!!lamps),surfaces:()=>photographed(here('./house/'),low,ISSUE),rooms:()=>contents(here('./house/'),ISSUE,fetched('house')),ground:()=>plot(here('./garden/'),ISSUE),garden:()=>nursery(here('./garden/'),ISSUE,fetched('ground')),boat:()=>lab?fitout(here('./saloon/'),low,'?r=boat3'):null}
- const fetched=n=>{if(!(n in files)){files[n]=Promise.resolve(load[n]());files[n].catch(()=>{})}return files[n]}
+ const here=n=>new URL(n,root).href,files={},arriving=patient(i=>firmament(here('./sky/'),i,low)),single=lamps?.load();single?.catch(()=>{})
+ const load={house:i=>survey(here('./house/'),low,i,lab,!!lamps),surfaces:i=>photographed(here('./house/'),low,i),rooms:i=>contents(here('./house/'),i,fetched('house'),low),ground:i=>plot(here('./garden/'),i),garden:i=>nursery(here('./garden/'),i,fetched('ground')),boat:i=>lab?fitout(here('./saloon/'),low,'?r=boat3'+i.slice(ISSUE.length)):null}
+ const fetched=n=>{if(!(n in files)){files[n]=patient(load[n]);files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
  const local=(x,y,z)=>{const c=Math.cos(turned),s=Math.sin(turned);return [site.x+x*c+z*s,y,site.z-x*s+z*c]}
@@ -93,7 +96,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
- const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:trial.mirror??4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:trial.mirror??(low?0:4),generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const scan=scans()
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
@@ -101,11 +104,11 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  {const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
  const sea=water(renderer,sky,mirror.texture,low);scene.add(sea.mesh)
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
- dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
+ dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=9;scene.add(dome)
  await sea.start()
 
  // Light that is brighter than the screen spills a little, the way it does in a lens.
- const frame=pass(scene,cam,{samples:trial.samples??4}),light=frame.getTextureNode('output'),steady=real&&!low&&trial.steady!==false?new Steady(light,frame.getTextureNode('depth')):null
+ const calm_=real&&!low&&trial.steady!==false,frame=pass(scene,cam,{samples:calm_?0:4}),light=frame.getTextureNode('output'),steady=calm_?new Steady(light,frame.getTextureNode('depth')):null
  const halo=bloom(steady?Fn(()=>vec4(free(steady.out.rgb),1))():light,.022,.42,2.2)
  const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),lamplit=uniform(0),room=uniform(vivid?.22:0)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
@@ -148,7 +151,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   cam.setViewOffset(W,H,X,Y,w,h);cam.updateMatrixWorld()
   under.copy(cam,false);under.position.y=-cam.position.y;under.rotation.order='YXZ';under.rotation.set(-cam.rotation.x,cam.rotation.y,0);under.setViewOffset(W,H,X,-Y+(H-h),w,h);under.updateMatrixWorld()
   // Each frame is drawn from a slightly different place inside a point (steady.js).
-  if(steady){straight.copy(cam.projectionMatrix);const[x,y]=steady.step();cam.setViewOffset(W,H,X+x/dpr,Y+y/dpr,w,h);steady.seen(cam,straight)}
+  if(steady){straight.copy(cam.projectionMatrix);const[x,y]=steady.step(),k=1/dpr/(mirror.width/(w*dpr));cam.setViewOffset(W,H,X+x/dpr,Y+y/dpr,w,h);steady.seen(cam,straight);under.setViewOffset(W,H,X+x*k,-Y+(H-h)+y*k,w,h)}
   return {tall,k}
  }
  const v=new T.Vector3(),ray=new T.Raycaster()
@@ -216,7 +219,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   // What wood, cloth, leather and concrete look like close up.
   async surfaces(){scan.show(await fetched('surfaces'));return []},
   async rooms(){return added(home.root,async()=>home.fill(await fetched('rooms')))},
-  async ground(){const made=await garden(scene,sky,scan,await fetched('ground'),{low,pause});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
+  async ground(){const made=await garden(scene,sky,scan,await fetched('ground'),{low,pause,calm:calm_});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
   async garden(){return added(place.root,async()=>place.plant(await fetched('garden')))},
   async boat(){
    const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause,brush),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
@@ -291,8 +294,8 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
   sea.step(t,dt)
-  dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*.5)}if(vessel)vessel.below.value=1;if(home)home.below.value=1
-  renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)
+  dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*(trial.half??.5))}if(vessel)vessel.below.value=1;if(home)home.below.value=1
+  if(!trial.nomirror){renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null)}
   dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
   pipe.render()
  }
