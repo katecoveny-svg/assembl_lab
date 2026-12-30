@@ -17,7 +17,7 @@ const LOOK={
  steel:{kind:'solid',col:[.70,.69,.675],r:.10,m:1},satin:{kind:'solid',col:[.52,.51,.50],r:.30,m:1},pane:{kind:'solid',col:[.006,.0065,.008],r:.02,m:0},under:{kind:'solid',col:[.020,.021,.024],r:.35,m:0},
  varnish:{kind:'teak',col:[.30,.135,.055],r:.10,m:0,plain:1},walnut:{kind:'solid',col:[.105,.052,.028],r:.30,m:0},red:{kind:'solid',col:[.20,.006,.006],r:.08,m:0},green:{kind:'solid',col:[.004,.11,.045],r:.08,m:0},white:{kind:'solid',col:[.80,.79,.77],r:.25,m:0},
  teak:{kind:'teak',col:[.40,.245,.135],r:.55,m:0},cloth:{kind:'cloth',col:[.71,.665,.595],r:.95,m:0},welt:{kind:'cloth',col:[.235,.200,.175],r:.95,m:0,plain:1},rose:{kind:'cloth',col:[.50,.235,.225],r:.98,m:0},hide:{kind:'cloth',col:[.34,.17,.095],r:.55,m:0,plain:1},
- glass:{kind:'glass',col:[.05,.055,.06],r:.01,m:0},led:{kind:'solid',col:[1,.62,.32],r:.5,m:0,glow:5,power:26},lamp:{kind:'solid',col:[1,.74,.50],r:.5,m:0,glow:9,power:620},shade:{kind:'solid',col:[1,.70,.44],r:.5,m:0,glow:2.6,power:46},beacon:{kind:'solid',col:[1,.86,.70],r:.5,m:0,glow:12,power:30},screen:{kind:'solid',col:[.10,.28,.36],r:.1,m:0,glow:.9,power:1.2}}
+ glass:{kind:'glass',col:[.05,.055,.06],r:.01,m:0},led:{kind:'solid',col:[1,.62,.32],r:.5,m:0,glow:5,power:26},lamp:{kind:'solid',col:[1,.74,.50],r:.5,m:0,glow:9,power:1500},shade:{kind:'solid',col:[1,.70,.44],r:.5,m:0,glow:3.2,power:70},beacon:{kind:'solid',col:[1,.86,.70],r:.5,m:0,glow:12,power:30},screen:{kind:'solid',col:[.10,.28,.36],r:.1,m:0,glow:.9,power:1.2}}
 
 // ---- the yard: every piece is a sheet of points, with the way each faces, how the grain of its material runs, and its own place in the picture of light
 function yard(fine){
@@ -177,14 +177,14 @@ function topsides(y){
  const{fine,grid,carry,rod,wire}=y,n=fine>.7?96:52,xs=new Set();for(let i=0;i<=n;i++){const u=i/n;xs.add(-10.2+20.4*(u+.035*sin(PI*2*u)*-1))}
  const m=fine>.7?9:5;for(const w of WINDOWS){for(const x of[...xs])if(x>w.a-.05&&x<w.a+w.e[0]+.05||x>w.b-w.e[1]-.05&&x<w.b+.05)xs.delete(x);for(let k=0;k<=m;k++){const q=pow(k/m,2.7);xs.add(w.a+w.e[0]*q);xs.add(w.b-w.e[1]*q)}}
  const X=[...xs].sort((a,b)=>a-b),hole=x=>{for(const w of WINDOWS)if(x>=w.a&&x<=w.b)return[middle(w,x),pane(w,x)];const w=x<.54?WINDOWS[0]:WINDOWS[1];return[middle(w,clamp(x,-9.5,8.6)),0]}
- const strip=(rows,from,to,lo,hi)=>grid('paint',X.length,rows+1,(i,j)=>plate(X[i],lerp(from(X[i]),to(X[i]),j/rows)),{d:.62,normal:(i,j)=>{const y=lerp(from(X[i]),to(X[i]),j/rows);return facing(leaning(X[i],y),y,lo?lo(X[i]):-9,hi?hi(X[i]):9)}})
+ const T_=span(fine>.7?16:9,u=>-11.28+1.08*u),tail=T_.length,Q=l=>[...T_,...l],kept=(i,x,y)=>i<tail?min(max(y,.46),topline(x)):y
+ const strip=(rows,from,to,lo,hi)=>{const l=Q(X),h=(i,j)=>kept(i,l[i],lerp(from(l[i]),to(l[i]),j/rows));grid('paint',l.length,rows+1,(i,j)=>plate(l[i],h(i,j)),{d:.70,normal:(i,j)=>{const y=h(i,j);return facing(leaning(l[i],y),y,lo?lo(l[i]):-9,hi?hi(l[i]):9)}})}
  strip(fine>.7?9:5,()=>-.30,x=>{const[a,h]=hole(x);return a-h})
  strip(fine>.7?5:3,x=>{const[a,h]=hole(x);return a+h},knuckle,null,knuckle)
  strip(1,knuckle,x=>knuckle(x)+KNUCKLE,knuckle,x=>knuckle(x)+KNUCKLE)
  strip(3,x=>knuckle(x)+KNUCKLE,sheer,x=>knuckle(x)+KNUCKLE,sheer)
  // Above the rail she turns in again, all the way aft and down to the platform.
- const B=X.filter(x=>x<6.95&&!WINDOWS.some(w=>x>w.a-.01&&x<w.a+w.e[0]*.6||x>w.b-w.e[1]*.6&&x<w.b+.01)).concat([7.1]),rows=fine>.7?6:4;grid('paint',B.length,rows+1,(i,j)=>skin(B[i],lerp(sheer(B[i]),topline(B[i]),j/rows)),{d:.8,normal:(i,j)=>facing(B[i],lerp(sheer(B[i]),topline(B[i]),j/rows),sheer(B[i]),9)})
- const W=span(fine>.7?16:9,u=>-11.28+1.20*u),lap=x=>.0012*smooth(x,-10.45,-10.25);grid('paint',W.length,9,(i,j)=>out(W[i],lerp(.46,min(topline(W[i]),W[i]>-10.2?sheer(W[i])+.04:9),j/8),lap(W[i])),{d:1.2,normal:(i,j)=>facing(W[i],lerp(.46,min(topline(W[i]),W[i]>-10.2?sheer(W[i])+.04:9),j/8))})
+ const B=X.filter(x=>x<6.95&&!WINDOWS.some(w=>x>w.a-.01&&x<w.a+w.e[0]*.6||x>w.b-w.e[1]*.6&&x<w.b+.01)).concat([7.1]),rows=fine>.7?6:4,l=Q(B),h=(i,j)=>kept(i,l[i],lerp(sheer(l[i]),max(sheer(l[i]),topline(l[i])),j/rows));grid('paint',l.length,rows+1,(i,j)=>skin(l[i],h(i,j)),{d:.8,normal:(i,j)=>facing(l[i],h(i,j),sheer(l[i]),9)})
  // The square of the stern under the platform
  grid('paint',2,6,(i,j)=>{const h=lerp(-.30,.5,j/5);return[-10.2,h,i*side(-10.2,h)]},{d:.5,normal:()=>[-1,0,0],flip:true})
  // Windows
@@ -199,11 +199,11 @@ function topsides(y){
   // Where one light meets the next
   const cuts=w===WINDOWS[0]?[-3.72,-1.66]:[3.02,5.16];for(const c of cuts){const h=pane(w,c,.014);wire('gap',span(6,u=>plate(c,middle(w,c)+(u*2-1)*h,-.021)),.007)}
   if(w===WINDOWS[0]){ // the one that opens
-   const c=-2.7,L_=.31,h=.105,line=y.outline([[-L_,-h,.05],[L_,-h,.05],[L_,h,.05],[-L_,h,.05]],{step:.35});wire('steel',line.map(p=>plate(c+p[0],middle(w,c+p[0])+p[1],-.0205)),.0045,{loop:true})}
+   const c=-2.7,L_=.31,h=.105,line=y.outline([[-L_,-h,.05],[L_,-h,.05],[L_,h,.05],[-L_,h,.05]],{step:.35});wire('steel',line.map(p=>plate(c+p[0],middle(w,c+p[0])+p[1],-.0185)),.0065,{loop:true})}
  }
  // Rubbing strake: black rubber with a bar of polished steel let into it, tapering away at the stern
  const R=span(fine>.7?120:56,u=>-9.98+20.15*(1-pow(1-u,1.25))),lie=(d,h=0)=>R.map(x=>{const f=facing(x,sheer(x)-.004,-9,sheer(x));return plus(plus(skin(x,sheer(x)),unit([f[0],0,f[2]]),d),[0,h,0])}),taper=u=>{const k=lerp(.25,1,smooth(u,0,.03));return[k,k]}
- carry('rubber',lie(-.002),[[-.006,-.0215],[.007,-.0205],[.007,.0205],[-.006,.0215]],{size:taper,d:.5});carry('steel',lie(.004),half(.017,.019,fine>.7?8:5),{size:taper,d:.6})
+ carry('steel',lie(-.001),half(.017,.019,fine>.7?8:5),{size:taper,d:.6})
 }
 // The edge she is held by: a capping of varnished teak, all the way down to the platform
 function capping(y){
@@ -249,12 +249,12 @@ function stern(y){
  const{fine,grid,cap,outline,inset,shut,block,cushion,carry,rod,wire,bent,turned,stand}=y,O={open:true}
  const edge=outline([[-11.66,0],[-11.585,2.045,.42],[-10.42,side(-10.42,.5)+.012,.5],[-10.04,side(-10.04,.5)-.012]],O)
  block('gel',edge,.408,.526,{...O,back:-10.04,r:.016,foot:.030,top:null,bottom:'under',d:1.1});grid('gel',edge.length,3,(i,j)=>{const d=[.016,.040,.068][j],p=edge[i];return[p[0]-p[2]*d,.526,p[1]-p[3]*d]},{flip:true,d:1.3})
- const ring_=edge.map(p=>[p[0]-p[2]*.002,.464,p[1]-p[3]*.002]);carry('rubber',ring_,[[-.004,-.0205],[.008,-.0195],[.008,.0195],[-.004,.0205]],{d:.6});carry('steel',ring_.map((p,i)=>[p[0]+edge[i][2]*.006,p[1],p[2]+edge[i][3]*.006]),half(.0155,.017,fine>.7?8:5),{d:.6})
+ const ring_=edge.map(p=>[p[0]-p[2]*.002,.464,p[1]-p[3]*.002]);carry('steel',ring_,half(.0155,.017,fine>.7?8:5),{d:.6})
  // Teak: a margin board all round, and the planks fore and aft inside it
  const band=(line,a,b,h,o={})=>grid('teak',line.length,2,(i,j)=>{const d=lerp(a,b,j);return[line[i][0]-line[i][2]*d,h,line[i][1]-line[i][3]*d]},{grain:(i,j,u)=>[j,u],flip:true,d:1.1,...o})
  band(edge,.062,.132,PAD);cap('teak',[...shut(inset(edge,.132),true),[-10.04,0]],PAD,{grain:(x,z)=>[z/.048,x],d:1.3})
- // The underside runs up out of the water to meet it
- const n=8,low=u=>lerp(-.30,.42,pow(u,1.35)),wide=u=>lerp(1.98,1.70,u);grid('under',n+1,3,(i,j)=>[-10.18-1.22*i/n,low(i/n),wide(i/n)*j/2],{d:.5});grid('under',n+1,2,(i,j)=>[-10.18-1.22*i/n,lerp(low(i/n),.42,j),wide(i/n)],{d:.5,flip:true})
+ // Under it the hull runs on aft and up out of the water, narrowing, in her own colour
+ const n=fine>.7?12:7,low=u=>lerp(-.30,.425,pow(u,1.25)),reachOf=(u,h)=>lerp(side(-10.2,h)-.012,1.62,pow(u,1.15)),X_=u=>-10.19-1.24*u;grid('paint',n+1,5,(i,j)=>{const h=low(i/n);return[X_(i/n),h,reachOf(i/n,h)*j/4]},{d:.6,flip:false});grid('paint',n+1,6,(i,j)=>{const u=i/n,h=lerp(low(u),.425,j/5);return[X_(u),h,reachOf(u,h)]},{d:.9,flip:true})
  // Stairs, moulded in one: each tread turns the corner at its inner end. Teak let into them, and a line of light under every edge.
  for(const[k,[x,h,z0]]of TREADS.entries()){
   const fore=k<2?-10.12:-9.86,w=q=>wall(q,h)+.014;block('gel',outline([[x,z0,.15],[x,w(x),.02],[fore,w(fore),.02],[fore,z0,.02]]),h-.1775,h,{r:.017,d:1.5})
@@ -309,8 +309,8 @@ function decks(y){
 
 // ---- the cockpit: a settee round a table, and a passage either side of it to the doors
 // Channels stitched into a back: the outline of one, seen from above, its front towards +z
-function channels(len,deep,pitch,fine){const n=round(len/pitch),p=len/n,k=fine?6:3,o=[],h=deep/2;for(let i=0;i<n;i++)for(let j=0;j<=k;j++){const u=j/k,x=-len/2+p*(i+u),e=.0115,f=pow(sin(PI*u),.62);const e_=.02,g=(pow(sin(PI*min(1,u+e_)),.62)-pow(sin(PI*max(0,u-e_)),.62))/(p*2*e_)*e,q=unit([-g,0,1]);const edge=clamp((len/2-abs(x))/.045),c=.045*(1-sqrt(max(0,1-(1-edge)**2))),bx=edge<1?sign(x)*(1-edge):0,bz=sqrt(max(0,1-bx*bx));o.push([x,h-e*(1-f)-c,q[0]*bz+bx,q[2]*bz,x,h-c,bx,bz])}
- const R=min(.045,h*.75),back=[];for(let i=0;i<=5;i++){const w=i/5*PI/2;back.push([len/2-R+cos(w)*R,-h+R-sin(w)*R,cos(w),-sin(w)])}for(let i=5;i>=0;i--){const w=i/5*PI/2;back.push([-len/2+R-cos(w)*R,-h+R-sin(w)*R,-cos(w),-sin(w)])}o.push(...back.map(q=>[...q,...q]));const l=o.map(q=>{const s=hypot(q[2],q[3])||1;return[q[0],q[1],q[2]/s,q[3]/s,...q.slice(4)]});l.push([...l[0]]);return l}
+function channels(len,deep,pitch,fine){const n=round(len/pitch),p=len/n,k=fine?6:3,o=[],h=deep/2;for(let i=0;i<n;i++)for(let j=0;j<k+(i===n-1?1:0);j++){const u=j/k,x=-len/2+p*(i+u),e=.0115,f=pow(sin(PI*u),.62);const e_=.02,g=(pow(sin(PI*min(1,u+e_)),.62)-pow(sin(PI*max(0,u-e_)),.62))/(p*2*e_)*e,q=unit([-g,0,1]);const edge=clamp((len/2-abs(x))/.045),c=.045*(1-sqrt(max(0,1-(1-edge)**2))),bx=edge<1?sign(x)*(1-edge):0,bz=sqrt(max(0,1-bx*bx));o.push([x,h-e*(1-f)-c,q[0]*bz+bx,q[2]*bz,x,h-c,bx,bz])}
+ const R=min(.060,h*.92),back=[];for(let i=0;i<=5;i++){const w=i/5*PI/2;back.push([len/2-R+cos(w)*R,-h+R-sin(w)*R,cos(w),-sin(w)])}for(let i=5;i>=0;i--){const w=i/5*PI/2;back.push([-len/2+R-cos(w)*R,-h+R-sin(w)*R,-cos(w),-sin(w)])}o.push(...back.map(q=>[...q,...q]));const l=o.map(q=>{const s=hypot(q[2],q[3])||1;return[q[0],q[1],q[2]/s,q[3]/s,...q.slice(4)]});l.push([...l[0]]);return l}
 function pillow(y,look,o_,turn,lean,size,o={}){
  // Two squares of cloth sewn together and stuffed
  const m=y.fine>.7?14:7;y.tilted(o_,turn,lean,()=>{for(const s of[-1,1])y.grid(look,m+1,m+1,(i,j)=>{const u=i/m*2-1,v=j/m*2-1,a=(1-u*u)*(1-v*v),k=1-.055*(1-abs(u)**2)*v*v-.055*(1-abs(v)**2)*u*u;return[u*size/2*k,s*.072*pow(max(0,a),.44)*(size/.44),v*size/2*k]},{flip:s>0,d:1.1,twin:false,grain:(i,j)=>[i/m*size,j/m*size],...o})})
@@ -426,9 +426,9 @@ function bow(y){
 }
 // Air for the engines: a slot in her quarter with blades across it, and the small round outlets above the waterline
 function vents(y){
- const{fine,grid,wire,turned}=y,a=-8.55,b=-7.20,f=(u,v,d)=>{const x=lerp(a,b,u)+v*.10,m=lerp(1.405,1.470,u),h=.046*pow(1-pow(abs(u*2-1),5),.5);return out(x,m+v*h,d)},n=fine>.7?22:12
- grid('gap',n,2,(i,j)=>f(i/(n-1),j*2-1,.0025),{d:.8});const loop=[...span(n,u=>f(u,-1,.0045)),...span(n,u=>f(1-u,1,.0045))];wire('steel',loop,.0055,{loop:true})
- for(let k=1;k<=9;k++){const u=k/10;grid('ink',2,3,(i,j)=>f(u+(i?.030:-.004),j-1,i?.006:.0035),{d:.8})}
+ const{fine,grid,wire,turned}=y,a=-8.55,b=-7.20,f=(u,v,d)=>{const x=lerp(a,b,u)+v*.10,m=lerp(1.405,1.470,u),h=.046*pow(1-pow(abs(u*2-1),5),.5);return out(x,m+v*h,d)},n=fine>.7?40:22,ends=u=>.5-.5*cos(PI*u)
+ grid('gap',n,3,(i,j)=>f(ends(i/(n-1)),j-1,.0030),{d:.8});const loop=[...span(n,u=>f(ends(u),-1,.0060)),...span(n,u=>f(1-ends(u),1,.0060)).slice(1)];wire('steel',loop,.0065,{loop:true})
+ for(let k=1;k<=9;k++){const u=k/10;grid('ink',2,3,(i,j)=>f(u+(i?.030:-.004),(j-1)*.93,i?.0062:.0042),{d:.8})}
  for(const[x,h]of[[-8.9,.30],[-8.62,.30],[-3.9,.27],[2.6,.30],[2.85,.30]]){const p=skin(x,h),n_=facing(x,h);turned('steel',plus(p,n_,-.004),n_,[[.030,0],[.030,.008],[.024,.013],[.017,.012],[.015,.004]],{sides:16,d:1.2});turned('gap',plus(p,n_,.002),n_,[[.0165,0],[0,.0005]],{sides:12})}
 }
 
