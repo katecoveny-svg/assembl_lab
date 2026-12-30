@@ -12,6 +12,7 @@ import { next as makeNext } from './next.js'
 import { Post } from './post.js'
 import { Eye, STANDS } from './stands.js'
 import { pick, NAMES } from './notes.js'
+import { sharpness, cardWork } from '../../shared/sharp/sharp.mjs'
 const root = document.documentElement, $ = id => document.getElementById(id), q = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, small = q.has('small') || touch && Math.min(screen.width, screen.height) < 600, calm = matchMedia('(prefers-reduced-motion: reduce)'), test = q.has('hold') || q.has('debug')
 const canvas = $('scene'), stage = $('stage'), FIRST = 2027, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const flat = e => { if (e) console.error(e); root.classList.remove('live'); root.classList.add('flat', 'failed') }
@@ -36,9 +37,10 @@ async function start () {
   let lit = NaN, turns = 0, every = 0; const shade = still => { U.turn.value = still ? turns : 0; const key = st.year + st.kept * 100 + st.clad * 1000 + st.next * 1e4
     if (!still || post.n === 0) { if (turns || lit !== key && (still || every++ % 2 === 0 || Math.abs(lit - key) > .5 || isNaN(lit))) { sun.aim(0, 0); sun.take(false); lit = key; turns = 0 } } else if (post.n % 2 === 0) { turns++; const a = turns * 2.39996, d = Math.sqrt((turns * .618034) % 1); sun.aim(Math.cos(a) * d, Math.sin(a) * d); sun.take(false) } }
   const frame = (still, n) => { if (still && post.n >= n) return false; put(still); eye.set(st.stand, st.to, st.k, st.year, post.w, post.h, dim()); U.exposure.value = eye.ex * st.ex; post.white.value.set(...eye.white); watch(); shade(still); return post.frame(draw, still, n) }
-  // ---- how sharp: as fine as the screen, less if the machine can't keep up
-  const most = small ? 1.1e6 : 3.2e6, best = () => { const a = canvas.clientWidth * canvas.clientHeight || 1; return Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / a), +q.get('fit') || 9) }; let fit = best()
-  const size = d => { const s = d || (fit = Math.min(fit, best())), w = Math.max(2, Math.round(canvas.clientWidth * s)), h = Math.max(2, Math.round(canvas.clientHeight * s)); if (post.w !== w || post.h !== h) { r.setSize(w, h, false); post.size(w, h) } }
+  // ---- how sharp: as fine as the screen (see shared/sharp); less only if the card shows it can't keep up
+  const most = small ? 1.1e6 : 5.3e6, best = () => { const a = canvas.clientWidth * canvas.clientHeight || 1; return Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / a), +q.get('fit') || 9) }
+  const sharp = sharpness({ full: best(), card: cardWork(r), onChange: () => { post.n = 0 } })
+  const size = d => { const s = d || sharp.ratio, w = Math.max(2, Math.round(canvas.clientWidth * s)), h = Math.max(2, Math.round(canvas.clientHeight * s)); if (post.w !== w || post.h !== h) { r.setSize(w, h, false); post.size(w, h) } }
   // ---- the words
   const when = $('when'), age = $('age'), bar = $('year'), note = $('note'), head = note.querySelector('h2'), text = note.querySelector('.is'), tag = note.querySelector('.tag'), sure = tag.querySelector('b'), why = tag.querySelector('span'), play = $('play'); let said = null, shown_ = -1, at_ = -1
   const words = () => { const y = Math.min(30, Math.round(st.year)), n = pick(st); if (y !== shown_) { shown_ = y; when.textContent = FIRST + y; age.textContent = y ? 'Year ' + y : 'Day one'; bar.setAttribute('aria-valuetext', (FIRST + y) + (y ? ', year ' + y : ', day one')) } if (at_ !== st.year) { at_ = st.year; bar.style.setProperty('--at', at_ / 30) }
@@ -68,10 +70,10 @@ async function start () {
   const drop = e => { if (hold && !hold.on && hold.far < 8 && e.type === 'pointerup' && e.target === canvas) { stop(); tell(e) } hold = null; root.classList.remove('dragging') }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop)
   addEventListener('keydown', e => { if (e.key === 'Escape') { hush(); sheet.classList.remove('open'); what.setAttribute('aria-expanded', false) } })
   const px = { x: 0, y: 0 }; if (matchMedia('(hover: hover)').matches) stage.addEventListener('pointermove', e => { px.x = e.clientX / innerWidth * 2 - 1; px.y = e.clientY / innerHeight * 2 - 1 }, { passive: true })
-  window.__year = test ? { THREE, r, when: when_, post, scene, sun, eye, st, G, H, P, B, N, U, sky, air, frame, size, STANDS, lens, words, tell, pick, get fit () { return fit }, shot (o = {}, n = 12, d = 1) { Object.assign(st, o); st.goal = st.year; if (o.a != null) eye.a = o.a; if (o.b != null) eye.b = o.b; if (o.next != null) sun.old = true; H.clad(st.clad); size(d); post.n = 0; for (let i = 0; i < n; i++) frame(true, 999); words(); bar.value = st.year; return [post.w, post.h, r.info.render.triangles, st.trees] } } : undefined
+  window.__year = test ? { THREE, r, when: when_, post, scene, sun, eye, st, G, H, P, B, N, U, sky, air, frame, size, STANDS, lens, words, tell, pick, get fit () { return sharp.ratio }, shot (o = {}, n = 12, d = 1) { Object.assign(st, o); st.goal = st.year; if (o.a != null) eye.a = o.a; if (o.b != null) eye.b = o.b; if (o.next != null) sun.old = true; H.clad(st.clad); size(d); post.n = 0; for (let i = 0; i < n; i++) frame(true, 999); words(); bar.value = st.year; return [post.w, post.h, r.info.render.triangles, st.trees] } } : undefined
   words(); if (q.has('hold')) { root.classList.add('live'); return }
   // ---- running
-  let last_ = 0, shown = true, count = 0, since = 0; const slow = q.has('hurry') ? .5 : .05 // a slow machine sees every year go by, only later
+  let last_ = 0, shown = true; const slow = q.has('hurry') ? .5 : .05 // a slow machine sees every year go by, only later
   const loop = t => {
     const gap = Math.min(500, t - last_ || 16), dt = Math.min(slow, gap / 1000); last_ = t; const was = st.year, ax = eye.a, ay = eye.b, wn = st.next; let busy = false, rate = 9
     if (going) {
@@ -84,12 +86,12 @@ async function start () {
     eye.a += (px.x - eye.a) * (1 - Math.exp(-dt * 3.5)); eye.b += (px.y - eye.b) * (1 - Math.exp(-dt * 3.5)); if (Math.abs(px.x - eye.a) + Math.abs(px.y - eye.b) < .003) { eye.a = px.x; eye.b = px.y }
     // a second after everything stops the air stills, and then the picture is drawn over and over until it is clean
     quiet = st.year === was && ax === eye.a && ay === eye.b && wn === st.next && !busy ? quiet + gap : 0; U.wind.value += ((quiet > 900 ? 0 : 1) - U.wind.value) * (1 - Math.exp(-dt * 5))
-    if (quiet < 1700) { U.time.value += dt * U.wind.value; size(); post.n = 0; frame(false); since += gap; if (++count === 40) { const ms = since / 40; if (ms > 21 && fit > (small ? .8 : 1) && document.hasFocus()) fit *= .88; else if (ms > 34 && fit > .7 && document.hasFocus()) fit *= .85; count = since = 0 } } else { count = since = 0; if (post.n === 0) size(); frame(true, small ? 24 : 48) }
+    if (quiet < 1700) { U.time.value += dt * U.wind.value; size(); post.n = 0; sharp.begin(); frame(false); sharp.end(); sharp.frame(t) } else { sharp.still(t); if (post.n === 0) size(); frame(true, small ? 24 : 48) }
     words(); if (info) info(gap, quiet >= 1700)
   }
   let info = null; if (q.has('debug')) { const d = document.createElement('pre'); d.style.cssText = 'position:absolute;z-index:9;left:10px;top:70px;margin:0;padding:8px 10px;font:12px/1.4 monospace;background:#fffc;border-radius:8px;color:#222;pointer-events:none'; stage.append(d); let a = 16; info = (g, s) => { a += (g - a) * .05; d.textContent = `${r.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'} ${post.w}x${post.h} ${s ? 'still ' + post.n : (1000 / a).toFixed(0) + ' a second'}\nyear ${st.year.toFixed(2)}  ${(r.info.render.triangles / 1e6).toFixed(2)}M  trees ${st.trees}` } }
   let ready = false; const run = () => { if (ready) r.setAnimationLoop(shown && !document.hidden ? loop : null) }; new IntersectionObserver(e => { shown = e.at(-1).isIntersecting; run() }).observe(stage); document.addEventListener('visibilitychange', run)
-  addEventListener('resize', () => { fit = best(); quiet = 0 }); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); flat() })
+  addEventListener('resize', () => { sharp.limit(best()); quiet = 0 }); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); flat() })
   // every shader is made ready before the first picture, for the sun's view as well as ours, and nothing is drawn meanwhile: one drawn early would hold up all the rest
   size(); put(false); eye.set('garden', null, 0, 0, post.w, post.h); when_.push(['built', performance.now()])
   const hid = []; for (const s of [scene, sun.scene, sun.wide]) s.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } }) // what only turns up in later years, or on asking, is made ready too

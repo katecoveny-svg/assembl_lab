@@ -1,3 +1,4 @@
+import {sharpness,webglWork} from '../shared/sharp/sharp.mjs?v=1'
 import {frameStudy} from '../shared/design/frame-study.mjs'
 import {createReef} from './reef-scene.mjs?v=shoal7'
 import {moon} from './moon.mjs?v=shoal6'
@@ -316,13 +317,16 @@ export async function explore(T,params){
     e.preventDefault();redraw()
   })
   const study=frameStudy(canvas)
-  let last=0,quality=1,slow=0,fast=0,aspect=1
+  let last=0,aspect=1
+  // the screen's own ratio; a step down only if the card cannot keep up while the reef moves (shared/sharp)
+  const pace=sharpness({card:webglWork(renderer.getContext()),onChange:()=>size()})
   function size(){
     const w=canvas.clientWidth||1,h=canvas.clientHeight||1
     aspect=w/h
     // As soon as the visitor pauses or inspects, restore the full
     // resolution, including on slow software-only rasterizers.
-    const scale=Math.min(devicePixelRatio,2,Math.sqrt((soft?760000:compact?1350000:2350000)/(w*h)))*(playing?quality:1)
+    pace.limit(Math.min(devicePixelRatio,2,Math.sqrt((soft?760000:compact?1350000:5300000)/(w*h))))
+    const scale=pace.ratio
     resize=[Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))]
     redraw()
   }
@@ -351,16 +355,10 @@ export async function explore(T,params){
       gl.deleteSync(gate);gate=null
     }
     const delta=last?(now-last)*.001:0;last=now
-    if(playing&&delta>0&&delta<1.4){
-      slow=delta>.14?slow+6:delta>.07?slow+3:delta>(compact?.038:.024)?slow+1:Math.max(0,slow-1)
-      fast=delta<(compact?.034:.018)?fast+1:0
-      const minimum=soft?.69:.82
-      if((slow>11&&quality>minimum)||(fast>170&&quality<1)){
-        quality=slow>11?Math.max(minimum,quality-(delta>.11?.225:.1)):Math.min(1,quality+.07)
-        slow=fast=0;size()
-      }
-    }
+    if(playing||rig.moving)pace.frame(now);else pace.still()
+    pace.begin()
     render(Math.min(delta,.118),false)
+    pace.end()
   }
   window.addEventListener('resize',size)
   document.addEventListener('visibilitychange',()=>{last=0;redraw()})

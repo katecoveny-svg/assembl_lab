@@ -429,7 +429,7 @@ function initFlat(){
   for(const id of ['section','relief','reset','map'])$(id).disabled=true;
   $('map').setAttribute('aria-pressed','true');$('relief').setAttribute('aria-pressed','false');
   function resize(){
-    const dpr=Math.min(devicePixelRatio,1.5);
+    const dpr=Math.min(devicePixelRatio,2);
     canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;
     canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
     canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);paint();
@@ -476,8 +476,9 @@ function init(){
   const resize=()=>{
     // Avoid double allocation on resize, and keep the user's focal point
     // when the browser toolbar hides or shows while inspecting the relief.
-    const dpr=Math.min(devicePixelRatio||1,innerWidth<780?1.45:1.65,
-      Math.sqrt((innerWidth<780?1550000:3400000)/(innerWidth*innerHeight)));
+    // The screen's own ratio up to two: it only draws when something has changed.
+    const dpr=Math.min(devicePixelRatio||1,2,
+      Math.sqrt((innerWidth<780?1550000:5300000)/(innerWidth*innerHeight)));
     renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr);
     canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
     if(width===innerWidth&&!profile&&!flight&&camera.zoom!==1){

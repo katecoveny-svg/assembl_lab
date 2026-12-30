@@ -50,7 +50,7 @@ void main(){
 }`
 export function reefLens(T,renderer,rig,compact){
  const depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
- const target=new T.WebGLRenderTarget(1,1,{depthTexture,depthBuffer:true,samples:compact?0:2})
+ const target=new T.WebGLRenderTarget(1,1,{depthTexture,depthBuffer:true,samples:compact?0:4})
  const uniforms={reefImage:{value:target.texture},zBuffer:{value:depthTexture},
    resolution:{value:new T.Vector2()},focusFar:{value:1},aperture:{value:1}}
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({

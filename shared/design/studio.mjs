@@ -1,3 +1,4 @@
+import {sharpness,cardWork} from '../sharp/sharp.mjs?v=1'
 import {frameStudy} from './frame-study.mjs'
 import {takeRig} from './take.mjs'
 import {summerOrbit} from './summer-orbit.mjs'
@@ -12,12 +13,12 @@ export function stage(canvas,design){
   // The mobile arrival renders at CSS size. The full mobile light pass
   // uses its own HDR target with edge smoothing in the resolve shader.
   const renderer=new T.WebGLRenderer({canvas,antialias:!design.arrival,preserveDrawingBuffer:true})
-  // The moving frame and the room inspection frame have separate budgets.
+  // Moving and still frames are both drawn at the screen's own ratio; see shared/sharp.
   const fullStudio=!design.preview && !!design.studioLighting
   const density=fullStudio?Math.max(1,devicePixelRatio):devicePixelRatio
-  const sharp=design.preview?1:Math.min(density,3),fluid=design.preview?1:Math.min(density,2)
+  const sharp=Math.min(density,design.preview?2:3),fluid=Math.min(density,2)
   let ratio=fluid,moved=-1e9
-  let adaptive=sharp,slow=0,fast=0
+  const pace=design.preview?null:sharpness({full:fluid,card:cardWork(renderer),onChange:()=>{dirty=true}})
   // Allocate the first studio buffer once the CSS dimensions and the
   // travel budget are known. A large unbounded DPR buffer may fail before
   // the first shader can even be compiled.
@@ -96,21 +97,20 @@ export function stage(canvas,design){
   const mirrorPose={eye:new T.Vector3(),orientation:new T.Quaternion(),time:-Infinity}
   const room=()=>house&&(active==='Living'||active==='Kitchen'||active==='Loft'||active==='Dining'||active==='Inside'||
     summer()&&active==='Joinery'&&state.deck<2.7)
-  let settledFloor=0,settledCeiling=sharp,lastWidth,lastHeight
+  let settledCeiling=sharp,lastWidth,lastHeight
   let pendingSize,detail=sharp,travel=fluid,openingLens
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     if(fullStudio&&lastWidth===w&&lastHeight===h)return
     lastWidth=w;lastHeight=h
-    if(fullStudio)settledFloor=Math.min(1,renderer.capabilities.maxTextureSize/Math.max(w,h),Math.sqrt(5100000/(w*h)))
     if(fullStudio){
-      const budget=compact||w<770?820000:1680000
-      travel=Math.min(fluid,Math.sqrt(budget/(w*h)))
+      // A phone keeps its smaller budget. A computer has room for 1440 x 900 at two to one.
+      travel=Math.min(fluid,Math.sqrt((compact?820000:5300000)/(w*h)))
       if(marine){
         // Keep stills in the same HDR processing path as the live scene.
         const limit=renderer.capabilities.maxTextureSize/Math.max(w,h)
-        detail=Math.min(sharp,limit,Math.sqrt((compact?2400000:5100000)/(w*h)))
+        detail=Math.min(sharp,limit,Math.sqrt((compact?2400000:5300000)/(w*h)))
         travel=Math.min(travel,detail)
       }
     }
@@ -118,17 +118,15 @@ export function stage(canvas,design){
       // Keep the half-float lighting pass inside its mobile and desktop limits.
       // On small desktops, supersample past the multisample cutoff and resolve
       // just once. Cap both area and the longest edge before allocating.
-      const area=w*h,small=compact||w<770
+      const area=w*h,small=compact
       const limit=Math.min(4096,renderer.capabilities.maxTextureSize)/Math.max(w,h)
-      detail=Math.min(limit,Math.sqrt((small?1640000:3350000)/area),
+      detail=Math.min(limit,Math.sqrt((small?1640000:5300000)/area),
         Math.max(2,sharp,compact?0:Math.min(3,Math.sqrt(1160000/area))))
-      travel=Math.min(limit,fluid,Math.sqrt((small?820000:1680000)/area))
+      travel=Math.min(limit,fluid,Math.sqrt((small?820000:5300000)/area))
       if(room())moved=performance.now()
     }
-    if(house||marine){
-      settledCeiling=Math.min(sharp,detail)
-      settledFloor=Math.min(settledFloor,settledCeiling)
-    }
+    if(house||marine)settledCeiling=Math.min(sharp,detail)
+    pace?.limit(travel)
     // Changing the drawing buffer clears it immediately. Leave the last
     // complete frame visible while the previous GPU submission finishes.
     if(ready&&!design.preview&&design.studioLighting)pendingSize=[w,h]
@@ -410,8 +408,10 @@ export function stage(canvas,design){
     const stillRoom=interior&&!fading&&now-moved>=320
     const travelling=now-moved<=300
     if(marine)waterDetail(travelling&&!exporting)
-    const want=opening?Math.min(1,travel):design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior?Math.min(adaptive,travel)
-      :travelling?Math.min(adaptive,travel):Math.max(settledFloor,Math.min(adaptive,settledCeiling))
+    // `held` is below full only when the card has shown, over several seconds, that it cannot keep up.
+    const held=pace&&pace.ratio<pace.full-.01?pace.ratio:Infinity
+    const want=opening?Math.min(1,travel):design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior||travelling?Math.min(held,travel)
+      :animate&&!reduce.matches?Math.min(held,settledCeiling):settledCeiling
     if(want!==ratio||exporting)dirty=true
     if(interior&&!dirty)return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview||fullStudio?(compact?31:15):33)))return
@@ -455,7 +455,9 @@ export function stage(canvas,design){
       if(animate)animate(reduce.matches?0:(exporting&&last>=0?last:t)/1000,refresh)
       if(opening){opening.draw();opening.submitted=true}
       else{
+        pace?.begin()
         light()
+        pace?.end()
         if(lightingPending)lightingPending='submitted'
       }
       if(!exporting)study?.frame()
@@ -475,19 +477,8 @@ export function stage(canvas,design){
         camera.updateMatrixWorld()
       }
     }
-    const dt=t-last
-    if(!exporting&&!stillRoom&&!design.preview&&(animate||now-moved<300)&&!reduce.matches&&dt>0&&dt<300){
-      slow=dt>(compact?40:23)?slow+(dt>70?3:1):Math.max(0,slow-1)
-      fast=dt<(compact?35:18)?fast+1:0
-      if(slow>=10){
-        // Preserve native CSS pixels during a normal desktop orbit. On
-        // larger screens travel still enforces the moving pixel budget.
-        const floor=(marine||house)&&!compact?1:.78
-        adaptive=Math.min(sharp,Math.max(floor,ratio*.84))
-        slow=0
-      }
-      if(fast>=150){adaptive=Math.min(sharp,adaptive+.2);fast=0}
-    }
+    // Only moving frames say anything about whether the card keeps up.
+    if(!exporting&&!opening&&(animate||now-moved<300)&&!reduce.matches)pace?.frame(now)
     last=t
     if(exporting&&interior&&!fading)moved=-1e9
     dirty=false

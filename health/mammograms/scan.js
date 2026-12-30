@@ -1,3 +1,4 @@
+import {sharpness,webglWork} from '../../shared/sharp/sharp.mjs?v=1';
 /* Mammograms, year on year: the real 3D scan, drawn as light through tissue.
    Every bright strand is a measured value from the author's own 3D mammogram slices (body/*.webp: 40 depths, 288 x 768,
    built by scripts/mammogram-body.py). The slices are taken with the breast held flat; the outline is the scan's own and
@@ -89,15 +90,19 @@ export async function createScan(canvas,{base='body/',low=false,onError}={}){
     return{v:g3,t:t2,thick,edge}})().catch(e=>{delete years[y];throw e});
   const S={yaw:-.6,pitch:.05,dist:3.3,look:[.3,-.1,0],shift:[0,0],cut:1,cutOn:0,lit:0,dim:1,marks:[],a:null,b:null,mix:0,dirty:true};
   let first=true,tex=[],fb=[],tw=0,th=0,n=0,pr=0,acc=0,cnt=0,last=0,sig='',scale=low?.6:.8,rotM=null,eye=null;
-  const size=()=>{const dpr=Math.min(devicePixelRatio||1,2),cw=canvas.clientWidth,ch=canvas.clientHeight;const k=n>2?1:scale;let w=Math.round(cw*dpr*scale),h=Math.round(ch*dpr*scale);const cap=low?9e5:2.2e6,m=Math.min(1,Math.sqrt(cap/(w*h)));w=Math.max(2,Math.round(w*m));h=Math.max(2,Math.round(h*m));
+  // A computer draws at the screen's own ratio and steps down only if the card cannot keep up (shared/sharp); a phone keeps its smaller buffer.
+  const pace=low?null:sharpness({card:webglWork(gl)});
+  const size=()=>{const dpr=Math.min(devicePixelRatio||1,2),cw=canvas.clientWidth,ch=canvas.clientHeight;if(pace){pace.limit(dpr);scale=pace.ratio/dpr}let w=Math.round(cw*dpr*scale),h=Math.round(ch*dpr*scale);const cap=low?9e5:5.3e6,m=Math.min(1,Math.sqrt(cap/(w*h)));w=Math.max(2,Math.round(w*m));h=Math.max(2,Math.round(h*m));
     if(w===tw&&h===th)return;tw=w;th=h;canvas.width=w;canvas.height=h;tex.forEach(t=>gl.deleteTexture(t));fb.forEach(f=>gl.deleteFramebuffer(f));tex=[];fb=[];
     for(let i=0;i<2;i++){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(w,h)))+1,hdr?gl.RGBA16F:gl.RGBA8,w,h);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);tex.push(t);fb.push(f)}n=0;first=true};
   const TAN=Math.tan(15*Math.PI/180);
   const camera=()=>{const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);const f=[sy*cp,sp,cy*cp],r=[cy,0,-sy],u=[-sy*sp,cp,-cy*sp];rotM=[...r,...u,...f];eye=[0,1,2].map(i=>S.look[i]+f[i]*S.dist)};
-  const draw=(now)=>{if(!S.a)return false;size();camera();const dt=last?now-last:16;last=now;
-    if(dt<250){acc+=dt;cnt++}if(cnt>=40){const av=acc/cnt;acc=cnt=0;if(av>26&&scale>.5){scale=Math.max(.5,scale*.85)}else if(av<13&&scale<(low?.8:1)){scale=Math.min(low?.8:1,scale*1.08)}}
-    const k=[S.yaw,S.pitch,S.dist,...S.look,...S.shift,S.cut,S.cutOn,S.lit,S.dim,S.mix,tw].map(v=>v.toFixed(4)).join()+S.marks.length+(S.marks[0]?S.marks[0].w.toFixed(3):'');const still=k===sig&&!S.dirty;sig=k;S.dirty=false;if(!still)n=0;if(n>=90)return false;
+  const draw=(now)=>{if(!S.a)return false;camera();const dt=last?now-last:16;last=now;
+    if(low&&dt<250){acc+=dt;cnt++}if(cnt>=40){const av=acc/cnt;acc=cnt=0;if(av>26&&scale>.5){scale=Math.max(.5,scale*.85)}else if(av<13&&scale<(low?.8:1)){scale=Math.min(low?.8:1,scale*1.08)}}
+    const k=[S.yaw,S.pitch,S.dist,...S.look,...S.shift,S.cut,S.cutOn,S.lit,S.dim,S.mix,canvas.clientWidth,canvas.clientHeight].map(v=>v.toFixed(4)).join()+S.marks.length+(S.marks[0]?S.marks[0].w.toFixed(3):'');const still=k===sig&&!S.dirty;sig=k;S.dirty=false;if(!still)n=0;
+    if(pace){if(still)pace.still(now);else pace.frame(now)}
+    size();if(n>=90)return false;
     const w=still?1/(n+1):.45;n++;const src=pr,dst=1-pr;pr=dst;
     gl.viewport(0,0,tw,th);gl.useProgram(A.p);const u=A.u;gl.bindFramebuffer(gl.FRAMEBUFFER,fb[dst]);
     if(w<1&&!first){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb[src]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb[dst]);gl.blitFramebuffer(0,0,tw,th,0,0,tw,th,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.enable(gl.BLEND);gl.blendColor(0,0,0,w);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)}else gl.disable(gl.BLEND);first=false;
@@ -108,7 +113,7 @@ export async function createScan(canvas,{base='body/',low=false,onError}={}){
     // one lamp behind and above, held in the room while the scan turns
     const R=rotM,l=[-.62,.62,-.62];gl.uniform3f(u.Lk,...[0,1,2].map(i=>R[i]*l[0]+R[3+i]*l[1]+R[6+i]*l[2]));
     const mk=new Float32Array(48),mc=new Float32Array(36);S.marks.slice(0,12).forEach((m,i)=>{mk.set([...m.p,Math.max(.001,m.w)],i*4);mc.set(m.c,i*3)});gl.uniform4fv(u.mk,mk);gl.uniform3fv(u.mc,mc);gl.uniform1i(u.nm,Math.min(12,S.marks.length));
-    gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
+    pace?.begin();gl.drawArrays(gl.TRIANGLES,0,3);pace?.end();gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex[dst]);gl.generateMipmap(gl.TEXTURE_2D);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(P.p);gl.uniform1i(P.u.s,0);gl.uniform1f(P.u.grain,still?0:j%13);gl.drawArrays(gl.TRIANGLES,0,3);return true};
 
   const project=p=>{if(!rotM)camera();const d=[0,1,2].map(i=>p[i]-eye[i]),R=rotM,x=R[0]*d[0]+R[1]*d[1]+R[2]*d[2],y=R[3]*d[0]+R[4]*d[1]+R[5]*d[2],z=-(R[6]*d[0]+R[7]*d[1]+R[8]*d[2]),w=canvas.clientWidth,h=canvas.clientHeight;return{x:((x/z/TAN/(w/h)+S.shift[0])*.5+.5)*w,y:(.5-(y/z/TAN+S.shift[1])*.5)*h}};

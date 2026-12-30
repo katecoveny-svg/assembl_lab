@@ -57,7 +57,7 @@ const was=document.createElement('canvas');was.className='was';was.setAttribute(
 let going=0,dim=false
 function hold(){
   going++;if(!app||app.paused||!root.classList.contains('live'))return
-  try{const c=$('c'),k=Math.min(1.5,devicePixelRatio);app.wake(.2);app.frame();was.width=Math.round(c.clientWidth*k);was.height=Math.round(c.clientHeight*k);was.getContext('2d').drawImage(c,0,0,was.width,was.height);was.classList.add('on')}catch{}
+  try{const c=$('c'),k=Math.min(2,devicePixelRatio);app.wake(.2);app.frame();was.width=Math.round(c.clientWidth*k);was.height=Math.round(c.clientHeight*k);was.getContext('2d').drawImage(c,0,0,was.width,was.height);was.classList.add('on')}catch{}
 }
 async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.classList.remove('on')}
 function melt(act){hold();root.classList.add('begun');act();return free()}

@@ -39,7 +39,7 @@ export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,le
   set(x){Object.assign(ask,x)},
   draw(t){if(!scene)return false;try{scene.draw(t);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
   resize(...a){size=a;scene?.resize(...a)},spot:(x,y)=>scene?.spot(x,y)??null,project:(x,y,z)=>scene?.project(x,y,z)??null,at:(x,f)=>scene?.at(x,f)??0,across:f=>scene?.across(f)??1,markAt:(k,x)=>scene?.markAt(k,x)??null,get post(){return scene?.post},
-  get report(){return said.join('\n')},get renderer(){return scene?.renderer},get real(){return !!scene?.real},get pixels(){return scene?.pixels},dispose(){over=true;scene?.dispose();scene=null}}
+  get report(){return said.join('\n')},get renderer(){return scene?.renderer},get full(){return scene?.full},get real(){return !!scene?.real},get pixels(){return scene?.pixels},dispose(){over=true;scene?.dispose();scene=null}}
  scene=await start();return api
 }
 
@@ -74,8 +74,10 @@ async function stage(canvas,{low,webgl,ask,near,fell}){
  pipe.outputNode=renderOutput(vec4(tone(light.rgb.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true)
 
  let w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,dpr=0,lit=null
+ // As fine as the screen, up to 2 (2.25 on a phone). `ask.ratio` is the page's own rule for a card that cannot keep up.
+ const most=(W,H)=>Math.min(devicePixelRatio||1,low?2.25:2,Math.sqrt((low?2600000:5300000)/(W*H)))
  function resize(width=w,height=h){
-  const ratio=Math.min(devicePixelRatio||1,low?2.25:2,Math.sqrt((low?2600000:4600000)*ask.quality/(width*height)));if(width===w&&height===h&&ratio===dpr)return
+  const ratio=Math.min(most(width,height),ask.ratio||9);if(width===w&&height===h&&ratio===dpr)return
   w=width;h=height;dpr=ratio;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);glass.setSize(Math.round(w*dpr*(low?.5:.7)),Math.round(h*dpr*(low?.5:.7)))
  }
  // The light follows the time, and is only worked out again when that has moved.
@@ -129,5 +131,5 @@ async function stage(canvas,{low,webgl,ask,near,fell}){
  }
  const v=new T.Vector3(),project=(x,y,z)=>{v.set(x,y,z).project(cam);return {x:(v.x+1)/2*w,y:(1-v.y)/2*h,behind:v.z>1}}
  function dispose(){closed=true;release();fleet.dispose();dark.dispose();glass.dispose();scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});for(const s of Object.values(skies))s.dispose();for(const t of Object.values(skin))t.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,spot,project,at:sand.at,post:fleet.post,markAt:sand.markAt,across:f=>{const c=height(),focal=w<=h?Math.max(h*.98,w*1.75):Math.max(w*.80,h*1.02);return (f-c.f)*w/focal},dispose,real,renderer,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,spot,project,at:sand.at,post:fleet.post,markAt:sand.markAt,across:f=>{const c=height(),focal=w<=h?Math.max(h*.98,w*1.75):Math.max(w*.80,h*1.02);return (f-c.f)*w/focal},dispose,real,renderer,get full(){return most(w,h)},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }
