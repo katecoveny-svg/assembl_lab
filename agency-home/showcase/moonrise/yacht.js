@@ -42,10 +42,11 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
  const soft=d=>{const w=quarters(d);return evening[0].mul(d.y.mul(d.y)).add(evening[1].mul(w.x)).add(evening[2].mul(w.y)).add(evening[3].mul(w.z)).add(evening[4].mul(w.w)).mul(onSea(d.y))}
  // How much of each of the five an open surface would get; what is missing here is hidden behind some other part of her.
  const seen=(E,n,d)=>{const y=n.y,a=vec4(n.x,n.x.negate(),n.z,n.z.negate()),open=a.mul(a.mul(.0805).add(y.mul(.0703)).add(.1578)).add(y.mul(y.mul(-.0065).add(.0565)).add(.0787)),top=y.mul(y.mul(.1258).add(.2435)).add(.1305),V=E.four.div(max(open,.03)).min(1),t=E.above.div(max(top,.03)).min(1);return clamp(dot(quarters(d),V).add(d.y.mul(d.y).mul(t)),0,1)}
+ const leaves=d=>hollow?float(0):smoothstep(.02,.34,d.z.negate().add(d.x.mul(-.45))).mul(smoothstep(.36,.16,abs(d.y))).mul(.92)
  const far=(d,lod)=>{
   // Ripples between her and the horizon break up what the water shows of it.
   const under=smoothstep(.01,-.03,d.y),k=min(q.y.max(.05).div(max(d.y.negate(),.02)),30),w=texture(sky.noise,p.xz.add(d.xz.mul(k)).mul(vec2(.11,.23)).add(vec2(sky.clock.mul(.012),sky.clock.mul(-.007)))).rg.sub(.5),e=normalize(vec3(d.x.add(w.x.mul(under).mul(.12)),abs(d.y.add(w.y.mul(under).mul(.16))).add(.012),d.z))
-  return sky.seen(e,lod).mul(onSea(d.y)).add(vec3(.0040,.0105,.0140).mul(under))
+  return mix(sky.seen(e,lod),evening[3].mul(vec3(.14,.17,.10)).add(vec3(.012,.013,.008)),leaves(d)).mul(onSea(d.y)).add(vec3(.0040,.0105,.0140).mul(under))
  }
  // How soft a reflection is: by the finish, and never finer than one step of the picture (the sky keeps some 2,600 points to a radian).
  const sharp=(d,rough)=>max(rough.mul(12).add(2.3),log2(max(length(fwidth(d)),1e-5).mul(2600)))
