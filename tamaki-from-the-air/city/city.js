@@ -46,7 +46,7 @@ export async function open(canvas,{low=false,webgl=false,time=Date.now()/1000,al
   set(x){Object.assign(ask,x)},
   draw(t){if(!scene)return false;try{scene.draw(t);return true}catch(e){console.warn('A frame could not be drawn',e);fell(e);return false}},
   resize(...a){size=a;scene?.resize(...a)},pick:async(u,v)=>scene?await scene.pick(u,v):null,hours:async(...a)=>scene?await scene.hours(...a):[],project:(x,y,z)=>scene?.project(x,y,z)??null,get buildings(){return scene?.buildings??[]},get one(){return scene?.one},
-  get report(){return said.join('\n')},get renderer(){return scene?.renderer},get stage(){return scene},get real(){return !!scene?.real},get pixels(){return scene?.pixels},dispose(){over=true;scene?.dispose();scene=null}}
+  get report(){return said.join('\n')},get renderer(){return scene?.renderer},get full(){return scene?.full},get stage(){return scene},get real(){return !!scene?.real},get pixels(){return scene?.pixels},dispose(){over=true;scene?.dispose();scene=null}}
  scene=await start();return api
 }
 
@@ -91,8 +91,10 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home,paint}){
  pipe.outputNode=renderOutput(vec4(tone(lit_.rgb.add(halo.rgb)),1),T.NoToneMapping,T.SRGBColorSpace,true);note('scene')
 
  let w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,dpr=0,lit=null,risen=null
+ // As fine as the screen, up to 2 (2.25 on a phone). `ask.ratio` is the page's own rule for a card that cannot keep up.
+ const most=(W,H)=>Math.min(devicePixelRatio||1,low?2.25:2,Math.sqrt((low?2600000:5300000)/(W*H)))
  function resize(width=w,height=h){
-  const ratio=Math.min(devicePixelRatio||1,low?2.25:2,Math.sqrt((low?2600000:4600000)*ask.quality/(width*height)));if(width===w&&height===h&&ratio===dpr)return
+  const ratio=Math.min(most(width,height),ask.ratio||9);if(width===w&&height===h&&ratio===dpr)return
   w=width;h=height;dpr=ratio;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);glass.setSize(Math.round(w*dpr*(low?.4:.6)),Math.round(h*dpr*(low?.4:.6)))
  }
  // The light follows the time, and is only worked out again when that has moved.
@@ -153,5 +155,5 @@ async function stage(canvas,{low,webgl,ask,fell,note,got,home,paint}){
   if(p.y<.3||ground===null)return {kind:'water',i:-1,x:p.x,y:-.55,z:p.z,tall:0};if(p.y-ground<2.6)return {kind:'ground',i:-1,eye,x:p.x,y:ground,z:p.z,ground,tall:0};const c=crown(g,p.x,p.z),low_=q.level(c.x,c.z)??ground;return {kind:'tree',i:-1,x:c.x,y:c.y,z:c.z,ground:low_,top:c.y,tall:c.y-low_}
  }
  function dispose(){closed=true;release();shade.dispose();wood.dispose();glass.dispose();scene.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.()});for(const s of Object.values(skies))s.dispose();for(const t of[cityMap,suburbs,hills,open_,...finer])t.dispose();pipe.dispose?.();renderer.dispose()}
- return {draw,resize,first,project,one,pick,level:q.level,hours:(p,a,b)=>known().then(g=>hours(g,p,a,b,sunPosition)),get buildings(){return B.buildings},dispose,real,renderer,cam,scene,shade,sky,own,boats:q.boats,parts:{houses,wood,landmarks,fleet,sea,look,dome,front,halo,night},expose,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
+ return {draw,resize,first,project,one,pick,level:q.level,hours:(p,a,b)=>known().then(g=>hours(g,p,a,b,sunPosition)),get buildings(){return B.buildings},dispose,real,renderer,get full(){return most(w,h)},cam,scene,shade,sky,own,boats:q.boats,parts:{houses,wood,landmarks,fleet,sea,look,dome,front,halo,night},expose,get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]}}
 }

@@ -209,7 +209,7 @@
     });
     try {
       const [{ stage }, { createYacht }, { initial }] = await Promise.all([
-        import('/shared/design/studio.mjs'),
+        import('/shared/design/studio.mjs?v=sharp1'),
         import('/architecture/yacht/src/scene.mjs?v=mooring4'),
         import('/architecture/yacht/src/model.mjs'),
       ]);
