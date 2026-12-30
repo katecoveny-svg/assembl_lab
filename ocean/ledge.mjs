@@ -452,7 +452,7 @@ export async function ledge(T,canvas,signal){
   const atlas=image?new T.Texture(image):new T.DataTexture(new Uint8Array([86,78,65,255]),1,1)
   atlas.flipY=false;atlas.anisotropy=4;atlas.needsUpdate=true
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
-  const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth})
+  const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth,samples:4})
   const land=new T.Scene(),view=new T.Scene()
   const camera=new T.PerspectiveCamera(53,1,.07,130)
   const screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -479,7 +479,7 @@ export async function ledge(T,canvas,signal){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!(w>0&&h>0))return
     const portrait=w<h,compact=w<760
-    const ratio=Math.min(globalThis.devicePixelRatio||1,compact?1.6:1.35,Math.sqrt((compact?850000:1900000)/(w*h)))
+    const ratio=Math.min(globalThis.devicePixelRatio||1,2,Math.sqrt((compact?850000:5300000)/(w*h)))
     const W=Math.max(2,Math.round(w*ratio)),H=Math.max(2,Math.round(h*ratio))
     if(U.screen.value.x!==W||U.screen.value.y!==H){
       renderer.setSize(W,H,false);target.setSize(W,H);U.screen.value.set(W,H)

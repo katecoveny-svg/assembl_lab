@@ -61,7 +61,7 @@ test('under the journey is one wall of big, sharp pictures, each with its name o
   // Every row is full: the widths come to twelve.
   assert.equal([...list.matchAll(/--s:(\d+)/g)].reduce((n, m) => n + +m[1], 0) % 12, 0);
   // A film is at least as sharp as the picture it covers, and small enough to come quickly.
-  for (const f of [...wall.matchAll(/data-film="([a-z-]+)"/g)].map(m => m[1])) for (const [end, most] of [['.webp', 4e5], ['-small.webp', 1.6e5], ['.hevc.mp4', 6e6], ['.mp4', 6e6], ['-small.mp4', 2.2e6]]) {
+  for (const f of [...wall.matchAll(/data-film="([a-z-]+)"/g)].map(m => m[1])) for (const [end, most] of [['.webp', 4e5], ['-s.webp', 1.6e5], ['.hevc.mp4', 6e6], ['.mp4', 6e6], ['-small.mp4', 2.2e6]]) {
     const size = fs.statSync(new URL('lab/ui/wall/' + f + end, root)).size;
     assert.ok(size > 2000 && size < most, f + end + ' ' + size);
   }

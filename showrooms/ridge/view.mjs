@@ -1,4 +1,5 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
+import { sharpness, cardWork } from '/shared/sharp/sharp.mjs?v=1'
 import { house } from './house.mjs?v=bay23'
 import { followed } from './light.mjs?v=bay23'
 import { landscape, entryGrade, entryX } from './land.mjs?v=bay23'
@@ -130,10 +131,10 @@ export async function createView(canvas,config){
   const feet=V(),forward=V(),right=V(),up=V(0,1,0),raycaster=new T.Raycaster()
   const idleHz=low?9:15,gl=renderer.getContext()
   let fence=null,timer=0,motion=null
-  // Only spend the extra pixels when the GPU can keep up. Wait for
-  // sustained slow motion before dropping a level, then resolve once
-  // at full quality after a gesture. Never resize for a single tap.
-  let lastMove=0,lastActive=0,slow=0,fullScale=1,workingScale=1
+  // As sharp as the screen (shared/sharp). Only a card that cannot keep up during a gesture or a walk draws fewer
+  // pixels while it moves; what has stopped is always drawn in full.
+  let lastMove=0,lastActive=0,rest=0
+  const sharp=sharpness({full:1,card:cardWork(renderer),onChange:ratio=>renderer.setPixelRatio(ratio)})
   const metrics=new URLSearchParams(location.search).get('stats')==='1'?document.createElement('output'):null
   if(metrics){
     metrics.style.cssText='position:absolute;left:12px;max-width:calc(100% - 38px);top:34%;padding:7px;background:#171915dc;color:white;font:11px monospace;pointer-events:none;z-index:3'
@@ -142,22 +143,17 @@ export async function createView(canvas,config){
   const samples=[]
   function pixelBudget(t,active){
     const delta=lastActive?t-lastActive:0
-    if(active&&delta>0&&delta<500){
-      slow=delta>34?slow+1:Math.max(0,slow-1)
-      if(low&&slow>=4&&fullScale>1.36&&workingScale===fullScale){
-        workingScale=Math.max(1.31,fullScale*.74)
-        renderer.setPixelRatio(workingScale)
-      }
-      if(metrics){
+    if(active){
+      clearTimeout(rest);rest=0
+      sharp.frame(t)
+      if(metrics&&delta>0&&delta<500){
         samples.push(delta)
         if(samples.length>180)samples.shift()
       }
+    }else if(sharp.ratio<sharp.full&&!rest){
+      rest=setTimeout(()=>{rest=0;sharp.still();invalidate()},500)
     }
     lastActive=active?t:0
-    if(!active){
-      slow=0
-      if(workingScale!==fullScale)renderer.setPixelRatio(workingScale=fullScale)
-    }
     if(metrics&&(!active||samples.length%6===0)){
       const sorted=samples.slice().sort((a,b)=>a-b),n=sorted.length
       const first=performance.getEntriesByName('assembl-house-visible')[0]
@@ -305,7 +301,7 @@ export async function createView(canvas,config){
       else invalidate()
       stale=true
     }
-    traced.eye(pose===6?indoors:camera.position);land.air.u.airGain.value=1+1.05*(traced.u.roomGain.value-1)*(1-.5*hour)
+    sharp.begin();traced.eye(pose===6?indoors:camera.position);land.air.u.airGain.value=1+1.05*(traced.u.roomGain.value-1)*(1-.5*hour)
     if(stale&&!turning){stale=false;scene.environment=heaven.mirror();traced.probe()}
     if(pose!==6)traced.reflect(camera)
     if(pose===6){
@@ -320,6 +316,7 @@ export async function createView(canvas,config){
       const restore=notify&&low&&pose===1?firstView(scene,camera):null
       try{renderer.render(scene,camera)}finally{restore?.();land.group.visible=true}
     }
+    sharp.end()
     if(notify)present()
     if(!reduced&&gl.fenceSync)fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(flight||motion||door!==doorTarget)invalidate()
@@ -343,14 +340,14 @@ export async function createView(canvas,config){
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     if(w===width&&h===height&&lastRatio===devicePixelRatio)return
     width=w;height=h;lastRatio=devicePixelRatio
-    const scale=Math.min(devicePixelRatio||1,low?2.25:1.8,Math.sqrt((low?1530000:2890000)/(width*height)))
-    fullScale=workingScale=scale;slow=lastActive=0
-    renderer.setDrawingBufferSize(width,height,scale)
+    const scale=Math.min(devicePixelRatio||1,low?2.25:2,Math.sqrt((low?1530000:5300000)/(width*height)))
+    sharp.limit(scale);lastActive=0
+    renderer.setDrawingBufferSize(width,height,sharp.ratio)
     camera.aspect=width/height
     invalidate()
   }
   const events=new AbortController(),opts={signal:events.signal}
-  document.addEventListener('visibilitychange',()=>{lastActive=slow=0;invalidate()},opts)
+  document.addEventListener('visibilitychange',()=>{lastActive=0;invalidate()},opts)
   const observe=new ResizeObserver(resize)
   observe.observe(canvas)
   function move(x,y){
@@ -490,7 +487,7 @@ export async function createView(canvas,config){
     },
     dispose(){
       metrics?.remove()
-      disposed=true;cancelAnimationFrame(frame);clearTimeout(timer)
+      disposed=true;cancelAnimationFrame(frame);clearTimeout(timer);clearTimeout(rest);sharp.dispose()
       if(fence)gl.deleteSync(fence)
       events.abort();observe.disconnect()
       scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()})

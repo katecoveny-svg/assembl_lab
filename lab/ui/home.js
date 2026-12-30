@@ -4,12 +4,13 @@
 import {views} from '/agency-home/showcase/views.js?v=2'
 import {closer} from '/agency-home/showcase/closer.js?v=1'
 import {listen} from '/agency-home/showcase/click.js?v=2'
+import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 const journey=document.querySelector('.journey'),hold=journey.querySelector('.hold'),canvas=hold.querySelector('canvas'),arrival=journey.querySelector('.arrival')
 const stops=[...journey.querySelectorAll('.stop')],sheet=journey.querySelector('.sheet'),paper=sheet.querySelector('.paper'),fresh=document.querySelector('.wall'),end=document.querySelector('.lib-close')
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),motion=document.querySelector('.motion'),body=document.body
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
-let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,slow=0,paused=calm.matches,at=null
+let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,paused=calm.matches,at=null
 let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 // Behind the paper the view changes to the drawing on the bare deck, and the house comes up out of that.
 const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=2"><img src="/lab/ui/journey/deck-wide.webp?v=2" alt="">'
@@ -40,6 +41,7 @@ function where(y){
  let i=0;while(i<marks.length-2&&y>marks[i+1][0])i++
  const [a,u]=marks[i],[b,v]=marks[i+1];return u+(v-u)*clamp((y-a)/Math.max(1,b-a))
 }
+const sharp=sceneSharpness(()=>scene,()=>wake())
 function frame(t){
  job=0
  const h=hold.clientHeight,cover=sheet.getBoundingClientRect(),list=fresh.getBoundingClientRect()
@@ -68,8 +70,8 @@ function frame(t){
  if(!seen){pictures.show(paused?0:at);hold.classList.remove('live');whole=false}
  if(seen&&!paused){
   clock+=dt;entry=Math.min(5,entry+dt)
-  // Hold the full sharpness unless a run of slow frames shows this device cannot keep up.
-  if(whole&&took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.8,scale-.1);size='';slow=0}}
+  // Full sharpness, unless the card shows it cannot keep up (shared/sharp).
+  scale=sharp.scale()
  }
  if(seen){
   const w=innerWidth,H=hold.clientHeight,key=w+'x'+H+'@'+scale
@@ -78,7 +80,7 @@ function frame(t){
   const wake=paused?0:ease(entry/3)
   // Steady while you are looking closely at something.
   const look=sea?{zoom:1,x:0,y:0,turn:w>H?-.55:-.25}:hand.step(dt,paused),hush=wake/look.zoom
-  try{const drawn=scene.draw(clock,sea?0:at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;hold.classList.toggle('live',drawn);if(!sea)hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
+  try{sharp.begin();const drawn=scene.draw(clock,sea?0:at,(px+.10*Math.sin(clock*.31))*hush,(py+.10*Math.sin(clock*.37))*hush,paint,look)!==false;sharp.end();if(paused)sharp.still();else sharp.frame(t,{drew:drawn});hold.classList.toggle('live',drawn);if(!sea)hand.live();if(drawn&&!whole&&able(scene)){whole=true;setTimeout(()=>{if(scene)pictures.clear()},1600)}}
   catch(e){console.warn('Journey shown as pictures',e);scene?.dispose();scene=null;hold.classList.remove('live')}
  }
  if(!paused)wake()
@@ -153,7 +155,7 @@ const films=[...document.querySelectorAll('.film[data-film]')].map(box=>{
   v.addEventListener('playing',()=>box.classList.add('on'),{once:true})
   let kind=tight?'-small':hevc?'.hevc':''
   v.addEventListener('error',()=>{box.classList.remove('on');if(kind==='.hevc'){kind='';get()}})
-  const get=async()=>{for(let i=0;i<3;i++)try{const r=await fetch(`/lab/ui/new/${box.dataset.film}${kind}.mp4?v=1`,i?{cache:'reload'}:{});if(!r.ok)throw r.status;v.src=URL.createObjectURL(await r.blob());return f.roll()}catch{await wait(900*(i+1))}}
+  const get=async()=>{for(let i=0;i<3;i++)try{const r=await fetch(`/lab/ui/wall/${box.dataset.film}${kind}.mp4?v=1`,i?{cache:'reload'}:{});if(!r.ok)throw r.status;v.src=URL.createObjectURL(await r.blob());return f.roll()}catch{await wait(900*(i+1))}}
   box.append(v);get()
  }}
  new IntersectionObserver(([e])=>{f.near=e.isIntersecting;if(f.near&&!f.video&&!paused&&!navigator.connection?.saveData)f.load()},{rootMargin:'70% 0px'}).observe(box)

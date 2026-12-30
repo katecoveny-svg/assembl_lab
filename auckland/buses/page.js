@@ -1,6 +1,7 @@
 // Buses, trains and ferries: the page. Where everything is comes from the timetable (timetable.js); the city and the vehicles are drawn in scene.js.
 // All times are New Zealand time (Pacific/Auckland).
 import * as N from '../../waitemata-tides/tide.js'
+import {sharpness,cardWork} from '../../shared/sharp/sharp.mjs?v=1'
 import {open as openTimes,unzip,day as tripsOn,covers,busy,ends,routeOf,headOf,lineOf} from './timetable.js?v=1'
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 
@@ -120,21 +121,21 @@ let ready;const frameUI=quiet({name:'Buses, trains and ferries',line:'Drag the d
 const dock=[{label:'Ride one',text:'Ride one',is:()=>ride>=0,go:rideOne},{label:'Play the day',hush:1,face:()=>playing?'stop':'play',icon:'play',go:()=>{playing=!playing;rush=0;if(playing&&s>B-1800)go(6*3600,false);return playing?ride>=0?'Eight times as fast':'An hour a minute':'As it runs'}},'|',spotPic('town','The city'),spotPic('harbour','The waterfront'),spotPic('bridge','The bridge'),spotPic('region','All of Auckland'),'|',kind('bus',BUS),kind('train',TRAIN),kind('ferry',FERRY)]
 
 // ---- every frame ----
-const RIDING={bus:150,train:300,ferry:200};let last=0,since=0,sized=''
+const RIDING={bus:150,train:300,ferry:200};let last=0,since=0,sized='',sharp=null
 function tick(ms){
  requestAnimationFrame(tick);const t=ms/1000,dt=Math.min(.1,t-last||.016);last=t;if(!scene||document.hidden)return
- const size=innerWidth+'x'+innerHeight+'x'+devicePixelRatio;if(size!==sized){sized=size;dpr=Math.min(2,devicePixelRatio||1);scene.resize(innerWidth,innerHeight);tell()}
+ const size=innerWidth+'x'+innerHeight+'x'+devicePixelRatio;if(size!==sized){sized=size;dpr=Math.min(2,devicePixelRatio||1);scene.resize(innerWidth,innerHeight);sharp.limit(scene.city.full);tell()}
  // it comes in with a rush and settles to the pace of the day
  let pace=playing?ride>=0?8:60:1;if(rush>0){pace=1+rush*rush*260;rush=Math.max(0,rush-dt/4.2)}if(!held){s+=dt*pace;if(s>=B-1){s=B-1;playing=false}}
  if(playing||rush>0||held||(since+=dt)>20){since=0;scene.set({time:moment()})}
  const seen=scene.show(lists,s,{past:reduced?0:clamp(pace*1.5,ride>=0?30:80,160),keep:shown,ride,grow:ride>=0?RIDING:380,most:3.2,thick:1+.7*clamp((look.dist-3000)/3000)});out=seen.out;all=seen;let me=ride>=0?seen.find(v=>v.i===ride):null
  if(ride>=0&&!me){getOff();me=null}if(me)ticket(me)
- camera(dt,me);scene.draw(t);label(seen,dt);tell()
+ camera(dt,me);sharp.begin();const drew=scene.draw(t);sharp.end();sharp.frame(ms,{drew});label(seen,dt);tell()
 }
 
 // ---- start ----
 try{
- const bin=fetch('./data/day.bin?v=1').then(r=>{if(!r.ok)throw new Error('timetable '+r.status);return unzip(r)}),mod=import('./scene.min.js?v=3');mod.catch(()=>{});table=openTimes(await bin)
+ const bin=fetch('./data/day.bin?v=1').then(r=>{if(!r.ok)throw new Error('timetable '+r.status);return unzip(r)}),mod=import('./scene.min.js?v=4');mod.catch(()=>{});table=openTimes(await bin)
  const now=Date.now()/1000;let d=N.dateOf(now),t=now-midnight(d);if(t<A){d=N.addDays(d,-1);t+=86400}
  // before six and once it is dark it opens on the morning instead, and the clock says so
  const sun=N.sunPosition(now).alt;if(t<6*3600||t>=86400||sun<-2)t=8.25*3600;if(q.get('at')){const[h,m]=q.get('at').split(':').map(Number);if(h>=0)t=h*3600+(m||0)*60}
@@ -142,6 +143,6 @@ try{
  {const e=N.addDays(table.from,table.days-1);$('until').textContent=', the timetable to '+N.shortDate(e)}
  rush=reduced||q.has('still')?0:1;s=clamp(t-(rush?390:0),A,B);setDate(d);const {open}=await mod
  scene=await open(view.querySelector('canvas'),{table,low,webgl:q.has('webgl'),time:moment(),home:new URL('../../tamaki-from-the-air/city/',import.meta.url).href});view.dataset.how=scene.real?'webgpu':'webgl2'
- scene.city.lost=()=>location.reload();if(small.matches){look.dist*=1.25;want.dist*=1.25}if(!reduced){look.dist*=1.6;look.pitch=.40}requestAnimationFrame(x=>{last=x/1000;requestAnimationFrame(tick);setTimeout(()=>{$('view').classList.add('on');ready[0]({dock})},60)})
+ scene.city.lost=()=>location.reload();sharp=sharpness({full:scene.city.full??Math.min(2,devicePixelRatio||1),card:cardWork(()=>scene.city.renderer),onChange:ratio=>{scene.city.set({ratio});scene.city.resize()}});if(small.matches){look.dist*=1.25;want.dist*=1.25}if(!reduced){look.dist*=1.6;look.pitch=.40}requestAnimationFrame(x=>{last=x/1000;requestAnimationFrame(tick);setTimeout(()=>{$('view').classList.add('on');ready[0]({dock})},60)})
  window.__buses={get scene(){return scene},get s(){return s},set s(v){go(v)},set bare(v){bare=v},board,getOff,rideOne,visit,look,want,get marks(){return marks},get ride(){return ride},table}
 }catch(e){console.warn('The live view is not available here:',e);ready[1](e)}

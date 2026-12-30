@@ -15,10 +15,10 @@ if(shore){
 }
 try{
   if(shore){
-    const {openShore}=await import('./shore.mjs?v=depth1')
+    const {openShore}=await import('./shore.mjs?v=sharp1')
     await openShore(params)
   }else{
-    const [{explore},T]=await Promise.all([import('./explore.mjs?v=shoal7'),
+    const [{explore},T]=await Promise.all([import('./explore.mjs?v=sharp1'),
       params.get('still')==='1'?null:Promise.race([import('/lab/v3/r187/three.mjs').catch(()=>null),new Promise(resolve=>setTimeout(resolve,10000,null))])])
     await explore(T,params)
   }

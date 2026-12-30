@@ -296,7 +296,7 @@ async function boot(){
   if(query.get('view')==='stills'||navigator.connection?.saveData){unready();return}
   try{
     if(!$('room').getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})){unready();return}
-    const {createRoom}=await import('./render.mjs')
+    const {createRoom}=await import('./render.mjs?v=sharp1')
     room=await createRoom({canvas:$('room'),get:()=>s,onError:unready,onFrame(points,stats){
       if(!frameReady){
         frameReady=true

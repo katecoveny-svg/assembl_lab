@@ -10,6 +10,7 @@ export default defineConfig({
   root: 'src',
   base: './',
   resolve: { alias: [
+    { find: /^\.\.\/\.\.\/shared\/(.*)$/, replacement: path.resolve(out, '../shared') + '/$1' },
     { find: /^three$/, replacement: nm + '/three/build/three.module.js' },
     { find: /^three\/(.*)$/, replacement: nm + '/three/$1' } ], dedupe: ['three'] },
   build: { outDir: out, emptyOutDir: false, assetsDir: 'waitomo-glow', target: 'es2020', assetsInlineLimit: 0,

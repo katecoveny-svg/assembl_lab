@@ -1,6 +1,7 @@
 // Boat designer: the page. She lies at anchor in the evening. Drag to go round her, tap the hull and new paint runs along it from your finger, tap
 // the cabin to step aboard; inside, tap the sofa for another cover; at the helm, turn the wheel and she comes round. scene.min.js (src/scene.js) draws it.
 import {quiet} from '/shared/quiet/quiet.mjs?v=2'
+import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 const hold=document.getElementById('hold'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,low=matchMedia('(pointer:coarse)').matches||innerWidth<760,asked=new URLSearchParams(location.search)
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2
 const HULLS=[['Pearl',0xf3ede4,'#efe9e0'],['Silver',0x8b8f92,'#a3a8ab'],['Midnight',0x14263a,'#16283c'],['Deep jade',0x0b5a55,'#0c5b56'],['Kauri bronze',0xa27a58,'#a27a58']]
@@ -10,7 +11,7 @@ const STANDS={deck:{eye:[-10.2,3.2,-2.2],to:[-4,2.3,.6],fov:[50,64],by:.45},insi
 // In over her stern and through the open doors
 const IN=[[-15.5,3.6,-4.2],[-11.6,3.5,-1.9],[-7.4,3.02,-.62],[-4.95,2.56,-.56]],ASIDE=[-1.9,2.5,-1.0]
 
-let m=null,scene=null,view=null,boat=null,ui=null,job=0,last=0,clock=0,size='',scale=1,slow=0,W=0,H=0
+let m=null,scene=null,view=null,boat=null,ui=null,job=0,last=0,clock=0,size='',scale=1,W=0,H=0
 let where='out',az=innerHeight>innerWidth?-2.62:-2.06,el=.10,far=innerHeight>innerWidth?26:27,vaz=0,vel=0,yaw=0,pitch=0,trip=null,idle=0,hull=0,cover=0,lit=1,glow=1,touched=false
 let wheel=0,spin=0,held=null,swing=0,tooth=0
 const aim=(eye,to)=>({yaw:Math.atan2(eye[0]-to[0],eye[2]-to[2]),pitch:Math.atan2(to[1]-eye[1],Math.hypot(to[0]-eye[0],to[2]-eye[2]))}),tall=()=>H>W
@@ -44,6 +45,7 @@ function travel(dt){
 }
 const told=new Set(),arrive=()=>{ui?.sync();if(told.has(where))return;told.add(where);const t={inside:'Tap the sofa.',helm:'Turn the wheel.',deck:''}[where];if(t)ui?.say(t,3200)}
 const wake=()=>{if(!job&&scene)job=requestAnimationFrame(frame)}
+const sharp=sceneSharpness(()=>scene,()=>wake())
 function steer(dt){
  // The wheel comes back by itself when it is let go, and she keeps a little of her way on.
  if(!held){spin+=(-24*wheel-4.4*spin)*dt;wheel+=spin*dt;if(Math.abs(wheel)<.0015&&Math.abs(spin)<.01)wheel=spin=0}
@@ -53,14 +55,13 @@ function steer(dt){
 }
 function frame(t){
  job=0;if(document.hidden||!scene)return;const took=last?t-last:16,dt=clamp(took*.001,.001,.06);last=t;clock+=dt;idle+=dt;if(view.open<1)view.open=calm?1:Math.min(1,view.open+dt/2)
- W=hold.clientWidth;H=hold.clientHeight;const key=W+'x'+H+'@'+scale;if(key!==size){scene.resize(W,H,scale);size=key}
- if(took<400){slow=took>46?slow+1:Math.max(0,slow-.5);if(slow>40){if(scene.lean<2)scene.lean++;else scale=Math.max(.75,scale-.1);size='';slow=0}}
+ W=hold.clientWidth;H=hold.clientHeight;scale=sharp.scale();const key=W+'x'+H+'@'+scale;if(key!==size){scene.resize(W,H,scale);size=key}
  if(!grip.size&&!trip){const k=Math.exp(-dt*3.4);if(where==='out'){az+=vaz*dt;el=clamp(el+vel*dt,.03,.62)}else{yaw+=vaz*dt;pitch=clamp(pitch+vel*dt,-.7,.6)}vaz*=k;vel*=k;const rest=touched?9:1.4;if(where==='out'&&!calm&&idle>rest)az+=dt*.022*ease((idle-rest)/3)}
  boat=scene.boat;steer(dt);const q=trip?travel(dt):where==='out'?orbit():stand(where)
  // Aboard, you ride with her.
  if(q.aboard&&!calm)q.eye=[q.eye[0],q.eye[1]+(.022*Math.sin(clock*.83)+.012*Math.sin(clock*1.31+1))*q.aboard,q.eye[2]]
  Object.assign(view,q);if(boat){glow+=(lit-glow)*(1-Math.exp(-dt*5));if(boat.cabin)boat.cabin.glow.value=.04+1.26*glow;for(const[l,power]of boat.vessel.lamps)l.intensity=power*glow}
- scene.draw(clock,1,0,0,1);hold.classList.add('live');if(!calm||trip||grip.size||wheel||swing||Math.abs(glow-lit)>.01||boat?.vessel.wet||boat?.cabin?.fresh)wake()
+ sharp.begin();scene.draw(clock,1,0,0,1);sharp.end();sharp.frame(t);hold.classList.add('live');if(!calm||trip||grip.size||wheel||swing||Math.abs(glow-lit)>.01||boat?.vessel.wet||boat?.cabin?.fresh)wake();else sharp.still()
 }
 function paint(i,p=null){
  if(!boat)return;hull=(i+HULLS.length)%HULLS.length;const s=Math.sin(az)<0?-1:1;p??={x:clamp(Math.cos(az)*7,-7,7),y:1.2,z:2.4*s}
