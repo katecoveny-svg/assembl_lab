@@ -15,6 +15,8 @@ export async function seedlings(base,issue,low){
  unfold(bytes,meta.fold);return {meta,bytes,sheet,lie,barks:Object.fromEntries(BARKS.map((n,i)=>[n,barks.slice(i*2,i*2+2)]))}
 }
 // How wide a leaf is along its length: share of its full width at the foot, where it is widest, how it runs out to the tip (blades.py).
+// How much a camera set for this evening lifts the planting.
+const LIFT=1.62
 const PROFILE=[[.50,.40,1.9],[.42,.30,1.5],[.45,.22,2.6],[.80,.30,2.6],[.55,.45,2],[.85,.10,1.3],[1,.02,.42]],CARD=10
 const wide=(k,t)=>{const[a,m,p]=PROFILE[k],x=Math.min(1,t/m),d=Math.max(0,(t-m)/(1-m));return (a+(1-a)*x*x*(3-2*x))*Math.max(0,1-d**p)}
 // One shape: all its leaves as two long edges, with a point at the end unless it is a piece of the sheet. Every other leaf comes first, so half of
@@ -58,49 +60,62 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
  }
  const places=new T.DataTexture(where,256,where.length/1024,T.RGBAFormat,T.FloatType),shone=new T.DataTexture(light,W,light.length/W/4,T.RGBAFormat,T.UnsignedByteType);for(const t of[places,shone]){t.needsUpdate=true;used.push(t)}
  const pick=(t,i,w)=>textureLoad(t,ivec2(i.mod(w),i.div(w)))
+ // There are only two leaf shaders, whatever the plant: what differs from one to the next is numbers that come with it. So every shape is ready as
+ // soon as the first is, and a phone has two to build.
+ const own_=(n,v)=>uniform(v).onObjectUpdate(({object})=>object.userData[n]),v3=()=>new T.Vector3(),v4=()=>new T.Vector4(),SUN=normalize(vec3(.514,.080,-.854))
+ const dress=card=>{
+  const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;used.push(m)
+  const W0=own_('where',v4()),W1=own_('ways',v4()),young=own_('young',v4()),grown=own_('grown',v4()),old=own_('old',v3()),gone=own_('dead',v3()),passes=own_('through',v3()),u=own_('under',v4())
+  const i=int(instanceIndex).add(int(W0.y)),k=i.add(int(W0.x)).mul(2),A=pick(places,k,256).toVar(),Q=pick(places,k.add(1),256).toVar(),leaf=attribute('leaf','vec4'),t=leaf.y,look=attribute('tint','vec4'),flat=attribute('flat','vec4')
+  // Its light: traced at one place along it or at two, above and below.
+  const two=int(W1.x),L=i.mul(int(W0.z)).add(int(leaf.x)).mul(two.add(1).mul(2)).add(int(W0.w)),shine=q=>{const v=pick(shone,L.add(q),W);return v.mul(v)},range=vec4(vec3(meta.sky*LIFT),meta.lamp*1.15),both=a=>{const v=mix(shine(a),shine(a.add(two)),t).mul(range);return v.rgb.add(WARM.mul(v.a).mul(lamps))}
+  const above=vertexStage(both(int(0))).toVar(),below=vertexStage(both(two.add(1))).toVar()
+  // A calm evening: each plant sways a little as one, and every leaf trembles towards its tip.
+  const own=fract(leaf.x.mul(.61803).add(A.x.mul(.37)).add(look.r.mul(3.1)).add(look.g.mul(5.7))),ph=A.x.mul(.31).add(A.z.mul(.27)),gust=sin(clock.mul(.74).add(ph)).mul(.6).add(sin(clock.mul(1.63).add(ph.mul(2.7))).mul(.4)),shiver=sin(clock.mul(own.mul(1.7).add(1.9)).add(own.mul(40)))
+  const n0=turn(Q,normalGeometry),s0=turn(Q,flat.xyz),rel=turn(Q,positionGeometry).mul(A.w),stir=(card?length(rel).mul(.8).min(1.6):t.mul(t)).mul(W1.z),far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),thin=max(far.mul(pixel).mul(.34).sub(leaf.w.mul(A.w)),0).mul(t.lessThan(.999).select(1,0))
+  const P=A.xyz.add(rel).add(s0.mul(leaf.z).mul(thin)).add(vec3(gust,shiver.mul(.55),gust.mul(.6)).mul(stir)).add(n0.mul(shiver.mul(stir).mul(.7)));m.positionNode=P
+  const N=varying(n0),S=varying(s0),x=varying(leaf.z),V=varying(turned(normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(P,1)).xyz)))),dead=look.a,tone=look.g.mul(2)
+  // Light comes through a leaf, and most of all when the sun stands behind it.
+  const pass=vertexStage(passes.mul(mix(young.w,grown.w,dead)).mul(pow(max(dot(turned(normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz))).negate(),SUN),0),7).mul(1.9).add(1)))
+  // Leaves shine: the sky behind you lies along them, soft, and most where you look along the leaf.
+  const v0=normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz.add(rel),1)).xyz)),nw=out(n0),back=reflect(v0.negate(),nw.mul(sign(dot(nw,v0)))),gleam=vertexStage(min(sky.air(normalize(vec3(back.x,abs(back.y).add(.03),back.z)),4),vec3(1.25)).mul(back.y.lessThan(0).select(float(.35),float(1))).mul(mix(float(1),float(.25),dead)))
+  // Grasses and the like are lit as a clump, from the sky and from the ground, and each leaf of them takes its share by the way it faces.
+  const share=n=>mix(below,above,n.y.mul(.5).add(.5)),clump=W1.y
+  if(card){
+   const p=uv(),tex=texture(sheet,p).bias(num(low?0:-.5)).toVar(),r=texture(lie,p),px=p.mul(vec2(...meta.sheet)),lod=max(length(dFdx(px)),length(dFdy(px))).max(1).log2()
+   // Seen from further off a twig is fewer points of the picture: it is kept as full as it is close to.
+   m.opacityNode=tex.a.mul(lod.min(5).mul(.24).add(1));m.alphaTest=.40;m.alphaToCoverage=true
+   const lx=r.r.mul(2).sub(1),ly=r.g.mul(2).sub(1),D=cross(N,S),n=normalize(N.mul(sqrt(max(float(1).sub(lx.mul(lx)).sub(ly.mul(ly)),.05))).add(S.mul(lx)).add(D.mul(ly))),f0=dot(N,V),up=f0.greaterThan(0),face=up.select(float(1),float(-1)),red=smoothstep(.02,.10,tex.r.sub(tex.g.mul(1.6)))
+   const near=mix(up.select(above,below),share(n.mul(face)),clump),through=mix(up.select(below,above),share(n.mul(face).negate()),clump)
+   // A brush of stamens passes light from one to the next, so it glows deeper than any one of them.
+   const body=vertexStage(mix(mix(grown.xyz,young.xyz,look.r),old,look.b).mul(tone)),base=tex.rgb.mul(mix(body,vec3(2.15,1.15,1.5).mul(varying(tone)),red)),shown=mix(base,u.xyz.mul(varying(tone)).mul(r.b.mul(.6).add(.5)),up.select(float(0),u.w.mul(float(1).sub(red))))
+   const turnd=dot(n.sub(N),KEY).mul(face).mul(.62).add(1).max(.35),f=dot(n,V).abs(),seen=clamp(dot(near,vec3(.3,.5,.2)).mul(4.2),0,1)
+   m.colorNode=vec4(clamp(shown.mul(near.mul(turnd)).add(base.mul(pass).mul(through)).add(gleam.mul(pow(float(1).sub(f).max(0),4).mul(.30).add(1)).mul(W1.w).mul(float(1).sub(red)).mul(seen)),vec3(0),vec3(6)),1)
+  }else{
+   // Colours: young or grown, dry at the end, dead at the bottom of the head.
+   const dry=clamp(look.b.add(smoothstep(.72,1,t).mul(look.b.mul(.9).add(own.mul(.42)))),0,1),live=mix(grown.xyz,young.xyz,look.r),body=vertexStage(mix(live,mix(old,gone,dead),dry).mul(tone).mul(smoothstep(0,.20,t).mul(.45).add(.55)))
+   const fold=clamp(x.mul(2.4),-1,1).mul(varying(flat.w).mul(2.3)),n=normalize(N.sub(S.mul(fold))),f=dot(n,V),up=f.greaterThan(0),face=up.select(float(1),float(-1)),near=mix(up.select(above,below),share(n.mul(face)),clump),through=mix(up.select(below,above),share(n.mul(face).negate()),clump)
+   // The two halves of a folded leaf lie differently to the light.
+   const half=dot(S,KEY).mul(fold).mul(up.select(float(-.55),float(.55))).add(1).max(.35)
+   // Ribs along the leaf, too fine to see from the water and there when you look closely.
+   const rib=texture(sky.noise,vec2(x.mul(.19).add(varying(own)),varying(t).mul(.42).add(varying(own).mul(7)))).g.sub(.5).mul(.55).add(1),seen=clamp(dot(near,vec3(.3,.5,.2)).mul(4.2),0,1).mul(varying(smoothstep(0,.35,t)).mul(.8).add(.2)),edge=pow(float(1).sub(abs(f)).max(0),4)
+   m.colorNode=clamp(body.mul(rib).mul(near.mul(half).add(through.mul(pass))).add(gleam.mul(edge.mul(.42).add(W1.w)).mul(seen)),vec3(0),vec3(6))
+  }
+  return m
+ }
+ const plain=dress(0),cut=dress(1)
  for(const k of meta.kinds){
-  const c=k.palette,card=k.card,seg=low&&!card?Math.max(3,k.seg-2):k.seg
+  const c=k.palette,seg=low&&!k.card?Math.max(3,k.seg-2):k.seg,[tr,tg,tb,tl,td]=c.through
+  const same={kind:k.name,ways:new T.Vector4(k.spans-1,k.up?1:0,k.stir??(k.card?.012:.016),k.gloss??(k.card?.04:.045)),young:new T.Vector4(...c.young,tl),grown:new T.Vector4(...c.grown,td),old:new T.Vector3(...c.old),dead:new T.Vector3(...c.dead),through:new T.Vector3(tr,tg,tb),under:new T.Vector4(...c.under??[0,0,0,0])}
   for(const e of k.shapes){
    await pause()
-   const {g,half,all}=leaves(e,bytes,seg,meta,card)
+   const {g,half,all}=leaves(e,bytes,seg,meta,k.card)
+   // What stands on the left of the house and what stands on the right are drawn apart, so whatever is out of sight costs nothing.
    for(const[from,count]of[[0,e.left],[e.left,e.count-e.left]]){
     if(!count)continue
-    const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false
-    const i=int(instanceIndex).add(num(from,'int')),A=pick(places,i.add(num(e.first,'int')).mul(2),256).toVar(),Q=pick(places,i.add(num(e.first,'int')).mul(2).add(1),256).toVar(),leaf=attribute('leaf','vec4'),t=leaf.y,look=attribute('tint','vec4'),flat=attribute('flat','vec4')
-    // Its light: traced at one place along it or at two, above and below.
-    const L=i.mul(num(e.parts,'int')).add(int(leaf.x)).mul(num(k.spans*2,'int')).add(num(e.from,'int')),two=num(k.spans-1,'int'),shine=q=>{const v=pick(shone,L.add(q),W);return v.mul(v)},range=vec4(vec3(meta.sky*1.2),meta.lamp),both=a=>{const v=mix(shine(a),shine(a.add(two)),t).mul(range);return v.rgb.add(WARM.mul(v.a).mul(lamps))}
-    const above=vertexStage(both(int(0))).toVar(),below=vertexStage(both(two.add(1))).toVar()
-    // A calm evening: each plant sways a little as one, and every leaf trembles towards its tip.
-    const own=fract(leaf.x.mul(.61803).add(A.x.mul(.37)).add(look.r.mul(3.1)).add(look.g.mul(5.7))),ph=A.x.mul(.31).add(A.z.mul(.27)),gust=sin(clock.mul(.74).add(ph)).mul(.6).add(sin(clock.mul(1.63).add(ph.mul(2.7))).mul(.4)),shiver=sin(clock.mul(own.mul(1.7).add(1.9)).add(own.mul(40)))
-    const n0=turn(Q,normalGeometry),s0=turn(Q,flat.xyz),rel=turn(Q,positionGeometry).mul(A.w),stir=mix(t.mul(t),length(rel).mul(.8).min(1.6),num(card?1:0)).mul(num(k.stir??(card?.012:.016))),far=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz,1)).xyz)),thin=max(far.mul(pixel).mul(.34).sub(leaf.w.mul(A.w)),0).mul(t.lessThan(.999).select(1,0))
-    const P=A.xyz.add(rel).add(s0.mul(leaf.z).mul(thin)).add(vec3(gust,shiver.mul(.55),gust.mul(.6)).mul(stir)).add(n0.mul(shiver.mul(stir).mul(.7)));m.positionNode=P
-    const N=varying(n0),S=varying(s0),x=varying(leaf.z),V=varying(turned(normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(P,1)).xyz)))),dead=look.a,tone=look.g.mul(2),[tr,tg,tb,tl,td]=c.through,pass=vertexStage(vec3(tr,tg,tb).mul(mix(num(tl),num(td),dead)))
-    // Leaves shine: the sky behind you lies along them, soft, and most where you look along the leaf.
-    const v0=normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz.add(rel),1)).xyz)),nw=out(n0),back=reflect(v0.negate(),nw.mul(sign(dot(nw,v0)))),gleam=vertexStage(min(sky.air(normalize(vec3(back.x,abs(back.y).add(.03),back.z)),4),vec3(1.25)).mul(back.y.lessThan(0).select(float(.35),float(1))).mul(mix(float(1),float(.25),dead)))
-    // Grasses and the like are lit as a clump, from the sky and from the ground, and each leaf of them takes its share by the way it faces.
-    const share=n=>mix(below,above,n.y.mul(.5).add(.5)),clump=num(k.up?1:0)
-    if(card){
-     const p=uv(),tex=texture(sheet,p).bias(num(low?0:-.5)).toVar(),r=texture(lie,p),px=p.mul(vec2(...meta.sheet)),lod=max(length(dFdx(px)),length(dFdy(px))).max(1).log2()
-     // Seen from further off a twig is fewer points of the picture: it is kept as full as it is close to.
-     m.opacityNode=tex.a.mul(lod.min(5).mul(.24).add(1));m.alphaTest=k.cut??.40;m.alphaToCoverage=true
-     const lx=r.r.mul(2).sub(1),ly=r.g.mul(2).sub(1),D=cross(N,S),n=normalize(N.mul(sqrt(max(float(1).sub(lx.mul(lx)).sub(ly.mul(ly)),.05))).add(S.mul(lx)).add(D.mul(ly))),f0=dot(N,V),up=f0.greaterThan(0),face=up.select(float(1),float(-1)),red=smoothstep(.02,.10,tex.r.sub(tex.g.mul(1.6)))
-     const near=mix(up.select(above,below),share(n.mul(face)),clump),through=mix(up.select(below,above),share(n.mul(face).negate()),clump)
-     const u=c.under??[0,0,0,0],body=vertexStage(mix(mix(tint(c.grown),tint(c.young),look.r),tint(c.old),look.b).mul(tone)),base=tex.rgb.mul(body),shown=mix(base,vec3(u[0],u[1],u[2]).mul(varying(tone)).mul(r.b.mul(.6).add(.5)),up.select(float(0),num(u[3]).mul(float(1).sub(red))))
-     const turnd=dot(n.sub(N),KEY).mul(face).mul(.62).add(1).max(.35),f=dot(n,V).abs(),seen=clamp(dot(near,vec3(.3,.5,.2)).mul(4.2),0,1)
-     m.colorNode=vec4(clamp(shown.mul(near.mul(turnd)).add(base.mul(pass).mul(through)).add(gleam.mul(pow(float(1).sub(f).max(0),4).mul(.30).add(1)).mul(num(k.gloss??.04)).mul(float(1).sub(red)).mul(seen)),vec3(0),vec3(6)),1)
-    }else{
-     // Colours: young or grown, dry at the end, dead at the bottom of the head.
-     const dry=clamp(look.b.add(smoothstep(.72,1,t).mul(look.b.mul(.9).add(own.mul(.42)))),0,1),live=mix(tint(c.grown),tint(c.young),look.r),body=vertexStage(mix(live,mix(tint(c.old),tint(c.dead),dead),dry).mul(tone).mul(smoothstep(0,.20,t).mul(.45).add(.55)))
-     const fold=clamp(x.mul(2.4),-1,1).mul(varying(flat.w).mul(2.3)),n=normalize(N.sub(S.mul(fold))),f=dot(n,V),up=f.greaterThan(0),face=up.select(float(1),float(-1)),near=mix(up.select(above,below),share(n.mul(face)),clump),through=mix(up.select(below,above),share(n.mul(face).negate()),clump)
-     // The two halves of a folded leaf lie differently to the light.
-     const half=dot(S,KEY).mul(fold).mul(up.select(float(-.55),float(.55))).add(1).max(.35)
-     // Ribs along the leaf, too fine to see from the water and there when you look closely.
-     const rib=texture(sky.noise,vec2(x.mul(.19).add(varying(own)),varying(t).mul(.42).add(varying(own).mul(7)))).g.sub(.5).mul(.55).add(1),seen=clamp(dot(near,vec3(.3,.5,.2)).mul(4.2),0,1).mul(varying(smoothstep(0,.35,t)).mul(.8).add(.2)),edge=pow(float(1).sub(abs(f)).max(0),4)
-     m.colorNode=clamp(body.mul(rib).mul(near.mul(half).add(through.mul(pass))).add(gleam.mul(edge.mul(.42).add(num(k.gloss??.045))).mul(seen)),vec3(0),vec3(6))
-    }
     const geo=from?g.clone():g;if(from){geo.index=g.index;for(const a in g.attributes)geo.setAttribute(a,g.attributes[a])}
-    const o=new T.Mesh(geo,m),box=new T.Box3();for(let q=from;q<from+count;q++){const z=(e.first+q)*8,r=e.k*where[z+3]*1.8;box.expandByPoint(new T.Vector3(where[z]-r,where[z+1]-r,where[z+2]-r));box.expandByPoint(new T.Vector3(where[z]+r,where[z+1]+r,where[z+2]+r))}
-    o.count=count;geo.boundingSphere=box.getBoundingSphere(new T.Sphere());o.userData.kind=k.name;put(o);used.push(geo,m)
+    const o=new T.Mesh(geo,k.card?cut:plain),box=new T.Box3();for(let q=from;q<from+count;q++){const z=(e.first+q)*8,r=e.k*where[z+3]*1.8;box.expandByPoint(new T.Vector3(where[z]-r,where[z+1]-r,where[z+2]-r));box.expandByPoint(new T.Vector3(where[z]+r,where[z+1]+r,where[z+2]+r))}
+    o.count=count;geo.boundingSphere=box.getBoundingSphere(new T.Sphere());Object.assign(o.userData,same,{where:new T.Vector4(e.first,from,e.parts,e.from)});put(o);used.push(geo)
     // The mirror in the water ripples: half the leaves do for it, and what is low behind the wall never shows in it.
     groups.push(k.low?mirror=>{o.count=mirror?0:count}:mirror=>geo.setDrawRange(0,mirror?half:all))
    }
@@ -115,7 +130,7 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
   const [skin,rough]=barks[e.name==='pf'?'pt':e.name],map=uv().mul(uniform(new T.Vector2(...e.uv1))).add(uniform(new T.Vector2(...e.uv0))),r=texture(rough,map).bias(num(low?0:-.4)),N=normalize(varying(normalGeometry)),along=normalize(varying(attribute('up','vec4').xyz)),round=cross(along,N),slope=r.rg.mul(2).sub(1).mul(num({ns:.5,nk:.9}[e.name]??1.15))
   const n=normalize(N.add(round.mul(slope.x)).add(along.mul(slope.y))),s=varying(attribute('sky','vec4').rgb),d=varying(attribute('dir','vec4').xyz).mul(3),l=varying(attribute('lamp','vec4')),deep=r.b.mul(.62).add(.55)
   // The low lamps rake up the bark: their light is worked out here against every ridge of it.
-  const day=s.mul(s).mul(meta.sky).mul(max(dot(d,n.sub(N)).add(1),.12)),lampd=WARM.mul(l.w.mul(l.w).mul(meta.lamp)).mul(max(dot(n,normalize(l.xyz.add(vec3(0,1e-4,0)))),0)).mul(lamps)
+  const day=s.mul(s).mul(meta.sky*1.18).mul(max(dot(d,n.sub(N)).add(1),.12)),lampd=WARM.mul(l.w.mul(l.w).mul(meta.lamp*1.2)).mul(max(dot(n,normalize(l.xyz.add(vec3(0,1e-4,0)))),0)).mul(lamps)
   m.colorNode=clamp(texture(skin,map).bias(num(low?0:-.4)).rgb.mul(tint(e.name==='pf'?[.34,.27,.21]:[1,1,1])).mul(day.add(lampd)).mul(deep),vec3(0),vec3(6))
   const o=new T.Mesh(g,m);o.userData.kind='stem_'+e.name;g.computeBoundingSphere();put(o);used.push(g,m)
  }
