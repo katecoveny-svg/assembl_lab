@@ -18,9 +18,6 @@ import {Steady,free} from './steady.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
 const ISSUE='?r=dusk17'
-// In the first minute after a release a file can still be missing somewhere. It is asked for again a moment later, by another name, because browsers
-// remember a miss.
-const patient=async(get,k=0)=>{try{return await get(k?ISSUE+'&again='+k:ISSUE)}catch(e){if(k>2)throw e;await new Promise(r=>setTimeout(r,1500*(k+1)));return patient(get,k+1)}}
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -30,6 +27,9 @@ const PUNCH=.10
 const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
 // What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
 const ACTS=['house','ground','surfaces','rooms','garden','boat']
+// In the first minute after a release a file can still be missing somewhere. It is asked for again a moment later, by another name, because browsers
+// remember a miss.
+const patient=async(get,k=0)=>{try{return await get(k?ISSUE+'&again='+k:ISSUE)}catch(e){if(k>2)throw e;await new Promise(r=>setTimeout(r,1500*(k+1)));return patient(get,k+1)}}
 
 // front: 'lab' for the lab's way through, anything else for the homepage's. boat: a function that shapes the yacht. at: where on the way the page is.
 // It resolves as soon as the view from there can be drawn. settle() goes on with the rest, ready(u) says whether everything seen from u is in, and
