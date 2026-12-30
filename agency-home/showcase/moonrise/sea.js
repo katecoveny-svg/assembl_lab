@@ -1,9 +1,9 @@
-// The sea on a still evening: a flat sheet with small ripples running over it. They are sixty waves from the length of a finger to the length of a car,
+// The sea on a still evening: a flat sheet with small ripples running over it. They are forty waves from the length of a finger to the length of a car,
 // no one of them a round number of another, so the surface never repeats, and each is worked out exactly as finely as the point it falls on can show. What
 // is too fine to show still counts: it is what draws a reflection out downwards and gathers it into fine lines towards the horizon.
 // A phone has one octave of real waves instead, worked out once and laid over itself at seven sizes, which is less work for each point.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,dot,max,min,log2,pow,sqrt,abs,normalize,reflect,attribute,cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionWorld,varying,screenUV,sin,cos,length,clamp,Loop,uniformArray,dFdx,dFdy} from 'three/tsl'
+import {Fn,If,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,dot,max,min,log2,pow,sqrt,abs,normalize,reflect,attribute,cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionWorld,varying,screenUV,sin,cos,length,clamp,Loop,uniformArray,dFdx,dFdy} from 'three/tsl'
 
 function grid(rings,spokes,spread){
  const at=new Float32Array((rings+1)*(spokes+1)*3),index=[]
@@ -13,7 +13,7 @@ function grid(rings,spokes,spread){
 }
 
 // How steep the waves of each length are on such an evening: length in metres, slope (one in so many is 1/that).
-const STEEP=[[.07,.0075],[.13,.0110],[.25,.0115],[.5,.0092],[1,.0066],[2,.0050],[4,.0038],[9,.0024]],WAVES=60,LONG=22
+const STEEP=[[.07,.0075],[.13,.0110],[.25,.0115],[.5,.0092],[1,.0066],[2,.0050],[4,.0038],[9,.0024]],WAVES=40,LONG=15
 function breeze(){
  let seed=48271;const any=()=>(seed=seed*48271%2147483647)/2147483647,steep=l=>{let i=0;while(i<STEEP.length-2&&l>STEEP[i+1][0])i++;const[a,p]=STEEP[i],[b,q]=STEEP[i+1],t=Math.log(l/a)/Math.log(b/a);return p*(q/p)**t}
  // From the longest to the shortest. Each stands for its share of an octave.
@@ -68,8 +68,8 @@ export function water(renderer,sky,mirror,low){
   const ripples=Fn(([p,dx,dy,look,gust])=>{
    const s=vec3(0).toVar()
    Loop(WAVES,({i})=>{
-    const w=waves.element(i),k=w.xy,u=dot(k,dx),v=dot(k,dy),keep=exp(u.mul(u).add(v.mul(v)).mul(-.085)).toVar(),a=w.z.mul(i.lessThan(LONG).select(float(1),gust)).toVar(),along=dot(k,look).mul(a)
-    s.addAssign(vec3(k.mul(cos(dot(k,p).add(w.w)).mul(a).mul(keep)),along.mul(along).mul(keep.mul(keep).oneMinus()).mul(.5)))
+    const w=waves.element(i).toVar(),k=w.xy,u=dot(k,dx),v=dot(k,dy),small=u.mul(u).add(v.mul(v)).toVar(),a=w.z.mul(i.lessThan(LONG).select(float(1),gust)).toVar(),along=dot(k,look).mul(a).toVar()
+    If(small.lessThan(45),()=>{const keep=exp(small.mul(-.085)).toVar();s.addAssign(vec3(k.mul(cos(dot(k,p).add(w.w)).mul(a).mul(keep)),along.mul(along).mul(keep.mul(keep).oneMinus()).mul(.5)))}).Else(()=>{s.z.addAssign(along.mul(along).mul(.5))})
    })
    return s
   })
@@ -85,7 +85,7 @@ export function water(renderer,sky,mirror,low){
    const mid=bounce(0).toVar(),high=bounce(-1.1).toVar(),less=bounce(1.1).toVar()
    // How far apart two neighbours look into the sky, in points of its picture.
    const jump=max(length(dFdx(mid)),length(dFdy(mid))).mul(2865).toVar(),soft=clamp(log2(max(jump.mul(.7),stray.mul(1500)).max(1)),0,5).toVar()
-   const above=sky.seen(mid,soft).mul(.44).add(sky.seen(high,soft).mul(.28)).add(sky.seen(less,soft).mul(.28))
+   const above=sky.both(bounce(-.75),bounce(.75),soft)
    // Whatever stands on the water: follow the light on from here to about where that is, and look there. Close to it the picture is still, further off
    // it is broken up more.
    const on=max(float(36).sub(far),2.2).toVar(),find=r=>{const e=cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(positionWorld.x.add(r.x.mul(on)),r.y.mul(on).negate(),positionWorld.z.add(r.z.mul(on)),1)));return e.xy.div(e.w).mul(.5).add(.5)}
@@ -122,7 +122,8 @@ export function water(renderer,sky,mirror,low){
    return air(mix(DEEP,above.mul(cover.mul(.97).oneMinus()).add(image.mul(.97)),f),v,far)
   })()
  }
- const mesh=new T.Mesh(grid(low?60:72,low?96:128,Math.PI),m);mesh.frustumCulled=false
+ // Drawn after everything that stands in front of it, so no point of it is worked out that nobody sees.
+ const mesh=new T.Mesh(grid(low?60:72,low?96:128,Math.PI),m);mesh.frustumCulled=false;mesh.renderOrder=8
  let cursor=0
  return {mesh,eye,pixel,
   async start(){},

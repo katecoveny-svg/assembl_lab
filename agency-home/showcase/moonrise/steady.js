@@ -1,4 +1,4 @@
-// Clean edges. Every frame is drawn a quarter of a point away from the last, and what has already been seen is carried along to where it is now, by how
+// Clean edges. Every frame is drawn from another place inside each point, and what has already been seen is carried along to where it is now, by how
 // far off each thing is and how the camera has moved, and added in. After a few frames a rail or a frond thinner than a point is as smooth as a photograph
 // of it, and it stays that way while the view drifts. What was seen before only counts while it agrees with what is seen now, so nothing leaves a trail.
 // Water is the exception: it is new every moment, so only the last frame or two of it are added together.
@@ -6,7 +6,7 @@ import * as T from 'three/webgpu'
 import {Fn,If,uv,vec2,vec3,vec4,ivec2,float,uniform,texture,passTexture,max,min,mix,smoothstep,clamp,floor,abs,getViewPosition,getScreenPosition,context,dot} from 'three/tsl'
 const quad=new T.QuadMesh(),M=new T.Matrix4()
 // Eight places inside a point, spread evenly.
-const STEPS=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]].map(([x,y])=>[(x-.5)*.56,(y-.5)*.56])
+const STEPS=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]].map(([x,y])=>[x-.5,y-.5])
 const most=c=>max(max(c.r,c.g),c.b)
 // Bright light is held down while it is averaged, so one bright point can't outshout its neighbours.
 export const hold=c=>c.div(most(c).add(1)),free=c=>c.div(max(most(c).oneMinus(),.004))

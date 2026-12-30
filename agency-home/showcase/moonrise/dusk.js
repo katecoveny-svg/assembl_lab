@@ -32,9 +32,9 @@ export function dusk({part,near,round,land,light},noise,clock){
  const tap=(d,lod)=>{const from=upwind(d).toVar(),phi=turn(from).toVar(),el=lift(from).toVar(),at=all(phi,el).toVar(),q=inside(phi,el).toVar();return open(at,mix(texture(round,at).level(max(lod.sub(part.fine),0)).rgb,texture(near,q).level(lod).rgb,within(q)))}
  const air=(d,lod=0)=>Fn(()=>{const from=upwind(d).toVar(),at=all(turn(from),lift(from)).toVar();return open(at,texture(round,at).level(float(lod)).rgb)})()
  // Three lines of land, the nearest darkest, with evening haze lying along the water in front of each.
- const shoreline=(c,phi,el,soft)=>{
-  const h=texture(line,vec2(phi.div(Math.PI*2).add(.5),.5)).level(0).rgb,at=all(phi,float(1.6)),haze=open(at,texture(round,at).level(3).rgb),far=exp(max(el,0).mul(-2.6)),grit=texture(noise,vec2(phi.mul(9),.37)).level(0).g.sub(.5).mul(.05)
-  const out=c.toVar(),put=(top,tone,mist)=>{out.assign(mix(out,mix(tone,haze.mul(.55),far.mul(mist)),smoothstep(top.add(soft),top.sub(soft),el)))}
+ const coast=phi=>({h:texture(line,vec2(phi.div(Math.PI*2).add(.5),.5)).level(0).rgb.toVar(),haze:(at=>open(at,texture(round,at).level(3).rgb))(all(phi,float(1.6))).mul(.55).toVar(),grit:texture(noise,vec2(phi.mul(9),.37)).level(0).g.sub(.5).mul(.05).toVar()})
+ const shoreline=(c,phi,el,soft,{h,haze,grit}=coast(phi))=>{
+  const far=exp(max(el,0).mul(-2.6)),out=c.toVar(),put=(top,tone,mist)=>{out.assign(mix(out,mix(tone,haze,far.mul(mist)),smoothstep(top.add(soft),top.sub(soft),el)))}
   put(h.b,vec3(.128,.120,.160),.42);put(h.g.add(grit.mul(.7)),vec3(.060,.064,.092),.34);put(h.r.add(grit),vec3(.036,.042,.056),.16)
   return out
  }
@@ -44,7 +44,9 @@ export function dusk({part,near,round,land,light},noise,clock){
   return shoreline(open(at,fine),turn(d),e,max(fwidth(e),.012))
  })
  const seen=(d,lod=1)=>Fn(()=>{const phi=turn(d),el=lift(d);return shoreline(tap(d,float(lod)),phi,el,float(.05))})()
- return {face,air,whole,seen,line,picture:near,
+ // The same in two directions close together, half of each.
+ const both=(a,b,lod)=>{const shore=coast(turn(a)),one=d=>shoreline(tap(d,lod),null,lift(d),float(.05),shore);return one(a).add(one(b)).mul(.5)}
+ return {face,air,whole,seen,both,line,picture:near,
   // Out to the right and back over a quarter of an hour, at about the speed cloud really has.
   blow(seconds){const far=.16*Math.sin(seconds*Math.PI/450),s=Math.sin(face.value),c=Math.cos(face.value);wind.value.set((c*.94+s*.34)*far,0,(s*.94-c*.34)*far)},
   // The same sky as a small picture of everything around, for paint and chrome: water below, land at its edge.

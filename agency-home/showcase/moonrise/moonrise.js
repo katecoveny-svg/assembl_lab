@@ -93,7 +93,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0,0)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,6000),under=new T.PerspectiveCamera(38,1,.1,6000)
  // The yacht is shaped while the files are on their way, so it costs no waiting, and nothing has to stop for it later.
- const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:trial.mirror??4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const hull=boat(),sky=heavens(await arriving),mirror=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:trial.mirror??(low||real?0:4),generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const scan=scans()
  // Where something is being put together, its edge glows rose gold.
  sky.seam=[1.35,.74,.56]
@@ -101,11 +101,11 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  {const a=local(-13.4,0,31),b=local(-2.2,0,2.2);sky.bearing.value=Math.atan2(b[0]-a[0],-(b[2]-a[2]))}
  const sea=water(renderer,sky,mirror.texture,low);scene.add(sea.mesh)
  const dome=new T.Mesh(new T.SphereGeometry(5400,48,32),new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false}))
- dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
+ dome.material.fog=false;dome.material.colorNode=sky.whole(normalize(positionWorld.sub(cameraPosition)));dome.frustumCulled=false;dome.renderOrder=9;scene.add(dome)
  await sea.start()
 
  // Light that is brighter than the screen spills a little, the way it does in a lens.
- const frame=pass(scene,cam,{samples:trial.samples??4}),light=frame.getTextureNode('output'),steady=real&&!low&&trial.steady!==false?new Steady(light,frame.getTextureNode('depth')):null
+ const calm_=real&&!low&&trial.steady!==false,frame=pass(scene,cam,{samples:calm_?0:4}),light=frame.getTextureNode('output'),steady=calm_?new Steady(light,frame.getTextureNode('depth')):null
  const halo=bloom(steady?Fn(()=>vec4(free(steady.out.rgb),1))():light,.022,.42,2.2)
  const expose=uniform(1.12),balance=uniform(new T.Vector3(1,1,1)),lamplit=uniform(0),room=uniform(vivid?.22:0)
  const pipe=new T.RenderPipeline(renderer);pipe.outputColorTransform=false
