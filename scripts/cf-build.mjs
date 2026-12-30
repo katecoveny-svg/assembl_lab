@@ -34,6 +34,7 @@ const reviewAgency = process.env.CF_PAGES_BRANCH === 'flagship/lab-dec14'
 const returnFiles = new Set(['showrooms/coastal-house/index.html', 'showrooms/coastal-house/app.mjs',
   'showrooms/studies/index.html', 'showrooms/shared/journeys.mjs', 'showrooms/coastal-house/specification/index.html']);
 for (const f of tracked) {
+  if (f === 'worlds/ruaumoko-live.html') continue; // Retired. Keep the source in Git.
   if (ignored.has(f) || FIXED.some((re) => re.test(f))) continue;
   let st;
   try { st = statSync(join(ROOT, f)); } catch { continue; }
