@@ -25,3 +25,4 @@ tests/e2e/.artifacts/
 .wrangler/
 agency-home-dist/
 .agency-home-build/
+__pycache__/
