@@ -48,6 +48,9 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
  }
  const sharp=(d,rough)=>max(rough.mul(12).add(.2),log2(max(length(fwidth(d)),1e-5).mul(520)))
  const schlick=(f0,facing)=>pow(float(1).sub(facing),5).mul(float(1).sub(f0)).add(f0)
+ // Anything thinner than the picture can show is drawn just thick enough to be there at all, and that much fainter.
+ const lens=float(1.10).div(cameraProjectionMatrix.element(1).element(1).mul(screenSize.y)),reach=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(positionGeometry,1)).xyz)),thin=fin.w.mul(.0255),shape=positionGeometry.add(normalGeometry.mul(max(lens.mul(reach).sub(thin),0).mul(step(.00005,thin))))
+ const line_=varying(step(.00005,thin)),true_=varying(clamp(thin.div(max(lens.mul(reach),1e-6)),0,1))
  // --- paint. A new colour runs along her from where she was touched, wet at its edge (brush).
  const was=uniform(new T.Color()),now=uniform(new T.Color()),front=uniform(99),tap=uniform(new T.Vector3()),run=length(q.sub(tap))
  const paint=Fn(()=>{
@@ -55,7 +58,7 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
   let c=vec3(now);if(brush)c=mix(c,vec3(was),smoothstep(front.sub(.5),front,run))
   // Boot top: dark below the waterline, a line of the hull's own colour, and a stripe
   const l=dot(c,vec3(.3,.5,.2)),stripe=mix(vec3(.58,.52,.45),vec3(.030,.010,.024),smoothstep(.10,.30,l)),cut=(a)=>smoothstep(aa.negate(),aa,y.sub(a)),dark=cut(.060).oneMinus(),line=cut(.082).mul(cut(.128).oneMinus())
-  c=mix(mix(c,stripe,line),vec3(.012,.011,.014),dark).toVar()
+  c=mix(mix(mix(c,stripe,line),vec3(.012,.011,.014),dark),vec3(.010),line_.mul(true_)).toVar()
   // Mica under a clear coat: a little of the light comes straight back, the rest is the colour itself.
   const back=soft(d).mul(open).add(E.all.mul(open.oneMinus()).mul(.5)),mirror=mix(E.all.mul(.42),far(r,sharp(r,float(.045))),open),wet=schlick(float(.050),facing)
   const out=c.mul(E.all).mul(.86).add(c.mul(.7).add(.02).mul(back).mul(.24).mul(line.max(dark).oneMinus())).add(mirror.mul(wet))
@@ -64,8 +67,9 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
  // --- everything moulded, polished, rubber or alight
  const solid=Fn(()=>{
   const n=normalize(normalWorld).toVar(),facing=max(dot(n,v),0).toVar(),E=lit(),r=reflect(v.negate(),n).toVar(),d=bow(r).toVar(),rough=fin.x,metal=fin.y,open=seen(E,normalize(bow(n)),d).toVar()
-  const mirror=mix(E.all.mul(mix(float(.42),float(.60),metal)),mix(far(r,sharp(r,rough)),soft(d),smoothstep(.22,.42,rough)),open),gloss=float(1).sub(rough),spec=mix(vec3(schlick(float(.045),facing).mul(gloss).mul(gloss)),base.mul(1.04).add(pow(float(1).sub(facing),5).mul(.25)),metal)
-  return base.mul(E.all).mul(metal.mul(-1).add(1)).add(mirror.mul(spec)).add(base.mul(fin.z.mul(255/16)).mul(glow.mul(.94).add(.06))).add(edge)
+  const dim=step(dot(base,vec3(1)),.06).mul(line_).mul(true_.oneMinus()),glowing=mix(float(1),true_,line_)
+  const mirror=mix(E.all.mul(mix(float(.42),float(.60),metal)),mix(far(r,sharp(r,rough)),mix(soft(d),E.all.mul(1.25).add(.03),line_),max(smoothstep(.22,.42,rough),line_.mul(smoothstep(.9,.35,true_)))),open),gloss=float(1).sub(rough),spec=mix(vec3(schlick(float(.045),facing).mul(gloss).mul(gloss)),base.mul(1.04).add(pow(float(1).sub(facing),5).mul(.25)),metal)
+  return mix(base,vec3(.62,.60,.56),dim).mul(E.all).mul(metal.mul(-1).add(1)).add(mirror.mul(spec)).add(base.mul(fin.z.mul(255/16)).mul(glow.mul(.94).add(.06)).mul(glowing)).add(edge)
  })
  // --- teak: planks with black seams between them, each its own piece of wood; varnished where a hand goes
  const teak=Fn(()=>{
@@ -89,14 +93,12 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
  const pane=()=>{const n=normalize(normalWorld),facing=abs(dot(n,v)),f=schlick(float(.075),facing);return{n,facing,f}}
  const through=Fn(()=>{const{f,facing}=pane();return mix(float(1).sub(float(.50).mul(f.oneMinus())),pow(facing.oneMinus(),4).mul(.42).add(.035),aboard)})
  const glass=Fn(()=>{const{n,f}=pane(),r=reflect(v.negate(),n.mul(dot(n,v).sign())).toVar();return far(r,sharp(r,float(.02))).mul(f).add(vec3(.0030,.0034,.0040)).div(through().max(.03)).add(edge)})
- // Anything thinner than the picture can show is drawn just thick enough to be there at all.
- const lens=float(1.10).div(cameraProjectionMatrix.element(1).element(1).mul(screenSize.y)),reach=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(positionGeometry,1)).xyz)),thin=fin.w.mul(.0255),shape=positionGeometry.add(normalGeometry.mul(max(lens.mul(reach).sub(thin),0).mul(step(.00005,thin))))
  const made={paint,solid,teak,cloth,glass},painted=[]
  for(const s of sheets){
   await pause()
   const g=new T.BufferGeometry();for(const[k,[a,n,whole]]of Object.entries(s.attributes))g.setAttribute(k,new T.BufferAttribute(a,n,!!whole));g.setIndex(new T.BufferAttribute(s.index,1))
   const m=new T.MeshBasicNodeMaterial({side:s.kind==='paint'||s.kind==='glass'?T.DoubleSide:T.FrontSide});m.fog=false;m.maskNode=mask;m.colorNode=made[s.kind]()
-  if(s.kind==='glass'){m.transparent=true;m.opacity=.5;m.opacityNode=through();m.depthWrite=false}else if(s.kind==='solid'||s.kind==='cloth')m.positionNode=shape
+  if(s.kind==='glass'){m.transparent=true;m.opacity=.5;m.opacityNode=through();m.depthWrite=false}else if(s.kind!=='teak')m.positionNode=shape
   if(s.kind==='paint')painted.push(m);const o=new T.Mesh(g,m);o.matrixAutoUpdate=false;if(s.kind==='glass')o.renderOrder=2;root.add(o);used.push(g,m)
  }
  root.visible=false;scene.add(root)
