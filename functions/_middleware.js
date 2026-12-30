@@ -10,6 +10,11 @@ export async function onRequest({ request, next, env }) {
     // the page changes often while it's being shown around: make phones check for a newer copy every time
     const out = new Response(res.body, res); out.headers.set('cache-control', 'public, max-age=0, must-revalidate'); return out;
   }
+  // Retire the live map, including saved links with the old HTML extension.
+  if (/^\/worlds\/ruaumoko-live(?:\.html)?\/?$/.test(url.pathname)) {
+    return Response.redirect(new URL('/catalogue/', url), 302);
+  }
+
   // a tool that has been taken off: its old links open the plan it was a view of
   if (/^\/nothing-made-up(\/|$)/.test(url.pathname)) return Response.redirect(new URL('/plan-studio/twins/drop/', url), 302);
   // the first version of the coastal room, with its panels: its old links open the room you can touch
