@@ -100,7 +100,7 @@ const journey=async()=>{
     const r=rect(selector),hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
     test(r.height>10&&hit?.closest(selector),'unusable '+selector)
    }
-   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/nz-planting-studio/paint-studio.html?studio=landscape'}
+   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/garden/'}
    test(q('[data-destination=bloom]').href===studio.origin+'/bloom/','garden landing')
    if(rect('#examples').height>0){
     q('#examples').click()
