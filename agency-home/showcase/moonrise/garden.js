@@ -15,7 +15,7 @@ export async function plot(base,issue=''){
 // Then everything that grows in them. A phone takes the small things from a smaller sheet.
 export const nursery=(base,issue)=>seedlings(base,issue,matchMedia('(pointer:coarse)').matches||innerWidth<780)
 // pause: a chance to hand the page back, so that planting it never holds the page up.
-export async function garden(scene,sky,scan,{meta,bytes,soil},{low=false,pause=()=>{}}={}){
+export async function garden(scene,sky,scan,{meta,bytes,soil},{low=false,calm=false,pause=()=>{}}={}){
  const root=new T.Group(),put=o=>{o.visible=false;root.add(o)},used=[soil],below=uniform(0),lamps=uniform(1),spin=uniform(0),pixel=uniform(.001),groups=[]
  const dry=positionWorld.y.greaterThan(.012).or(below.lessThan(.5)),noise=p=>texture(sky.noise,p),WARM=vec3(1,.70,.42)
  // The light that gets down to the soil between the plants, as a picture from above. It comes with them; until then the soil has its own.
@@ -47,7 +47,7 @@ export async function garden(scene,sky,scan,{meta,bytes,soil},{low=false,pause=(
   const o=new T.Mesh(g,m);o.frustumCulled=false;put(o);used.push(g,m)
  }
  root.visible=false;scene.add(root)
- return {root,below,lamps,pixel,share:1,plant:young=>grove(young,{sky,clock:sky.clock,lamps,spin,pixel,low,put,used,pause,groups,floor}),
+ return {root,below,lamps,pixel,share:1,plant:young=>grove(young,{sky,clock:sky.clock,lamps,spin,pixel,low,calm,below,put,used,pause,groups,floor}),
   place(p,t){root.position.copy(p);root.rotation.y=t;spin.value=t;root.updateMatrixWorld(true)},
   // The water's mirror needs only half the leaves. moonrise.js asks for the view with all of them (1) and for the mirror with half (.5).
   thin(k){for(const f of groups)f(k<.75)},

@@ -12,7 +12,8 @@ are only ever put together.
 | `voyage.js` | The lab's way: round the boat's stern and in through her doors, out again to the garden, the room, then overhead for the drawing and down as the house goes up out of it |
 | `house.js`, `house/` | The house and the table laid for six: geometry, traced light, curtains, glass, candles. Made by `tools/house-on-the-water/` |
 | `fire.js` | The two wood fires, their embers and the firebox. The flames are worked out as moving gas (`tools/house-on-the-water/fire/`) and kept as a film, `house/flame.webp` |
-| `garden.js`, `garden/` | New Zealand planting, grown in code |
+| `garden.js` | The garden walls and the soil of the beds |
+| `grove.js`, `garden/` | Everything that grows: New Zealand planting, grown in code, every lot of leaves with light of its own. Two leaf shaders and one for bark, whatever the plant. Made by `tools/house-on-the-water/garden/grove/` |
 | `sky.js`, `dusk.js`, `sky/` | The evening sky, its light, and the line of the far shore |
 | `sea.js`, `ocean/` | The sea: a wave spectrum turned into waves on the graphics card every frame (after Poseidon, MIT) |
 | `yacht.js`, `../boat.js`, `boat/` | The boat: her shapes, written in code (`boat.js`), her materials for this light, and the light itself, traced once. `boat(low, _, true)` gives her shell alone, for a room of its own. Made with `tools/boat-hull/` |
@@ -23,6 +24,10 @@ one until the scene is running, or where it can't. The stills and the first fram
 
 **Light.** The house carries its own light, traced once through every room. Plain surfaces where a compressed picture would show its
 blocks (the painting) and soft things hold their light at their corners instead. Everything is worked out in high dynamic range.
+
+**Soft things.** Twigs, stamens and plumes are pieces of one picture (`garden/sheet.webp`), partly see-through at their edges. Where a point is drawn several times
+over (phones, WebGL 2, the water's mirror) their cover is shared out among those; where frames are added together instead (`steady.js`) a point is there or not by a
+grain that changes every frame. `garden()` is told which by `calm`.
 
 **When a device is slow.** The mirror in the water is drawn smaller, then the picture. Phones start with smaller pictures and fewer flames.
 
