@@ -51,11 +51,13 @@ First user: `configure/pool/` (read it alongside this file).
        cameras(values, { aspect, fov }) { return { hero: { position: [x, y, z], target: [x, y, z] }, frame: { ... } }; },
        sky: (values) => 'css background',  skyKeys: ['light'],  skyStops: (values) => ['#hex', ...], // optional
        celebrate() {},                                                                              // optional, on Review
+       focus(groupId, { reduced, ctx }) {},                                                             // optional, before the camera moves to a group (null when it closes)
      };
    }
    createConfigurator(root, { id: 'chair', title: 'Lounge chair', crumb: 'chair', intro: '…', reviewLabel: 'Review', schema, setup });
    ```
 
+   - `definition.summaryStyle: 'strip'` lays the summary along the foot of the stage, for wide, low objects (the car).
    - `cameras()` must return a `hero` preset. Use `{ aspect, fov }` to fit the object: `radius / sin(min(vFov, hFov) / 2)`.
      The aspect given is that of the stage *not* covered by the summary card, and the camera's centre is already shifted
      into that free area, so frame for it.
