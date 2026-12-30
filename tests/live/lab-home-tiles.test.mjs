@@ -65,6 +65,11 @@ test('under the journey is one wall of big, sharp pictures, each with its name o
     const size = fs.statSync(new URL('lab/ui/wall/' + f + end, root)).size;
     assert.ok(size > 2000 && size < most, f + end + ' ' + size);
   }
+  // The tile as wide as the page has a sharper film for large screens.
+  for (const f of [...wall.matchAll(/data-film="([a-z-]+)" data-wide/g)].map(m => m[1])) for (const [end, most] of [['-wide.webp', 5e5], ['-wide.hevc.mp4', 1e7]]) {
+    const size = fs.statSync(new URL('lab/ui/wall/' + f + end, root)).size;
+    assert.ok(size > 2000 && size < most, f + end + ' ' + size);
+  }
   // They play only while they are seen, never by themselves with reduced motion or on a data saver, and the pause button stops them.
   assert.doesNotMatch(html, /<video|autoplay/);
   assert.match(js, /if\(paused\|\|!f\.seen\)return f\.video\?\.pause\(\)/);
