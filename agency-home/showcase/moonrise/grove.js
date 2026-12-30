@@ -46,7 +46,7 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
  const turned=v=>{const c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).sub(v.z.mul(s)),v.y,v.x.mul(s).add(v.z.mul(c)))},out=v=>{const c=cos(spin),s=sin(spin);return vec3(v.x.mul(c).add(v.z.mul(s)),v.y,v.z.mul(c).sub(v.x.mul(s)))}
  const turn=(q,v)=>v.add(cross(q.xyz,cross(q.xyz,v).add(v.mul(q.w))).mul(2))
  // Where the evening is brightest from here: low, round to the right and behind.
- const KEY=normalize(vec3(.55,.62,-.56))
+ const KEY=normalize(vec3(.42,.60,-.68))
  used.push(sheet,lie,...Object.values(barks).flat())
  // --- leaves ------------------------------------------------------------------------------------------------------------------------------------
  let total=0,lit=0;for(const k of meta.kinds)for(const e of k.shapes){e.first=total;total+=e.count;e.from=lit;lit+=e.count*e.parts*k.spans*2}
@@ -80,7 +80,7 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
     // Grasses and the like are lit as a clump, from the sky and from the ground, and each leaf of them takes its share by the way it faces.
     const share=n=>mix(below,above,n.y.mul(.5).add(.5)),clump=num(k.up?1:0)
     if(card){
-     const p=uv(),tex=texture(sheet,p).toVar(),r=texture(lie,p),px=p.mul(vec2(...meta.sheet)),lod=max(length(dFdx(px)),length(dFdy(px))).max(1).log2()
+     const p=uv(),tex=texture(sheet,p).bias(num(low?0:-.5)).toVar(),r=texture(lie,p),px=p.mul(vec2(...meta.sheet)),lod=max(length(dFdx(px)),length(dFdy(px))).max(1).log2()
      // Seen from further off a twig is fewer points of the picture: it is kept as full as it is close to.
      m.opacityNode=tex.a.mul(lod.min(5).mul(.24).add(1));m.alphaTest=k.cut??.40;m.alphaToCoverage=true
      const lx=r.r.mul(2).sub(1),ly=r.g.mul(2).sub(1),D=cross(N,S),n=normalize(N.mul(sqrt(max(float(1).sub(lx.mul(lx)).sub(ly.mul(ly)),.05))).add(S.mul(lx)).add(D.mul(ly))),f0=dot(N,V),up=f0.greaterThan(0),face=up.select(float(1),float(-1)),red=smoothstep(.02,.10,tex.r.sub(tex.g.mul(1.6)))
@@ -112,11 +112,11 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
   const g=new T.BufferGeometry(),p=at(e.pos,Int16Array,e.n*4),q=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let a=0;a<3;a++)q[i*3+a]=p[i*4+a]/500
   g.setAttribute('position',new T.BufferAttribute(q,3));for(const[n,C]of[['nor',Int8Array],['up',Int8Array],['sky',Uint8Array],['dir',Int8Array],['lamp',Int8Array]])g.setAttribute(n==='nor'?'normal':n,new T.BufferAttribute(at(e[n],C,e.n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(at(e.uv,Uint16Array,e.n*2),2,true));g.setIndex(new T.BufferAttribute(at(e.idx,e.wide?Uint32Array:Uint16Array,e.t),1))
   const m=new T.MeshBasicNodeMaterial();m.fog=false
-  const [skin,rough]=barks[e.name==='pf'?'pt':e.name],map=uv().mul(uniform(new T.Vector2(...e.uv1))).add(uniform(new T.Vector2(...e.uv0))),r=texture(rough,map),N=normalize(varying(normalGeometry)),along=normalize(varying(attribute('up','vec4').xyz)),round=cross(along,N),slope=r.rg.mul(2).sub(1).mul(num({ns:.5,nk:.9}[e.name]??1.15))
+  const [skin,rough]=barks[e.name==='pf'?'pt':e.name],map=uv().mul(uniform(new T.Vector2(...e.uv1))).add(uniform(new T.Vector2(...e.uv0))),r=texture(rough,map).bias(num(low?0:-.4)),N=normalize(varying(normalGeometry)),along=normalize(varying(attribute('up','vec4').xyz)),round=cross(along,N),slope=r.rg.mul(2).sub(1).mul(num({ns:.5,nk:.9}[e.name]??1.15))
   const n=normalize(N.add(round.mul(slope.x)).add(along.mul(slope.y))),s=varying(attribute('sky','vec4').rgb),d=varying(attribute('dir','vec4').xyz).mul(3),l=varying(attribute('lamp','vec4')),deep=r.b.mul(.62).add(.55)
   // The low lamps rake up the bark: their light is worked out here against every ridge of it.
   const day=s.mul(s).mul(meta.sky).mul(max(dot(d,n.sub(N)).add(1),.12)),lampd=WARM.mul(l.w.mul(l.w).mul(meta.lamp)).mul(max(dot(n,normalize(l.xyz.add(vec3(0,1e-4,0)))),0)).mul(lamps)
-  m.colorNode=clamp(texture(skin,map).rgb.mul(tint(e.name==='pf'?[.34,.27,.21]:[1,1,1])).mul(day.add(lampd)).mul(deep),vec3(0),vec3(6))
+  m.colorNode=clamp(texture(skin,map).bias(num(low?0:-.4)).rgb.mul(tint(e.name==='pf'?[.34,.27,.21]:[1,1,1])).mul(day.add(lampd)).mul(deep),vec3(0),vec3(6))
   const o=new T.Mesh(g,m);o.userData.kind='stem_'+e.name;g.computeBoundingSphere();put(o);used.push(g,m)
  }
  // --- the soil under it all ------------------------------------------------------------------------------------------------------------------------
