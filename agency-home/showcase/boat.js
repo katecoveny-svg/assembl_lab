@@ -193,8 +193,8 @@ function topsides(y){
   const place=(q,up,i,d)=>{const s=(q-w.a)/(w.b-w.a),X=lerp(w.a+i,w.b-i,s),h=pane(w,X,i),y=middle(w,X)+up*h;return plate(X,y,d)},n=x.length
   const loop=[...x.map(q=>[q,-1]),...x.slice(1,-1).reverse().map(q=>[q,1]),[x[0],-1]]
   // frame, the wall of the recess, and the glass at the bottom of it
-  grid('steel',loop.length,4,(i,j)=>place(loop[i][0],loop[i][1],[-.004,.0,.010,.014][j],[.0005,.004,.004,.0015][j]),{d:.8,flip:true})
-  grid('gap',loop.length,2,(i,j)=>place(loop[i][0],loop[i][1],.014,[.003,-.026][j]),{d:.8,flip:true})
+  grid('steel',loop.length,4,(i,j)=>place(loop[i][0],loop[i][1],[-.004,.0,.010,.014][j],[.0005,.004,.004,.0015][j]),{d:.8})
+  grid('gap',loop.length,2,(i,j)=>place(loop[i][0],loop[i][1],.014,[.003,-.026][j]),{d:.8})
   grid('pane',n,5,(i,j)=>{const s=(x[i]-w.a)/(w.b-w.a),X=lerp(w.a+.013,w.b-.013,s),h=pane(w,X,.013);return plate(X,middle(w,X)+(j/2-1)*h,-.022)},{d:.5})
   // Where one light meets the next
   const cuts=w===WINDOWS[0]?[-3.72,-1.66]:[3.02,5.16];for(const c of cuts){const h=pane(w,c,.014);wire('gap',span(6,u=>plate(c,middle(w,c)+(u*2-1)*h,-.021)),.007)}
@@ -210,7 +210,7 @@ function capping(y){
  const{fine,carry,grid,rod}=y,x=[...span(fine>.7?26:14,u=>-11.30+2.2*u),...span(fine>.7?44:22,u=>-9.1+16.2*u).slice(1)],p=x.map(q=>[q,topline(q)-.004,wall(q,topline(q))+.052]),n=x.length-1
  const size=(u,i)=>{const q=x[i],a=lerp(.45,1,smooth(q,-11.30,-11.18)),b=lerp(.30,1,1-smooth(q,5.2,7.08));return[a*b,min(a,lerp(.5,1,b))]}
  carry('varnish',p,rounded(.063,.027,.011,fine>.7?3:2),{size,wrap:true,d:1,grain:(i,j,u,v)=>[v/.25,u]})
- for(const e of[0,n]){const[a,b]=size(0,e),f=y.along(p,true);y.cap&&grid('varnish',2,2,(i,j)=>plus(plus(p[e],f.S[e],(i*2-1)*.055*a),f.V[e],.002+j*.022*b),{flip:e===0,d:1,grain:()=>[.3,0]})}
+ for(const e of[0,n]){const[a,b]=size(0,e),f=y.along(p,true);y.cap&&grid('varnish',2,2,(i,j)=>plus(plus(p[e],f.S[e],(i*2-1)*.055*a),f.V[e],.002+j*.022*b),{flip:e!==0,d:1,grain:()=>[.3,0]})}
  // Inside of her side, white, down to whatever is underfoot
  const inner=(a,b,k,floor)=>{const X=span(k,u=>lerp(a,b,u)),rows=4;grid('gel',X.length,rows+1,(i,j)=>{const h=lerp(floor(X[i]),topline(X[i]),j/rows);return[X[i],h,wall(X[i],h)]},{flip:true,d:1})}
  inner(-11.26,-9.90,fine>.7?16:8,()=>.50);inner(-9.92,-4.50,fine>.7?20:10,()=>DECK-.02);inner(-4.52,7.08,fine>.7?36:18,x=>sheer(x)-.02)
@@ -248,13 +248,13 @@ const rake=h=>GARAGE.aft+GARAGE.rake*(h-.5)/(GARAGE.top-.5)
 function stern(y){
  const{fine,grid,cap,outline,inset,shut,block,cushion,carry,rod,wire,bent,turned,stand}=y,O={open:true}
  const edge=outline([[-11.66,0],[-11.585,2.045,.42],[-10.42,side(-10.42,.5)+.012,.5],[-10.04,side(-10.04,.5)-.012]],O)
- block('gel',edge,.408,.526,{...O,back:-10.04,r:.016,foot:.030,top:null,bottom:'under',d:1.1});grid('gel',edge.length,3,(i,j)=>{const d=[.016,.040,.068][j],p=edge[i];return[p[0]-p[2]*d,.526,p[1]-p[3]*d]},{flip:true,d:1.3})
- const ring_=edge.map(p=>[p[0]-p[2]*.002,.464,p[1]-p[3]*.002]);carry('steel',ring_,half(.0155,.017,fine>.7?8:5),{d:.6})
+ block('gel',edge,.408,.526,{...O,back:-10.04,r:.016,foot:.030,top:null,bottom:'under',d:1.1});grid('gel',edge.length,3,(i,j)=>{const d=[.016,.040,.068][j],p=edge[i];return[p[0]-p[2]*d,.526,p[1]-p[3]*d]},{d:1.3})
+ const ring_=edge.map(p=>[p[0]-p[2]*.002,.464,p[1]-p[3]*.002]);carry('steel',ring_,half(.0155,.017,fine>.7?8:5),{d:.6,size:(u,i)=>{const k=lerp(.12,1,smooth(-ring_[i][0],10.04,10.42));return[k,k]}})
  // Teak: a margin board all round, and the planks fore and aft inside it
- const band=(line,a,b,h,o={})=>grid('teak',line.length,2,(i,j)=>{const d=lerp(a,b,j);return[line[i][0]-line[i][2]*d,h,line[i][1]-line[i][3]*d]},{grain:(i,j,u)=>[j,u],flip:true,d:1.1,...o})
+ const band=(line,a,b,h,o={})=>grid('teak',line.length,2,(i,j)=>{const d=lerp(a,b,j);return[line[i][0]-line[i][2]*d,h,line[i][1]-line[i][3]*d]},{grain:(i,j,u)=>[j,u],d:1.1,...o})
  band(edge,.062,.132,PAD);cap('teak',[...shut(inset(edge,.132),true),[-10.04,0]],PAD,{grain:(x,z)=>[z/.048,x],d:1.3})
  // Under it the hull runs on aft and up out of the water, narrowing, in her own colour
- const n=fine>.7?12:7,low=u=>lerp(-.30,.425,pow(u,1.25)),reachOf=(u,h)=>lerp(side(-10.2,h)-.012,1.62,pow(u,1.15)),X_=u=>-10.19-1.24*u;grid('paint',n+1,5,(i,j)=>{const h=low(i/n);return[X_(i/n),h,reachOf(i/n,h)*j/4]},{d:.6,flip:false});grid('paint',n+1,6,(i,j)=>{const u=i/n,h=lerp(low(u),.425,j/5);return[X_(u),h,reachOf(u,h)]},{d:.9,flip:true})
+ const n=fine>.7?12:7,low=u=>lerp(-.30,.425,pow(u,1.25)),reachOf=(u,h)=>lerp(side(-10.2,h)-.0015,1.62,pow(u,1.35)),X_=u=>-10.198-1.232*u;grid('paint',n+1,5,(i,j)=>{const h=low(i/n);return[X_(i/n),h,reachOf(i/n,h)*j/4]},{d:.6,flip:true});grid('paint',n+1,6,(i,j)=>{const u=i/n,h=lerp(low(u),.425,j/5);return[X_(u),h,reachOf(u,h)]},{d:.9,flip:true})
  // Stairs, moulded in one: each tread turns the corner at its inner end. Teak let into them, and a line of light under every edge.
  for(const[k,[x,h,z0]]of TREADS.entries()){
   const fore=k<2?-10.12:-9.86,w=q=>wall(q,h)+.014;block('gel',outline([[x,z0,.15],[x,w(x),.02],[fore,w(fore),.02],[fore,z0,.02]]),h-.1775,h,{r:.017,d:1.5})
@@ -329,7 +329,7 @@ function cockpit(y){
  const T=outline([[-6.70,0],[-6.70,.385,.10],[-5.74,.385,.10],[-5.74,0]],O);block('varnish',T,1.728,1.768,{...O,r:.012,foot:.012,bottom:'varnish',d:1.4,grain:(x,z)=>[.1+z,x]});wire('cream',y.inset(T,.045).map(p=>[p[0],1.7683,p[1]]),.0028)
  turned('steel',[-6.22,DECK,0],[0,1,0],[[0,.016],[.150,.012],[.158,.004],[.158,0]].reverse(),{twin:false});rod('steel',[[-6.22,DECK+.01,0],[-6.22,1.73,0]],.038,{twin:false,sides:fine>.7?20:10})
  for(const[x,z,k]of[[-6.38,.13,1],[-6.10,-.16,1]]){turned('pane',[x,1.769,z],[0,1,0],[[.026,0],[.034,.004],[.039,.030],[.041,.060],[.039,.090]].map(([r,h])=>[r*k,h*k]),{twin:false,air:true,sides:18})}
- turned('white',[-6.02,1.769,.16],[0,1,0],[[.030,0],[.038,.003],[.074,.030],[.092,.058],[.088,.059],[.066,.032],[0,.018]],{twin:false,air:true,sides:24})
+ for(const[x,z]of[[-6.38,.13],[-6.10,-.16]])turned('rose',[x,1.835,z],[0,1,0],[[.039,0],[0,.0005]],{twin:false,air:true,sides:18});turned('white',[-6.02,1.769,.16],[0,1,0],[[.030,0],[.038,.003],[.074,.030],[.092,.058],[.088,.059],[.066,.032],[0,.018]],{twin:false,air:true,sides:24})
 }
 
 // ---- the cabin: a low coaming, and glass all round. The room inside is a file of its own on the lab (moonrise/saloon.js), so the glass keeps its place.
@@ -342,7 +342,7 @@ function cabin(y,hollow){
  const lean=(k,d)=>{const p=path[k],q=path[min(n-1,k+1)],o=path[max(0,k-1)],t=unit([q[0]-o[0],0,q[1]-o[1]]);return k===n-1?[p[0]-d,0]:[p[0]+t[2]*d,p[1]-t[0]*d]}
  grid('gel',n,5,(i,j)=>{const p=path[i],h=top(p),[x,z]=lean(i,[0,0,.004,.012,.05][j]);return[x,[foot_(p),h-.012,h-.003,h,h][j],z]},{d:1})
  grid('ink',n,3,(i,j)=>{const p=path[i],[x,z]=lean(i,[.010,.012,.040][j]),h=top(p);return[x,[h-.01,max(h-.008,SILL-.012),max(h-.006,SILL)][j],z]},{d:.8})
- grid('gel',2,4,(i,j)=>[-4.462,lerp(DECK-.02,1.32,i),lerp(1.90,2.045,j/3)],{d:.8})
+ grid('gel',2,4,(i,j)=>[-4.462,lerp(DECK-.02,1.32,i),lerp(1.90,2.045,j/3)],{d:.8,flip:true})
  const nu=fine>.7?30:16,nv=fine>.7?9:6;grid('glass',nu,nv,(i,j)=>flank(i/(nu-1),j/(nv-1)),{d:.4});grid('glass',nu,nv,(i,j)=>front_(1-i/(nu-1),j/(nv-1)),{d:.4})
  // The black band baked into the edge of the glass, and the posts behind it
  const band=(f,a,b,h0,h1,k,rev)=>{const q=[[0,-.005],[1,-.005],[1,-.005],[1,-.020],[1,-.020],[0,-.020],[0,-.020],[0,-.005]];grid('ink',k+1,8,(i,j)=>off(f,lerp(a,b,i/k),lerp(h0,h1,q[j][0]),q[j][1]),{flip:!!rev,d:.7})}
@@ -371,13 +371,13 @@ function roof(y,hollow){
  const over=fine>.7?[9,1.5,1.0,.62,.36,.20,.10,.05,.024,.010,.003,0]:[9,1.2,.5,.16,.04,.010,0],dip=d=>d>=.10?0:-.030*pow(1-d/.10,3.2)
  const face=(rows,h)=>(i,j)=>{const d=rows[j],[x,z]=put(line[i],d);return[x,roofAt(x,z)+h(d),z]}
  grid('gel',line.length,over.length,face(over,dip),{d:.62,flip:true})
- const nose=fine>.7?[0,.0035,.010,.022,.040]:[0,.008,.040],under=d=>-.030-.020*(1-pow(1-clamp(d/.04),2.2));grid('gel',line.length,nose.length,face(nose,under),{d:.8})
- const slope=[.040,.30],fall=d=>lerp(-.050,-LINING,clamp((d-.04)/.26));grid('gel',line.length,2,face(slope,fall),{d:.9});wire('led',line.filter(p=>p[0]<-3.4).map(p=>{const[x,z]=put(p,.292);return[x,roofAt(x,z)-LINING-.0035,z]}),.0055)
- const flat=fine>.7?[.30,.55,.9,1.4,9]:[.30,.8,9];grid('cream',line.length,flat.length,face(flat,()=>-LINING),{d:.55})
+ const nose=fine>.7?[0,.0035,.010,.022,.040]:[0,.008,.040],under=d=>-.030-.020*(1-pow(1-clamp(d/.04),2.2));grid('gel',line.length,nose.length,face(nose,under),{d:.8,flip:true})
+ const slope=[.040,.30],fall=d=>lerp(-.050,-LINING,clamp((d-.04)/.26));grid('gel',line.length,2,face(slope,fall),{d:.9,flip:true});wire('led',line.filter(p=>p[0]<-3.4).map(p=>{const[x,z]=put(p,.292);return[x,roofAt(x,z)-LINING-.0035,z]}),.0055)
+ const flat=fine>.7?[.30,.55,.9,1.4,9]:[.30,.8,9];grid('cream',line.length,flat.length,face(flat,()=>-LINING),{d:.55,flip:true})
  // Two panes let into the top of it, mirroring the sky
  for(const[a,b,h]of[[-3.62,-.92,1.30],[-.72,1.62,1.22]]){
   const l=outline([[a,0],[a,h,.16],[b,h-(a>-2?.10:0),.16],[b,0]],{open:true}),c=[(a+b)/2,0],rows=[1,.985,.8,.5,.2,.02];const m=l.length,dense=[];for(let i=0;i<m-1;i++){const k=max(1,ceil(hypot(l[i+1][0]-l[i][0],l[i+1][1]-l[i][1])/.35));for(let j=0;j<k;j++)dense.push([lerp(l[i][0],l[i+1][0],j/k),lerp(l[i][1],l[i+1][1],j/k)])}dense.push([l[m-1][0],l[m-1][1]])
-  grid('pane',dense.length,rows.length,(i,j)=>{const x=c[0]+(dense[i][0]-c[0])*rows[j],z=dense[i][1]*rows[j];return[x,roofAt(x,z)+(j?.004:-.003),z]},{d:.5,flip:true});wire('gap',dense.map(p=>[p[0]+(p[0]-c[0])*.004,roofAt(p[0],p[1])+.001,p[1]*1.004]),.005)
+  grid('pane',dense.length,rows.length,(i,j)=>{const x=c[0]+(dense[i][0]-c[0])*rows[j],z=dense[i][1]*rows[j];return[x,roofAt(x,z)+(j?.004:-.003),z]},{d:.5});wire('gap',dense.map(p=>[p[0]+(p[0]-c[0])*.004,roofAt(p[0],p[1])+.001,p[1]*1.004]),.005)
  }
  // The blades that hold it: a wing in section, wider where it stands on the capping and where it runs into the roof
  const x0=-6.12,x1=-4.24,b=topline(x0)-.012,t=roofAt(x1,1.86)-.10,z0=wall(x0,topline(x0))+.052,z1=1.865,rows=fine>.7?18:10,m=fine>.7?28:14
@@ -417,8 +417,8 @@ function bow(y){
  for(const e of[1])block('steel',outline([[9.62,.046*e,.004],[10.36,.046*e,.05],[10.36,.056*e,.05],[9.62,.056*e,.004]]),2.030,2.125,{r:.003,d:1})
  block('steel',outline([[9.60,0],[9.60,.056],[10.30,.056,.02],[10.30,0]],O),2.030,2.042,{...O,r:.002,d:1});turned('rubber',[10.31,2.084,-.046],[0,0,1],[[.034,0],[.022,.030],[.020,.046],[.022,.062],[.034,.092]],{twin:false,sides:14})
  // Shank and flukes
- rod('steel',[[9.70,2.128,0],[10.18,2.132,0],[10.40,2.100,0],[10.49,1.985,0],[10.475,1.86,0]],.0165,{twin:false,ends:true,d:1})
- {const T_=[10.215,1.520,0],R=[10.475,1.865,0],H=[10.500,1.945,.165],E=[10.33,1.700,.145];const f=(a,b,c,d,fl)=>grid('steel',4,4,(i,j)=>{const u=i/3,v=j/3,p=plus(a.map(q=>q*(1-u)*(1-v)),b,u*(1-v)),r=plus(plus(p,c,u*v),d,(1-u)*v),s=sin(PI*u)*sin(PI*v)*.012;return[r[0]-s,r[1],r[2]]},{flip:fl,d:1.2});f(T_,R,H,E,false);const g=.007;f(plus(T_,[g,-g,0]),plus(R,[g,-g,0]),plus(H,[g,-g,0]),plus(E,[g,-g,0]),true)}
+ rod('steel',bent([[9.70,2.128,0],[10.44,2.128,0],[10.488,1.86,0]],.12,.16),.0165,{twin:false,ends:true,d:1})
+ {const T_=[10.262,1.455,0],R=[10.492,1.905,0],W=[10.455,1.800,.158],blade=(o,flip)=>grid('steel',fine>.7?9:5,fine>.7?7:4,(i,j)=>{const m=fine>.7?8:4,n=fine>.7?6:3,u=pow(i/m,.8),v=j/n,p=plus(plus(T_,less(R,T_),u*(1-v)),less(W,T_),u*v),s=.030*sin(PI*u)*sin(PI*v*.9);return[p[0]+s*.8+o,p[1]-s*.5-o*.6,p[2]+sin(PI*u)*v*.030]},{flip,d:1.4});blade(0,false);blade(-.011,true)}
  // Polished plate down the stem, where the anchor comes up against it
  const V=span(fine>.7?10:6,u=>lerp(1.02,1.985,u)),broad=h=>.012+.105*pow(smooth(h,1.02,1.99),1.5);grid('steel',5,V.length,(i,j)=>out(10.1995-broad(V[j])*(1-i/4),V[j],.003),{d:.9})
  // The light on the bow, green on this side and red on the other: off, as they are at anchor
@@ -426,9 +426,9 @@ function bow(y){
 }
 // Air for the engines: a slot in her quarter with blades across it, and the small round outlets above the waterline
 function vents(y){
- const{fine,grid,wire,turned}=y,a=-8.55,b=-7.20,f=(u,v,d)=>{const x=lerp(a,b,u)+v*.10,m=lerp(1.405,1.470,u),h=.046*pow(1-pow(abs(u*2-1),5),.5);return out(x,m+v*h,d)},n=fine>.7?40:22,ends=u=>.5-.5*cos(PI*u)
- grid('gap',n,3,(i,j)=>f(ends(i/(n-1)),j-1,.0030),{d:.8});const loop=[...span(n,u=>f(ends(u),-1,.0060)),...span(n,u=>f(1-ends(u),1,.0060)).slice(1)];wire('steel',loop,.0065,{loop:true})
- for(let k=1;k<=9;k++){const u=k/10;grid('ink',2,3,(i,j)=>f(u+(i?.030:-.004),(j-1)*.93,i?.0062:.0042),{d:.8})}
+ const{fine,grid,wire,turned,outline}=y,f=(a,b,d)=>out(-7.86+a,1.437+a*.050+b,d),line=outline([[-.66,-.040,.0395],[.66,-.040,.0395],[.66,.040,.0395],[-.66,.040,.0395]],{step:fine>.7?.20:.4}),dense=[];for(let i=0;i<line.length-1;i++){const p=line[i],q=line[i+1],k=max(1,ceil(hypot(q[0]-p[0],q[1]-p[1])/.09));for(let j=0;j<k;j++)dense.push([lerp(p[0],q[0],j/k),lerp(p[1],q[1],j/k)])}dense.push([...dense[0]])
+ grid('gap',fine>.7?26:14,3,(i,j)=>{const n=fine>.7?25:13,a=-.655*cos(PI*i/n),e=.655-abs(a),h=e>.038?.038:sqrt(max(0,.038**2-(.038-e)**2));return f(a,h*(j-1),.0030)},{d:.8});wire('steel',dense.map(p=>f(p[0],p[1],.0050)),.0065,{loop:true})
+ for(const h of[-.0165,.0085])grid('ink',fine>.7?22:12,2,(i,j)=>{const a=lerp(-.622,.622,i/(fine>.7?21:11));return f(a,h+j*.011,j?.0060:.0110)},{d:.8})
  for(const[x,h]of[[-8.9,.30],[-8.62,.30],[-3.9,.27],[2.6,.30],[2.85,.30]]){const p=skin(x,h),n_=facing(x,h);turned('steel',plus(p,n_,-.004),n_,[[.030,0],[.030,.008],[.024,.013],[.017,.012],[.015,.004]],{sides:16,d:1.2});turned('gap',plus(p,n_,.002),n_,[[.0165,0],[0,.0005]],{sides:12})}
 }
 
@@ -479,7 +479,7 @@ function joined(kind,list){
 }
 // What the scene asks for. She is only shaped when she is needed, a little at a time (pause), so nothing on the page has to stop for it.
 export function boat(low,_,hollow=false){
- return{low,hollow,light:new URL('./moonrise/boat/light'+(low?'-s':'')+'.webp?v=3',import.meta.url).href,async build(pause=()=>{}){
+ return{low,hollow,light:new URL('./moonrise/boat/light'+(low?'-s':'')+'.webp?v=4',import.meta.url).href,async build(pause=()=>{}){
   const y=yard(low?.5:1),kinds=new Map();for(const[n,f]of PARTS){if(hollow&&n==='room')continue;y.begin(n);f(y,hollow);await pause()}
   for(const s of y.sheets){const k=s.look.kind;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(s)}const out=[];for(const[k,l]of kinds){out.push(joined(k,l));await pause()}return out
  }}
