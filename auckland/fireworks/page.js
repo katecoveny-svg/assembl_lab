@@ -1,8 +1,9 @@
+import {celebration} from './new-year.js?v=2'
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 import {sharpness,cardWork} from '../../shared/sharp/sharp.mjs?v=1'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=6'
+import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=9'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,bare=q.has('embed'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 const view=$('view'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 let scene=null,t0=0,now=0,seen=true,kind=null,used=-1e9,sharp=null
@@ -12,13 +13,13 @@ export const CUTS={lift:[[.05,.75],[.86,.75],[1.67,.75]],boom:[[2.48,2.9],[5.44,
 const Sound=window.AudioContext||window.webkitAudioContext,LOUD={lift:.62,boom:1,big:1.1,pop:.62,crackle:.5,sizzle:.34,volley:.7},playing=new Set();let ctx=null,out=null,tape=null,asked=null;const was={}
 const fetchTape=()=>asked??=(async()=>{try{const r=await fetch('sounds.mp3?v=1');if(!r.ok)throw r.status;const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const p=new OfflineAudioContext(1,1,44100).decodeAudioData(raw,ok,no);p?.then?.(ok,no)}),a=b.getChannelData(0);let first=0;while(first<a.length&&Math.abs(a[first])<.012)first++;tape={b,from:first/b.sampleRate-.0502}}catch{asked=null}})()
 function wake(){
- if(!Sound||!sounding()||bare)return false
+ if(nye?.active||!Sound||!sounding()||bare)return false
  try{if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}ctx=new Sound({latencyHint:'interactive'});const c=ctx.createDynamicsCompressor();c.threshold.value=-13;c.ratio.value=6;c.attack.value=.003;c.release.value=.22;out=ctx.createGain();out.gain.value=.95;out.connect(c).connect(ctx.destination)}if(ctx.state!=='running')ctx.resume().catch(()=>{})}catch{return false}
  fetchTape();return true
 }
 /** Something went off, `d` metres away, at `at` on the scene's clock. The bang comes a tenth as late as it really would: enough to feel the distance, near enough to belong to the flash. */
 function hear({kind:k,at,d,late,big=1,near=false,p}){
- if(!tape||!ctx||!sounding()||ctx.state!=='running'||playing.size>42)return
+ if(nye?.active||!tape||!ctx||!sounding()||ctx.state!=='running'||playing.size>42)return
  const name=k==='boom'&&big>1.15?'big':k,takes=CUTS[name],wait=at-now+(near?0:late*.1);if(wait<-.25||wait>14)return
  let n=Math.floor(Math.random()*takes.length);if(takes.length>1&&n===was[name])n=(n+1)%takes.length;was[name]=n
  const s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter(),far=near?260:d,when=ctx.currentTime+Math.max(0,wait)
@@ -31,7 +32,7 @@ const quieten=()=>{for(const s of playing)try{s.stop()}catch{}playing.clear()}
 // ---- the scene ----
 async function start(webgl=q.has('webgl')){
  const c=view.querySelector('canvas'),s=await open(c,{low,webgl,home:new URL('/tamaki-from-the-air/city/',location.href).href,stars:new URL('/waitemata-tides/bay/sky/',location.href).href,heard:hear})
- s.go(q.get('from'));s.resize(innerWidth,innerHeight)
+ s.go(q.get('from')??(bare||q.has('say')||q.has('free')?'water':'tower'));s.resize(innerWidth,innerHeight)
  sharp=sharpness({full:s.city.full,card:cardWork(()=>s.city.renderer),onChange:ratio=>{s.set({ratio});s.resize(innerWidth,innerHeight)}})
  return scene=s
 }
@@ -44,15 +45,28 @@ const dock=()=>[...KINDS.map(k=>({label:SHELLS[k].name,pic:`img/${k}.webp?v=1`,i
 const ui=quiet({name:'Auckland fireworks',line:'Tap the sky.',more:['#notes>*'],wait:ready.then(()=>({dock:dock()}))});ui.right.prepend($('hush'))
 $('hush').addEventListener('click',()=>{if(sounding())wake();else quieten()})
 
+const resetClock=()=>{t0=performance.now()/1000-now}
+function cut(id){
+ clearTimeout(hopping);view.classList.remove('cut');held.clear();list.length=0;scene.stop();shut();done();quieten()
+ // Advance the particle clock past spent trails and lighting on a cut.
+ now+=64;resetClock();used=now
+ lean.X=lean.Y=lean.x=lean.y=0
+ scene.lean(0,0);scene.go(id);scene.draw(now);scene.draw(now)
+}
+const nye=bare||q.has('still')?null:celebration({
+ ready,ui,low,reduced,read:()=>now,cut,resetClock,free:q.has('say')||q.has('free'),offline:false
+})
+
 // ---- sending them up ----
-function hop(n){view.classList.add('cut');setTimeout(()=>{scene.go(n.id);scene.draw(now);requestAnimationFrame(()=>{view.classList.remove('cut');fire(.5,n.id==='viaduct'?.2:.26,'pohutukawa')})},190)}
+let hopping=0
+function hop(n){clearTimeout(hopping);view.classList.add('cut');hopping=setTimeout(()=>{if(nye?.active)return;scene.go(n.id);scene.draw(now);requestAnimationFrame(()=>{view.classList.remove('cut');if(nye?.active)return;fire(.5,n.id==='viaduct'?.2:.26,'pohutukawa')})},190)}
 function fire(u,v,name=kind,big){if(!scene)return;wake();used=now;return scene.tap(u,v,name,big?{big}:{})}
 const held=new Map(),at=e=>[e.clientX/innerWidth,e.clientY/innerHeight]
-view.addEventListener('pointerdown',e=>{if(e.button||!scene)return;try{view.setPointerCapture(e.pointerId)}catch{}const[u,v]=at(e);held.set(e.pointerId,{u,v,x:e.clientX,y:e.clientY,last:now,n:0});fire(u,v);ui.touch();if(coarse)try{navigator.vibrate?.(9)}catch{}done()})
+view.addEventListener('pointerdown',e=>{if(e.button||!scene||nye?.locked)return;try{view.setPointerCapture(e.pointerId)}catch{}const[u,v]=at(e);held.set(e.pointerId,{u,v,x:e.clientX,y:e.clientY,last:now,n:0});fire(u,v);ui.touch();if(coarse)try{navigator.vibrate?.(9)}catch{}done()})
 view.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){lean.x=e.clientX/innerWidth*2-1;lean.y=e.clientY/innerHeight*2-1}const h=held.get(e.pointerId);if(!h)return;[h.u,h.v]=at(e);if(Math.hypot(e.clientX-h.x,e.clientY-h.y)>Math.min(110,innerWidth*.16)&&now-h.last>.07){h.x=e.clientX;h.y=e.clientY;h.last=now;fire(h.u,h.v,kind,.72)}})
 for(const n of['pointerup','pointercancel'])view.addEventListener(n,e=>{wake();held.delete(e.pointerId)})
 view.addEventListener('contextmenu',e=>e.preventDefault())
-view.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();fire(.14+Math.random()*.72,.14+Math.random()*.24);ui.touch()})
+view.addEventListener('keydown',e=>{if(nye?.locked||e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();fire(.14+Math.random()*.72,.14+Math.random()*.24);ui.touch()})
 const lean={x:0,y:0,X:0,Y:0}
 
 // ---- things that happen by the clock ----
@@ -86,20 +100,24 @@ ready.then(s=>{s.wind(1.6,-1.1);fetch('/api/live/?feeds=weather&place=auckland')
 // ---- time ----
 let next=0;function tick(ms){
  requestAnimationFrame(tick);if(!scene||!seen)return
- now=clock();while(list.length&&list[0][0]<=now)list.shift()[1]()
+ if(nye?.frozen){resetClock();return}
+ now=clock();nye?.frame(now);while(list.length&&list[0][0]<=now)list.shift()[1]()
  for(const h of held.values())if(now-h.last>(h.n?.19:.42)){h.last=now;h.n++;fire(clamp(h.u+(Math.random()-.5)*.09),clamp(h.v+(Math.random()-.5)*.08),kind,.7+Math.random()*.3)}
  // left alone, it goes on by itself, quietly
- if(now-used>7&&now>next&&!reduced){next=now+2.6+Math.random()*2.6;scene.tap(.16+Math.random()*.68,(innerWidth<innerHeight?.12:.14)+Math.random()*.2,Math.random()<.3?'pohutukawa':null,{big:.8+Math.random()*.35})}
- lean.X+=(lean.x-lean.X)*.045;lean.Y+=(lean.y-lean.Y)*.045;scene.lean(lean.X,lean.Y)
+ if(!nye?.locked&&now-used>7&&now>next&&!reduced){
+  next=now+2.6+Math.random()*2.6
+  if(!nye?.interval(now))scene.tap(.16+Math.random()*.68,(innerWidth<innerHeight?.12:.14)+Math.random()*.2,Math.random()<.3?'pohutukawa':null,{big:.8+Math.random()*.35})}
+ lean.X+=(lean.x-lean.X)*.045;lean.Y+=(lean.y-lean.Y)*.045;if(!reduced&&!nye?.active)scene.lean(lean.X,lean.Y)
  sharp.begin();const drew=scene.draw(now);sharp.end();sharp.frame(ms,{drew})
 }
 ready.then(s=>{
- t0=performance.now()/1000-1;now=clock();s.resize(innerWidth,innerHeight);s.draw(now);s.begin(now);s.draw(now);used=now-3.4
+ t0=performance.now()/1000-1;now=clock();s.resize(innerWidth,innerHeight);s.draw(now);if(nye?.active)nye.cover();else s.begin(now)
+ s.draw(now);resetClock();used=now-3.4
  if(q.has('still')){view.classList.add('on');return}
  requestAnimationFrame(()=>{requestAnimationFrame(tick);requestAnimationFrame(()=>view.classList.add('on'))});const w=(q.get('say')||'').replace(/\s+/g,' ').trim().slice(0,18);if(w){word.value=w;later(now+1.7,()=>spell(w,{share:false}))}
  if(bare){try{parent.postMessage({type:'assembl-hero-ready'},'*')}catch{}}
  ;(window.requestIdleCallback??(f=>setTimeout(f,1200)))(()=>{if(!navigator.connection?.saveData&&!bare)fetchTape()})
 },e=>console.warn(e))
-addEventListener('resize',()=>{scene?.resize(innerWidth,innerHeight);if(scene)sharp.limit(scene.city.full);lift()})
+addEventListener('resize',()=>{scene?.resize(innerWidth,innerHeight);if(scene){sharp.limit(scene.city.full);if(nye?.frozen){scene.draw(now);scene.draw(now)}}lift()})
 document.addEventListener('visibilitychange',()=>{seen=!document.hidden;if(document.hidden){away_=performance.now();if(ctx?.state==='running')ctx.suspend().catch(()=>{})}else{t0+=(performance.now()-away_)/1000;if(ctx)ctx.resume().catch(()=>{})}});let away_=performance.now()
 if(q.has('debug'))window.sky={get scene(){return scene},get now(){return now},hear,midnight,spell}

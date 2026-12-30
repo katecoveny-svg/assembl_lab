@@ -38,7 +38,9 @@ export function water(scene,sky,shade,noise,glass){
   const foot=far.mul(pixel).div(pow(graze,.72)),{s,lost}=slope(p,foot),sl=s.toVar(),rough=lost.toVar()
   const n=normalize(vec3(sl.x.negate(),1,sl.y)).toVar(),facing=max(dot(n,v),.02),F=float(.02).add(float(.98).mul(pow(float(1).sub(facing),float(5).mul(exp(sqrt(rough).mul(-2.7))))).div(float(1).add(sqrt(rough).mul(3.2)))).toVar()
   const r=reflect(v.negate(),n).toVar();r.y.assign(abs(r.y).add(sqrt(rough).mul(.35)));r.assign(normalize(r))
-  const lod=clamp(log2(sqrt(rough).mul(90).add(1)),0,5),above=sky.look(r,lod).toVar(),g_=mirror(sl,far,sqrt(rough)).toVar();above.assign(above.mul(g_.a.min(1).oneMinus()).add(g_.rgb))
+  const lod=clamp(log2(sqrt(rough).mul(90).add(1)),0,5),above=sky.look(r,lod).toVar()
+  if(sky.harbourView)above.assign(sky.harbourView({base:vec2(screenUV.x,screenUV.y.oneMinus()),glass:glass.texture,mirrorOn:mirrored,above,view:v,slope:sl,spread:sqrt(rough),range:far}))
+  else {const g_=mirror(sl,far,sqrt(rough)).toVar();above.assign(above.mul(g_.a.min(1).oneMinus()).add(g_.rgb))}
   const sun=shade.sunAt(vec3(positionWorld.x,SEA,positionWorld.z),.4).toVar(),day=sky.flat.add(sky.sunlight.mul(max(sky.sun.y,0)).mul(sun)),deep=texture(noise,p.div(900)).r.mul(.7).add(.65),body=scatter.mul(deep).mul(day)
   // the sun on the water: every facet that leans the right way
   const hv=normalize(v.add(sky.sun)),need=vec2(hv.x.div(hv.y).negate(),hv.z.div(hv.y)),off=need.sub(sl),v2=rough.mul(1.0).add(.0007),flash=exp(dot(off,off).div(v2.mul(-2))).div(v2.mul(6.283)).mul(F.mul(.25)).div(max(facing.mul(pow(hv.y,4)),.03)).min(18)
