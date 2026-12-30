@@ -200,11 +200,15 @@ const journey=async()=>{
    q('.nav-cta').click()
    await wait(100)
    test(win.location.hash==='#ask','enquiry navigation')
-   q('#ask .chip-btn:nth-child(2)').click()
+   const interest=q('#ask .chip-btn:nth-child(2)')
+   test(interest.textContent.trim()==='Architecture','architecture interest')
+   interest.click()
+   test(interest.getAttribute('aria-pressed')==='true','architecture selected')
    q('#ask-text').value='Test only · Tāmaki Makaurau & 3D'
    q('#ask').requestSubmit()
    const body=q('#copy-body').value
-   test(q('#draft').open&&body.includes('an architectural walkthrough'),'project intent')
+   test(q('#draft').open && body.startsWith('I’d like to discuss Architecture for my business.\n\n'),'project intent')
+   test(new URL(q('#mail-link').href).searchParams.get('subject')==='Project enquiry · Architecture','architecture subject')
    test(body.includes('Tāmaki Makaurau & 3D'),'NZ email accents')
    test(new URL(q('#mail-link').href).searchParams.get('body')===body,'draft encoding')
    fits()
