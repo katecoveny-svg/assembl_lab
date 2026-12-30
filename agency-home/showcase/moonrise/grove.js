@@ -4,7 +4,7 @@
 // them, each drawn beforehand from a model of the real thing. For each there is how much evening and how much lamplight falls on it from above and
 // from below. What falls on the far side comes through, which is what makes a crown glow at its edges.
 import * as T from 'three/webgpu'
-import {vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionGeometry,normalGeometry,cameraPosition,normalize,max,min,dot,mix,smoothstep,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,varying,vertexStage,reflect,sign,sqrt,modelWorldMatrix,fract,dFdx,dFdy} from 'three/tsl'
+import {vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionGeometry,normalGeometry,cameraPosition,normalize,max,min,dot,mix,smoothstep,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,varying,vertexStage,reflect,sign,sqrt,modelWorldMatrix,fract,floor,fwidth,screenCoordinate} from 'three/tsl'
 import {unfold} from './fold.js'
 
 const read=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r}
@@ -63,6 +63,7 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
  // There are only two leaf shaders, whatever the plant: what differs from one to the next is numbers that come with it. So every shape is ready as
  // soon as the first is, and a phone has two to build.
  const own_=(n,v)=>uniform(v).onObjectUpdate(({object})=>object.userData[n]),v3=()=>new T.Vector3(),v4=()=>new T.Vector4(),SUN=normalize(vec3(.514,.080,-.854))
+ const turnOf=uniform(0).onFrameUpdate(({frameId})=>low?0:frameId%64)
  const dress=card=>{
   const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;used.push(m)
   const W0=own_('where',v4()),W1=own_('ways',v4()),young=own_('young',v4()),grown=own_('grown',v4()),old=own_('old',v3()),gone=own_('dead',v3()),passes=own_('through',v3()),u=own_('under',v4())
@@ -82,13 +83,15 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
   // Grasses and the like are lit as a clump, from the sky and from the ground, and each leaf of them takes its share by the way it faces.
   const share=n=>mix(below,above,n.y.mul(.5).add(.5)),clump=W1.y
   if(card){
-   const p=uv(),tex=texture(sheet,p).bias(num(low?0:-.5)).toVar(),r=texture(lie,p),px=p.mul(vec2(...meta.sheet)),lod=max(length(dFdx(px)),length(dFdy(px))).max(1).log2()
-   // Seen from further off a twig is fewer points of the picture: it is kept as full as it is close to.
-   m.opacityNode=tex.a.mul(lod.min(5).mul(.24).add(1));m.alphaTest=.40;m.alphaToCoverage=true
+   const p=uv(),tex=texture(sheet,p).bias(num(low?0:-.5)).toVar(),r=texture(lie,p)
+   // Fine things are partly see-through, as they are to a camera: how much of a point they cover is spread over its samples, by a grain that
+   // changes from frame to frame and is gone once the frames are added together (steady.js).
+   const grain=fract(fract(dot(floor(screenCoordinate.xy).add(turnOf.mul(5.588)),vec2(.06711056,.00583715))).mul(52.9829189)).sub(.5).mul(.25)
+   m.opacityNode=tex.a.sub(.5).mul(clamp(float(1).div(max(fwidth(tex.a),.01)),1.12,6)).add(.53).add(grain).clamp(0,1);m.alphaToCoverage=true
    const lx=r.r.mul(2).sub(1),ly=r.g.mul(2).sub(1),D=cross(N,S),n=normalize(N.mul(sqrt(max(float(1).sub(lx.mul(lx)).sub(ly.mul(ly)),.05))).add(S.mul(lx)).add(D.mul(ly))),f0=dot(N,V),up=f0.greaterThan(0),face=up.select(float(1),float(-1)),red=smoothstep(.02,.10,tex.r.sub(tex.g.mul(1.6)))
    const near=mix(up.select(above,below),share(n.mul(face)),clump),through=mix(up.select(below,above),share(n.mul(face).negate()),clump)
    // A brush of stamens passes light from one to the next, so it glows deeper than any one of them.
-   const body=vertexStage(mix(mix(grown.xyz,young.xyz,look.r),old,look.b).mul(tone)),base=tex.rgb.mul(mix(body,vec3(2.15,1.15,1.5).mul(varying(tone)),red)),shown=mix(base,u.xyz.mul(varying(tone)).mul(r.b.mul(.6).add(.5)),up.select(float(0),u.w.mul(float(1).sub(red))))
+   const body=vertexStage(mix(mix(grown.xyz,young.xyz,look.r),old,look.b).mul(tone)),base=tex.rgb.mul(mix(body,vec3(1.55,.62,1.30).mul(varying(tone)),red)),shown=mix(base,u.xyz.mul(varying(tone)).mul(r.b.mul(.6).add(.5)),up.select(float(0),u.w.mul(float(1).sub(red))))
    const turnd=dot(n.sub(N),KEY).mul(face).mul(.62).add(1).max(.35),f=dot(n,V).abs(),seen=clamp(dot(near,vec3(.3,.5,.2)).mul(4.2),0,1)
    m.colorNode=vec4(clamp(shown.mul(near.mul(turnd)).add(base.mul(pass).mul(through)).add(gleam.mul(pow(float(1).sub(f).max(0),4).mul(.30).add(1)).mul(W1.w).mul(float(1).sub(red)).mul(seen)),vec3(0),vec3(6)),1)
   }else{
