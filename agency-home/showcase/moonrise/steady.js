@@ -55,7 +55,7 @@ export class Steady extends T.Node{
    // What is around it now, how far apart those are, and what they come to here.
    const off=vec2(p).add(.5).add(aside).sub(g).toVar(),c=apart(load(p)).toVar(),o2=dot(off,off).toVar(),n0=exp(o2.mul(-.75)).toVar(),m1=c.mul(n0).toVar(),m2=c.mul(c).mul(n0).toVar(),many=n0.toVar(),a0=exp(o2.mul(-2.6)).toVar(),around=c.mul(a0).toVar(),weight=a0.toVar()
    for(const[x,y]of[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){const q=apart(load(p.add(ivec2(x,y)))).toVar(),d=off.add(vec2(x,y)).toVar(),d2=dot(d,d).toVar(),n=exp(d2.mul(-.75)).toVar(),w=exp(d2.mul(-2.6)).toVar();m1.addAssign(q.mul(n));m2.addAssign(q.mul(q).mul(n));many.addAssign(n);around.addAssign(q.mul(w));weight.addAssign(w)}
-   const mean=m1.div(many).toVar(),wide=max(m2.div(many).sub(mean.mul(mean)),0).sqrt().mul(mix(float(1.8),float(1.1),smoothstep(.2,2.5,far))).add(.0004).toVar()
+   const mean=m1.div(many).toVar(),wide=max(m2.div(many).sub(mean.mul(mean)),0).sqrt().mul(mix(float(1.8),float(1.35),smoothstep(.2,2.5,far))).add(.0004).toVar()
    // What was seen before, read back without softening it (five readings of a sharp curve).
    const s=from.mul(size),mid=floor(s.sub(.5)).add(.5).toVar(),f=s.sub(mid).toVar(),w0=f.mul(f.mul(f.mul(-.5).add(1)).sub(.5)).toVar(),w1=f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1).toVar(),w2=f.mul(f.mul(f.mul(-1.5).add(2)).add(.5)).toVar(),w3=f.mul(f).mul(f.mul(.5).sub(.5)).toVar(),w12=w1.add(w2).toVar()
    const t0=mid.sub(1).div(size).toVar(),t3=mid.add(2).div(size).toVar(),t12=mid.add(w2.div(w12)).div(size).toVar(),read=(x,y)=>old.sample(vec2(x,y)).level(0).rgb
@@ -64,11 +64,11 @@ export class Steady extends T.Node{
    // Bring it back to within reach of what is there now.
    const d=h.sub(mean).toVar(),k=abs(d.div(wide)).toVar(),out=max(max(k.x,k.y),k.z).toVar(),kept=mean.add(d.div(max(out,1))).toVar()
    const gone=from.x.lessThan(0).or(from.y.lessThan(0)).or(from.x.greaterThan(1)).or(from.y.greaterThan(1))
-   const share=mix(float(.10),float(.20),smoothstep(.5,6,far)).toVar();share.assign(max(share,sea.mul(mix(float(.28),float(.45),smoothstep(.3,3,far)))));share.assign(max(share,smoothstep(1.5,6,out).mul(.45)))
+   const share=mix(float(.10),float(.16),smoothstep(.5,6,far)).toVar();share.assign(max(share,sea.mul(mix(float(.28),float(.45),smoothstep(.3,3,far)))));share.assign(max(share,smoothstep(1.5,6,out).mul(.45)))
    share.assign(gone.select(float(1),share));share.assign(max(share,fresh))
-   // Where much of it is remembered, a drawn point counts by how close to here it fell, so the picture grows as fine as the screen. Where little is, the
-   // points around are drawn together smoothly.
-   const o=off.mul(size.div(grid)).toVar(),new_=smoothstep(.16,.42,share).toVar(),part=share.mul(mix(exp(dot(o,o).mul(-SHARP)).mul(even),float(1),new_))
+   // Where much of it is remembered, a drawn point counts by how close to here it fell, so the picture grows as fine as the screen. Where little is, or
+   // while it moves, the points around are drawn together smoothly.
+   const o=off.mul(size.div(grid)).toVar(),new_=max(smoothstep(.16,.42,share),smoothstep(.4,3,far)).toVar(),part=share.mul(mix(exp(dot(o,o).mul(-SHARP)).mul(even),float(1),new_))
    return vec4(clamp(together(mix(kept,mix(c,around.div(weight),new_),clamp(part,0,1))),vec3(0),vec3(.998)),1)
   })()
   this.material.needsUpdate=true
