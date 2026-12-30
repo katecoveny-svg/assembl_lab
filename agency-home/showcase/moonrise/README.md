@@ -15,7 +15,7 @@ are only ever put together.
 | `garden.js`, `garden/` | New Zealand planting, grown in code |
 | `sky.js`, `dusk.js`, `sky/` | The evening sky, its light, and the line of the far shore |
 | `sea.js`, `ocean/` | The sea: a wave spectrum turned into waves on the graphics card every frame (after Poseidon, MIT) |
-| `yacht.js`, `../boat.js` | The boat, with materials for this light. `boat(low, cabin, true)` gives her shell alone, for a room of its own |
+| `yacht.js`, `../boat.js`, `boat/` | The boat: her shapes, written in code (`boat.js`), her materials for this light, and the light itself, traced once. `boat(low, _, true)` gives her shell alone, for a room of its own. Made with `tools/boat-hull/` |
 | `saloon.js`, `saloon/` | That room, on the lab only: geometry and traced light. Made by `tools/boat-saloon/` |
 
 Whole numbers are the places you stop. The page turns the scroll into a place (`../home.js`, `lab/ui/home.js`) and shows a still of each
