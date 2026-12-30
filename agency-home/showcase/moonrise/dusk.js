@@ -7,15 +7,15 @@
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec3,vec4,float,uniform,texture,mix,smoothstep,exp,max,min,atan,asin,clamp,fwidth,normalize,exp2} from 'three/tsl'
 // How much of the sky each picture holds: from left to right and from the bottom to the top, in degrees from the middle of the first view.
-const WIDE={file:'wide',a:[-55,62],e:[-1,33.5],fine:3.14},TALL={file:'tall',a:[-22,46],e:[-1,33.5],fine:2.65},BW=256,BH=64,REACH=2.9,EASE=.55
+const WIDE={file:'wide',shore:'shore',a:[-55,62],e:[-1,33.5],fine:3.14},TALL={file:'tall',shore:'shore-tall',a:[-22,46],e:[-1,33.5],fine:2.65},SHORE={a:[-60,67],e:[-.12,3.42]},BW=256,BH=64,REACH=2.9,EASE=.55
 export async function firmament(base,issue='',low=false){
  const part=low?TALL:WIDE,file=n=>fetch(base+n+issue).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)),picture=n=>new T.TextureLoader().loadAsync(base+n+'.webp'+issue)
- const [near,round,land,light]=await Promise.all([picture(part.file),picture('round'),file('land.bin'),file('glow.bin')])
- return {part,near,round,land:new Uint16Array(land),light:new Uint16Array(light)}
+ const [near,round,shore,land,light]=await Promise.all([picture(part.file),picture('round'),picture(part.shore),file('land.bin'),file('glow.bin')])
+ return {part,near,round,shore,land:new Uint16Array(land),light:new Uint16Array(light)}
 }
-export function dusk({part,near,round,land,light},noise,clock){
+export function dusk({part,near,round,shore,land,light},noise,clock){
  const face=uniform(0),wind=uniform(new T.Vector3())
- for(const t of[near,round]){t.colorSpace=T.NoColorSpace;t.wrapS=t===round?T.RepeatWrapping:T.ClampToEdgeWrapping;t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=1;t.flipY=false;t.needsUpdate=true}
+ for(const t of[near,round,shore]){t.colorSpace=T.NoColorSpace;t.wrapS=t===round?T.RepeatWrapping:T.ClampToEdgeWrapping;t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=1;t.flipY=false;t.needsUpdate=true}
  const lum=new Uint16Array(BW*BH*4);for(let i=0;i<BW*BH;i++){for(let k=0;k<3;k++)lum[i*4+k]=T.DataUtils.toHalfFloat((light[i*3+k]/65535)**2*32);lum[i*4+3]=15360}
  const body=new T.DataTexture(lum,BW,BH,T.RGBAFormat,T.HalfFloatType);body.wrapS=T.RepeatWrapping;body.magFilter=body.minFilter=T.LinearFilter;body.needsUpdate=true
  const n=land.length/4,v=new Uint16Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)v[i*4+k]=T.DataUtils.toHalfFloat(land[i*4+k]/65535*8-1)
@@ -31,21 +31,23 @@ export function dusk({part,near,round,land,light},noise,clock){
  // lod: how soft, in halvings of what a sharp screen shows
  const tap=(d,lod)=>{const from=upwind(d).toVar(),phi=turn(from).toVar(),el=lift(from).toVar(),at=all(phi,el).toVar(),q=inside(phi,el).toVar();return open(at,mix(texture(round,at).level(max(lod.sub(part.fine),0)).rgb,texture(near,q).level(lod).rgb,within(q)))}
  const air=(d,lod=0)=>Fn(()=>{const from=upwind(d).toVar(),at=all(turn(from),lift(from)).toVar();return open(at,texture(round,at).level(float(lod)).rgb)})()
- // Three lines of land, the nearest darkest, with evening haze lying along the water in front of each.
- const coast=phi=>({h:texture(line,vec2(phi.div(Math.PI*2).add(.5),.5)).level(0).rgb.toVar(),haze:(at=>open(at,texture(round,at).level(3).rgb))(all(phi,float(1.6))).mul(.55).toVar(),grit:texture(noise,vec2(phi.mul(9),.37)).level(0).g.sub(.5).mul(.05).toVar()})
- const shoreline=(c,phi,el,soft,{h,haze,grit}=coast(phi))=>{
-  const far=exp(max(el,0).mul(-2.6)),out=c.toVar(),put=(top,tone,mist)=>{out.assign(mix(out,mix(tone,haze,far.mul(mist)),smoothstep(top.add(soft),top.sub(soft),el)))}
-  put(h.b,vec3(.128,.120,.160),.42);put(h.g.add(grit.mul(.7)),vec3(.060,.064,.092),.34);put(h.r.add(grit),vec3(.036,.042,.056),.16)
-  return out
+ // The land across the water: every hill at its real height, with the trees on it, the nearest darkest and evening haze lying in front of the rest
+ // (tools/house-on-the-water/sky/shore.py). Off to the sides, where nobody looks for long, two plain lines of it are enough.
+ const [z0,z1]=SHORE.a,[y0,y1]=SHORE.e,coast=phi=>({x:phi.mul(180/Math.PI).sub(z0).div(z1-z0).toVar(),h:texture(line,vec2(phi.div(Math.PI*2).add(.5),.5)).level(0).rgb.toVar(),haze:(at=>open(at,texture(round,at).level(3).rgb))(all(phi,float(1.6))).toVar()})
+ const shoreline=(c,phi,el,soft,lod,{x,h,haze}=coast(phi))=>{
+  const at=vec2(x,float(y1).sub(el).div(y1-y0)),q=(lod===null?texture(shore,at):texture(shore,at).level(lod)).toVar(),here=smoothstep(0,.008,min(x,x.oneMinus())),low=exp(max(el,0).mul(-3.2))
+  const far=q.g.mul(.86).add(low.mul(.20)).min(.94),land=mix(vec3(.040,.047,.052).mul(q.r.mul(1.35).add(.25)),haze.mul(.60),far).add(vec3(1.5,.92,.46).mul(q.b)),near_=q.a.mul(here).mul(smoothstep(y1,y1-.1,el))
+  const out=c.toVar(),put=(top,tone,mist)=>{out.assign(mix(out,mix(tone,haze.mul(.60),low.mul(.2).add(mist)),smoothstep(top.add(soft),top.sub(soft),el).mul(here.oneMinus())))}
+  put(h.b,vec3(.128,.120,.160),.5);put(max(h.g,h.r),vec3(.050,.055,.075),.30);return mix(out,land,near_)
  }
  // Looked at straight on.
  const whole=Fn(([d])=>{
   const from=upwind(d).toVar(),phi=turn(from).toVar(),el=lift(from).toVar(),at=all(phi,el).toVar(),q=inside(phi,el).toVar(),fine=mix(texture(round,at).level(0).rgb,texture(near,q).rgb,within(q)),e=lift(d)
-  return shoreline(open(at,fine),turn(d),e,max(fwidth(e),.012))
+  return shoreline(open(at,fine),turn(d),e,max(fwidth(e),.012),null)
  })
- const seen=(d,lod=1)=>Fn(()=>{const phi=turn(d),el=lift(d);return shoreline(tap(d,float(lod)),phi,el,float(.05))})()
+ const seen=(d,lod=1)=>Fn(()=>{const phi=turn(d),el=lift(d);return shoreline(tap(d,float(lod)),phi,el,float(.05),float(lod))})()
  // The same in two directions close together, half of each.
- const both=(a,b,lod)=>{const shore=coast(turn(a)),one=d=>shoreline(tap(d,lod),null,lift(d),float(.05),shore);return one(a).add(one(b)).mul(.5)}
+ const both=(a,b,lod)=>{const c=coast(turn(a)),one=d=>shoreline(tap(d,lod),null,lift(d),float(.05),lod,c);return one(a).add(one(b)).mul(.5)}
  return {face,air,whole,seen,both,line,picture:near,
   // Out to the right and back over a quarter of an hour, at about the speed cloud really has.
   blow(seconds){const far=.16*Math.sin(seconds*Math.PI/450),s=Math.sin(face.value),c=Math.cos(face.value);wind.value.set((c*.94+s*.34)*far,0,(s*.94-c*.34)*far)},
