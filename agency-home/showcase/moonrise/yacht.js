@@ -19,7 +19,8 @@ function reading(air){
 
 export async function moored(scene,sky,hull,pause=()=>{},brush=false){
  const air=sky.around(),root=new T.Group(),used=[air],{low,hollow}=hull
- const [sheets,light]=await Promise.all([hull.build(pause),new T.TextureLoader().loadAsync(hull.light)]);light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=light.magFilter=T.LinearFilter;light.needsUpdate=true;used.push(light)
+ const picture=(k=0)=>new T.TextureLoader().loadAsync(hull.light+(k?'&again='+k:'')).catch(e=>{if(k>2)throw e;return new Promise(r=>setTimeout(r,1500*(k+1))).then(()=>picture(k+1))})
+ const [sheets,light]=await Promise.all([hull.build(pause),picture()]);light.colorSpace=T.NoColorSpace;light.flipY=false;light.generateMipmaps=false;light.minFilter=light.magFilter=T.LinearFilter;light.needsUpdate=true;used.push(light)
  const hide=uniform(-1e4),way=uniform(new T.Vector2(1,0)),band=uniform(.55),turn=uniform(0),at=uniform(new T.Vector3()),below=uniform(0),aboard=uniform(0),glow=uniform(1)
  // Built along a direction the trip chooses (way: along her deck, and up), and dry below the waterline when the sea is looking at it.
  const p=positionWorld,built=p.x.sub(at.x).mul(cos(turn)).sub(p.z.sub(at.z).mul(sin(turn))).mul(way.x).add(p.y.mul(way.y)),mask=built.lessThan(hide).and(p.y.greaterThan(.01).or(below.lessThan(.5)))
