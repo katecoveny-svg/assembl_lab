@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src blob: data:; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; object-src 'none'">
+<title>Private preview</title>
+<style>
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 45% 8%,#104d5a,#052535 65%,#041b28);color:#ecfcff;margin:0;text-align:center;font:500 16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;display:grid;min-height:100vh;min-height:100dvh;place-items:center}
+main{width:min(80vw,330px)}#spinner{margin:0 auto 22px;height:38px;width:38px;border:2px solid #ffffff28;border-top-color:#ddfb53;border-right-color:#ddfb53;border-radius:50%;animation:turn 1s linear infinite}
+button{background:#ddfb53;color:#072536;border:none;padding:11px 24px;border-radius:30px;font:inherit;font-weight:600;cursor:pointer}
+@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#spinner{animation:none}}
+</style>
+</head>
+<body>
+<main><div id="spinner"></div><p role="status" id="msg">Opening preview…</p>
+<button id="retry" type="button" hidden>Try again</button><noscript>Please turn on JavaScript to open this link.</noscript></main>
+<script data-cfasync="false">
+(async()=>{
+  const msg=document.getElementById('msg'), retry=document.getElementById('retry');
+  const fail=(s,again)=>{document.getElementById('spinner').hidden=true;msg.textContent=s;retry.hidden=!again};
+  const secret=location.hash.slice(1).split('~')[0];
+  addEventListener('hashchange',()=>location.reload(),{once:true});
+  retry.onclick=()=>location.reload();
+  if(!/^[A-Za-z0-9_-]{43}$/.test(secret))return fail('Open the full link you received to view this preview.');
+  if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream)return fail('Please open this link in an up-to-date browser.');
+  try{
+    const raw=Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+    const count=12;
+    let loaded=0;
+    const parts=await Promise.all(Array.from({length:count},async(_,i)=>{
+      const res=await fetch(String(i).padStart(2,'0')+'.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!res.ok)throw Error();
+      const part=await res.arrayBuffer();
+      msg.textContent='Opening preview… '+Math.round(++loaded/count*100)+'%';
+      return part;
+    }));
+    const bytes=new Uint8Array(await new Blob(parts).arrayBuffer());
+    const zip=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+    const html=await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    document.open();
+    document.write(html);
+    document.close();
+  }catch{
+    fail('Couldn’t open this preview. Check your connection and use the full link you received.',true);
+  }
+})();
+</script>
+</body>
+</html>
