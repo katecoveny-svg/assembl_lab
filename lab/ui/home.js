@@ -155,7 +155,7 @@ const films=[...document.querySelectorAll('.film[data-film]')].map(box=>{
   v.addEventListener('playing',()=>box.classList.add('on'),{once:true})
   let kind=tight?'-small':hevc?'.hevc':''
   v.addEventListener('error',()=>{box.classList.remove('on');if(kind==='.hevc'){kind='';get()}})
-  const get=async()=>{for(let i=0;i<3;i++)try{const r=await fetch(`/lab/ui/new/${box.dataset.film}${kind}.mp4?v=1`,i?{cache:'reload'}:{});if(!r.ok)throw r.status;v.src=URL.createObjectURL(await r.blob());return f.roll()}catch{await wait(900*(i+1))}}
+  const get=async()=>{for(let i=0;i<3;i++)try{const r=await fetch(`/lab/ui/wall/${box.dataset.film}${kind}.mp4?v=1`,i?{cache:'reload'}:{});if(!r.ok)throw r.status;v.src=URL.createObjectURL(await r.blob());return f.roll()}catch{await wait(900*(i+1))}}
   box.append(v);get()
  }}
  new IntersectionObserver(([e])=>{f.near=e.isIntersecting;if(f.near&&!f.video&&!paused&&!navigator.connection?.saveData)f.load()},{rootMargin:'70% 0px'}).observe(box)
