@@ -40,7 +40,7 @@ function leaves(e,bytes,seg,meta,card){
  }
  let o=0;for(const odd of[0,1])for(let i=odd;i<n;i+=2)for(let j=0,a=i*per;j<seg;j++,a+=2){const two=card||j<seg-1;idx.set(two?[a,a+1,a+3,a,a+3,a+2]:[a,a+1,a+2],o);o+=two?6:3}
  const g=new T.BufferGeometry(),put=(n,a,z,norm)=>g.setAttribute(n,new T.BufferAttribute(a,z,norm))
- put('position',pos,3);put('normal',nor,4,true);put('flat',flat,4,true);put('leaf',leaf,4);put('tint',tint,4,true);if(card)put('uv',spot,2);g.setIndex(new T.BufferAttribute(idx,1));return {g,half:Math.ceil(n/2)*(2*seg-(card?0:1))*3,all:idx.length}
+ put('position',pos,3);put('normal',nor,4,true);put('across',flat,4,true);put('leaf',leaf,4);put('tint',tint,4,true);if(card)put('uv',spot,2);g.setIndex(new T.BufferAttribute(idx,1));return {g,half:Math.ceil(n/2)*(2*seg-(card?0:1))*3,all:idx.length}
 }
 // Everything handed in here belongs to the garden: its clock, its lamps, how big a point of the picture is at a metre, the soil's light. calm: each
 // frame is added to the ones before it. below: 1 while the water's mirror is being drawn.
@@ -68,7 +68,7 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
  const dress=card=>{
   const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});m.fog=false;used.push(m)
   const W0=own_('where',v4()),W1=own_('ways',v4()),young=own_('young',v4()),grown=own_('grown',v4()),old=own_('old',v3()),gone=own_('dead',v3()),passes=own_('through',v3()),u=own_('under',v4())
-  const i=int(instanceIndex).add(int(W0.y)),k=i.add(int(W0.x)).mul(2),A=pick(places,k,256).toVar(),Q=pick(places,k.add(1),256).toVar(),leaf=attribute('leaf','vec4'),t=leaf.y,look=attribute('tint','vec4'),flat=attribute('flat','vec4')
+  const i=int(instanceIndex).add(int(W0.y)),k=i.add(int(W0.x)).mul(2),A=pick(places,k,256).toVar(),Q=pick(places,k.add(1),256).toVar(),leaf=attribute('leaf','vec4'),t=leaf.y,look=attribute('tint','vec4'),flat=attribute('across','vec4')
   // Its light: traced at one place along it or at two, above and below.
   const two=int(W1.x),L=i.mul(int(W0.z)).add(int(leaf.x)).mul(two.add(1).mul(2)).add(int(W0.w)),shine=q=>{const v=pick(shone,L.add(q),W);return v.mul(v)},range=vec4(vec3(meta.sky*LIFT),meta.lamp*1.15),both=a=>{const v=mix(shine(a),shine(a.add(two)),t).mul(range);return v.rgb.add(WARM.mul(v.a).mul(lamps))}
   const above=vertexStage(both(int(0))).toVar(),below=vertexStage(both(two.add(1))).toVar()
