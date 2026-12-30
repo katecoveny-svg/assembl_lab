@@ -17,7 +17,7 @@ import {apple,hasten,blank,facing,breathe} from './ready.js'
 import {Steady,free} from './steady.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk18'
+const ISSUE='?r=garden8'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -219,7 +219,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   // What wood, cloth, leather and concrete look like close up.
   async surfaces(){scan.show(await fetched('surfaces'));return []},
   async rooms(){return added(home.root,async()=>home.fill(await fetched('rooms')))},
-  async ground(){const made=await garden(scene,sky,scan,await fetched('ground'),{low,pause});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
+  async ground(){const made=await garden(scene,sky,scan,await fetched('ground'),{low,pause,calm:calm_});place=made;place.place(site,turned);place.root.visible=true;return place.root.children},
   async garden(){return added(place.root,async()=>place.plant(await fetched('garden')))},
   async boat(){
    const inner=await fetched('boat'),made=await moored(scene,sky,hull,pause,brush),all=()=>{const l=[];made.root.traverse(o=>{if(o.isMesh)l.push(o)});return l}
