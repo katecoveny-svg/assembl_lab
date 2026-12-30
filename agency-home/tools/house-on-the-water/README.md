@@ -47,11 +47,22 @@ makes 144 small pictures of it, a thirtieth of a second apart, for `showcase/moo
 ## The table
 `dinner.py` lays the table for six and says when each thing is put down. `python3 table.py bake 2048 64` traces it, empty and laid, under the sky and under the lamps; `python3 table.py pack 2048` writes `showcase/moonrise/house/table.*`. `python3 table.py look out.jpg ...` draws a quick picture of it.
 
-## The garden (`garden/`)
-1. `nz.py` grows each plant at real size: nīkau, ponga, tī kōuka, harakeke, toetoe, rengarenga, kiokio, sedge and the low mats. `pohu.py` grows the pōhutukawa: branches reach for light until they fill the crown. `reeds.py` does the rushes.
-2. `lay.py` holds the lie of the ground and the garden lamps. `flora.py` is the planting plan.
-3. `leaflight.py` works out how much sky and lamplight reaches every plant. `corners.py q 48` traces the walls, ground and trunks.
-4. `skin.py` makes the bark and leaf-floor pictures. `pack_garden.py q` writes `showcase/moonrise/garden/`.
+## The garden (`garden/grove/`)
+Everything that grows, at real size, in New Zealand's own plants. A long leaf is three points, a width and a keel (`blades.py`), and the browser makes its
+triangles from the same numbers, so a head of two hundred leaves is a few kilobytes and its light can be traced on exactly what is drawn.
+1. `tikouka.py` grows the cabbage trees: heads of sword leaves with a skirt of dead ones, on limbs that divide again and again towards open air. `nikau.py` the
+   palms, `plants.py` the rest (boughs of pōhutukawa, ponga, harakeke, toetoe, sedge, oioi, rengarenga, kiokio, coprosma), `pohu.py` the pōhutukawa's limbs,
+   `wood.py` the trunks. Weight acts straight down on all of it, however a head or a frond leans.
+2. `python3 atlas.py` models the small things (a leafy twig, a brush of stamens, a plume, a fern's leaflet, a flower spray) and draws them into `sheet.webp`, with a
+   second picture of which way each bit leans. `python3 bark.py` makes the barks from CC0 scans.
+3. `plan.py` is the planting plan and the garden lamps.
+4. `python3 grove.py 96` grows it all, lets the evening (`light.py`, `dusk2.py`) and the lamps go round three times between a hundred and twenty thousand leaves,
+   and writes `grove.json` and `grove.pack`: for each lot of leaves, what falls on it from above and from below. A minute and a half on two cores.
+   Needs `pip install embreex` as well. After a change to the rectangles in `atlas.py`, run this again: the two must agree.
+
+The walls and the soil (`ground.pack`) were made with the first planting (the scripts beside this folder), and are lit by `corners.py`. The light on the soil between
+the plants comes with the grove. `garden.pack`, `garden.json` and the four pictures of that first planting are still fetched by `/slow-light/` and by the boat's own page,
+which carry an older copy of the scene in their own scripts; when those are bundled again the files can go.
 
 `fold.py` packs the numbers small; `showcase/moonrise/fold.js` unpacks them. Needs `pip install bpy pyoidn opencv-python numpy scipy numba`.
 The browser side is `house.js`, `garden.js` and `moonrise.js` in `showcase/moonrise/`. Sources and licences are in `showcase/moonrise/LICENSES.txt`.
