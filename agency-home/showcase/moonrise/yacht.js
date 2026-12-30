@@ -46,7 +46,8 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
   const under=smoothstep(.01,-.03,d.y),k=min(q.y.max(.05).div(max(d.y.negate(),.02)),30),w=texture(sky.noise,p.xz.add(d.xz.mul(k)).mul(vec2(.11,.23)).add(vec2(sky.clock.mul(.012),sky.clock.mul(-.007)))).rg.sub(.5),e=normalize(vec3(d.x.add(w.x.mul(under).mul(.12)),abs(d.y.add(w.y.mul(under).mul(.16))).add(.012),d.z))
   return sky.seen(e,lod).mul(onSea(d.y)).add(vec3(.0040,.0105,.0140).mul(under))
  }
- const sharp=(d,rough)=>max(rough.mul(12).add(.2),log2(max(length(fwidth(d)),1e-5).mul(520)))
+ // How soft a reflection is: by the finish, and never finer than one step of the picture (the sky keeps some 2,600 points to a radian).
+ const sharp=(d,rough)=>max(rough.mul(12).add(2.3),log2(max(length(fwidth(d)),1e-5).mul(2600)))
  const schlick=(f0,facing)=>pow(float(1).sub(facing),5).mul(float(1).sub(f0)).add(f0)
  // Anything thinner than the picture can show is drawn just thick enough to be there at all, and that much fainter.
  const lens=float(1.10).div(cameraProjectionMatrix.element(1).element(1).mul(screenSize.y)),reach=length(cameraPosition.sub(modelWorldMatrix.mul(vec4(positionGeometry,1)).xyz)),thin=fin.w.mul(.0255),shape=positionGeometry.add(normalGeometry.mul(max(lens.mul(reach).sub(thin),0).mul(step(.00005,thin))))
@@ -91,7 +92,7 @@ export async function moored(scene,sky,hull,pause=()=>{},brush=false){
  })
  // --- glass: smoked from outside, clear once you are aboard. What it mirrors is laid over what is behind it.
  const pane=()=>{const n=normalize(normalWorld),facing=abs(dot(n,v)),f=schlick(float(.075),facing);return{n,facing,f}}
- const through=Fn(()=>{const{f,facing}=pane();return mix(float(1).sub(float(.50).mul(f.oneMinus())),pow(facing.oneMinus(),4).mul(.42).add(.035),aboard)})
+ const through=Fn(()=>{const{f,facing}=pane();return mix(float(1).sub(float(.60).mul(f.oneMinus())),pow(facing.oneMinus(),4).mul(.42).add(.035),aboard)})
  const glass=Fn(()=>{const{n,f}=pane(),r=reflect(v.negate(),n.mul(dot(n,v).sign())).toVar();return far(r,sharp(r,float(.02))).mul(f).add(vec3(.0030,.0034,.0040)).div(through().max(.03)).add(edge)})
  const made={paint,solid,teak,cloth,glass},painted=[]
  for(const s of sheets){
