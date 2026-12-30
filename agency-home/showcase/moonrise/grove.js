@@ -4,7 +4,7 @@
 // them, each drawn beforehand from a model of the real thing. For each there is how much evening and how much lamplight falls on it from above and
 // from below. What falls on the far side comes through, which is what makes a crown glow at its edges.
 import * as T from 'three/webgpu'
-import {vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionGeometry,normalGeometry,cameraPosition,normalize,max,min,dot,mix,smoothstep,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,varying,vertexStage,reflect,sign,sqrt,modelWorldMatrix,fract,floor,fwidth,screenCoordinate} from 'three/tsl'
+import {vec2,vec3,vec4,float,int,ivec2,uniform,attribute,texture,textureLoad,positionGeometry,normalGeometry,cameraPosition,normalize,max,min,dot,mix,smoothstep,sin,cos,pow,abs,uv,length,clamp,instanceIndex,cross,varying,vertexStage,reflect,sign,sqrt,modelWorldMatrix,fract,floor as whole,fwidth,screenCoordinate} from 'three/tsl'
 import {unfold} from './fold.js'
 
 const read=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r}
@@ -86,7 +86,7 @@ export async function grove({meta,bytes,sheet,lie,barks},{sky,clock,lamps,spin,p
    const p=uv(),tex=texture(sheet,p).bias(num(low?0:-.5)).toVar(),r=texture(lie,p)
    // Fine things are partly see-through, as they are to a camera: how much of a point they cover is spread over its samples, by a grain that
    // changes from frame to frame and is gone once the frames are added together (steady.js).
-   const grain=fract(fract(dot(floor(screenCoordinate.xy).add(turnOf.mul(5.588)),vec2(.06711056,.00583715))).mul(52.9829189)).sub(.5).mul(.25)
+   const grain=fract(fract(dot(whole(screenCoordinate.xy).add(turnOf.mul(5.588)),vec2(.06711056,.00583715))).mul(52.9829189)).sub(.5).mul(.25)
    m.opacityNode=tex.a.sub(.5).mul(clamp(float(1).div(max(fwidth(tex.a),.01)),1.12,6)).add(.53).add(grain).clamp(0,1);m.alphaToCoverage=true
    const lx=r.r.mul(2).sub(1),ly=r.g.mul(2).sub(1),D=cross(N,S),n=normalize(N.mul(sqrt(max(float(1).sub(lx.mul(lx)).sub(ly.mul(ly)),.05))).add(S.mul(lx)).add(D.mul(ly))),f0=dot(N,V),up=f0.greaterThan(0),face=up.select(float(1),float(-1)),red=smoothstep(.02,.10,tex.r.sub(tex.g.mul(1.6)))
    const near=mix(up.select(above,below),share(n.mul(face)),clump),through=mix(up.select(below,above),share(n.mul(face).negate()),clump)
