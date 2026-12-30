@@ -479,7 +479,7 @@ function joined(kind,list){
 }
 // What the scene asks for. She is only shaped when she is needed, a little at a time (pause), so nothing on the page has to stop for it.
 export function boat(low,_,hollow=false){
- return{low,hollow,light:new URL('./moonrise/boat/light'+(low?'-s':'')+'.webp?v=3',import.meta.url).href,async build(pause=()=>{}){
+ return{low,hollow,light:new URL('./moonrise/boat/light'+(low?'-s':'')+'.webp?v=4',import.meta.url).href,async build(pause=()=>{}){
   const y=yard(low?.5:1),kinds=new Map();for(const[n,f]of PARTS){if(hollow&&n==='room')continue;y.begin(n);f(y,hollow);await pause()}
   for(const s of y.sheets){const k=s.look.kind;if(!kinds.has(k))kinds.set(k,[]);kinds.get(k).push(s)}const out=[];for(const[k,l]of kinds){out.push(joined(k,l));await pause()}return out
  }}
