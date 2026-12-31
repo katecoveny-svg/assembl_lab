@@ -11,7 +11,7 @@
   --sec:clamp(60px,8vw,120px);
   color-scheme:light;
 }
-:root{--serif:"Instrument Serif",ui-serif,Georgia,"Times New Roman",serif; --cove:#B9A6EA; --champ:#CDB591}
+:root{ --cove:#B9A6EA; --champ:#CDB591}
 /* "Chrome Dreams", muted luxury. Ink #1A1A1E, Stone #E8E2D9, polished concrete, a lilac cove line, champagne hairlines, glass */
 :root[data-look="atelier"]{
   --paper:#F5F2ED; --chalk:#E8E2D9; --ink:#1A1A1E; --deep:#1A1A1E; --body:#4A4950; --rose:#7C7486; --card:#FBFAF7;
@@ -753,7 +753,7 @@ details.more>summary::before{content:"+ "}details.more[open]>summary::before{con
 .pill.dark{background:rgba(26,26,30,.66);color:rgba(245,242,237,.86);border-color:rgba(245,242,237,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 [data-look="brick"] .pill.light{background:rgba(250,246,240,.9);color:#2B2624}
 [data-look="brick"] .pill.dark{background:rgba(43,38,36,.62)}
-.show h1{font:400 clamp(52px,7.6vw,124px)/.9 var(--serif);letter-spacing:-.025em;color:var(--on-deep);max-width:11ch;text-wrap:balance}
+.show h1{font:400 clamp(52px,7.6vw,124px)/.9 var(--sans);letter-spacing:-.025em;color:var(--on-deep);max-width:11ch;text-wrap:balance}
 .show h1 em{display:block;font-style:italic;color:var(--on-deep)}
 .show-k{margin-top:22px;font:500 12px/1.7 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--on-deep-2);max-width:46ch}
 .show .hero-cta{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}
@@ -778,8 +778,8 @@ details.more>summary::before{content:"+ "}details.more[open]>summary::before{con
 .rail-cap .dot{width:6px;height:6px;border-radius:50%;background:var(--cove);box-shadow:0 0 10px var(--cove);flex:none}
 .show-live{display:flex;gap:clamp(16px,2.6vw,40px);align-items:end;flex-wrap:wrap}
 .show-live .k{display:grid;gap:3px}
-.show-live b{font:400 clamp(28px,2.6vw,40px)/1 var(--serif);color:var(--on-deep);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.show-live b small{font:400 .55em var(--serif);color:var(--on-deep-3);margin-left:2px}
+.show-live b{font:400 clamp(28px,2.6vw,40px)/1 var(--sans);color:var(--on-deep);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.show-live b small{font:400 .55em var(--sans);color:var(--on-deep-3);margin-left:2px}
 .show-live .k span{font:500 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--on-deep-3)}
 .show-ctl{display:flex;gap:8px;align-items:center}
 .show .chip{color:var(--on-deep-2);background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
@@ -810,7 +810,7 @@ details.more>summary::before{content:"+ "}details.more[open]>summary::before{con
 @keyframes roomPush{from{transform:scale(1.04) translate3d(1%,0,0)}to{transform:scale(1.1) translate3d(-.6%,-.4%,0)}}
 .room-cap{position:absolute;right:var(--gut);top:calc(58px + 20px);z-index:3;margin:0;display:grid;gap:3px;text-align:right;font:500 13px/1.3 var(--sans);color:var(--on-deep)}
 .room-cap span{font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--on-deep-3)}
-.room-cap b{font:400 20px/1.1 var(--serif)}
+.room-cap b{font:400 20px/1.1 var(--sans)}
 @media (max-width:760px){.room-cap{top:auto;bottom:calc(100% - 58px - 300px);display:none}}
 
 .room-img.poweron{animation:none!important;transition:opacity 1.6s ease}
@@ -856,7 +856,7 @@ details.more>summary::before{content:"+ "}details.more[open]>summary::before{con
 .branch-stage,.branch-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .branch-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(18,17,20,.85) 0%,rgba(18,17,20,0) 46%)}
 .branch-copy{position:relative;z-index:2;padding-bottom:clamp(28px,6vh,64px);width:100%}
-.branch h2{font:400 clamp(44px,6vw,92px)/.95 var(--serif);color:var(--on-deep);margin:16px 0 0;letter-spacing:-.02em}
+.branch h2{font:400 clamp(44px,6vw,92px)/.95 var(--sans);color:var(--on-deep);margin:16px 0 0;letter-spacing:-.02em}
 .branch h2 em{font-style:italic}
 .branch .show-k{color:var(--on-deep-2)}
 
@@ -867,7 +867,7 @@ details.more>summary::before{content:"+ "}details.more[open]>summary::before{con
 /* ---------- the desk, compact: one section among many, not a hero */
 .desk{margin-top:0;padding:clamp(56px,7vw,100px) 0}
 [data-look="atelier"] .desk{background:#16161A}
-.desk h2{color:var(--on-deep);font:400 clamp(40px,5vw,72px)/.95 var(--serif);letter-spacing:-.02em;max-width:14ch}
+.desk h2{color:var(--on-deep);font:400 clamp(40px,5vw,72px)/.95 var(--sans);letter-spacing:-.02em;max-width:14ch}
 .pane{height:clamp(460px,62vh,600px)}
 .stage3{min-height:360px;background:#1d1d22}
 [data-look="atelier"] .stage3{border-radius:var(--r-l)}
@@ -884,11 +884,11 @@ main{overflow-x:clip}
 @media (min-width:761px){.show-stage.tt{inset:0 0 200px 0}.show-stage.tt .show-poster{object-position:38% 55%}.show-stage.tt::after{background:linear-gradient(90deg,rgba(18,17,20,.78) 0%,rgba(18,17,20,.4) 30%,rgba(18,17,20,0) 50%),linear-gradient(0deg,rgba(18,17,20,1) 0%,rgba(18,17,20,0) 26%),linear-gradient(180deg,rgba(18,17,20,.5) 0%,rgba(18,17,20,0) 16%)}}
 
 /* ================= type, matched to the lab root page (lab/lab.css): Instrument Sans 500 headings with tight tracking in plum,
-   Instrument Serif italic for the accent words, IBM Plex Mono for labels, Instrument Sans 400 for body */
+   Instrument Sans for the accent words, IBM Plex Mono for labels, Instrument Sans 400 for body */
 :root{--head:#3e2339}
 body{font:400 16px/1.5 var(--sans)}
 h1,h2,h3,.h3{font-family:var(--sans);font-weight:500;color:var(--head);text-wrap:balance}
-h1 em,h2 em,h3 em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.02em}
+h1 em,h2 em,h3 em{font-family:var(--sans);font-style:normal;font-weight:400;letter-spacing:-.02em}
 .show h1{font:500 clamp(58px,5.9vw,99px)/1.02 var(--sans);letter-spacing:-.047em;color:var(--on-deep);max-width:12ch}
 .show h1 em{display:block;font-size:1.08em;letter-spacing:-.03em;color:var(--on-deep)}
 .sec h2,.stock h2,.sim h2,.explain h2,.desk h2{font:500 clamp(36px,3.6vw,62px)/1.08 var(--sans);letter-spacing:-.032em}
@@ -1192,7 +1192,7 @@ h1 em,h2 em,h3 em{font-family:var(--serif);font-style:italic;font-weight:400;let
 /* ---------------------------------------------------------------- campaign ideas */
 .cp{margin-top:clamp(56px,7vw,104px);padding-top:clamp(40px,5vw,64px);border-top:1px solid var(--line)}
 .cp .cp-h{margin:0;font:500 clamp(28px,3.4vw,48px)/1.06 var(--sans);letter-spacing:-.03em;color:var(--deep);max-width:20ch}
-.cp .cp-h em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em;color:var(--rose)}
+.cp .cp-h em{font-family:var(--sans);font-style:normal;font-weight:400;letter-spacing:-.01em;color:var(--rose)}
 .cp-body{display:grid;grid-template-columns:minmax(220px,270px) minmax(0,1fr);gap:clamp(18px,2.4vw,36px);align-items:start}
 .cp-body>*{min-width:0}
 .cp-list{display:grid;gap:4px;position:sticky;top:76px}
@@ -1210,7 +1210,7 @@ h1 em,h2 em,h3 em{font-family:var(--serif);font-style:italic;font-weight:400;let
 .cp-vis{display:grid;gap:12px;position:sticky;top:76px}
 .cp-vis canvas{width:100%;height:auto;border-radius:var(--r-m);box-shadow:0 20px 50px -30px rgba(26,26,30,.5);background:var(--chalk)}
 .cp-txt{display:grid;gap:18px}
-.cp-hook{margin:0;font:400 clamp(30px,3vw,42px)/1.05 var(--serif);font-style:italic;color:var(--deep);letter-spacing:-.01em}
+.cp-hook{margin:0;font:400 clamp(30px,3vw,42px)/1.05 var(--sans);font-style:normal;color:var(--deep);letter-spacing:-.01em}
 .cp-brand{display:flex;gap:10px;align-items:center}
 .cp-brand select{border:1px solid var(--line2);border-radius:12px;padding:9px 12px;font:500 15px var(--sans);background:var(--card);color:var(--deep)}
 .cp-blk p{margin:6px 0 0;max-width:62ch}

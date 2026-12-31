@@ -10,14 +10,14 @@ body{margin:0;overflow:hidden;background:linear-gradient(#617f89,#b5b99c 33%,#3b
 #load{position:absolute;left:50%;top:48%;text-align:center;transform:translate(-50%,-50%);font-size:16px;color:#fff;text-shadow:0 2px 12px #0f1d19c4}
 body:not(.hushed) #editor::before{content:"";pointer-events:none;position:absolute;z-index:1;inset:0 0 auto;height:clamp(92px,18vh,170px);background:linear-gradient(#0b1f2580,transparent)}
 header{z-index:2}
-#load i{display:block;font:italic 34px Georgia,serif}
+#load i{display:block;font:500 34px Instrument,system-ui,sans-serif}
 header,nav,.glass,.signature,#shelf,.pair,#brushes{display:flex;align-items:center}
 header{position:absolute;top:max(22px,env(safe-area-inset-top));left:2.5%;right:2.5%;justify-content:space-between;pointer-events:none;gap:12px}
 header>*{pointer-events:auto}
 a{color:inherit}
 .signature{color:white;text-shadow:0 1px 8px #0d191da6;gap:15px}
 .signature a{color:inherit;font-size:27px;font-weight:650;letter-spacing:-1.5px;text-decoration:none;display:grid;place-items:center;min-height:44px}
-h1{font:italic clamp(22px,2.1vw,34px)/1.1 Georgia,serif;letter-spacing:-1.3px;margin:0;padding-left:16px;border-left:1px solid #ffffff75}
+h1{font:500 clamp(22px,2.1vw,34px)/1.1 Instrument,system-ui,sans-serif;letter-spacing:-1.3px;margin:0;padding-left:16px;border-left:1px solid #ffffff75}
 
 nav{gap:10px}
 .glass,#exit{color:white;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:#111f20ad;border:1px solid #ffffff30;text-shadow:0 1px 5px #0a11157d;box-shadow:var(--shade);border-radius:50px;padding:3px}
@@ -48,7 +48,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 [hidden],body.hushed header,body.hushed #deck{display:none!important}
 dialog{width:min(92vw,398px);max-height:89dvh;overflow:auto;background:var(--cream);padding:26px;border:0;border-radius:26px;color:var(--ink);box-shadow:var(--shade)}
 dialog::backdrop{background:#19293455;backdrop-filter:blur(7px)}
-dialog h2{margin:4px 0 20px;font:italic 32px Georgia,serif;letter-spacing:-1.5px}
+dialog h2{margin:4px 0 20px;font:500 32px Instrument,system-ui,sans-serif;letter-spacing:-1.5px}
 dialog form{position:absolute;top:14px;right:12px;font-size:26px}
 dialog>button{width:100%;border:1px solid #324b423d;margin:4px 0}
 dialog img{width:100%;height:clamp(130px,23dvh,215px);object-fit:cover;border-radius:12px}

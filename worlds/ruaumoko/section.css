@@ -1,3 +1,4 @@
+@font-face{font-family:"Instrument Sans";src:url(/lab/v3/instrument.woff) format("woff");font-weight:400 700;font-display:swap}
 *{box-sizing:border-box}
 [hidden],.embed body>:not(#c),#toast:empty,#current:empty{display:none!important}
 :root{
@@ -28,7 +29,7 @@ nav button{color:#d3e2e6}
 .intro,.views,#no3d{top:calc(var(--top) + 67px)}
 .intro{pointer-events:none;right:auto}
 .identity{gap:18px}
-h1,h2{font:400 clamp(34px,3.4vw,62px)/1 Georgia,serif;letter-spacing:-.045em;margin:0}
+h1,h2{font:400 clamp(34px,3.4vw,62px)/1 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.045em;margin:0}
 .over,.key span,small,#current{font:11px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
 .over{width:116px;padding-left:15px;border-left:1px solid var(--line)}
 .status{margin-top:8px;gap:8px;font-size:13px;color:#bfd3dc}
@@ -50,7 +51,7 @@ h1,h2{font:400 clamp(34px,3.4vw,62px)/1 Georgia,serif;letter-spacing:-.045em;mar
 .rail,footer button{pointer-events:auto}
 .rail{border:1px solid var(--line);border-radius:14px;padding:12px;gap:15px;background:#0e2533f5;box-shadow:0 8px 28px #020d154d}
 #chosen{flex:1;min-width:0;text-align:left;gap:18px;padding:4px 10px}
-#mag{font:400 clamp(33px,3vw,48px)/1 Georgia;letter-spacing:-.04em}
+#mag{font:400 clamp(33px,3vw,48px)/1 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.04em}
 #chosen span{min-width:0;overflow-wrap:anywhere}
 #place{display:block;font-size:clamp(17px,1.4vw,24px);font-weight:500;letter-spacing:-.02em}
 #chosen:enabled strong:after{content:" ↗";color:var(--muted);font-size:.85em}

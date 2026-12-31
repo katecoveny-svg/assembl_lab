@@ -5,7 +5,7 @@
      assembl  the default: no data-theme on <html>. Plum ink on warm white. Instrument Sans; IBM Plex Mono for status,
               dates and labels. Square corners. Phone first; the wide layout is added from 761px up.
      sketch   html[data-theme="sketch"]: black ground, thin blue line drawings, white type. Hanken Grotesk for
-              everything; Spectral italic for at most one accent phrase a screen (.accent). Loaded only in this look.
+              everything, including the accent phrase (.accent). Loaded only in this look.
    Printing always uses the assembl tokens: paper is white.
 
      --plum         main ink: text, strong rules, the filled ■ marks          assembl #654A4E   sketch #FFFFFF
@@ -83,7 +83,6 @@ html[data-theme="sketch"] {
   --grid: transparent;
   --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: "Spectral", Georgia, serif;
   --ink: #FFFFFF;
   --body: #D6D9E4;
   --mute: #9AA1B8;
@@ -727,7 +726,7 @@ select[data-status]:disabled { opacity: .6; cursor: default; }
   html[data-theme="sketch"] body { font-weight: 400; letter-spacing: .005em; -webkit-font-smoothing: antialiased; }
   html[data-theme="sketch"] h1 { font-weight: 300; letter-spacing: -.035em; }
   html[data-theme="sketch"] h2, html[data-theme="sketch"] h3 { font-weight: 400; letter-spacing: -.015em; }
-  html[data-theme="sketch"] .accent { font-family: var(--serif); font-style: italic; font-weight: 300; letter-spacing: -.01em; }
+  html[data-theme="sketch"] .accent { font-family: var(--sans); font-style: normal; font-weight: 300; letter-spacing: -.01em; }
   html[data-theme="sketch"] .label, html[data-theme="sketch"] .lab, html[data-theme="sketch"] label,
   html[data-theme="sketch"] .bignums dt, html[data-theme="sketch"] .num .cap, html[data-theme="sketch"] .ptile-kick,
   html[data-theme="sketch"] .crumb, html[data-theme="sketch"] .kick, html[data-theme="sketch"] .cover-note { letter-spacing: .12em; color: var(--mute); }
