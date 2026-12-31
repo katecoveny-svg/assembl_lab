@@ -2,10 +2,9 @@
 // walls and the passage around the stair. All furniture dimensions in metres.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {oak,jute} from './loft.mjs?v=linen4'
+import {oak,jute} from './loft.mjs?v=linen5'
 const {sin,cos,PI,min,max,abs,exp}=Math
 const v=(...args)=>new T.Vector3(...args)
-const signed=(x,k)=>Math.sign(x)*abs(x)**k
 const named=(mesh,name)=>{mesh.name=name;return mesh}
 
 // Generate a tile of fine pebbled grain. Two nearest distances give a
@@ -77,122 +76,210 @@ function rounded(w,d,r,profile,scale=2.6){
   return g
 }
 
-// One continuous roll rising from each end to the shoulder of the sofa.
-// The welt is sampled on the same cut as the outside skin, including at
-// the two curved corners and on the tapered noses of the arms.
-function surround(length){
-  const half=length*.5-.101
-  const path=new T.CatmullRomCurve3([
-    [-.459,-half],[-.34,-half],[-.084,-half],[.127,-half],
-    [.271,-half+.041],[.34,-half+.158],[.353,-half+.37],[.355,0],
-    [.353,half-.37],[.34,half-.158],[.271,half-.041],
-    [.127,half],[-.084,half],[-.34,half],[-.459,half]
-  ].map(([x,z])=>v(x,0,z)))
-  const span=path.getLength(),pos=[],uv=[],tone=[],indices=[],edge=[]
-  const n=152,c=24
-  for(let i=0;i<=n;i++){
-    const u=i/n,p=path.getPointAt(u),dir=path.getTangentAt(u)
-    const end=min(u,1-u)*span,cap=min(1,end/.123)
-    const swell=Math.sqrt(1-(cap-1)**2)
-    const rear=T.MathUtils.smoothstep(p.x,-.317,.332)
-    const top=.477+.195*rear+.01*cos(p.z*3.4)
-    const base=.129,mid=(base+top)*.5
-    for(let j=0;j<=c;j++){
-      const a=2*PI*j/c,s=signed(sin(a),.64),b=signed(cos(a),.72)
-      const k=pos.length/3
-      const tuck=exp(-(((abs(p.z)-half+.128)/.115)**2))
-      const crease=(.0018*sin(end*54+s*2.4)+.0013*sin(end*27-s*3))*tuck
-      const f=swell*(b*(.104+.012*rear+crease)+.011*s)
-      const y=mid+swell*(s*(top-base)*.5+.0016*cos(9*end))
-      const x=p.x+dir.z*f,z=p.z-dir.x*f
-      pos.push(x,y,z)
-      if(j===8)edge.push(v(x,y,z))
-      uv.push(u*span*2.6,j/c*2.1)
-      const light=(.9+.105*s)*(1-.13*tuck*max(0,-b))*(1+.022*sin(6*end))
-      tone.push(light,light,light)
-      if(i&&j)indices.push(k-c-2,k-c-1,k,k-c-2,k,k-1)
+// The project photos show low, straight arms and daylight beneath the seat.
+// Roll the edges of an indexed box and wrinkle only the loaded faces. The
+// same deformation locates the welt, including on the tilted backs.
+function upholstery(w,h,d,r,kind,side,pose,parts,piping){
+  const seat=kind==='seat',back=kind==='back',cushion=seat||back
+  const a=w/2,b=h/2,c=d/2
+  const g=new T.BoxGeometry(w,h,d,seat?16:8,back?14:8,cushion?20:10)
+  const {position:p,normal:n,uv}=g.attributes,tones=[],shared=new Map()
+  const clamp=T.MathUtils.clamp
+  const fitted=(x,y,z)=>{
+    const core=v(clamp(x,r-a,a-r),clamp(y,r-b,b-r),clamp(z,r-c,c-r))
+    const q=v(x,y,z).sub(core).setLength(r).add(core)
+    const u=q.z/c,t=back?q.y/b:q.x/a
+    const front=max(0,back?-q.x/a:q.y/b)
+    const crease=exp(-((abs(u)-.83)**2)*95)*sin(14*t+5*u+side)
+    const tension=exp(-((t+(back?.7:-.75))**2)*48)*sin(19*u+side+2*t)
+    const billow=(1-u*u)*(1-t*t)
+    const settle=exp(-((u-.13*side)**2)*3.5-4*(t-.11)**2)
+    const lift=cushion?(.031*billow-(seat?.043:.013)*settle+.006*crease+.0065*tension):.005*billow
+    // The pack bows between stitched corners. Uneven tension at the
+    // shoulder and the front roll keeps adjacent cushions independent.
+    const roll=max(0,1-u*u)
+    if(back){
+      q.x-=front*lift
+      q.y+=max(0,t)**3*roll*(.014+.006*sin(5*u+side))
+      q.y-=.008*max(0,front)**2*exp(-((u+.14*side)**2)*3)
+    }else{
+      q.y+=front*lift
+      if(seat){
+        const lip=max(0,-t)**3*roll
+        q.x-=lip*(.014+.004*cos(5*u+side))
+        q.y+=lip*(.009+.003*sin(9*u-1.8*side))
+      }
+      if(kind==='arm')q.y+=front*(.012*t+.009*t*t)
     }
+    return q
   }
-  const g=new T.BufferGeometry()
-  for(const [key,data,sz] of [['position',pos,3],['uv',uv,2],['color',tone,3]])g.setAttribute(key,new T.Float32BufferAttribute(data,sz))
-  g.setIndex(indices)
+  for(let i=0;i<p.count;i++){
+    // Concentrate samples at the turn of each radius.
+    const point=fitted(a*sin(PI*.5*p.getX(i)/a),b*sin(PI*.5*p.getY(i)/b),c*sin(PI*.5*p.getZ(i)/c))
+    const {x,y,z}=point
+    const seams=(abs(p.getX(i))>a-1e-6)+(abs(p.getY(i))>b-1e-6)+(abs(p.getZ(i))>c-1e-6)
+    if(seams>1){
+      const key=[x,y,z].map(v=>Math.round(v*1e5)).join(',')
+      if(!shared.has(key))shared.set(key,[])
+      shared.get(key).push(i)
+    }
+    p.setXYZ(i,x,y,z)
+    uv.setXY(i,(abs(n.getZ(i))>.5?x:z)*4.6+side*.41,(abs(n.getY(i))>.5?x:y)*4.6)
+    const edge=(abs(z)/c)**9
+    const pinch=cushion?.21*edge+.19*max(0,back?-y/b:x/a)**5:0
+    const tone=(.92+.08*y/b-pinch)*(1+.029*sin(9*x+13*z+side)+.018*cos(17*y-7*z))
+    tones.push(tone,tone,tone)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(tones,3))
   g.computeVertexNormals()
-  const normals=g.attributes.normal
-  for(let i=0;i<=n;i++){
-    const a=i*(c+1),b=a+c
-    const avg=v().fromBufferAttribute(normals,a).add(v().fromBufferAttribute(normals,b)).normalize()
-    normals.setXYZ(a,avg.x,avg.y,avg.z);normals.setXYZ(b,avg.x,avg.y,avg.z)
+  // Keep UV seams for the grain but remove hard shading at face boundaries.
+  for(const indices of shared.values())if(indices.length>1){
+    const avg=v()
+    for(const i of indices)avg.add(v().fromBufferAttribute(n,i))
+    avg.normalize()
+    for(const i of indices)n.setXYZ(i,avg.x,avg.y,avg.z)
   }
-  return {g,seam:new T.TubeGeometry(new T.CatmullRomCurve3(edge),n, .0028,6)}
+  parts.push(g.applyMatrix4(pose))
+  if(!cushion)return
+  const path=[]
+  const edge=(s,t)=>path.push(back?fitted(-a+.52*r,b*s,c*t):fitted(a*s,b-.52*r,c*t))
+  for(const sign of [-1,1]){
+    for(let i=0;i<14;i++)edge(sign*cos(PI*i/14),sign)
+    for(let i=0;i<20;i++)edge(-sign,sign*cos(PI*i/20))
+  }
+  const cord=new T.TubeGeometry(new T.CatmullRomCurve3(path,true),88,.0023,5,true)
+  piping.push(cord.applyMatrix4(pose))
 }
 
-function flatweave(add,room,living,centre,length){
-  const w=min(2.21,living-.51),d=length+.151,x=living-.55-w*.5
-  const map=jute()
-  const wool=new T.MeshStandardMaterial({color:0xcdbfac,roughness:.99,map,bumpMap:map,bumpScale:.0018})
-  const g=rounded(w,d,.147,[[.001,.009],[.003,.001],[.009,0],[.014,.004],[.015,.012]],6.4)
-  named(add(g,wool,x,0,centre),'Natural wool · bound edge').castShadow=false
-  room.shade(x,0,centre,w+.31,d+.27,.32)
-  // One closely bound row at either selvedge.
-  const band=new T.MeshStandardMaterial({color:0xb6a48f,roughness:1,map})
-  for(const side of [-1,1]){
-    const thread=new T.PlaneGeometry(w-.08,.017).rotateX(-PI/2)
-    thread.attributes.uv.array.forEach((u,i)=>thread.attributes.uv.array[i]=u*(i%2?.1:w*6.4))
-    add(thread,band,x,.0157,centre+side*(d*.5-.054)).castShadow=false
+// A single non-repeating short hair pattern. The spine is darker, the
+// flank markings break into warm white at irregular distances from it.
+let hideMap
+function hair(){
+  if(hideMap)return hideMap
+  const size=384,pixels=new Uint8Array(size*size*4)
+  let seed=752
+  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5
+  const strands=Float32Array.from({length:size*size},noise)
+  const smooth=T.MathUtils.smoothstep
+  for(let j=0,k=0;j<size;j++){
+    const t=j/size*2-1,drift=.047*sin(8*t)+.021*cos(17*t)
+    for(let i=0;i<size;i++){
+      const u=i/size*2-1,x=u-drift
+      const wisp=strands[j*size+i]
+      const ripple=sin(17*x+sin(13*t))+sin(12*t-8*x)+.55*cos(33*t+16*x)
+      const thread=strands[(j>>2)*size+(i+size+Math.round(8*x*t+5*drift))%size]
+      const grain=.045*ripple+.028*thread+.018*wisp
+      const spine=1-smooth(abs(x)+grain,.055,.54)
+      const cream=smooth(abs(x)+grain+.052*cos(6*t+u*3)+.105*t*t,.52,.702)
+      const brown=1-.51*spine+.043*ripple
+      const glint=1+.14*wisp+.16*thread
+      const fur=brown*(1-cream)
+      pixels[k++]=min(255,(135*fur+230*cream)*glint)
+      pixels[k++]=min(255,(89*fur+215*cream)*glint)
+      pixels[k++]=min(255,(60*fur+191*cream)*glint)
+      pixels[k++]=255
+    }
   }
+  hideMap=new T.DataTexture(pixels,size,size)
+  hideMap.colorSpace=T.SRGBColorSpace
+  hideMap.magFilter=T.LinearFilter
+  hideMap.minFilter=T.LinearMipmapLinearFilter
+  hideMap.generateMipmaps=true
+  hideMap.anisotropy=4
+  hideMap.needsUpdate=true
+  return hideMap
+}
+
+function hideRug(add,living,centre,length,loftDepth){
+  const w=min(2.04,living-.24),d=min(length+.33,loftDepth-.33),x=living-.418-w*.5
+  // In the shortest houses leave the spiral stair a clear circle.
+  const middle=max(centre,-loftDepth+d*.5+.06)
+  // Unequal shoulders, narrow waist, four lobes. The rings share a contour
+  // down to the underside and continue out as a feathered contact shadow.
+  const shape=new T.CatmullRomCurve3([
+    [-.05,-.85],[.27,-.78],[.77,-.98],[.89,-.9],[.76,-.52],[.68,-.18],
+    [.71,.25],[.97,.72],[.89,.78],[.48,.68],[.29,.85],[.01,.98],
+    [-.27,.87],[-.41,.69],[-.87,.84],[-.96,.78],[-.74,.29],[-.72,-.14],
+    [-.81,-.55],[-.94,-.87],[-.85,-.97],[-.32,-.78]
+  ].map(([u,t])=>v(u*w*.5,0,t*d*.5)),true)
+  const count=144,edge=[]
+  for(let k=0;k<count;k++){
+    const p=shape.getPoint(k/count)
+    edge.push(p.multiplyScalar(1+.004*sin(1.71*k)+.002*cos(2.41*k)))
+  }
+  const radial=(profile,shadow=false)=>{
+    const pos=[],uv=[],tone=[],idx=[]
+    for(const [r,Y,weight] of profile){
+      for(let i=0;i<count;i++){
+        const p=edge[i],X=p.x*r,Z=p.z*r
+        const k=pos.length/3
+        const lift=shadow?0:(.0015+.0015*sin(18*X+21*Z))*r**9
+        pos.push(X,Y+lift,Z)
+        uv.push(.5+X/w,.5+Z/d)
+        if(shadow)tone.push(1,1,1,weight)
+        else{
+          const light=weight*(1-.24*T.MathUtils.smoothstep(X/w,.32,.5))
+          tone.push(light,light,light)
+        }
+        if(k>=count){
+          const next=i===count-1?k-count+1:k+1
+          idx.push(k-count,next-count,k,k,next-count,next)
+        }
+      }
+    }
+    if(!shadow){
+      const center=pos.length/3
+      pos.push(0,.005,0);uv.push(.5,.5);tone.push(1,1,1)
+      for(let i=0;i<count;i++)idx.push(center,(i+1)%count,i)
+    }
+    const g=new T.BufferGeometry()
+    for(const [key,values,size] of [['position',pos,3],['uv',uv,2],['color',tone,shadow?4:3]])g.setAttribute(key,new T.Float32BufferAttribute(values,size))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    return g
+  }
+  const top=radial([[.64,.005,1],[.88,.0055,1],[.995,.006,1],[1,.003,.81],[1,.0002,.49]])
+  const map=hair()
+  const pile=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.00042,roughness:.88,vertexColors:true})
+  named(add(top,pile,x,0,middle),'Hide rug · chestnut and cream').castShadow=false
+  const rim=radial([[.98,.0008,.4],[1.001,.0008,.29],[1.02,.0008,0]],true)
+  const shadow=new T.MeshBasicMaterial({color:0x2f1b10,vertexColors:true,transparent:true,depthWrite:false})
+  const cast=named(add(rim,shadow,x,0,middle),'Hide rug · edge contact')
+  cast.castShadow=cast.receiveShadow=false
 }
 
 export function loungeSuite({add,room,s,finish,radius,heightAt,loftDepth}){
   const length=min(2.164,loftDepth-.365),rear=-.531-length,centre=rear+length*.5
   const living=min(s.width*.302,radius(rear)*(1-1.06/heightAt(rear))-.456+.1*(-rear))
   const leather=s.fabric==='Espresso leather'
-  const skin=leather?new T.MeshStandardMaterial({color:0x603727,roughness:.545,map:grain(),bumpMap:grain(),roughnessMap:grain(),bumpScale:.00084}):room.fabric.clone()
+  const skin=leather?new T.MeshStandardMaterial({color:0x503024,roughness:.49,map:grain(),bumpMap:grain(),roughnessMap:grain(),bumpScale:.00067}):room.fabric.clone()
   if(!leather)skin.color.set(s.fabric==='Sage linen'?0x92a187:0xf5f2e8)
   const welt=skin.clone()
-  welt.color.multiplyScalar(.68)
-  const shoulder=skin.clone()
-  shoulder.vertexColors=true
-  // A deep recess under the front roll leaves a narrow, continuous contact
-  // shadow. The base is inset a hand's width from the leather.
-  room.shade(living,0,centre,1.62,length+.84,.64)
-  for(let j=-2;j<=2;j++)room.shade(living-.04,0,centre+j*length*.202,1.247,1.03,.79)
-  const trim=finish('#30251f')
-  named(add(rounded(.771,length-.21,.123,[[0,0],[.092,0]]),trim,living,0,centre),'Recessed plinth')
-  const skirt=rounded(.926,length-.016,.181,[[.054,.066],[.06,.035],[.084,.009],[.13,0],[.171,.002],[.196,.014],[.21,.034],[.218,.092]])
-  named(add(skirt,skin,living,.0,centre),'Sofa · rolled apron')
-  const wrap=surround(length)
-  named(add(wrap.g,shoulder,living,0,centre),'Sofa · swept arms')
-  named(add(wrap.seam,welt,living,0,centre),'Sofa · saddle seam')
-  const width=(length-.391)/2
+  welt.color.multiplyScalar(.62)
+  skin.vertexColors=true
+  const parts=[],piping=[],feet=[],arm=.139,width=(length-2*arm-.016)*.5
+  const pose=(x,y,z,lean=0,tip=0)=>new T.Matrix4().makeRotationFromEuler(new T.Euler(tip,0,lean)).setPosition(x,y,z)
+  upholstery(.867,.119,length-.018,.027,'base',0,pose(0,.182,0),parts,piping)
+  upholstery(.156,.401,length-.041,.041,'rail',0,pose(.349,.431,0),parts,piping)
+  room.shade(living,0,centre,1.44,length+.61,.58)
   for(const side of [-1,1]){
-    const z=centre+side*(width+.006)/2
-    const seat=room.pad(living-.103,.302,z,width,.198,.723,skin)
-    seat.rotation.y=-PI/2
-    const back=room.pad(living+.13,.477+.004*side,z,width-.005,.437,.22,skin)
-    back.rotation.order='YXZ'
-    back.rotation.set(-.226+.014*side,-PI/2,.013*side)
-    for(const piece of [seat,back]){
-      const upright=piece===back
-      piece.name=upright?'Sofa · feather back':'Sofa · seat cushion'
-      const {position:p,color}=piece.geometry.attributes
-      for(let i=0;i<p.count;i++){
-        const x=p.getX(i),y=p.getY(i),d=p.getZ(i),u=x/(width*.5)
-        const t=upright?y/.2185:d/.3615
-        const facing=max(0,upright?d/.11:y/.099)
-        if(facing<=0)continue
-        const crease=exp(-((abs(u)-.82)**2)*68)*sin(t*20+u*4+side)
-        const slip=exp(-((t+.62)**2)*16)*sin(19*u+side+1.4*t)
-        const depression=(1-u*u)*(1-t*t)
-        const shape=facing*(.0041*crease+.0033*slip-(upright?.013:.008)*depression)
-        if(upright)p.setZ(i,d+shape)
-        else p.setY(i,y+shape)
-        const shade=1-.19*T.MathUtils.smoothstep(upright?-t:t,.33,1)-.065*abs(crease)
-        color.setXYZ(i,color.getX(i)*shade,color.getY(i)*shade,color.getZ(i)*shade)
-      }
-      piece.geometry.computeVertexNormals()
+    const z=side*(width+.007)/2
+    upholstery(.727,.178,width,.056,'seat',side,pose(-.086,.325,z),parts,piping)
+    upholstery(.217,.396,width-.003,.07,'back',side,pose(.148,.568+.004*side,z,-.176+.012*side,.011*side),parts,piping)
+    upholstery(.746,.329,arm,.037,'arm',side,pose(-.063,.393,side*(length-arm)/2),parts,piping)
+    room.shade(living,0,centre+side*length*.263,1.16,length*.82,.52)
+    for(const dir of [-1,1]){
+      const fx=dir*.359,fz=side*(length*.5-.084)
+      feet.push(new T.CylinderGeometry(.023,.014,.13,12).translate(fx,.065,fz))
+      room.shade(living+fx,0,centre+fz,.168,.164,.87)
     }
   }
-  flatweave(add,room,living,centre,length)
+  const trim=finish('#30251f')
+  const legs=new T.MeshStandardMaterial({color:0x282522,metalness:.67,roughness:.32})
+  named(add(join(feet),legs,living,0,centre),'Sofa · tapered feet')
+  named(add(join(parts),skin,living,0,centre),'Sofa · low arms and cushions')
+  named(add(join(piping),welt,living,0,centre),'Sofa · cushion welts')
+  hideRug(add,living,centre,length,loftDepth)
   // Opal mushroom lamp on a patinated metal foot.
   const lx=living+.365,lz=-.297
   const opal=new T.MeshStandardMaterial({color:0xfff8e8,roughness:.39,emissive:0xffcf8f,emissiveIntensity:s.lights[2]*1.42})

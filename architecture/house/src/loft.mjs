@@ -229,7 +229,13 @@ function pillowShape(b,h,t,seed){
     const u=p.getX(i)*2,v=p.getY(i)*2
     const puff=Math.max(0,1-Math.abs(u)**6)**.38*Math.max(0,1-Math.abs(v)**4.5)**.4
     const x=b/2*u*(1-.04*(1-v*v)),y=h/2*v*(1-.07*(1-u*u))
-    const wrinkle=.0035*Math.sin(u*7.3+v*4.1+seed)+.002*Math.sin(u*15.7-v*11.3+seed*2)
+    // The old waves crossed the whole face at constant pitch. A lamp
+    // grazing those normals produced alternate bright and dark bands.
+    // Let shallow gathers fan out of the seam and die away in the fill.
+    const edge=Math.max(Math.abs(u),Math.abs(v))
+    const gather=T.MathUtils.smoothstep(edge,.48,.98)
+    const wrinkle=.0028*Math.sin(3.2*u+2.1*v+seed)*Math.cos(2.3*v-seed)+
+      gather*(.0024*Math.sin(11*u+5*v+3*u*v+seed)+.0018*Math.cos(8*v-6*u*u+seed*2))
     p.setXYZ(i,x,y,t/2*puff*(1-.08*Math.abs(u*v))+wrinkle*puff)
     uv.setXY(i,x*2.6,y*2.6)
   }
@@ -237,7 +243,11 @@ function pillowShape(b,h,t,seed){
   for(let i=0;i<p.count;i++){
     const u=p.getX(i),v=p.getY(i)
     const edge=Math.max(Math.abs(u)/(b/2),Math.abs(v)/(h/2))
-    tone.fill(.68+.32*Math.min(1,(1-edge)*5)-.10*Math.exp(-Math.pow((edge-.89)/.043,2)),i*3,i*3+3)
+    // Compression at the lower edge occludes skylight where the cushion
+    // rests on the sheet. This follows its tilt without another shadow map.
+    const contact=1-.29*T.MathUtils.smoothstep(-v/h,.14,.46)
+    const seam=.76+.24*Math.min(1,(1-edge)*5)-.073*Math.exp(-Math.pow((edge-.89)/.043,2))
+    tone.fill(contact*seam,i*3,i*3+3)
   }
   face.setAttribute('color',new T.BufferAttribute(tone,3))
   const back=face.clone().rotateY(Math.PI)
@@ -321,7 +331,21 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
   const plinthTop=floor+.062,deckTop=plinthTop+.043,mattressTop=deckTop+.173
   const pale=warm(oak(0xc9ae87,'z'),.05*day),smoked=warm(oak(0x5d4d3f,'z'),.05*day)
   const weave=linenWeave()
-  const linen=(hex,depth=true)=>warm(new T.MeshStandardMaterial({color:hex,map:weave,bumpMap:weave,bumpScale:.0012,roughness:.91,vertexColors:depth,side:T.DoubleSide}),.024*day)
+  // White plaster returns light from the glazed end of the loft. Let
+  // linen retain that cooler fill, particularly on faces away from a
+  // lamp. Avoid warming the sky and the tungsten spill a second time.
+  const linen=(hex,depth=true)=>{
+    const m=new T.MeshStandardMaterial({color:hex,map:weave,bumpMap:weave,bumpScale:.00055,roughness:.94,vertexColors:depth,side:T.DoubleSide})
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.gableFill={value:s.time==='Dusk'?.047:s.time==='Daylight'?.108:.077}
+      shader.fragmentShader='uniform float gableFill;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 windowDir=mat3(viewMatrix)*normalize(vec3(.0,.47,1.));
+        float windowLight=clamp(.44+.56*dot(normal,windowDir),0.,1.);
+        outgoingLight+=diffuseColor.rgb*vec3(.77,.89,1.)*gableFill*windowLight;
+        #include <opaque_fragment>`)
+    }
+    return m
+  }
   const sand=linen(0xddd0bc,false),oatLinen=linen(0xebe1ce),chalk=linen(0xfffcf5),clay=linen(0xc5b39a)
   // A folded oatmeal throw uses a larger, looser weave than the flax sheets.
   const wool=linen(0xb3a08a)
@@ -411,6 +435,7 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
     const o=named(add(pillowShape(width,ph,pt,sign*3.1),chalk,sign*hw*.5,mattressTop+pt*.42+ph/2*Math.sin(lean),head+.035+ph/2*Math.cos(lean)),'linen pillow')
     o.rotation.set(-(Math.PI/2-lean),.041*sign,.028*sign)
   }
+  const lamps=[]
   if(across){
     for(const sign of [-1,1]){
       const pillow=pillowShape(Math.min(.69,hw-.08),.345,.165,5.6+sign)
@@ -419,8 +444,11 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
     }
     // Folded steel reading lights with exposed bulbs, mounted on the
     // bedside blocks below the low wall rather than hanging over the bed.
-    const metal=finish('#2c2927'),lamp=new T.MeshBasicMaterial({color:s.time==='Dusk'?0xffda97:0xfff6df})
-    const lamps=[]
+    const metal=finish('#2c2927')
+    const lamp=new T.MeshStandardMaterial({color:0xe2dcd0,roughness:.56,emissive:0xffdeb4,
+      emissiveIntensity:lights[1]*(s.time==='Dusk'?2.55:1.24)})
+    lamp.onBeforeCompile=paperGlow
+    lamp.customProgramCacheKey=()=>'loft-opal'
     for(const sign of [-1,1]){
       const x=sign*(hw+.165),z=head+.29
       if(!fits(x,3.72,z-.074)||!fits(x+sign*.135,3.28,z-.135))continue
@@ -432,15 +460,16 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
       add(new T.TubeGeometry(path,34,.006,7),metal,x,3,z)
       add(new T.CylinderGeometry(.074,.076,.013,32),metal,x,3.254,z-.04)
       add(new T.CylinderGeometry(.016,.019,.04,20),metal,x,3.646,z+.091)
-      named(add(new T.SphereGeometry(.035,18,14),lamp,x,3.601,z+.091),'reading light').castShadow=false
-      lamps.push(at(x,3.592,z+.163))
+      const bulb=named(add(new T.SphereGeometry(.035,18,14),lamp,x,3.601,z+.091),'reading light')
+      bulb.castShadow=false
+      lamps.push(bulb.position)
     }
     for(const obj of root.children.slice(start)){
       obj.position.applyQuaternion(turn).add(offset)
       obj.quaternion.premultiply(turn)
       if(!obj.matrixAutoUpdate)obj.updateMatrix()
     }
-    return {light:(lamps.at(-1)??at(.42,3.66,head+.36)).toArray(),second:lamps.length>1?lamps[0]:null}
+    return lamps
   }
   if(!single){
     const lumbar=named(add(pillowShape(Math.min(.62,bed*.4),.3,.12,5.3),clay,.03,mattressTop+.04+.15*Math.sin(.95),head+.43+.15*Math.cos(.95)),'flax cushion')
@@ -469,7 +498,9 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
       shade.emissiveIntensity=(s.time==='Dusk'?.9:.4)*lights[1]
       shade.onBeforeCompile=paperGlow
       shade.customProgramCacheKey=()=>'loft-paper'
-      named(add(new T.CylinderGeometry(.075,.088,.11,40,1,true),shade,lx,ly+.205,bz),'linen lamp shade').castShadow=false
+      const fitting=named(add(new T.CylinderGeometry(.075,.088,.11,40,1,true),shade,lx,ly+.205,bz),'linen lamp shade')
+      fitting.castShadow=false
+      lamps.push(fitting.position)
     }else{
       const body=[[0,0],[.05,0],[.07,.05],[.072,.12],[.05,.19],[.022,.235],[.02,.27],[.026,.28],[0,.272]]
       named(add(new T.LatheGeometry(body.map(([r,y])=>new T.Vector2(r,y)),40),stoneware,lx,ly,bz),'stoneware vase')
@@ -495,5 +526,5 @@ export function sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftW
     }
   }
   for(const obj of root.children.slice(start))obj.position.x+=shift
-  return {light:[shift+Math.min(hw+.11,q*.38),mattressTop+.24,head+.07]}
+  return lamps
 }

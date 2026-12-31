@@ -19,9 +19,10 @@
   {
     const params = new URLSearchParams(location.search)
     const tent = !['pavilion','coastal'].includes(params.get('house')) && params.get('study') !== 'summer'
+    if (tent) document.documentElement.classList.add('tent-house')
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=ac79fe989592' : 'src/app.mjs?v=sharp1'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=95632fafef04' : 'src/app.mjs?v=tentwind1'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed
@@ -38,26 +39,26 @@
         '/shared/design/comparison.mjs',
         'src/rainforest.mjs?v=forest10',
         'src/framing.mjs?v=fold1',
-        'src/tent-living.mjs?v=sofa1',
+        'src/tent-living.mjs?v=sofa2',
         'src/site.mjs?v=fold2',
         'src/model.mjs?v=fold2',
         '/shared/rendering/architecture.mjs?v=1',
-        'src/tent.mjs?v=light12',
+        'src/tent.mjs?v=light13',
         'src/coastal-kitchen.mjs?v=slab1',
         'src/summer.mjs?v=terrace12',
         'src/interior.mjs?v=forest10',
         'src/summer-site.mjs?v=linen1',
         'src/summer-light.mjs?v=daylight13',
         'src/tailoring.mjs?v=linen5',
-        'src/loft.mjs?v=linen4',
+        'src/loft.mjs?v=linen5',
         'src/tent-exterior.mjs?v=fold2',
         'src/grove.mjs?v=forest10',
         'src/hearth.mjs?v=tailor2',
         '/shared/garden/bark.mjs?v=plates2',
         '/shared/garden/woodland.mjs?v=plates2',
         '/shared/design/nz-finishes.mjs',
-        '/shared/design/studio.mjs?v=sharp1',
-        'src/scene.mjs?v=daylight13',
+        '/shared/design/studio.mjs?v=tentwind1',
+        'src/scene.mjs?v=tentwind1',
         'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js'
       ]
     for (const href of dependencies) {
@@ -142,6 +143,16 @@
 </style>
 <link rel="stylesheet" href="/shared/design/front.css?v=1">
 <link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="/shared/quiet/studio.css?v=2">
+<style>
+  /* Keep the credit clear of the six controls on tablets and small laptops. */
+  @media (min-width:761px) and (max-width:1240px){
+    .tent-house .q-credit{
+      left:max(20px,env(safe-area-inset-left));top:calc(max(16px,env(safe-area-inset-top)) + 66px);bottom:auto;
+      max-width:calc(100vw - 48px);width:fit-content;padding:5px 12px 6px;border-radius:14px;
+      background:rgb(249 246 242/.88);color:#33212f;text-shadow:none
+    }
+  }
+</style>
 <header><a href="/" aria-label="assembl">assembl.</a><h1>house</h1><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <div id="studio-start">
   <div role="status"><span>assembling</span><progress aria-label="assembling House studio"></progress></div>
@@ -224,5 +235,5 @@
 <script type="module" src="../../shared/design/loading.mjs?v=gulf1"></script>
 <script type="module" src="../../shared/design/clip.mjs?v=take1"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
-<script type="module" src="quiet.mjs?v=2"></script>
+<script type="module" src="quiet.mjs?v=9ddad0340343"></script>
 </html>

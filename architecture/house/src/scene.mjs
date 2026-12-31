@@ -10,7 +10,7 @@ import {summerPool} from './pool-walk.mjs?v=foliage7'
 import {coastalKitchen} from './coastal-kitchen.mjs?v=slab1'
 import {surfaces} from './coastal-surfaces.mjs'
 import {terraceLight,weatheredDeck,groundTerrace,drapes} from './summer-light.mjs?v=daylight13'
-import {breeze} from './breeze.mjs?v=take1'
+import {breeze} from './breeze.mjs?v=tentwind1'
 import {drawBoards} from './decking.mjs'
 import {coastal} from './model.mjs?v=fold2'
 import {coastalFront} from './coastal.mjs?v=linen1'
@@ -18,7 +18,7 @@ import {summerTerrace,summerFits,louvreAngle,lidAngle} from './summer.mjs?v=terr
 import {kawakawa} from '../../../shared/garden/understory.mjs?v=canopy4'
 import {treeFerns} from '../../../shared/garden/fern.mjs?v=canopy4'
 import {interior} from './interior.mjs?v=forest10'
-import {drawTent} from './tent.mjs?v=light12'
+import {drawTent} from './tent.mjs?v=light13'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {summerWoodland,underTrees} from './summer-wood.mjs?v=plates2'
 import {woodland} from '../../../shared/garden/woodland.mjs?v=plates2'
@@ -151,6 +151,42 @@ function paneBounds(pane){
   }
 }
 
+// Only the Tent House opts into idle interior updates. Test the actual
+// gable against the viewing frustum in pane-local coordinates. Its three
+// corners can all be offscreen even when the window fills the view.
+function tentWindow(engine,pane,camera,animate){
+  const frustum=new engine.Frustum(),matrix=new engine.Matrix4(),corner=new engine.Vector3()
+  let reflected=-Infinity
+  function visible(){
+    if(!pane)return true // open section
+    matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(pane.matrixWorld)
+    frustum.setFromProjectionMatrix(matrix)
+    const p=pane.geometry.attributes.position
+    for(const plane of frustum.planes){
+      let inside=false
+      for(let i=0;i<p.count;i++)if(plane.distanceToPoint(corner.fromBufferAttribute(p,i))>=0){
+        inside=true
+        break
+      }
+      if(!inside)return false
+    }
+    return true
+  }
+  function tick(time,dirty){
+    animate(time,dirty)
+    // The interior sees real leaves through the pane. From the deck,
+    // also freshen their reflection without re-rendering it every frame.
+    if(!pane||camera.position.z<=pane.position.z)return
+    if(dirty)reflected=time
+    else if(time>0&&(time-reflected>=.18||time<reflected)&&visible()){
+      pane.userData.refresh=true
+      reflected=time
+    }
+  }
+  tick.throughWindow=visible
+  return tick
+}
+
 export const views=['Exterior','Living','Kitchen','Inside','Outlook','Grove','Profile','Plan']
 export function createHouse({previewPlanting}={}){
   const weatherState=showerState()
@@ -250,6 +286,9 @@ export function createHouse({previewPlanting}={}){
     else for(const mirror of mirrors){
       const refresh=mirror.onBeforeRender
       mirror.onBeforeRender=function(...args){mirror.userData.refresh=true;refresh.apply(this,args)}
+    }
+    if(tent(s)&&!previewPlanting&&s.wind!=='Still'&&result.animate){
+      result.animate=tentWindow(T,mirrors.find(m=>m.userData.tentPane),kit.camera,result.animate)
     }
     return result
   }
