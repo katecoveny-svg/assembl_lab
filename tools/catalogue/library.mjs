@@ -211,7 +211,7 @@ export function homePage(data) {
 }
 
 export function cataloguePage(data) {
-  return `${head({ title: 'All tools | assembl lab', desc: 'Every tool in the assembl lab, as a picture. Open one.', canonical: 'https://lab.assembl.co.nz/catalogue/' })}
+  return `${head({ title: 'All tools | assembl lab', desc: 'Browse interactive tools for architecture, interiors, gardens, boats and more.', canonical: 'https://lab.assembl.co.nz/catalogue/' })}
 <body class="lib">
   <a class="lib-skip" href="#everything">Skip to the list</a>
 ${nav()}
