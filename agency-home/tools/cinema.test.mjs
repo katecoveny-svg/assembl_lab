@@ -53,9 +53,25 @@ const journey=async()=>{
    check(home.querySelectorAll('#buyer a.scene img').length===4,'four direct visual links')
    check(!/\b(?:Ridge House|(?:Marine|Yacht|Product) configurators?)\b/i.test(home.body.textContent),'plain names in homepage and Work')
    home.querySelector('#buyer .close').click()
+   const inbox='assemblnz@outlook.com',mail='mailto:'+inbox
+   for(const selector of ['#direct-contact a','footer a[href^="mailto:"]','#mail-link']){
+    check(home.querySelector(selector)?.getAttribute('href')===mail,'root recipient '+selector)
+   }
+   check(home.querySelector('footer a[href^="mailto:"]').textContent.trim()===inbox,'root visible inbox')
    home.querySelector('#ask-text').value='Pricing in Tāmaki Makaurau'
    home.querySelector('#ask').requestSubmit()
    check(home.querySelector('#draft').open&&home.querySelector('#copy-body').value.includes('Tāmaki Makaurau'),'root enquiry preview')
+   const verifyMail=()=>{
+    const target=new URL(home.querySelector('#mail-link').href)
+    check(target.protocol==='mailto:'&&target.pathname===inbox,'root enquiry recipient')
+    check(target.searchParams.get('subject')==='Project enquiry · assembl','root enquiry subject')
+    check(target.searchParams.get('body')===home.querySelector('#copy-body').value,'root enquiry body')
+    check([...target.searchParams.keys()].join(',')==='subject,body','root enquiry fields')
+   }
+   verifyMail()
+   home.querySelector('#copy-body').value+=' &bcc=test@example.invalid #2'
+   home.querySelector('#copy-body').dispatchEvent(new frame.contentWindow.Event('input'))
+   verifyMail()
    const legacy=new Promise(resolve=>frame.onload=resolve)
    frame.src=width===390?'/showcase/index.html#what':'/showcase/index.html'
    await legacy
@@ -192,6 +208,7 @@ const journey=async()=>{
    q('#ask-text').value='Test only · Tāmaki Makaurau & 3D'
    q('#ask').requestSubmit()
    const body=q('#copy-body').value
+   test(new URL(q('#mail-link').href).pathname==='assembl@assembl.co.nz','legacy enquiry recipient')
    test(q('#draft').open&&body.includes('an architectural walkthrough'),'project intent')
    test(body.includes('Tāmaki Makaurau & 3D'),'NZ email accents')
    test(new URL(q('#mail-link').href).searchParams.get('body')===body,'draft encoding')
