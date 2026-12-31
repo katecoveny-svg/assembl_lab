@@ -48,3 +48,14 @@ test('the catalogue is the same index, in the same look, with the archive kept r
   for (const a of data.archive) assert.ok(a.url ? cat.includes(`href="${a.url}"`) : cat.includes(a.title), `archive keeps ${a.url || a.title}`);
   assert.ok(!/catalogue\.css|#180B18|#21121F/.test(cat), 'the old dark catalogue is gone');
 });
+
+test('the floor plan card keeps both room modes searchable and directly accessible', () => {
+  const row = [...cat.matchAll(/<li class="lib-row" data-row\b[^>]*>[\s\S]*?<\/li>/g)]
+    .map(([html]) => html).find(html => html.includes('href="/plan-studio/twins/drop/"'));
+  assert.ok(row, 'floor plan card');
+  for (const [label, url] of [['Room planner', '/ask-the-house/'], ['Room sunlight', '/slow-light/']]) {
+    assert.ok(row.includes('<a href="' + url + '">' + label + '</a>'), label);
+    assert.ok(row.match(/data-text="([^"]+)"/)?.[1].includes(label), 'search ' + label);
+    assert.equal(cat.split('href="' + url + '"').length - 1, 1, 'single link for ' + label);
+  }
+});

@@ -229,6 +229,7 @@
   },
   {
    "slug": "ask-the-house",
+   "inside": "plan-drop",
    "title": "Room planner",
    "promise": "Move the sun. Try your table for size.",
    "group": "architecture",
@@ -272,6 +273,7 @@
   },
   {
    "slug": "slow-light",
+   "inside": "plan-drop",
    "title": "Room sunlight",
    "promise": "Drag the sun and watch it cross the room.",
    "group": "architecture",
@@ -654,7 +656,7 @@
   {
    "slug": "plan-drop",
    "title": "Floor plan walkthrough",
-   "promise": "Drop in a floor plan and walk through the door.",
+   "promise": "Explore a floor plan in 3D, check how furniture fits and see where sunlight falls.",
    "group": "architecture",
    "url": "/plan-studio/twins/drop/",
    "also": [],
