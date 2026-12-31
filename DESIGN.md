@@ -1,5 +1,13 @@
 # assembl lab: DESIGN.md
 
+**Current type rule (31 December 2026)**
+
+Use Instrument Sans for Assembl headings, controls, captions, loading screens and fallbacks.
+Use the local `/lab/v3/instrument.woff` face and a `system-ui, sans-serif` fallback.
+Keep IBM Plex Mono for compact data labels. Retire display serifs and their font imports
+even on older routes. This supersedes older brand examples. Fonts within artwork and
+customer-authored content are separate from the interface.
+
 The design system for the Lab home (`/`, built by `scripts/build-lab-home.cjs`), the shared Lab chrome on every
 experiment page (`lab/navigation.js`), and anything new on this site.
 

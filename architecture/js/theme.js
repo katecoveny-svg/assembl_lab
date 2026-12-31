@@ -15,7 +15,7 @@ export const DEFAULT_THEME = 'assembl';
 export const LOOK_SETTING = 'look'; // the browser's own choice: store.save('setting', { id: 'look', value })
 export const LOOK_CACHE = 'assembl.architecture.look';
 /** the sketch theme's typefaces, loaded only when the sketch theme is shown */
-export const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200..500&family=Spectral:ital,wght@1,300&display=swap';
+export const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200..500&display=swap';
 export const FONT_LINK_ID = 'look-fonts';
 
 export const isTheme = (t) => typeof t === 'string' && Object.hasOwn(THEMES, t);

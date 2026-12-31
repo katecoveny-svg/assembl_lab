@@ -10,7 +10,7 @@
 <meta name="description" content="Interactive 3D Milford Sound (Piopiotahi) bioluminescent fjord in Three.js: Mitre Peak, shader waterfalls, drifting mist, Matariki star dome, and pointer-reactive Noctiluca water wakes.">
 <style>
   *{box-sizing:border-box}
-  body{margin:0;background:#05111b;color:#f2faff;font:14px/1.45 system-ui,sans-serif;overflow:hidden}
+  body{margin:0;background:#05111b;color:#f2faff;font:14px/1.45 Instrument,system-ui,sans-serif;overflow:hidden}
   canvas,body::after{position:fixed;inset:0;width:100%;height:100%}
   canvas{touch-action:none;cursor:crosshair}
   body::after{content:'';pointer-events:none;background:linear-gradient(#02111c7a,transparent 22% 73%,#010712a8)}
@@ -20,7 +20,7 @@
   a{color:inherit;text-decoration:none;font-weight:650;letter-spacing:-.04em;font-size:18px;padding:10px 0}
   header a{margin-right:auto}
   button,summary,.strip,aside{background:#061824db;color:inherit;border:1px solid #bbddff40;border-radius:30px;backdrop-filter:blur(18px)}
-  button,summary{padding:0 16px;min-height:44px;font:500 13px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
+  button,summary{padding:0 16px;min-height:44px;font:500 13px Instrument,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
   summary::-webkit-details-marker{display:none}
   button:hover,summary:hover{background:#265266}
   button[aria-pressed=true]{background:#e2faff;color:#012130}
@@ -31,7 +31,7 @@
   .actions{display:flex;gap:6px;justify-content:space-between}
   output{font-variant-numeric:tabular-nums;color:#aaeaff}
   footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;white-space:nowrap;text-shadow:0 1px 8px #000}
-  h1{font:400 clamp(26px,2.4vw,42px) Georgia,serif;margin:0;letter-spacing:-.025em}
+  h1{font:500 clamp(26px,2.4vw,42px)/1.1 Instrument,system-ui,sans-serif;margin:0;letter-spacing:-.025em}
   .strip{display:flex;padding:4px;margin-top:6px;text-shadow:none}
   .strip button{background-color:transparent;border:0;backdrop-filter:none}
   .strip button:hover{background:#245269}
@@ -48,7 +48,7 @@
   #launch {
     position:fixed;inset:0;z-index:1;background:#05111b;color:#e5fbff;
     display:grid;place-content:center;justify-items:center;gap:16px;
-    font:500 15px/1.35 system-ui,sans-serif;letter-spacing:.02em
+    font:500 15px/1.35 Instrument,system-ui,sans-serif;letter-spacing:.02em
   }
   #launch svg{width:clamp(140px,22vw,202px);height:auto}
   #launch a{font-size:15px;text-decoration:underline}
@@ -67,7 +67,7 @@
   body:not(.live) header{position:absolute}
   body:not(.live) header a{padding:10px 14px;margin-left:-8px;border-radius:24px;background:#031624cc}
   body:not(.live) .live-link,body.live .still-link{display:none}
-  .still-link{display:inline-flex;align-items:center;gap:7px;font:600 14px system-ui,sans-serif;letter-spacing:0}
+  .still-link{display:inline-flex;align-items:center;gap:7px;font:600 14px Instrument,system-ui,sans-serif;letter-spacing:0}
   body:not(.live)::after{display:none}
   #still{margin:0;position:relative;isolation:isolate;display:flex;align-items:end;min-height:100vh;min-height:100svh;padding-top:14rem}
   #still img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:53% 55%}
@@ -76,9 +76,9 @@
     background:linear-gradient(transparent,#021321b8 30%,#021321eb);
   }
   #still h1{font-size:clamp(32px,4vw,68px);line-height:1.08;text-wrap:balance}
-  #still small{display:block;font:12px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:#aaeaff;margin-bottom:10px}
+  #still small{display:block;font:12px/1.5 Instrument,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#aaeaff;margin-bottom:10px}
   #still p{font-size:clamp(15px,1.1vw,18px);max-width:46ch;margin:12px 0 0;color:#d8e8ee}
-  #retry{display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:.3em;font:500 15px system-ui,sans-serif}
+  #retry{display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:.3em;font:500 15px Instrument,system-ui,sans-serif}
   #retry[hidden]{display:none}
   @media (max-width:640px),(max-height:480px){
     #still{padding:0;flex-direction:column;align-items:stretch}
@@ -93,7 +93,7 @@
     #still h1{font-size:30px}
     #still p{font-size:14px}
   }
-  footer h1{font:500 clamp(19px,2.2vw,32px)/1.1 system-ui;letter-spacing:-.045em}
+  footer h1{font:500 clamp(19px,2.2vw,32px)/1.1 Instrument,system-ui,sans-serif;letter-spacing:-.045em}
   footer{width:min(98vw,560px);white-space:normal}
   #route{display:flex;gap:6px;align-items:center;justify-content:center}
   #route button{padding:0 13px;min-width:44px}

@@ -6,7 +6,7 @@
 <title>3D Breast Change Map — Real Tomosynthesis (2020–2026)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/dicom-parser@1.8.21/dist/dicomParser.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/dicom-parser@1.8.21/dist/dicomParser.min.js'"></script>
@@ -25,7 +25,6 @@
   --quartz: #C4D1DC;
   --pearl: #F2EAE2;
   --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --serif: "Instrument Serif", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -117,7 +116,7 @@ body {
   letter-spacing: -0.015em; color: var(--ink); margin-top: 3px;
 }
 
-/* Scroll-Driven Chapters (Scrolltide Quiet Ground + Single Serif Italic Word) */
+/* Scroll-Driven Chapters (Scrolltide Quiet Ground + Single Accent Word) */
 main { position: relative; z-index: 10; pointer-events: none; }
 .chapter { min-height: 105vh; display: flex; align-items: center; padding: 120px 6.5vw 100px; position: relative; }
 #hero .chapter-card {
@@ -134,8 +133,8 @@ main { position: relative; z-index: 10; pointer-events: none; }
   letter-spacing: -0.035em;
 }
 #hero h1 em {
-  font-family: var(--serif);
-  font-style: italic;
+  font-family: var(--sans);
+  font-style: normal;
   font-weight: 400;
   font-size: 1.14em;
   letter-spacing: -0.01em;
@@ -165,7 +164,7 @@ main { position: relative; z-index: 10; pointer-events: none; }
   font-size: clamp(32px, 3.6vw, 48px);
 }
 .chapter h2 em {
-  font-family: var(--serif); font-style: italic; font-weight: 400;
+  font-family: var(--sans); font-style: normal; font-weight: 400;
   font-size: 1.12em; color: var(--flesh);
 }
 .chapter p {
@@ -253,7 +252,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance
 .studio-wrap { max-width: 1240px; margin: 0 auto; }
 .studio-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 34px; }
 .studio-head h2 { font-family: var(--sans); font-size: clamp(32px, 3.8vw, 48px); font-weight: 500; margin: 6px 0 8px; line-height: 1.02; letter-spacing: -0.03em; }
-.studio-head h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 1.12em; color: var(--flesh); }
+.studio-head h2 em { font-family: var(--sans); font-style: normal; font-weight: 400; font-size: 1.12em; color: var(--flesh); }
 .studio-head p { margin: 0; max-width: 620px; font-size: 14px; line-height: 1.62; color: var(--muted); }
 .morph-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr); gap: 24px; align-items: start; }
 .panel { background: var(--bg-solid); border: 1px solid var(--line); border-radius: 28px; padding: 24px; box-shadow: inset 0 1px 0 rgba(242, 238, 232, 0.05), 0 24px 64px rgba(0, 0, 0, 0.45); }
