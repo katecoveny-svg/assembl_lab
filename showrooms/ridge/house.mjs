@@ -4,8 +4,7 @@ import {createTakeoff} from '../shared/measure.mjs'
 // between the bedroom plinth and the uphill retaining wall.
 import { interiors } from './interiors.mjs?v=light20'
 import { heavensGlsl } from './heavens.mjs?v=bay23'
-import { RoundedBoxGeometry } from '/assets/vendor/three/addons/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from '/assets/vendor/three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry, mergeGeometries } from './geometry.mjs?v=1'
 
 // Every visitor gets the same shapes, to the last corner: the light in light/ was followed through exactly these (light-tools/), and each
 // corner has its own number in it.
