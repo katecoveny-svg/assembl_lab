@@ -1,7 +1,7 @@
 // Midnight over the harbour. The city's own light stays as it is; the sky is a dark one, warmed low down by the town and lit from inside by whatever is
 // bursting, and the same light falls on every wall, roof, tree and hull, and on the undersides of the cloud.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,float,uniform,uniformArray,texture,mix,smoothstep,max,pow,exp,sqrt,dot,normalize,length,clamp,positionWorld,cameraPosition,attribute,varying,uv,sin,cos,fract,floor,instanceIndex,hash,uint,cameraProjectionMatrix,cameraViewMatrix} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,float,uniform,uniformArray,texture,mix,smoothstep,min,max,pow,exp,sqrt,dot,normalize,length,clamp,positionWorld,cameraPosition,attribute,varying,uv,sin,cos,fract,floor,instanceIndex,hash,uint,cameraProjectionMatrix,cameraViewMatrix} from 'three/tsl'
 export const LIGHTS=5
 const NEAR=330*330
 
@@ -50,7 +50,7 @@ export function midnight({sky,noise}){
   const streak=sample(ray,blur.add(.12)).rgb.toVar()
   const bright=smoothstep(.045,.41,max(streak.r,max(streak.g,streak.b)))
   const close=smoothstep(9,150,cameraPosition.y).oneMinus()
-  const light=streak.mul(bright.mul(close).mul(mirrorOn).mul(.47))
+  const light=streak.mul(bright.mul(close).mul(mirrorOn).mul(.64))
   const water=above.mul(vec3(.56,.83,1.07)).add(vec3(.00035,.0016,.0036))
   return water.mul(front.a.min(1).oneMinus()).add(front.rgb.mul(vec3(1.08,1.11,1.14))).add(light)
  }
@@ -58,14 +58,32 @@ export function midnight({sky,noise}){
 }
 
 /** Small lamps: riding lights on the boats, and the lights along the wharves. Each is a point that never gets smaller than a dot. */
-export function lamps(scene,list){
- const n=list.length,a=new Float32Array(n*4),b=new Float32Array(n*4);list.forEach((l,i)=>{a.set([l.x,l.y,l.z,l.size??.5],i*4);b.set([...l.ink,l.blink??0],i*4)})
+export function lamps(scene,list,calm=false){
+ const n=list.length,a=new Float32Array(n*4),b=new Float32Array(n*4);list.forEach((l,i)=>{a.set([l.x,l.y,l.z,l.size??.5],i*4);b.set([...l.ink,l.flare?-l.flare:(l.blink??0)],i*4)})
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('lampPosSize',new T.InstancedBufferAttribute(a,4));g.setAttribute('ink',new T.InstancedBufferAttribute(b,4));g.instanceCount=n
  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}),res=uniform(new T.Vector2(1,1)),lens=uniform(800),dot_=uniform(1),clock=uniform(0);m.fog=false
  const w=attribute('lampPosSize','vec4'),c=attribute('ink','vec4'),q=attribute('position','vec3'),clip=cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(w.xyz,1)),raw=w.w.mul(lens).div(max(clip.w,1)),px=clamp(raw,dot_.mul(1.7),dot_.mul(16)),dim=clamp(raw.div(dot_.mul(1.7)),.10,1)
- m.vertexNode=vec4(clip.xy.add(q.xy.mul(px).div(res.mul(.5)).mul(clip.w)),clip.z,clip.w)
- const v=varying(q.xy),k=varying(vec4(c.rgb.mul(dim),c.w)),id=varying(float(instanceIndex))
- m.fragmentNode=Fn(()=>{const r=length(v),on=mix(float(1),smoothstep(.55,.9,sin(clock.mul(k.w).add(id.mul(2.4))).mul(.5).add(.5)),clamp(k.w,0,1)),f=smoothstep(1,.0,r);return vec4(k.rgb.mul(f.mul(f)).mul(on),0)})()
+ // The fourth channel is positive for blinking navigation lamps, negative
+ // for a steady city source with a diffraction halo. Work in projected pixels
+ // so the brightest points stay fine even in the distant harbour views.
+ const flare=clamp(c.w.negate(),0,1), extent=flare.mul(4.6).add(1)
+ const radius=px.mul(extent).min(dot_.mul(19))
+ m.vertexNode=vec4(clip.xy.add(q.xy.mul(radius).div(res.mul(.5)).mul(clip.w)),clip.z,clip.w)
+ // Slow, independent scintillation evaluated per vertex. No timers or
+ // per-frame buffer changes. Keep stationary lights still in reduced motion.
+ const id=float(instanceIndex), phase=id.mul(2.4)
+ const blink=mix(float(1),smoothstep(.55,.9,sin(clock.mul(c.w).add(phase)).mul(.5).add(.5)),clamp(c.w,0,1))
+ const beat=sin(clock.mul(1.51).add(phase)).mul(sin(clock.mul(.63).add(id.mul(.919))))
+ const gleam=calm?float(1):blink.mul(flare.mul(beat.mul(.25).add(smoothstep(.57,.99,beat).mul(.61))).add(1))
+ const v=varying(q.xy), k=varying(vec4(c.rgb.mul(dim).mul(gleam),flare))
+ m.fragmentNode=Fn(()=>{
+  const r=length(v).toVar(), window=smoothstep(0,1,r).oneMinus().toVar()
+  const core=smoothstep(0,1,r.mul(k.w.mul(4.6).add(1))).oneMinus().toVar()
+  const axis=min(v.x.abs(),v.y.abs())
+  const rays=smoothstep(0,.081,axis).oneMinus().mul(k.w).mul(.073)
+  const edge=window.mul(window).mul(k.w).mul(rays.add(.038))
+  return vec4(k.rgb.mul(core.mul(core).add(edge)),0)
+ })()
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=20;scene.add(mesh);return {mesh,res,lens,dot:dot_,clock,dispose(){mesh.removeFromParent();g.dispose();m.dispose()}}
 }
 

@@ -32,9 +32,11 @@ export async function open(canvas,{low=false,webgl=false,tick=null,home=null,sta
   const B=s.boats,pts=[];let seed=11;const r=()=>(seed=seed*48271%2147483647)/2147483647
   const lit=(x,z,L,sail,near)=>{if(!near&&r()>.42)return;const y=SEA+(sail?L*1.42:L*.36+1.2);pts.push({x,y,z,size:.30,ink:[2.6,2.4,2.0]});if(near||r()<.3)pts.push({x:x+(r()-.5)*L*.3,y:SEA+L*.10+.7,z:z+(r()-.5)*L*.2,size:.42,ink:[2.4,1.35,.55]})}
   for(let i=0;i<B.x.length;i++)lit(B.x[i],B.z[i],B.long[i]/4,B.kind[i]===1,false);for(const b of extra)lit(b.x,b.z,b.long/4,b.kind===1,true)
-  const L=lamps(scene,pts);let sky=null;if(list){sky=starfield(scene,{...s.sky,blot:()=>float(.5)},list,0);sky.dark.value=.14;sky.at(MIDNIGHT,-36.8485,174.7633,[0,-1,0],[0,-1,0]);sky.moon.visible=false}
+  // Share the existing depth-tested light batch with the city and its reflection.
+  const lights=addSkyline({...T,attribute,vec3},s,low,pts)
+  const L=lamps(scene,pts,calm);let sky=null;if(list){sky=starfield(scene,{...s.sky,blot:()=>float(.5)},list,0);sky.dark.value=.14;sky.at(MIDNIGHT,-36.8485,174.7633,[0,-1,0],[0,-1,0]);sky.moon.visible=false}
   parts.halo.strength.value=.32;parts.halo.radius.value=.39;parts.halo.threshold.value=1.33;parts.sea.breeze.value=.50
-  mine?.off();mine={lights:addSkyline({...T,attribute,vec3},s,low),stage:s,F,W,S,L,sky,N:o.night,parts,off(){}}
+  mine?.off();mine={lights,stage:s,F,W,S,L,sky,N:o.night,parts,off(){}}
  }
  const flares=[],due=[];let any=Math.random
  /** Which way a place in the picture lies, and where that is so many metres off. */
