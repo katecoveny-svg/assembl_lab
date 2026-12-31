@@ -1,9 +1,18 @@
+import {rooms,journey,guardOrbit,plant} from './waiheke.mjs?v=1'
 // The board under the house: where to stand, the hour and the time of year. It works the viewer's own controls, so the drawer, a shared
 // link and the board always agree.
 const $=id=>document.getElementById(id),root=document.documentElement,body=document.body,stage=document.querySelector('.stage')
 const sample=root.classList.contains('sample'),quiet=matchMedia('(prefers-reduced-motion: reduce)')
 const date=$('sundate'),time=$('suntime'),line=$('dayline'),season=$('season'),places=$('places'),status=$('status'),leave=$('leave'),board=$('board')
 let app=null
+const localExample=root.classList.contains('waiheke'),home=$('returnHome')
+const savedCamera=new URLSearchParams(location.search).has('cam')
+let active=-1,portrait=false,houseFlight=null
+function selectPlace(i){
+  active=i
+  for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
+  home.hidden=!localExample||i!==-1
+}
 const say=(el,t)=>{if(el.textContent!==t)el.textContent=t},wait=ms=>new Promise(r=>setTimeout(r,ms))
 
 // ---- the hour ----
@@ -50,7 +59,8 @@ function stand(i){
   // on a tall screen step back, where there is room to
   if(tall&&s.out&&!s.tall)camera.position.sub(s.look).multiplyScalar(1.16).add(s.look)
   controls.update()
-  for(const [j,b] of [...places.children].entries())b.setAttribute('aria-pressed',String(j===i))
+  selectPlace(i)
+  app.wake(.4)
 }
 // one picture gives way to the next: it is laid over the one that is coming, and fades once that has been drawn
 const was=document.createElement('canvas');was.className='was';was.setAttribute('aria-hidden','true');$('c').after(was)
@@ -60,7 +70,7 @@ function hold(){
   try{const c=$('c'),k=Math.min(2,devicePixelRatio);app.wake(.2);app.frame();was.width=Math.round(c.clientWidth*k);was.height=Math.round(c.clientHeight*k);was.getContext('2d').drawImage(c,0,0,was.width,was.height);was.classList.add('on')}catch{}
 }
 async function free(){const me=going;await app?.drawn?.(2);if(me===going)was.classList.remove('on')}
-function melt(act){hold();root.classList.add('begun');act();return free()}
+function melt(act){if(localExample&&quiet.matches){root.classList.add('begun');act();return Promise.resolve()}hold();root.classList.add('begun');act();return free()}
 // a plan of your own has its pictures taken here, from each place in turn, while the last view is held up in front
 // (a new view is drawn in the browser's own next frame, and can be copied only while that frame is being made)
 const seen=take=>new Promise(done=>{let n=3,late=setTimeout(()=>{late=0;done()},20000);const f=()=>{if(!late)return;if(--n)return requestAnimationFrame(f);clearTimeout(late);try{app.wake(.2);app.frame();take()}catch{}done()};requestAnimationFrame(f)})
@@ -84,7 +94,7 @@ function go(i){app.orbitOn=false;return melt(()=>stand(i))}
 new MutationObserver(()=>{const b=root.classList.contains('blink');if(b===dim)return;dim=b;if(b)hold();else void free()}).observe(root,{attributes:true,attributeFilter:['class']})
 function lay(){
   const V=app.camera.position,at=p=>V.clone().set(...p)
-  spots=sample&&app.built.path.length===9?here.map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:called(k.label),eye:k.eye,look:k.look,out:i<2}))
+  spots=sample&&app.built.path.length===9?(localExample?rooms:here).map(([label,e,l,te,tl],i)=>({label,eye:at(e),look:at(l),tall:te&&[at(te),at(tl)],out:i<2})):app.built.path.map((k,i)=>({label:called(k.label),eye:k.eye,look:k.look,out:i<2}))
   if(opened())spots=spots.map(fit)
   app.spots=spots
   places.replaceChildren(...spots.map((k,i)=>{const b=document.createElement('button');b.type='button';b.textContent=k.label;const f=root.classList.contains('plain')&&sample&&FACE[k.label];if(f){const im=new Image(52,52);im.src=`media/stand-${f}.webp?v=1`;im.alt='';b.className='pic';b.title=k.label;b.setAttribute('aria-label',k.label);b.replaceChildren(im)}b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{go(i);b.scrollIntoView({block:'nearest',inline:'center',behavior:quiet.matches?'auto':'smooth'})});return b}))
@@ -141,6 +151,13 @@ function round(){
 // ---- the way through: in over the deck, through the rooms by their doors, and out again to where it began ----
 const way=[[5.6,3,16.6,-4,1.1,3],[3.9,2.6,14.4,-.6,1,3],[2.4,2.05,11.4,1.6,1.1,3],[1.9,1.72,9,2.2,1.1,2.6],[1.8,1.6,7.5,2.6,1.05,2.4],[2.3,1.56,6.3,2.9,1,1.2],[3.2,1.55,5.2,1.7,1,.5],[3.45,1.55,4.6,4.2,1.05,.6],[3.9,1.55,4.16,6.6,1.25,3.9],[4.8,1.55,4.08,8.4,1.3,4],[5.9,1.55,4.06,8.7,1.2,4.1],[7,1.55,3.92,8.6,1.05,5.6],[7.8,1.55,4.45,10,.9,6.1],[8.45,1.56,5.4,10.2,.9,6.9],[8.8,1.6,6.7,8.2,1.1,10.4],[8.8,1.68,7.75,4.6,1,10.6],[8.5,1.85,8.8,2.4,.9,9.8],[7.9,2.2,11,1.2,.9,8.8],[7,2.7,14.4,-2.4,1,5],[5.6,3,16.6,-4,1.1,3]]
 function tour(){
+  if(localExample){
+    const route=journey(!wide()),eye=app.camera.position.clone(),look=eye.clone()
+    return {dur:route.dur,at(t){
+      const [x,y,z,u,v,w]=route.sample(t)
+      return {eye:eye.set(x,y,z),look:look.set(u,v,w)}
+    }}
+  }
   const V=app.camera.position,n=way.length-1,cr=(k,t)=>{const i=Math.min(n-1,Math.floor(t)),f=t-i,p=j=>way[Math.max(0,Math.min(n,j))][k],a=p(i-1),b=p(i),c=p(i+1),d=p(i+2);return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f)}
   // even speed along the way, and quicker down the hall
   const N=700,run=[0];let q=[0,1,2].map(k=>cr(k,0));for(let i=1;i<=N;i++){const r=[0,1,2].map(k=>cr(k,i/N*n));const t=i/N*n,hall=Math.max(0,Math.min(1,(t-7.6)*1.6,(11.6-t)*1.6));run.push(run[i-1]+(Math.hypot(r[0]-q[0],r[1]-q[1],r[2]-q[2])+.012)*(1-.45*hall));q=r}
@@ -149,7 +166,7 @@ function tour(){
 }
 // the glass doors to the deck stand open for it, and the two doors on the way lie back against their walls
 function ajar(){
-  app.scene.traverse(o=>{const n=o.name==='leaf_hinge'&&o.parent?.name||'';if(/living_door/.test(n))o.rotation.y=-3.03;if(/bedroom_2_door/.test(n))o.rotation.y=-Math.PI/2})
+  app.scene.traverse(o=>{const n=o.name==='leaf_hinge'&&o.parent?.name||'';if(localExample&&/^door_(bathroom|bedroom_1|study|ensuite)_door$/.test(n))o.rotation.y=0;if(/living_door/.test(n))o.rotation.y=-3.03;if(/bedroom_2_door/.test(n))o.rotation.y=-Math.PI/2})
   for(const name of ['door_living_bi_fold_doors','door_bedroom_2_slider']){
     let g=null;app.scene.traverse(o=>{if(o.name===name)g=o});const s=g?.getObjectByName('sliding_panel'),f=g?.getObjectByName('fixed_panel');if(!s||!f)continue
     app.stir=1.5
@@ -162,14 +179,52 @@ function touring(){const w=walk.classList.contains('on'),p=/stop/i.test(play.tex
 // a walk begins on the deck, or in a room, unless you are standing in one already
 function goWalk(){
   const p=app.camera.position,b=app.built.traced?.floors[0],inHere=b&&p.x>b.x0-1&&p.x<b.x1+4&&p.z>b.z0-1&&p.z<b.z1+4&&p.y>b.y&&p.y<b.y+3
-  if(!inHere&&spots.length){
+  const onFloor=localExample?p.y>.55&&p.y<2.45&&(
+    (p.x>-.98&&p.x<11.2&&p.z>0&&p.z<8.8)||
+    (p.x>-.98&&p.x<4.85&&p.z>7.6&&p.z<11.4)||
+    (p.x>-.98&&p.x<6.1&&p.z>-2.2&&p.z<=0)):inHere
+  if(!onFloor&&spots.length){
     if(sample){p.set(.35,1.65,10.8);app.controls.target.set(1.85,1.5,6)}
     else{const s=spots.find(s=>/deck|living/i.test(s.label))||spots.find(s=>/inside/i.test(s.label))||spots[2];if(s){p.copy(s.eye);app.controls.target.copy(s.look)}}
     app.controls.update()
   }
   walk.click()
 }
-$('goWalk').addEventListener('click',()=>melt(goWalk));$('goPlay').addEventListener('click',()=>melt(()=>{if(spots.length&&!app.flight){if(sample)app.flight=tour();else if(opened()||app.built.traced?.floors)app.flight=round()}play.click()}))
+$('goWalk').addEventListener('click',()=>melt(goWalk))
+$('goPlay').addEventListener('click',()=>{
+  if(localExample&&quiet.matches){
+    const order=spots.flatMap((s,i)=>FACE[s.label]?[i]:[])
+    return go(order[(order.indexOf(active)+1)%order.length])
+  }
+  return melt(()=>{
+    if(localExample&&(!app.flight||app.flight===houseFlight))app.flight=houseFlight=tour()
+    else if(spots.length&&!app.flight){
+      if(sample)app.flight=tour()
+      else if(opened()||app.built.traced?.floors)app.flight=round()
+    }
+    play.click()
+  })
+})
+function prepareExample(){
+  portrait=!wide()
+  const bush=app.built.layers.find(l=>l.id==='bush')?.object
+  if(bush&&app.built.traced){
+    guardOrbit(app,bush)
+    plant(window.__twinThree,bush,app.built.traced,app.lowTier||app.phone)
+  }
+  function freeView(){if(active!==-1)selectPlace(-1)}
+  app.controls.addEventListener('start',freeView)
+  app.onPlay.push(freeView)
+  new MutationObserver(freeView).observe(walk,{attributes:true,attributeFilter:['class']})
+  home.addEventListener('click',()=>{go(0);places.firstElementChild.focus({preventScroll:true})})
+  function label(){
+    const name=quiet.matches?'Next view':'Fly through'
+    $('goPlay').textContent=name
+    $('goPlay').setAttribute('aria-label',name)
+  }
+  label()
+  quiet.addEventListener?.('change',label)
+}
 leave.addEventListener('click',()=>(walk.classList.contains('on')?walk:play).click())
 new MutationObserver(touring).observe(walk,{attributes:true,attributeFilter:['class']});new MutationObserver(touring).observe(play,{childList:true,characterData:true,subtree:true})
 
@@ -203,7 +258,15 @@ function lay0(){
   const h=stage.clientHeight,r=stage.clientWidth/h,[still,live]=slowFirst||sunFirst?[r>=1?62.4:74,slowLens(r)]:askFirst?[r>=1?62.4:90,askLens(r)]:[r>=1?62.4:73.8,lens(r)],k=h*Math.tan(still/2*rad)/Math.tan(live/2*rad),up=askFirst?h*(r>=1?.1:.18):sunFirst?(h-k)*(r>=1?.1:.15):!slowFirst?above():r>=1?h*.1:(h-k)*.15;first.style.height=k+'px';first.style.top=(h-k)/2-up+'px'
 }
 lay0();document.fonts?.ready.then(lay0)
-new ResizeObserver(()=>{lay0();if(app){frame();lift()}}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)
+new ResizeObserver(()=>{
+  lay0()
+  if(!app)return
+  frame();lift()
+  if(localExample&&portrait!==!wide()){
+    portrait=!wide()
+    if(active>=0&&!app.playing&&!app.walk.on&&!asking()&&!slowed())stand(active)
+  }
+}).observe(stage);new ResizeObserver(()=>{lay0();lift()}).observe(board)
 
 // ---- the drawer ----
 const toggle=$('panelToggle'),open=()=>!body.classList.contains('panel-closed'),shut=()=>{if(open()){toggle.click();toggle.focus()}}
@@ -229,7 +292,12 @@ async function begin(){
   $('goAsk').hidden=!!opened()
   if(!sample){$('goPlay').innerHTML='Fly<span> round</span>';$('goPlay').setAttribute('aria-label','Fly round it')}
   if(!sample)$('hint').textContent=opened()?'Drag to look round.':root.classList.contains('own-heights')?'Drag to look round. The garden is a guess.':'Drag to look round. The roof, heights and garden are a guess.'
-  frame();lay();tell();lift();if(sample){ajar();stand(0)}else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
+  frame();lay();tell();lift();if(sample){
+    ajar()
+    if(localExample)prepareExample()
+    if(savedCamera)selectPlace(-1)
+    else stand(0)
+  }else if(opened()&&!new URLSearchParams(location.search).has('cam'))stand(0)
   // straight into a dark room: nothing else is drawn first
   let missed=false
   if(askFirst){lift();const m=await ask();if(await m.open(true)){heard();return}app.paused=false}
