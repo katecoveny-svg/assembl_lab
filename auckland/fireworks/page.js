@@ -1,11 +1,11 @@
-import {coast} from './coast.js?v=1'
-import {celebration} from './new-year.js?v=4'
-import {restore,angle} from './wish.js?v=1'
+import {coast} from './coast.js?v=2'
+import {celebration} from './new-year.js?v=5'
+import {restore,angle} from './wish.js?v=2'
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'
 import {sharpness,cardWork} from '../../shared/sharp/sharp.mjs?v=1'
 import {sounding} from '/agency-home/showcase/click.js?v=2'
-import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=9'
+import {open,KINDS,SHELLS,LENGTH} from './scene.min.js?v=10'
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches,bare=q.has('embed'),low=q.get('quality')==='low'||coarse&&Math.min(innerWidth,innerHeight)<700
 const initial=restore(location.href,document.querySelector('meta[name=wish-seed]')?.content)
 const view=$('view'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))

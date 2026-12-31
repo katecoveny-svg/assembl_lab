@@ -1,5 +1,5 @@
-// Composite only scene pixels and the personal message. Keep interface elements
-// out of the saved file, and leave enough room for social apps' top and side UI.
+// Composite the scene, captions and wordmark at the video resolution.
+// Player controls stay out of the file.
 // Same variable Instrument Sans face as the page and the Auckland spark lettering.
 const face = 'Instrument, system-ui, sans-serif'
 const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity:'grapheme'}) : null
@@ -73,13 +73,36 @@ function layout(ctx, w, h, card) {
 }
 
 export function paint(ctx,src,state,story,t,flat) {
-  const {width:w,height:h}=ctx.canvas, unit=Math.min(w,h), x=w/2
+  const {width:w,height:h}=ctx.canvas, unit=Math.min(w,h)
   ctx.save()
   try {
     ctx.resetTransform()
     ctx.globalAlpha=1
     ctx.globalCompositeOperation='source-over'
     ctx.drawImage(src,0,0,w,h)
+    captions(ctx,story,t,flat,w,h,unit)
+    // Match the page wordmark. Draw last so fades never dim it. Portrait
+    // reserves the top 14% for social app controls and the left 6% for trim.
+    const px=Math.round(.043*unit)
+    const left=Math.round(.06*w), baseline=Math.round((h>w?.161:.089)*h)
+    ctx.font='500 '+px+'px '+face
+    if('letterSpacing' in ctx)ctx.letterSpacing=(-.055*px)+'px'
+    ctx.direction='ltr';ctx.textAlign='left';ctx.textBaseline='alphabetic'
+    ctx.fillStyle='#fff'
+    ctx.shadowColor='rgba(3,9,26,.82)';ctx.shadowBlur=.005*unit
+    ctx.shadowOffsetX=0;ctx.shadowOffsetY=.001*unit
+    ctx.fillText('assembl.',left,baseline)
+    const urlPx=Math.round(.025*unit)
+    ctx.font='500 '+urlPx+'px '+face
+    if('letterSpacing' in ctx)ctx.letterSpacing=(-.015*urlPx)+'px'
+    ctx.fillText('assembl.co.nz',left,baseline+Math.round(.027*unit))
+  } finally {ctx.restore()}
+}
+
+function captions(ctx,story,t,flat,w,h,unit) {
+  const x=w/2
+  ctx.save()
+  try {
     const card=story.frames.find(c=>t>=c.start && t<c.end)
     const countdown=t>=.04 && t<5.04
     const greeting=flat && t>=11.3 && t<15.9 && story.letters
@@ -89,7 +112,7 @@ export function paint(ctx,src,state,story,t,flat) {
     if('letterSpacing' in ctx)ctx.letterSpacing='0px'
     if (card) {
       const {rows,height,maxWidth}=layout(ctx,w,h,card)
-      const y=Math.max(.135*h+height/2,(w>h?.37:.289)*h)
+      const y=Math.max((h>w?.196:.14)*h+height/2,(w>h?.37:.289)*h)
       ctx.globalAlpha=fade(t,card.start,card.end,.42)
       const shade=ctx.createLinearGradient(0,0,0,y+height/2+.19*h)
       shade.addColorStop(0,'rgba(4,9,26,.18)')

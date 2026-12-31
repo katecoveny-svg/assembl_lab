@@ -13,12 +13,12 @@ export function restore(url,seed=''){
  const data=hash.has('ny')||hash.has('say')?hash:seed?new URLSearchParams(seed):u.searchParams
  const from=data.get('from')??hash.get('from')??u.searchParams.get('from')
  const sky=data.get("sky")
- return {sky:["aurora","ember"].includes(sky)?sky:"auckland",to:clean(data.get('to'),'to'),say:clean(data.get('say'),'say'),by:clean(data.get('by'),'by'),
+ return {sky:['aurora','ember'].includes(sky)?'aurora':"auckland",to:clean(data.get('to'),'to'),say:clean(data.get('say'),'say'),by:clean(data.get('by'),'by'),
   from:cameras.includes(from)?from:'cinema', music:data.get('music')!=='0'}
 }
 export function encode(state){
  const p=new URLSearchParams({ny:'2027',from:cameras.includes(state.from)?state.from:'cinema',music:state.music?'1':'0'})
- if(["aurora","ember"].includes(state.sky))p.set("sky",state.sky)
+ if(state.sky==='aurora'||state.sky==='ember')p.set("sky","aurora")
  for(const key of Object.keys(limits))if(clean(state[key],key))p.set(key,clean(state[key],key))
  return p.toString()
 }

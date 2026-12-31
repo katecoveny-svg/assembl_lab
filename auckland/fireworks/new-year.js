@@ -1,9 +1,9 @@
 import {createClock,nextMidnight,formatCountdown} from './clock.js?v=1'
 import {makeRecorder} from './recorder.js?v=1'
-import {paint} from './caption.js?v=2'
+import {paint} from './caption.js?v=3'
 import {createShow,towerSalute,towerCascade} from './new-year-show.js?v=3'
 
-import {clean,count,limits,encode,link,angle,plan} from './wish.js?v=1'
+import {clean,count,limits,encode,link,angle,plan} from './wish.js?v=2'
 const length=42
 const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>'
 const note=icon('<path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>')
@@ -39,7 +39,6 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
    <div id="ny-skies" role="group" aria-label="Background">
     <button data-sky="auckland" disabled>Auckland</button>
     <button data-sky="aurora" disabled>Aurora</button>
-    <button data-sky="ember" disabled>Dusk</button>
     <button data-sky="photo" disabled>My photo</button>
    </div>
    <input type="file" id="ny-photo" accept="image/jpeg,image/png,image/webp" hidden>
@@ -123,6 +122,8 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
     <p id="ny-details"></p>
     <a id="ny-download" download>Download</a>
     <button type="button" id="ny-share" hidden>Share video</button>
+    <button type="button" id="ny-caption-link">Copy link for your caption</button>
+    <p>The link opens the fireworks without your wish or photo.</p>
    </div>
    <div id="ny-manual" hidden><label>Copy this link<input id="ny-url" readonly></label></div>
    <div id="ny-feedback" role="status"></div>
@@ -139,7 +140,7 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
   free=f;root.classList.toggle('new-year',!f);back.hidden=!f;panel.hidden=f;ui.open(false)
  }
  const skies=Array.from(get('skies').querySelectorAll('button'))
- const titles={auckland:'Midnight in Auckland',aurora:'Southern Lights',ember:'Ember Bay',photo:'Under your sky'}
+ const titles={auckland:'Midnight in Auckland',aurora:'Southern Lights',photo:'Under your sky'}
  const privacy=get('hint').textContent
  function home(){
   const photo=state.sky==='photo'
@@ -392,12 +393,40 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){nextCheck=0;refresh()}})
  // Capture the rendered scene, not the page. Titles and wishes are painted
  // at the output resolution. No camera, microphone or screen capture.
+ // Load the video lettering before enabling the button. Safari needs
+ // recorder.start() to run directly in the tap that starts a recording.
+ const recordButton=get('record')
+ if(document.fonts?.load){
+  recordButton.disabled=true
+  recordButton.textContent='Preparing lettering…'
+  Promise.allSettled([document.fonts.load('500 46px Instrument'),document.fonts.load('400 64px Instrument')]).then(()=>{
+   recordButton.textContent='Make HD video'
+   recordButton.disabled=false
+  })
+ }
  const progress=get('progress').querySelector('span')
  let movieURL=null
  function createVideo(){
   if(!scene||running||armed||take)return
   get('summary').textContent=[titles[state.sky],state.music?'Music on':'Music off',state.say?'Your wish':'Default wish'].join(' · ')
   sheet('create','Save a video')
+ }
+ // This is a public invitation, separate from the personal wish link.
+ get('caption-link').onclick=async()=>{
+  const url='https://lab.assembl.co.nz/auckland/fireworks/'
+  const current=movieURL
+  const resultVisible=()=>current&&current===movieURL&&box.open&&!get('result').hidden
+  get('manual').hidden=true
+  get('feedback').textContent=''
+  try{
+   await navigator.clipboard.writeText(url)
+   if(resultVisible())get('feedback').textContent='Fireworks link copied. Paste it into your caption.'
+  }catch{
+   if(!resultVisible())return
+   const field=get('url')
+   field.value=url;get('manual').hidden=false;fit()
+   field.focus();field.select();field.setSelectionRange(0,url.length)
+  }
  }
  function releaseMovie(){
   get('movie').pause()
@@ -447,7 +476,7 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
   }catch(err){failed(job,err)}
  }
  async function record(){
-  if(!scene||take||running||armed)return
+  if(!scene||take||running||armed||recordButton.disabled)return
   const size=get('size').value,[w,h]=size.split('x').map(Number)
   const canvas=document.createElement('canvas')
   canvas.width=w;canvas.height=h;canvas.id='ny-output'
@@ -458,7 +487,8 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
   try{
    scene.set({ratio:1});scene.resize(w,h,true)
    scene.stop();scene.draw(read())
-   job.ctx.drawImage(scene.canvas,0,0,w,h)
+   story=plan(state)
+   paint(job.ctx,scene.canvas,state,story,0,scene.fallback)
    // Limit the optional screen wake lock to the active 42-second take.
    navigator.wakeLock?.request('screen').then(lock=>{
     if(take===job)job.wake=lock
@@ -470,7 +500,7 @@ export function celebration({ready,ui,low,reduced,read,cut,switchScene,resetCloc
   }catch(err){failed(job,err)}
  }
  get('video').onclick=createVideo
- get('record').onclick=record
+ recordButton.onclick=record
  get('abort').onclick=()=>{if(take)failed(take)}
  ready.then(s=>{
   flatCity=!!s.fallback
