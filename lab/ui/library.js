@@ -117,16 +117,28 @@
     const count = all.querySelector('[data-count]');
     const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const searchText = new Map(rows.map(row => [row,norm(row.dataset.text)]));
+    // Filtered results use equally sized pairs instead of alternating pairs
+    // and triples. Preserve each original hint for All, with no layout reads.
+    const posters = new Map(rows.map(row => {
+      const img = row.querySelector('.lib-tile img[sizes]');
+      return [row, img && { img, curated: img.sizes }];
+    }));
     let filter = 'all';
     const apply = () => {
       const q = norm(input ? input.value.trim() : '');
+      const filtered = filter !== 'all' || !!q;
       let n = 0;
       for (const r of rows) {
         const ok = (filter === 'all' || r.dataset.group === filter) && (!q || searchText.get(r).includes(q));
+        const poster = posters.get(r);
+        if (ok && poster && all.dataset.filterSizes) {
+          const sizes = filtered ? all.dataset.filterSizes : poster.curated;
+          if (poster.img.sizes !== sizes) poster.img.sizes = sizes;
+        }
         if (r.hidden === ok) r.hidden = !ok;
         if (ok) n++;
       }
-      all.dataset.layout = filter === 'all' && !q ? 'curated' : 'filtered';
+      all.dataset.layout = filtered ? 'filtered' : 'curated';
       if (none) none.hidden = n > 0;
       if (count) count.textContent = n === rows.length ? `${n} tools` : `${n} of ${rows.length} tools`;
     };

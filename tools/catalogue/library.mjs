@@ -26,16 +26,26 @@ const shelfOf = (data, id) => data.groups.find((g) => g.id === id);
 
 // sharp pictures: each poster comes in widths (srcset) and, for phones held upright, a portrait cut of its own
 const W = (t, w) => t.poster.replace(/\.webp$/, `-${w}.webp`);
-const lsrc = (t) => t.compact ? `${t.compact} 864w, ${t.poster} ${t.poster_w}w` : (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
+const lsrc = (t) => t.compact ? `${t.compact} ${t.compact_w ?? 864}w, ${t.poster} ${t.poster_w}w` : (t.widths || []).map((w) => `${W(t, w)} ${w}w`).join(', ');
 const psrc = (t) => (t.pwidths || []).map((w) => `${W(t, 'p' + w)} ${w}w`).join(', ');
 function picture(t, { eager = false, alt = t.alt, cls = '', sizes = '100vw', portrait = true, low = false } = {}) {
   const img = `<img${cls ? ` class="${cls}"` : ''} src="${t.widths?.length ? W(t, t.widths.includes(1920) ? 1920 : t.widths[t.widths.length - 1]) : t.poster}"${lsrc(t) ? ` srcset="${lsrc(t)}" sizes="${sizes}"` : ''} width="${t.poster_w}" height="${t.poster_h}" ${eager ? 'fetchpriority="high"' : low ? 'loading="lazy" fetchpriority="low"' : 'loading="lazy"'} decoding="async" alt="${esc(alt)}">`;
   return portrait && t.pwidths?.length ? `<picture><source media="(max-width: 760px) and (orientation: portrait)" srcset="${psrc(t)}" sizes="100vw">${img}</picture>` : img;
 }
 
+// wall.css crops 1.6:1 posters to cover a 112%-high drifting image. Describe
+// the full painted width before cropping, not just the visible grid column.
+// Phones and tablets share 1.16 and 1.35 tile ratios in both layouts.
+const tileSizes = (heightVW, maxHeight) => {
+  const cover = 1.601 * 1.12; // includes the 1540 × 962 crop
+  const cap = Math.ceil(100 * maxHeight / heightVW);
+  // Subtract both 18px gutters on narrow phones. A 390px 2× screen needs 1094px, not a 2240px file.
+  return `(max-width: 500px) calc(155vw - 55px), (max-width: 700px) 144vw, (max-width: 999px) 62vw, (min-width: ${cap}px) ${Math.ceil(maxHeight * cover)}px, ${Math.ceil(heightVW * cover)}vw`;
+};
+
 /** A native still remains visible through scroll, focus and hover. */
 export function tile(t, featured = false) {
-  const img = picture(t, { alt: '', sizes: featured ? '(max-width: 700px) 94vw, 46vw' : '(max-width: 700px) 94vw, (max-width: 1100px) 46vw, 31vw', portrait: false });
+  const img = picture(t, { alt: '', sizes: featured ? tileSizes(36, 700) : tileSizes(23.5, 460), portrait: false });
   return `<div class="lib-tile"${t.fx || t.fy ? ` style="${t.fx ? `--fx:${esc(t.fx)};` : ''}${t.fy ? `--fy:${esc(t.fy)};` : ''}"` : ''}>${img}</div>`;
 }
 
@@ -115,7 +125,7 @@ export function everything(data, { heading = 'h2' } = {}) {
   }).join('\n');
   const groups = data.groups.filter((g) => list.some((t) => t.group === g.id));
   const chips = [['all', 'All'], ...groups.map((g) => [g.id, g.short || g.name])].map(([id, label], i) => `<button class="lib-chip" type="button" data-filter="${id}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
-  return `<section class="lib-all" id="everything" aria-labelledby="everything-h" data-index data-layout="curated">
+  return `<section class="lib-all" id="everything" aria-labelledby="everything-h" data-index data-layout="curated" data-filter-sizes="${tileSizes(32, 620)}">
   <${heading} class="lib-all__h" id="everything-h">All tools</${heading}>
   <p class="lib-all__p lib-sr" data-count aria-live="polite">${list.length} tools</p>
   <div class="lib-all__tools">
@@ -197,7 +207,7 @@ ${home ? '' : '  <link rel="stylesheet" href="/lab/ui/wall.css?v=1">\n'}  <scrip
   : '{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}'}}
 </script>
   ${home ? `<link rel="stylesheet" href="/lab/ui/home.css?v=lab-clean10">
-  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=wall3" defer></script>'}
+  <script src="/lab/ui/home.js?v=aboard11" defer></script>` : '<script src="/lab/ui/library.js?v=wall4" defer></script>'}
 </head>`;
 
 export function homePage(data) {
