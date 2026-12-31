@@ -8,17 +8,15 @@ const {PI,sin,cos,abs,min,max,pow,hypot,floor}=Math
 const tau=PI*2,sea=-15
 function ease(x){x=max(0,min(1,x));return x*x*(3-2*x)}
 // The clear opening of the stacked living sliders is x = -1.94 to +.55.
-// Three runs of twelve rises, with a level stone landing at each turn
-// in grade. Both the garden terrain and camera use this centreline.
-export const entryX=-.52
+// One straight flight from the living threshold to a level garden terrace.
+// Keep the existing top run and bronze rails aligned with the same centres.
+export const entryX=-.52,entryZ=9.85
 const track=()=>entryX
-const pitch=.28,rise=.183,run=11*pitch,rest=1.24,period=run+rest
+const pitch=.28,rise=.183,steps=12,rest=1.24,neck=3.5+rest-.5*pitch
+const landing=neck+(steps-.5)*pitch
 export function entryGrade(z){
- const d=max(0,z-3.5)
- const flight=min(2,max(0,floor((d-.5*pitch)/period)))
- return 3.2-rise*12*(flight+easeRun(d-flight*period))
+ return 3.2-rise*min(steps,max(0,(z-neck)/pitch))
 }
-function easeRun(d){return min(1,max(0,(d-rest+.5*pitch)/(12*pitch)))}
 export function height(x,z){
  const r=hypot(x,z)
  const d=max(abs(x)-10.1,abs(z)-3.7)
@@ -34,10 +32,10 @@ export function height(x,z){
  const platform=bluff+(shelf-bluff)*strength
  const raw=platform-(23+max(0,platform))*ease((r+3.4*sin(x*.32)+sin(z*.44)*5-19)/29)
  const dx=abs(x-track(z))
- const apron=ease((z-3.42)/1.34)*ease((20.4-z)/2.1)*(1-ease((dx-.96)/2.54))
- // The coarser phone terrain spans the final change in slope. Allow
- // room for that chord under the bottom landing, then meet the path.
- const cut=.257+.141*ease((z-14.91)/1.11)-.38*ease((z-16.85)/1.04)
+ // Ease the shelf into the bush beyond the lower landing. Leave enough
+ // soil cover below the last riser even on the coarser phone grid.
+ const apron=ease((z-3.42)/1.34)*ease((15.5-z)/5.6)*(1-ease((dx-1.11)/2.8))
+ const cut=.257-.22*ease((z-landing-.09)/1.09)
  const grade=entryGrade(z)-cut-.17*ease((dx-.74)/1.14)
  return raw+(min(grade,2.87+max(0,z-3.5)*.44)-raw)*apron
 }
@@ -70,7 +68,7 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
    // Gently turn the outer leaves away from the handrail, including
    // the extra six centimetres of tip motion at full gust.
    let x=q.x
-   if(verge&&q.z>3.31&&q.z<17.94){
+   if(verge&&q.z>3.31&&q.z<9.22){
     const dx=x-entryX
     if(abs(dx)<1.14)x=entryX+(dx<0?-1:1)*(.876+.264*(abs(dx)/1.14)**4)
    }
@@ -108,7 +106,16 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
    void main(){
     vec3 d=normalize(w),c;
     if(d.y<-.0004)c=seaIn(cameraPosition,d);
-    else{float far;vec4 land=landIn(cameraPosition,d,0.,far);c=mix(skyIn(vec3(d.x,max(d.y,.001),d.z),1.),land.rgb,land.a);}
+    else{
+      float far;vec4 land=landIn(cameraPosition,d,0.,far);
+      // Move the photographed clouds on a high plane. Hold the sun and
+      // the skyline still, and leave the measured coast ray untouched.
+      float wind=elapsed*.041;
+      vec2 breeze=vec2(sin(wind),.66*(1.-cos(wind)))*.056;
+      float drift=smoothstep(.014,.26,d.y)*(1.-smoothstep(.85,.99,dot(d,sunWay)));
+      vec3 sky=normalize(vec3(d.x,max(d.y,.001),d.z)-vec3(breeze.x,0.,breeze.y)*drift);
+      c=mix(skyIn(sky,1.),land.rgb,land.a);
+     }
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -987,6 +994,20 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
    const x=R(-10,-2.1),z=R(-10.3,-7.74),root=at(x,z)
    crown(offset(root,j,.1,R(.79,1.65)),R(1.23,2.11),low?9:14,1.14,choose(palette))
  }
+ // The flight ends at a terrace. The path curves past the existing lights.
+ // Run a fringe of pūrei along each side, with taller clumps on the outside
+ // of each bend. Keep the basal plants in the existing moving blade batch.
+ const bend=z=>entryX+.57*ease((z-9.06)/3.4)-1.17*ease((z-12.46)/5.3)
+ seed=12357
+ for(const hand of [-1,1])for(let i=0;i<16;i++){
+  const z=9.37+.57*i+R(-.13,.13),tint=choose(grasses)
+  const x=bend(z)+hand*(.74+R(-.04,.15))
+  for(let j=0;j<(low?3:5);j++){
+   const r=R(0,.39),ox=x+hand*r,oz=z+R(-.26,.26),s=R(.22,.36)+.58*r
+   if(j===0)cushion(ox,oz,s,choose(tones))
+   else sedge(ox,oz,s,tint,j===1&&i%5===1)
+  }
+ }
  seed=pathSeed
  const vegetation={side:T.DoubleSide,vertexColors:true,roughness:.91}
  // Everything in the garden is lit by the air it stands in, the sun, and the shaded lights beside the steps (air.mjs).
@@ -995,20 +1016,37 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
   return draw(name,batch.geo(),air.dress(new T.MeshStandardMaterial({...vegetation,...options}),{key:name.split(' ')[0],...how}),cast,true)
  }
  // A natural stone stair on the bank reaches the living sliders.
- // Homogeneous risers and eased arrises catch a sliver of evening light.
+ // Use separate faces for the sawn tread, 5 mm arris and plumb riser.
+ // Sharing their normals makes the flat stone read as a rounded cushion.
  const path=batch(),insets=batch()
- function stepSlab(x,y,z,w,d){
+ function stepSlab(y,back,depth,first=false,last=false){
   const stone=choose([0xe4ddd0,0xebdfce,0xdacdbd,0xf0e4d2])
-  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
-  for(let j=0;j<4;j++){
-   const h=[-.59,-.021,-.008,0][j],s=[-.013,0,.005,.016][j]
-   for(let k=0;k<4;k++){
-    const [a,b]=corners[k]
-    const q=V(x+a*(w*.5-s),y+h,z+b*(d*.5-s))
-    const id=path.put(q,stone,[.22,.66,.82,1][j],q.x*.59+.5*h,q.z*.57-h*.53)
-    if(j&&k)path.quad(id-5,id-4,id-1,id)
-    if(j&&k===3)path.quad(id-4,id-7,id,id-3)
-    if(j===3&&k===3)path.quad(id-3,id-2,id,id-1)
+  const left=entryX-.81,right=entryX+.81,front=back+depth,lip=front-.005
+  // The bank drops away under the bridge. Carry only that abutment
+  // down to the lower shelf. Elsewhere the cheeks follow the slope.
+  const base=y-(first?1.94:.56)
+  function strip(a,b,ka,c,d,kb){
+   // Unfold the stone across the nose, preserving texel scale on the face.
+   const vertex=(x,z,h,k)=>path.put(V(x,h,z),stone,k,x*.59,(z+y-h)*.57)
+   path.quad(vertex(left,a,b,ka),vertex(right,a,b,ka),
+             vertex(left,c,d,kb),vertex(right,c,d,kb))
+  }
+  strip(back,y,first ? .97 : .73,back+.027,y,.98)
+  strip(back+.027,y,.98,lip,y,1)
+  strip(lip,y,1,front,y-.005,1)
+  strip(front,y-.005,.94,front,y-.042,.86)
+  strip(front,y-.042,.73,front,last?base:y-rise,last ? .42 : .60)
+  if(first)strip(back,base,.42,back,y-.325,.66)
+  // Adjacent stones butt together without overlapping side faces.
+  for(const x of [left,right]){
+   const side=(z,h,k)=>path.put(V(x,h,z),stone,k,z*.57,h*.59)
+   const a=side(back,y,.93),b=side(lip,y,.93),c=side(front,y-.005,.91)
+   const d=side(front,y-.042,.84),e=side(back,y-.042,.84)
+   const g=side(back,base,.33),h=side(front,base,.33)
+   if(x===left){
+    path.quad(a,b,e,d);path.index.push(b,d,c);path.quad(e,d,g,h)
+   }else{
+    path.quad(b,a,d,e);path.index.push(c,d,b);path.quad(d,e,h,g)
    }
   }
  }
@@ -1029,17 +1067,13 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
   }
   contact(x,z,.22)
  }
- // Each intermediate landing also serves as the last tread of the
- // flight below. No doubled riser or slot at either junction.
- const edge=entryX-.884
- for(let f=0;f<=3;f++){
-  const z=3.5+period*f,y=3.2-f*12*rise
-  stepSlab(entryX,y,z+rest/2,1.62,rest)
-  if(f===3)break
-  for(let j=1;j<=11;j++)stepSlab(entryX,y-j*rise,z+rest+(j-.5)*pitch,1.62,pitch)
-  bollard(edge,z+.535)
-  bollard(edge,z+.535+period/2)
- }
+ stepSlab(3.2,3.5,rest,true)
+ for(let j=1;j<steps;j++)stepSlab(3.2-j*rise,3.5+rest+(j-1)*pitch,pitch)
+ stepSlab(3.2-steps*rise,landing,rest,false,true)
+ // Preserve the original seeded planting stream after removing two flights.
+ for(let i=0;i<24;i++)R()
+ // The existing lights continue down the planted bank beyond the landing.
+ for(let i=0;i<6;i++)bollard(entryX-.884,4.035+2.16*i)
  standard('Split limestone garden steps',path,{map:tex(asset('studio-limestone')),roughness:.76})
  const stepLights=draw('Shielded path lights',insets.geo(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
  // How plants move: in step with whatever grows beside them, still at the root, most at the tip.
@@ -1195,6 +1229,17 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
     choose([0x668149,0x4e724a,0x60845a,0x718a4b]),R(.65,1.24),R(-.9,.9))
   }
  }
+ // Fill the old lower stair clearing. Seat every shrub on the actual
+ // terrain triangles, particularly where the path crosses the steeper bank.
+ seed=8292
+ for(const hand of [-1,1])for(let i=0;i<21;i++){
+  const z=9.58+.45*i+R(-.16,.16),x=bend(z)
+  const edge=1.88-hand*(x-entryX)
+  for(let d=R(.89,1.1);d<edge;d+=R(.37,.56)){
+   const r=min((d-.46)*.52,R(.32,.69))
+   shrub(x+hand*d,z+R(-.16,.16),r,r*R(.78,1.56),R()<.37,R(.76,1.11))
+  }
+ }
  standard('Coastal canopy • shaded crowns, scrub and grass',bank,cutout,{key:'bank',sharp:.8,gloss:.45,uniforms:{elapsed},wave:`
     float wave=dot(position.xz,vec2(.48,.61))-elapsed*1.61,tip=smoothstep(.014,.465,mod(uv.y,.5));
     transformed.xz+=tip*vec2(.037,.014)*(sin(wave)+.39*sin(2.63*wave+position.y));`,thin:'diffuseColor.rgb*vec3(.58,.70,.28)',colour:leafy(4.6)},!low)
@@ -1230,6 +1275,14 @@ export function landscape({T,scene,renderer,low,tex,heaven}){
     float outer=smoothstep(.7,2.8,max(abs(p.x)-9.68,p.y-3.26)),lichen=smoothstep(.31,.69,rock*.43+bank*.22+grit*.35);
     vec3 face=rockFace*mix(vec3(.52,.50,.44),vec3(.30,.40,.20),lichen);
     vec3 ground=mix(soil,heath*vec3(.50,.72,.46),max(turf,outer*.94))*mix(1.,.51+.41*grit,outer);
+    // Weathered shell gravel follows the bend in the planted border. Grain
+    // breaks up both edges, with the same dappled contact shade as the bank.
+    float bendX=-.52+.57*smoothstep(9.06,12.46,p.y)-1.17*smoothstep(12.46,17.76,p.y);
+    float access=smoothstep(8.79,9.06,p.y)*(1.-smoothstep(17.5,19.,p.y));
+    float trackD=abs(p.x-bendX)+.16*(grit-.5)+.095*(rock-.5);
+    float pathMask=access*(1.-smoothstep(.38,.58,trackD));
+    vec3 gravel=vec3(.37,.319,.244)*(.54+.56*grit+.41*dot(chips,vec3(.3,.6,.1)));
+    ground=mix(ground,gravel,pathMask);
     diffuseColor.rgb=mix(ground*.62,face,bluff*outer*.83);`},false)
  // Shade the distant gulf only in gaps between the building, bank and trees.
  soil.renderOrder=-1;tide.renderOrder=30

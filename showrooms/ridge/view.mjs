@@ -1,8 +1,8 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { sharpness, cardWork } from '/shared/sharp/sharp.mjs?v=1'
-import { house } from './house.mjs?v=bay23'
+import { house } from './house.mjs?v=bay24'
 import { followed } from './light.mjs?v=bay23'
-import { landscape, entryGrade, entryX } from './land.mjs?v=bay23'
+import { landscape, entryGrade, entryX, entryZ } from './land.mjs?v=bay24'
 import { heavens, SUNS } from './heavens.mjs?v=bay23'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -13,7 +13,7 @@ const stops=[
   [[-3.57,4.68,2.2],[-1.13,4.238,-.92],62],
   [[-5.29,7.68,2.48],[-8.16,7.08,-.89],62],
   [[-.54,4.79,1.82],[-.35,4.02,15.2],58],
-  [[entryX,entryGrade(11.26)+1.58,11.26],[entryX,4.18,2.69],66],
+  [[entryX,entryGrade(entryZ)+1.58,entryZ],[entryX,3.45,2.69],66],
   [[0,4.6,24],[0,4.6,0],32],
   [[7.66,2.18,1.43],[4.58,1.74,-2.24],64],
   [[-2.95,.75,11.73],[-6.85,2.31,6.38],55]
@@ -36,7 +36,8 @@ function walkable(id,x,z){
 const ease=t=>t*t*(3-2*t)
 export async function createView(canvas,config){
   const low=matchMedia('(pointer:coarse)').matches||innerWidth<690
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+  const motionPreference=matchMedia('(prefers-reduced-motion:reduce)')
+  let reduced=motionPreference.matches
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(33.5,1,.048,1800)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   // Strong colours go pale as they get bright, as they do in a photograph, instead of turning orange.
@@ -267,9 +268,12 @@ export async function createView(canvas,config){
       if(flight.entry===2){
         // Rise with the treads, flatten on both landings, then turn
         // through the open sliders towards the lounge.
-        const z=T.MathUtils.lerp(flight.origin.z,from.z,u*u*(3-2*u))
+        const z=by(flight.origin.z,from.z,1-(1-u)**3*(1+3*u))
         const settle=ease(clamp((5-z)/2.65,0,1))
-        camera.position.set(entryX,entryGrade(z)+1.58-.15*settle,z)
+        // Stay between the rails, then arc through the open doors.
+        // Finish exactly at the lounge pose, including the lateral travel.
+        const turn=ease(clamp((u-.60)/.40,0,1))
+        camera.position.set(by(entryX,from.x,turn),by(entryGrade(z)+1.58,from.y,settle),z)
         centre.set(entryX,entryGrade(z-3.25)+1.11,z-3.25)
         centre.lerp(flight.aim,1-ease(clamp(u/.27,0,1))).lerp(to,settle)
       }else if(flight.entry){
@@ -326,9 +330,12 @@ export async function createView(canvas,config){
   function queueWind(){
     // Give the compositor a chance to reveal the house and process a tap
     // before animating leaves. A user action always overrides the idle timer.
-    if(!disposed&&entered&&!reduced&&!frame&&land.tick&&[0,4,5,8].includes(pose)){
+    // Keep the view alive when a visitor turns towards the glass from
+    // indoors. Preserve idle sleep facing the rooms, cellar and section.
+    const windowView=pose>=1&&pose<=3&&centre.z>camera.position.z-1
+    if(!disposed&&entered&&!document.hidden&&!reduced&&!frame&&land.tick&&(windowView||[0,4,5,8].includes(pose))){
       clearTimeout(timer)
-      timer=setTimeout(invalidate,1000/idleHz)
+      timer=setTimeout(invalidate,1000/(windowView?Math.min(8,idleHz):idleHz))
     }
   }
   function invalidate(){
@@ -347,6 +354,16 @@ export async function createView(canvas,config){
     invalidate()
   }
   const events=new AbortController(),opts={signal:events.signal}
+  motionPreference.addEventListener('change',event=>{
+    reduced=event.matches
+    // Finish deliberate changes immediately, then let wind and water rest.
+    if(reduced){
+      flight=null
+      if(motion){feet.copy(motion.end);motion=null}
+      if(turning)turning.start=performance.now()-900
+    }
+    invalidate()
+  },opts)
   document.addEventListener('visibilitychange',()=>{lastActive=0;invalidate()},opts)
   const observe=new ResizeObserver(resize)
   observe.observe(canvas)
@@ -437,7 +454,7 @@ export async function createView(canvas,config){
     const travel=(front||exit||cross)&&config.open&&Math.abs(angle)<.43&&Math.abs(pitch)<.3
     flight=animate&&!flight&&travel&&!reduced?
       {origin:camera.position.clone(),aim:centre.clone(),fov:camera.fov,start:performance.now(),
-       duration:cross?1350:pose===5?4550:2780,entry:cross?0:pose===5?2:front?1:-1}:null
+       duration:cross?1350:pose===5?4250:2780,entry:cross?0:pose===5?2:front?1:-1}:null
     if(pose===6||id===6)shadow()
     sectionOffset=sectionRise=0
     motion=null;pose=id;angle=0
@@ -470,10 +487,10 @@ export async function createView(canvas,config){
         return
       }
       if(!a.every(Number.isFinite)||a.length!==(pose?5:3))return
-      if(pose===8?(a[3]!==-2.95||a[4]!==11.73):pose===5?(a[3]!==entryX||a[4]!==11.26):pose&&!walkable(pose,a[3],a[4]))return
+      if(pose===8?(a[3]!==-2.95||a[4]!==11.73):pose===5?(a[3]!==entryX||(a[4]!==entryZ&&a[4]!==11.26)):pose&&!walkable(pose,a[3],a[4]))return
       if(Math.abs(a[0])>(pose?Math.PI*2:1.45)||a[1]<-1.22||a[1]>.88)return
       angle=pose?a[0]:clamp(a[0],-.67,.51);pitch=pose?a[1]:clamp(a[1],-.97,.138);zoom=clamp(a[2],pose?.59:.47,pose?1.36:2.12)
-      if(pose)feet.set(a[3],feet.y,a[4])
+      if(pose)feet.set(a[3],feet.y,pose===5?entryZ:a[4])
       invalidate()
     },
     fit(){goto(0,false);zoom=1},
