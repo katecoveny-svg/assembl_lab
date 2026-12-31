@@ -1,6 +1,6 @@
 import * as T from '/assets/vendor/three/three.module.min.js'
 import { sharpness, cardWork } from '/shared/sharp/sharp.mjs?v=1'
-import { house } from './house.mjs?v=bay24'
+import { house } from './house.mjs?v=bay25'
 import { followed } from './light.mjs?v=bay23'
 import { landscape, entryGrade, entryX, entryZ } from './land.mjs?v=bay24'
 import { heavens, SUNS } from './heavens.mjs?v=bay23'
