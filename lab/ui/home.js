@@ -13,7 +13,7 @@ const low=innerWidth<760||matchMedia('(pointer: coarse)').matches
 let scene=null,job=0,last=0,clock=0,entry=0,size='',scale=1,paused=calm.matches,at=null
 let paint=1,dx=0,dy=0,px=0,py=0,before=scrollY,marks=[],asked=false
 // Behind the paper the view changes to the drawing on the bare deck, and the house comes up out of that.
-const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=3"><img src="/lab/ui/journey/deck-wide.webp?v=3" alt="">'
+const deck=document.createElement('picture');deck.innerHTML='<source media="(max-aspect-ratio:1/1)" srcset="/lab/ui/journey/deck-tall.webp?v=3"><img src="/lab/ui/journey/deck-wide.webp?v=3e4c5c2212fe" alt="">'
 const places=stops.map((s,i)=>({u:i+1,from:s.querySelector('.still')}));places[3].melt=[3.70,3.88];places.splice(3,0,{u:3.6,from:deck,melt:[3.40,3.42],rest:.2})
 // The scene comes in place by place. ready(u) says whether everything seen from there is in; with no place given, whether all of it is.
 let whole=false
@@ -92,27 +92,28 @@ const dropped=()=>{try{return Date.now()-localStorage.getItem(NOTE)<2592e5}catch
 let risky=false
 addEventListener('pagehide',()=>{if(risky)keep(false)})
 const safe=()=>{if(risky){risky=false;keep(false)}}
-async function open(){
- if(asked||navigator.connection?.saveData||calm.matches)return
+// Reduced motion starts on stills. Only a deliberate Play may override it for this visit.
+async function open(explicit=false){
+ if(asked||navigator.connection?.saveData||(calm.matches&&!explicit))return
  asked=true
  if(low&&dropped())return
  risky=true;keep()
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=51'),import('/agency-home/showcase/boat.js?v=10')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=35ebb65f89e1'),import('/agency-home/showcase/boat.js?v=cb2385ede748')])
   const s=await m.opening(canvas,low,{front:'lab',at:()=>at??0,boat:()=>b.boat(low,undefined,true)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake();setTimeout(safe,4000)
  }catch(e){console.warn('Journey shown as pictures',e);safe()}
 }
-function setMotion(value){
+function setMotion(value,explicit=false){
  paused=value;body.classList.toggle('resting',value);body.classList.toggle('moving',!value)
  motion.textContent=value?'Play motion':'Pause motion';motion.setAttribute('aria-pressed',value);last=0
- if(!value&&!scene)open()
+ if(!value&&!scene)open(explicit)
  measure();wake();for(const f of films)f.roll()
 }
 // Pausing sets the journey out as pictures, which makes the page shorter. Whoever is past it stays where they were.
 motion.onclick=()=>{
- const was=fresh.getBoundingClientRect().top,root=document.documentElement.style;root.overflowAnchor='none';setMotion(!paused)
+ const was=fresh.getBoundingClientRect().top,root=document.documentElement.style;root.overflowAnchor='none';setMotion(!paused,true)
  if(was<innerHeight)scrollBy({top:fresh.getBoundingClientRect().top-was,behavior:'instant'})
  setTimeout(()=>root.overflowAnchor='',300)
 }
