@@ -73,7 +73,7 @@ html:not(.live) #tray{opacity:.86;filter:saturate(.64)}
 #opening button[hidden]{display:none}
 .failed #line{white-space:normal;width:min(88vw,30em);text-align:center}
 .none{position:fixed;inset:auto 0 20px;text-align:center}
-@media (max-width:1180px){.years{position:static;width:min(420px,calc(100vw - 32px));display:flex;align-items:center;gap:16px;padding:5px 18px 5px 20px}.years output{min-width:4.3em;font-size:18px}#line{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 206px)}#trees{bottom:calc(100% + 10px)}}
+@media (max-width:1325px){.years{position:static;width:min(420px,calc(100vw - 32px));display:flex;align-items:center;gap:16px;padding:5px 18px 5px 20px}.years output{min-width:4.3em;font-size:18px}#line{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 206px)}#trees{bottom:calc(100% + 10px)}}
 @media (max-width:840px){
  #opening{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 118px)}
  header{padding-top:max(12px,env(safe-area-inset-top));padding-left:10px;padding-right:10px;gap:8px}.mark{height:48px;padding:0 13px 0 14px;gap:7px}.mark a{font-size:19px}h1{font-size:14px;margin-top:2px}
