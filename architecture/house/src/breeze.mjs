@@ -9,7 +9,7 @@ export function breeze(nodes,nearFade=false){
     touched.add(mat)
     if(nearFade)mat.alphaToCoverage=true
     const original=mat.onBeforeCompile,key=mat.customProgramCacheKey()
-    mat.customProgramCacheKey=()=>key+(nearFade?'-bank-depth-canopy':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
+    mat.customProgramCacheKey=()=>key+(nearFade?'-bank-depth-canopy2':'')+'-coastal-wind'+(mat.userData.shoot?'-tips':'')
     mat.onBeforeCompile=function(shader,renderer){
       original.call(this,shader,renderer)
       // Dissolve foliage immediately around the lens as the orbit enters a
@@ -50,7 +50,30 @@ export function breeze(nodes,nearFade=false){
       }
       shader.uniforms.windClock=clock
       shader.uniforms.windPower=strength
-      shader.vertexShader='uniform float windClock; uniform float windPower;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      shader.vertexShader='uniform float windClock; uniform float windPower;\n'+shader.vertexShader.replace('#include <begin_vertex>',nearFade?`
+        #include <begin_vertex>
+        #ifdef USE_INSTANCING
+          // Shared low-frequency gusts pass through neighbouring crowns.
+          // Shorter ripples lag down a frond, without detaching the root.
+          vec3 foot=instanceMatrix[3].xyz;
+          vec3 span=mat3(instanceMatrix)*position;
+          float reach=length(span);
+          float bend=smoothstep(.04,1.94,reach);
+          float travel=dot(foot.xz+span.xz*.23,vec2(.53,.27));
+          float wave=windClock*1.47-travel-.37*reach+.15*foot.y;
+          float gust=.74+.26*sin(.68*windClock-.46*travel);
+          float sweep=.026+.104*sin(wave)+.048*sin(wave*1.63+.43*foot.z);
+          float ripple=.019*sin(4.38*windClock-1.93*travel+dot(span,vec3(1.6,2.3,.8)));
+          float curl=.026*sin(wave*.81+span.z);
+          vec3 drift=vec3(sweep+ripple,curl-1.13*sweep*sweep+.53*ripple,.31*sweep+.68*curl);
+          drift*=windPower*gust*bend;
+          // The axes have distinct scales on the fern crowns. Undo each
+          // separately to keep the amplitude in metres, even on tilted sites.
+          mat3 basis=mat3(instanceMatrix);
+          vec3 scale2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+          transformed+=transpose(basis)*drift/max(vec3(.0001),scale2);
+        #endif
+      `:`
         #include <begin_vertex>
         #ifdef USE_INSTANCING
           vec3 origin=instanceMatrix[3].xyz;

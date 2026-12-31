@@ -5,10 +5,10 @@ import {fine} from './fine.mjs'
 import {cabbageTrees,flight} from './grove.mjs?v=forest10'
 import {barkFramework} from './bark.mjs?v=plates2'
 import {hearth} from './hearth.mjs?v=tailor2'
-import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=linen4'
+import {rippleCurtains,sleepingLoft,warm} from './loft.mjs?v=linen5'
 import {tintBoards,stainedGrain,honedBasalt} from './finishes.mjs?v=shore1'
 import {winder} from './tent-stair.mjs?v=chalk4'
-import {loungeSuite,diningSuite} from './tent-living.mjs?v=sofa1'
+import {loungeSuite,diningSuite} from './tent-living.mjs?v=sofa2'
 import {gardenEdge,deckChairs,fireBenches} from './tent-exterior.mjs?v=fold2'
 import {takeoff} from './products.mjs'
 import {spanAt,pathWidth,pathLength,centreAt,leftAt,taper} from './platform.mjs'
@@ -179,6 +179,10 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
       outgoingLight *= 1.-interior*(.065+.18*fade);
       // Broad window bounce falls off with distance to the gable and sill.
       float openEnd=exp(-.38*abs(lining.y));
+      // The upstairs lining sees the blue end of the sky through the
+      // gable. Keep its cool return local to the glazing and above the bed.
+      float loftSky=overLoft*smoothstep(3.,3.65,lining.x)*(1.-enclosure);
+      outgoingLight+=diffuseColor.rgb*vec3(.042,.063,.091)*loftSky*openEnd;
       float bounceBand=1.-smoothstep(.22,1.69,abs(lining.x-1.27));
       outgoingLight += diffuseColor.rgb*vec3(.19,.184,.166)*underDeck*(1.-enclosure)*openEnd*(.47+.79*bounceBand);
       outgoingLight *= 1.-.17*underDeck*corner;
@@ -360,7 +364,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
   const oat=room.bone.clone()
   oat.color.set(0xcaad90)
   // Low sleeping platform and a charcoal and chalk woven cover.
-  const loft=sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
+  const bedside=sleepingLoft({root,axis,add,room,s,finish,fine,loftDepth:l,loftWidth:q,heightAt,radius,lights:s.lights})
   rippleCurtains({add,frame,room,s,span,front:f,heightAt,radius})
   const stairStart=root.children.length
   const {z:cz}=winder({add,room,cream,loftDepth:l,heightAt,radius,chalk:day?chalk:null})
@@ -530,18 +534,21 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     add(new T.CylinderGeometry(.033,.033,.018,18),new T.MeshBasicMaterial({color:s.time==='Dusk'?0xffde9d:0x82827e}),side*q*.32,2.86,z)
   }
   const night=s.time==='Dusk'
-  // Keep the bedside glow down at pillow height.
-  ;[[k+kitchenX,1.41,counter+.434],loft.light,[lx,.494,lz],[-.77,1.78,cz+.65]].forEach(([x,y,z],i)=>{
-    const light=new T.PointLight(i===1?0xffb66e:0xffb672,s.lights[i]*(i===2?1.9:night?(i===1?3.05:7.3):i===1?(day?.15:1.3):2.5),6,1.75)
+  // Place each pool at its actual diffuser, including after the bed turns
+  // or a shorter layout loses a bedside table. A gentle near falloff keeps
+  // detail in the linen. The tight cutoff contains spill in the loft.
+  const readingLevel=s.lights[1]*(night?.62:day?.085:.28)
+  for(const position of bedside){
+    const bulb=new T.PointLight(0xffd4a3,readingLevel,2.62,1.24)
+    bulb.position.copy(position)
+    root.add(bulb)
+  }
+  for(const [i,x,y,z] of [[0,k+kitchenX,1.41,counter+.434],[2,lx,.494,lz],[3,-.77,1.78,cz+.65]]){
+    const light=new T.PointLight(0xffb672,s.lights[i]*(i===2?1.9:night?7.3:2.5),6,1.75)
     light.position.set(x,y,z)
     root.add(light)
-  })
+  }
   if(night){
-    if(loft.second){
-      const nearPane=new T.PointLight(0xffb268,s.lights[1]*2.42,2.28,1.75)
-      nearPane.position.copy(loft.second)
-      root.add(nearPane)
-    }
     const wash=new T.PointLight(0xffd6ad,s.lights[2]*6.3,5)
     wash.position.set(1.4,2,1.6)
     root.add(wash)

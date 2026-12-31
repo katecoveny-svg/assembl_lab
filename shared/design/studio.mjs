@@ -413,7 +413,10 @@ export function stage(canvas,design){
     const want=opening?Math.min(1,travel):design.preview?renderer.getPixelRatio():exporting||stillRoom?detail:interior||travelling?Math.min(held,travel)
       :animate&&!reduce.matches?Math.min(held,settledCeiling):settledCeiling
     if(want!==ratio||exporting)dirty=true
-    if(interior&&!dirty)return
+    // The studio normally rests inside rooms. Keep the full-resolution
+    // draw for a visible, moving outlook, gated on the existing frame clock.
+    if(interior&&!dirty&&(!animate?.throughWindow||reduce.matches||
+       t-last<(compact?49:32)||!animate.throughWindow()))return
     if(!dirty&&(!animate&&!glide||reduce.matches||t-last<(design.preview||fullStudio?(compact?31:15):33)))return
     if(glide){
       if(started===null){started=t||performance.now();intro.copy(camera.position).sub(controls.target)}
@@ -478,7 +481,8 @@ export function stage(canvas,design){
       }
     }
     // Only moving frames say anything about whether the card keeps up.
-    if(!exporting&&!opening&&(animate||now-moved<300)&&!reduce.matches)pace?.frame(now)
+    // Deliberately spaced idle frames are not a measure of GPU load.
+    if(!exporting&&!opening&&(!interior||dirty)&&(animate||now-moved<300)&&!reduce.matches)pace?.frame(now)
     last=t
     if(exporting&&interior&&!fading)moved=-1e9
     dirty=false
