@@ -31,10 +31,6 @@
 #ny-time i{display:block;height:100%;background:var(--tone);transform-origin:left;transform:scaleX(0)}
 #ny-moment{position:absolute;left:50%;top:32%;width:min(75vw,780px);text-align:center;transform:translate(-50%,-50%);font:400 clamp(23px,min(4.4vw,6.9vh),66px)/1.08 var(--serif);letter-spacing:-.026em;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 15px #000c,0 1px 5px #040920}
 #ny-moment[data-stage^=count]{font-size:clamp(72px,15vh,140px)}
-#ny-moment[data-stage=wish] small{margin-bottom:16px}
-#ny-moment[data-stage=wish]{animation:ny-fade 7.4s both}
-#midnight:has(#ny-hold[aria-label=Resume]) #ny-moment{animation-play-state:paused}
-@keyframes ny-fade{0%,100%{opacity:0}12%,85%{opacity:1}}
 #ny-notice:not(:empty){position:absolute;bottom:40%;background:#081329dd;left:50%;width:max-content;max-width:90%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;text-align:center}
 #midnight dialog{pointer-events:auto;width:min(425px,94vw);max-height:min(92vh,92dvh);padding:32px;background:#111b32;color:inherit;border:1px solid #ffffff42;box-shadow:0 30px 100px #0008;border-radius:26px;overflow:auto}
 #midnight dialog::backdrop{background:#05091dae;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
@@ -42,7 +38,6 @@
 #midnight h2{font-size:clamp(30px,7vw,42px);margin:12px 0 25px}
 #midnight dialog label{display:block;margin-top:18px}
 #midnight dialog span,#midnight dialog p{font-size:13px;color:#d2d5de;line-height:1.35}
-#midnight dialog span{float:right}
 #midnight dialog p{margin:13px 0 22px}
 #midnight input,#midnight textarea{display:block;width:100%;border-radius:12px;border:1px solid #ffffff40;outline-color:var(--tone);background:#080e22;color:inherit;padding:13px;font:400 17px/1.2 var(--face);resize:vertical;margin:7px 0}
 #midnight ::placeholder{color:#adb3c3}
@@ -51,7 +46,6 @@
 @media (max-height:740px) and (orientation:landscape){
  #midnight footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
  #midnight h1{font-size:min(5.4vh,36px);margin:4px 0 12px}
- #midnight .ny-min{position:absolute;right:12px;bottom:12px}
  #midnight #ny-title .ny-row button{height:44px}
 }
 @media(max-width:640px){
@@ -65,34 +59,141 @@
  #midnight small{font-size:10px}
  #midnight dialog{padding:26px 22px}
 }
-@media(max-width:390px){#midnight .ny-control svg:first-child{display:none}#midnight header>button,#midnight .ny-control{padding:0 10px}#midnight a{font-size:19px}}
+@media(max-width:409px){#midnight .ny-control svg:first-child{display:none}#midnight header>button,#midnight .ny-control{padding:0 10px}#midnight a{font-size:19px}}
 @media(max-width:350px){#midnight .ny-row button{font-size:14px;padding:0 13px}#midnight #ny-music svg{display:none}#midnight header{padding-inline:8px}}
 @media(max-height:520px){#midnight h1,#midnight #ny-title small{display:none}#midnight header{padding-top:max(6px,env(safe-area-inset-top))}#ny-moment{width:68vw;font-size:min(5.6vh,26px);top:40%}#midnight #ny-title .ny-min{bottom:8px;right:2px;padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){#midnight #ny-moment{animation:none}#view canvas{transition:none}}
 @media(max-width:375px){#ny-place{max-width:94px;overflow:hidden;text-overflow:ellipsis}}
-@media(max-width:520px) and (orientation:landscape){#midnight #ny-free.ny-min{right:9px;bottom:64px;background:var(--wash);padding-inline:12px}}
-@media(max-width:580px) and (max-height:400px){#midnight #ny-free.ny-min{right:9px;bottom:62px;background:var(--wash);padding-inline:12px}}
 
 /* Keep the deck and antenna visible in the new closer compositions. */
-#ny-moment[data-stage=wish]{top:26%;width:min(69vw,740px)}
-#ny-moment[data-stage=wish].long{font-size:clamp(21px,min(3.4vw,5.4vh),43px)}
 #ny-moment[data-stage^=count]{top:24%;font-variant-numeric:lining-nums}
 #midnight.playing header{opacity:.82}
 #midnight.playing header:focus-within,#midnight.playing header:hover{opacity:1}
 @media(max-height:820px) and (orientation:landscape){
  #midnight:not(.playing) footer{display:flex;justify-content:center}
  #midnight #ny-title h1{font-size:clamp(26px,5.2vh,42px);margin:6px 0 12px}
- #midnight #ny-title .ny-min{position:absolute;bottom:max(13px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right))}
 }
 @media(max-width:640px){
- #ny-moment[data-stage=wish]{top:27%;width:86vw;font-size:clamp(21px,min(6.5vw,4.4vh),32px)}
- #ny-moment[data-stage=wish].long{font-size:clamp(17px,min(5.4vw,3.6vh),24px)}
- #ny-moment[data-stage=wish] small{margin-bottom:10px}
  #midnight h1{font-size:clamp(25px,8.4vw,38px)}
 }
 @media(max-height:520px){
- #ny-moment[data-stage=wish],#ny-moment[data-stage=wish].long{top:39%;font-size:clamp(16px,5.45vh,25px);width:71vw}
  #ny-moment[data-stage^=count]{top:34%;font-size:17vh}
  #midnight.playing footer{padding-bottom:max(7px,env(safe-area-inset-bottom))}
 }
-@media(max-width:570px) and (orientation:landscape){#midnight #ny-title #ny-free{bottom:62px;right:10px}}
+#view.poster.on{background:var(--still) center center/cover no-repeat}
+@media(max-aspect-ratio:4/5){#view.poster.on{background-image:var(--tall)}}
+#midnight{--wash:rgb(13 15 27/.54);--tone:#f6d6a4;--paper:#fffaf3}
+#midnight:not(.playing){background:linear-gradient(#080c1c91,transparent 16%,transparent 53%,#04071266 69%,#060711f5)}
+#midnight.playing.reading{background:linear-gradient(#05071499,#05091bbe 26%,#04081899 47%,transparent 72%,#070d1d91)}
+#midnight .secondary{gap:0;margin-top:4px}
+#midnight .ny-min{height:44px;padding:0 14px;font-size:14px;text-decoration:none;color:#fffdf5dd}
+#midnight .ny-min:hover{text-decoration:underline}
+#midnight #ny-head{max-width:min(91vw,900px);overflow-wrap:anywhere}
+#midnight #ny-head.long{font-size:clamp(22px,min(6.6vw,5vh),48px)}
+#midnight dialog{margin:0 auto;inset:5vh 0 auto;overscroll-behavior:contain;width:min(460px,94vw);background:linear-gradient(155deg,#212035,#0d1325 76%);border-color:#ffe7c13b}
+#midnight dialog label span{float:right;font-variant-numeric:tabular-nums}
+#midnight dialog h2{margin-bottom:18px}
+#ny-camera select{height:100%;width:100%;min-height:44px}
+#midnight dialog p{margin:10px 0 16px}
+#midnight #ny-moment[data-stage^=wish]{width:min(84vw,760px);font-size:clamp(23px,min(6.9vw,5.9vh),52px);line-height:1.16}
+#midnight #ny-moment[data-stage^=wish].long{font-size:clamp(19px,min(5.7vw,4.7vh),40px)}
+#ny-moment small:not(:empty){margin-bottom:14px;letter-spacing:.13em;line-height:1.4}
+#ny-moment em:not(:empty),#ny-letter em:not(:empty){display:block;font:italic .83em/1.2 var(--serif);color:var(--tone);margin-top:14px}
+#ny-moment[data-stage=year]{font-size:clamp(70px,16vw,180px);color:#ffdf9d;text-shadow:0 0 24px #ef974b}
+#ny-letter{font:400 clamp(22px,5.6vw,28px)/1.24 var(--serif);overflow-wrap:anywhere}
+#ny-letter h3{font:inherit;font-style:italic;color:var(--tone);margin:0 0 10px}
+#ny-letter blockquote{white-space:pre-wrap;margin:0}
+#midnight #ny-letter button{font:500 16px/1.2 var(--face);width:100%}
+#ny-letter #ny-again{margin-top:24px}
+#ny-feedback{font:400 14px/1.4 var(--face)}
+#ny-time{padding:13px}
+#midnight #ny-title button{min-height:44px}
+@media(max-width:480px){
+ #midnight .ny-min{padding:0 10px}
+ #midnight header>button,#midnight .ny-control{padding:0 10px;gap:5px}
+ #midnight #ny-music{min-width:86px}
+ #midnight .ny-row:not(.secondary) button{padding-inline:14px}
+ #midnight #ny-run button{padding:0}
+ #midnight dialog label{margin-top:12px}
+ #midnight input,#midnight textarea{padding:11px}
+ #midnight dialog{padding:24px 20px}
+ #midnight #ny-letter button{height:46px}
+ #midnight #ny-place{max-width:101px;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:365px){
+ #midnight header{padding-inline:7px;gap:4px}
+ #midnight #ny-place{max-width:86px}
+ #midnight #ny-music{min-width:72px}
+ #midnight #ny-music svg{display:none}
+ #midnight .ny-row:not(.secondary) button{padding-inline:11px;gap:5px}
+ #midnight .ny-min{padding:0 9px;font-size:13px}
+ #midnight #ny-run button{padding:0}
+ #ny-time{gap:6px}
+}
+@media(max-height:520px){
+ #midnight #ny-title .secondary{margin:0}
+ #midnight #ny-title h1,#midnight #ny-title small{display:none}
+ #midnight #ny-moment[data-stage^=wish]{width:min(86vw,760px);font-size:clamp(16px,5.5vh,30px)}
+ #ny-moment em:not(:empty),#ny-moment small:not(:empty){margin:5px auto}
+ #midnight #ny-title button{height:44px}
+}
+/* Keep every choice on the opening screen, clear of the fireworks. */
+#midnight #ny-skies{position:absolute;top:calc(max(18px,env(safe-area-inset-top)) + 1px);left:50%;transform:translateX(-50%);border-radius:40px;border:1px solid #ffffff3d;padding:2px;display:flex;pointer-events:auto;background:#090e22ad;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#midnight #ny-title #ny-skies button{font-size:14px;padding:0 17px;min-height:44px;height:44px;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}
+#midnight #ny-title #ny-skies button[aria-pressed=true]{background:#fffaf3;color:#121829}
+#midnight #ny-title #ny-skies button:not([aria-pressed=true]):hover{background:#ffffff20}
+#midnight #ny-live{font-weight:500;text-decoration:none;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.3;color:#ffe6b8;background:#070c1c70;border:1px solid #ffffff26;min-height:44px;height:44px;gap:9px;padding-inline:17px;letter-spacing:.02em}
+#midnight #ny-live:before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#ffe6b8;box-shadow:0 0 10px #ffc67380}
+#midnight #ny-live:hover{background:#151d33ec}
+#midnight #ny-title h1{margin-top:6px}
+#midnight #ny-video{color:#fffaf0}
+#midnight #ny-title .secondary{flex-wrap:wrap}
+#ny-title .secondary svg{width:16px}
+#midnight dialog select{display:block;appearance:auto;-webkit-appearance:menulist;width:100%;font:400 16px/1.2 var(--face);border-radius:12px;border:1px solid #ffffff40;color:inherit;background:#0c1123;min-height:48px;margin-top:8px;padding:10px}
+#midnight dialog select option{background:#111b32}
+#ny-wait,#ny-progress{pointer-events:auto;width:fit-content;max-width:100%;margin:0 auto 16px;text-align:center;text-shadow:0 1px 6px #05081e}
+#ny-progress{display:flex;align-items:center;gap:16px;background:#0a0e1ed9;padding:5px 5px 5px 20px;border-radius:40px;position:relative;font:500 14px/1.2 var(--face);font-variant-numeric:tabular-nums}
+#midnight #ny-abort{height:44px}
+#ny-countdown,#ny-left{font:400 clamp(32px,8vw,62px)/1.2 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.025em;margin:14px auto;display:block;text-align:center;color:#ffe6b8}
+#midnight #ny-countdown{font-size:clamp(32px,8vw,46px)}
+#midnight dialog #ny-download,#midnight dialog #ny-share,#midnight dialog #ny-record,#midnight dialog #ny-arm,#midnight dialog #ny-rehearse{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:30px;font:500 16px/1.2 var(--face);letter-spacing:0}
+#midnight dialog #ny-download{background:#fffaf3;color:#121829;text-shadow:none}
+#midnight dialog #ny-share{margin-top:8px}
+#midnight #ny-movie{display:block;background:#05071a;margin:0 auto;width:100%;max-height:40vh;border-radius:12px;object-fit:contain}
+#ny-output{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:contain;background:#050611}
+.recording #midnight #ny-moment,.recording #midnight #ny-notice{display:none}
+#midnight:has(#ny-output){isolation:isolate}
+@media(max-width:1000px){
+ #midnight #ny-skies{top:calc(max(18px,env(safe-area-inset-top)) + 57px)}
+}
+@media(max-width:640px){
+ #midnight #ny-skies{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
+ #midnight #ny-title #ny-skies button{padding-inline:clamp(11px,3.6vw,16px);font-size:14px}
+ #midnight #ny-title .secondary button{font-size:13px;padding-inline:9px}
+ #midnight #ny-live{font-size:13px}
+}
+@media(max-width:390px){
+ #midnight #ny-title #ny-skies button{padding-inline:clamp(8px,2.8vw,11px);font-size:13px}
+ #midnight #ny-title .secondary button{padding-inline:7px}
+ #midnight #ny-title .secondary #ny-video svg{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #midnight #ny-title h1{display:none}
+ #midnight #ny-title{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 10px}
+ #midnight #ny-title .secondary{flex-basis:100%}
+ #midnight #ny-title #ny-skies button{padding:0 11px;font-size:13px}
+ #midnight #ny-skies{top:calc(max(6px,env(safe-area-inset-top)) + 50px)}
+ #midnight #ny-wait{margin-bottom:0}
+ #midnight #ny-live{font-size:12px;padding:0 12px}
+}
+@media(max-height:520px) and (min-width:880px){
+ #midnight #ny-skies{top:max(6px,env(safe-area-inset-top))}
+}
+@media(max-height:650px){#midnight #ny-title h1{margin:4px 0 10px}}
+
+#midnight #ny-keep{display:flex;width:100%;margin-top:6px}
+#midnight #ny-open{margin-bottom:6px}
+@media(max-width:440px){
+ #midnight #ny-title .secondary .ny-min{padding-inline:7px;gap:4px;font-size:13px}
+ #midnight #ny-title .secondary #ny-video svg{display:none}
+}
