@@ -37,7 +37,18 @@ const journey=async()=>{
    const home=frame.contentDocument
    await home.fonts.ready
    check(home.documentElement.scrollWidth<=width+1,width+' sales journey overflow')
-   check(home.querySelectorAll('section[data-view]').length===4,'four tool stops')
+   // home.js maps #intro .stop to camera positions 1–4 in DOM order.
+   const homeStops=[...home.querySelectorAll('#intro .stop')]
+   const expectedStops=[
+    ['garden','/showrooms/summer/'],['inside','/showrooms/coastal-house/specification/'],
+    ['detail','/'],['daylight','/architecture/yacht/']
+   ]
+   check(homeStops.length===expectedStops.length,'four tool stops')
+   for(const [i,[id,path]] of expectedStops.entries()){
+    const stop=homeStops[i],link=stop.querySelector('.actions a[href]')
+    check(stop.matches('section#'+id) && stop.querySelector('.still img') && link?.pathname===path,'tool stop '+id)
+    if(id==='garden')check(new URL(link.href).searchParams.get('scene')==='pool','pool scene')
+   }
    check(!/Butterfly House|Palm Springs/i.test(home.body.innerText),'unexpected house title')
    for(const link of home.querySelectorAll('section .actions a')){
     check(link.offsetHeight>=44&&link.hostname==='lab.assembl.co.nz','tool link '+link.href)
@@ -47,7 +58,8 @@ const journey=async()=>{
    check(!/\bYacht studio\b/i.test(home.body.textContent),'marine naming')
    const finishes=home.querySelector('#inside a[href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"]')
    check(finishes?.offsetHeight>=44 && finishes.offsetWidth>=44,'showroom finishes link '+width)
-   check(home.querySelector('#inside #fabric[data-fabric="0"] span')?.textContent==='Linen','showroom fabric default')
+   const selected=home.querySelectorAll('#inside .choose .try button[aria-pressed="true"]')
+   check(selected.length===1 && selected[0].textContent==='Oat' && home.querySelector('#inside #picked')?.textContent==='Oat','showroom fabric default')
    home.querySelector('#examples').click()
    check(home.querySelector('#buyer').open,'root work dialog')
    check(home.querySelectorAll('#buyer a.scene img').length===4,'four direct visual links')
@@ -88,7 +100,7 @@ const journey=async()=>{
     const r=rect(selector),hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
     test(r.height>10&&hit?.closest(selector),'unusable '+selector)
    }
-   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/nz-planting-studio/paint-studio.html?studio=landscape'}
+   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/garden/'}
    test(q('[data-destination=bloom]').href===studio.origin+'/bloom/','garden landing')
    if(rect('#examples').height>0){
     q('#examples').click()
