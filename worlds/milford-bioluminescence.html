@@ -718,6 +718,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduced.matches,flight=null,dirty=true;
 function pause(value){
   paused=value;
+  dirty=true;
   if(value&&flight){camera.position.copy(flight.to);flight=null;dirty=true}
   $('motion').textContent=value?'Play':'Pause';
   controls.enableDamping=!value;
@@ -975,6 +976,8 @@ function tick(now){
     }
   }
   controls.update();
+  // Resolve the paused frame at the current device limit before the render loop rests.
+  if(paused)pace.still();
   pace.begin();
   render();
   pace.end();
