@@ -133,12 +133,12 @@ export function createShow(api, {
   const stage = () => api.stage?.stage
   const radii = {willow:128, palm:142, crackle:98, peony:106, pohutukawa:110, split:112, ring:92}
   // Seed only the wish's accent colour and which side it begins on. No
-  // text leaves this closure, and the wish never becomes a URL parameter.
+  // text is sent to a service to create these variations.
   let motif = 0
   for (const c of wish) motif = (motif * 31 + c.codePointAt(0)) >>> 0
   const accent = [ice, rose, blue, pearl][motif % 4]
   const mirror = motif & 4 ? -1 : 1
-  const words = [...message.trim().replace(/\s+/gu, ' ').normalize('NFC')].slice(0,18).join('') || 'Happy New Year'
+  const words = message.trim()
   const available = n => (api.stage?.F.alive ?? 0) + n < (low ? 48 : 68)
 
   // Project in the active camera. The lens is measured in viewport heights.
@@ -226,7 +226,12 @@ export function createShow(api, {
   }
   sweep(9.31,ice,-1,3)
   sweep(9.64,rose,1,3)
-  lettering(11.32,words,4.24,.239,1)
+  if(words){
+    // Each spark letter arrives 150 ms after the previous one. Clear the
+    // final one before the first line of a longer dedication fades in.
+    const hold=Math.min(4.24,3.74-.15*(Array.from(words).length-1))
+    lettering(11.32,words,hold,.239,1)
+  }
   bloom(11.64,.118,.377,.081,'pohutukawa',null,{rise:.76})
   bloom(12.32,.881,.381,.078,'pohutukawa',null,{rise:.79})
   sweep(13.64,gold,1,2)
@@ -274,6 +279,12 @@ export function createShow(api, {
   bloom(35.64,.721,.407,.094,'willow',null,{rise:1.15,depth:.39})
   sweep(37.01,pearl,-1,2)
   sweep(37.01,pearl,1,2)
+  // Pearl bookends below the numerals, then a descending gold curtain.
+  for(const side of [-1,1]){
+    bloom(37.9,.5+side*.32,.398,.081,'crackle',pearl,{rise:.79,depth:.69})
+    bloom(38.37,.5+side*.22,.436,.089,'willow',gold,{rise:.92,depth:.54})
+  }
+  cascade(38.61,gold)
 
   events.sort((a,b)=>a.when-b.when)
   let cursor=0

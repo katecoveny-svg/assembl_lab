@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { makeGround, parseBuildings, decodeLidar } from '../../auckland/fireworks/terrain.mjs';
 import * as S from '../../auckland/fireworks/spots.mjs';
+import { encode, limits, link, restore } from '../../auckland/fireworks/wish.js';
 import { midnight, LENGTH } from '../../auckland/fireworks/scene/show.js';
 import { PLACES, TOWER } from '../../auckland/fireworks/scene/places.js';
 
@@ -87,9 +88,29 @@ test('the page: plain about what is real, credits the survey, sends nothing anyw
   assert.match(html, /LINZ and Auckland Council/); assert.match(html, /CC BY 4\.0/); assert.match(html, /OpenStreetMap/); assert.match(html, /Open-Meteo\.com/);
   assert.match(js, /2027-01-01T01:00\+13:00/, 'the line about the real ones goes once they have gone');
   const words = html.replace(/<[^>]+>/g, ' '); assert.ok(!/\bsafe(ly|st|r|ty)?\b|uncrowded|quieter spot|family[- ]friendly|accessible/i.test(words), 'no safety or crowd claims'); assert.ok(!/Assembl\b|yacht/.test(words));
-  assert.ok(!/api[_-]?key|AIza|fetch\([^)]*POST/i.test(js + html)); assert.match(js, /slice\(0,18\)/); assert.match(html, /maxlength="18"/); assert.match(js, /prefers-reduced-motion/); assert.ok(!/innerHTML[^;]*(say|word|last)/.test(js), 'a name from a link is never put in the page as markup');
+  const ui = read('auckland/fireworks/new-year.js').toString();
+  assert.ok(!/api[_-]?key|AIza|fetch\([^)]*POST/i.test(js + html + ui)); assert.match(js, /prefers-reduced-motion/);
+  assert.ok(!/innerHTML[^;]*(say|word|last)/.test(js), 'a name from a link is never put in the page as markup');
+  assert.doesNotMatch(ui, /innerHTML[^;]*state\.(to|say|by)/);
+  assert.match(ui, /querySelector\('blockquote'\)\.textContent\s*=\s*state\.say/);
   assert.match(css, /focus-visible/);
   for (const f of ['open.webp', 'open-tall.webp', 'share.jpg', 'pohutukawa.webp', 'willow.webp', 'palm.webp', 'peony.webp', 'crackle.webp']) assert.ok(fs.statSync(new URL('auckland/fireworks/img/' + f, root)).size > 900, f);
+});
+
+test('wishes preserve the camera and message in the fragment, with bounded text and legacy links', () => {
+  const base = 'https://lab.assembl.co.nz/auckland/fireworks/';
+  const legacy = restore(base + '?say=Kia+ora&from=water');
+  assert.equal(legacy.say, 'Kia ora'); assert.equal(legacy.from, 'water');
+  assert.deepEqual(limits, { to: 40, say: 240, by: 40 });
+  const wish = { to: 'Māia', say: 'Happy 2027! <b>Two</b> + three & four #5 🥂', by: 'Aroha', sky: 'aurora', from: 'bridge', music: false };
+  const url = new URL(link(base + '?say=old', wish));
+  assert.equal(url.href, base + '#' + encode(wish));
+  assert.deepEqual(restore(url), wish);
+  const long = { ...wish, to: 'a'.repeat(41), say: '🥂'.repeat(241), by: 'b'.repeat(41) };
+  const bounded = { ...wish, to: 'a'.repeat(40), say: '🥂'.repeat(240), by: 'b'.repeat(40) };
+  assert.deepEqual(restore(link(base, long)), bounded);
+  assert.deepEqual(restore(base + '#ny=2027&' + new URLSearchParams({ ...long, music: '0' })), bounded);
+  assert.equal(restore(link(base, { ...wish, sky: 'photo' })).sky, 'auckland');
 });
 
 test('every take lies inside the sound file, and none over another', () => {
