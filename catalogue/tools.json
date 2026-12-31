@@ -434,11 +434,12 @@
     "terrace kitchen finishes rain pool louvres",
     "pavilion"
    ],
-   "poster": "/lab/ui/tiles/house.webp",
-   "compact": "/lab/ui/tiles/house-s.webp",
-   "poster_w": 1600,
-   "poster_h": 1000,
-   "alt": "A steep black tent-shaped house, glass at the front, in New Zealand bush"
+   "poster": "/lab/ui/wall/tent.webp",
+   "compact": "/lab/ui/wall/tent-s.webp",
+   "poster_w": 2240,
+   "poster_h": 1400,
+   "alt": "Light filters through tree ferns around the glass front of Waiheke Tent House",
+   "compact_w": 1120
   },
   {
    "slug": "bloom",
@@ -670,11 +671,12 @@
     "twin",
     "walk-through"
    ],
-   "poster": "/lab/ui/tiles/plan-drop.webp",
-   "poster_w": 1540,
-   "poster_h": 962,
-   "alt": "An example home in Plan to twin",
-   "compact": "/lab/ui/tiles/plan-drop-s.webp"
+   "poster": "/lab/ui/wall/plan.webp",
+   "poster_w": 2240,
+   "poster_h": 1400,
+   "alt": "A timber deck and dining table outside a home in the 3D floor plan viewer",
+   "compact": "/lab/ui/wall/plan-s.webp",
+   "compact_w": 1120
   },
   {
    "slug": "roof-solar",
