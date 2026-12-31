@@ -444,27 +444,35 @@ export function house({T,scene,renderer,camera,tex,shadow,followed,heaven}){
   // at each change in pitch. Reuse existing material batches.
   function guard(x){
     const top=(f,j)=>3.20-.183*(12*f+j)
-    function link(z,h,z2,h2){
+    // The corner-light file indexes all the original trim and bronze
+    // vertices. Reserve its unused slots, with no triangles in either
+    // the colour or the shadow pass, until the next lighting bake.
+    function part(m,g,y,z,visible,rail=false){
+      if(!visible)g.setIndex([])
+      member(m,g,x,y,z,rail?0xb89770:0xffffff,1,rail?3:2)
+    }
+    function link(z,h,z2,h2,visible){
       for(const [y,r,m] of [[.94,.023,bronz],[.58,.009,trim],[.29,.009,trim]]){
         const rail=new T.BoxGeometry(.042*(r/.023),r*1.65,Math.hypot(h2-h,z2-z)+.014)
         rail.rotateX(-Math.atan2(h2-h,z2-z))
-        member(m,rail,x,y+(h+h2)/2,(z2+z)/2,0xb89770,1,3)
+        part(m,rail,y+(h+h2)/2,(z2+z)/2,visible,true)
       }
     }
     for(let f=0;f<3;f++){
       const z=3.5+4.32*f
       const neck=z+1.10
-      link(z+(f?.14:0),top(f,0),neck,top(f,0))
-      link(neck,top(f,0),neck+3.36,top(f,12))
+      link(z+(f?.14:0),top(f,0),neck,top(f,0),f<=1)
+      link(neck,top(f,0),neck+3.36,top(f,12),f===0)
       for(const j of [0,4,8,12]){
         const q=neck+.28*j,y=top(f,j)
-        box(trim,x,y+.435,q,.029,1.0,.033)
-        box(bronz,x,y+.017,q,.066,.034,.083)
+        const visible=f===0||(f===1&&j===0)
+        part(trim,new T.BoxGeometry(.029,1,.033),y+.435,q,visible)
+        part(bronz,new T.BoxGeometry(.066,.034,.083),y+.017,q,visible)
       }
     }
     box(trim,x,3.65,3.51,.029,.985,.033)
-    link(16.6,top(3,0),17.36,top(3,0))
-    box(trim,x,top(3,0)+.45,17.36,.029,.98,.033)
+    link(16.6,top(3,0),17.36,top(3,0),false)
+    part(trim,new T.BoxGeometry(.029,.98,.033),top(3,0)+.45,17.36,false)
   }
   guard(-1.267);guard(.227)
   interiors({place,takeoff,T,scene,tex,low,shadow,PI,sin,cos,V,rand,asset,cedar,coal,linen,walnut,concrete,stone,oak,
