@@ -37,7 +37,7 @@ export const noise = Fn(([p]) => { const i = floor(p), f = fract(p), u = f.mul(f
 export const fbm = Fn(([p]) => { const q = p.toVar(), s = float(0).toVar(); s.addAssign(noise(q).mul(.5)); q.assign(q.mul(2.03).add(17.1)); s.addAssign(noise(q).mul(.25)); q.assign(q.mul(2.01).add(9.7)); s.addAssign(noise(q).mul(.125)); q.assign(q.mul(2.02).add(3.3)); s.addAssign(noise(q).mul(.0625)); return s.div(.9375) })
 export const turn = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2))
 // a clear morning, with just enough air in it to part the near trees from the far
-export const haze = (c, pos) => { const d = max(length(pos.sub(cameraPosition)).sub(U.near), 0), k = float(1).sub(exp(d.mul(-.0042))); return mix(c, vec3(.60, .74, .92), k.mul(.92)) }
+export const haze = (c, pos) => { const d = max(length(pos.sub(cameraPosition)).sub(U.near), 0), k = float(1).sub(exp(d.mul(-.0032))); return mix(c, vec3(.60, .74, .92), k.mul(.92)) }
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 export const lerp = (a, b, t) => a + (b - a) * t
 // a tile laid down without its repeat showing

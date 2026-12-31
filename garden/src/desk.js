@@ -6,7 +6,7 @@ import { blocked } from './lawn.js'
 import { stock, shells, shellFrom, BARK, READ } from '../stock.mjs'
 import { listen, sound } from '../../agency-home/showcase/click.js'
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
-const BRUSH = [['ferns', 'Ferns'], ['flax', 'Flax'], ['flowers', 'Flowers'], ['grasses', 'Grasses'], ['trees', 'Trees'], ['paving', 'Paving'], ['pool', 'Pool'], ['rub', 'Rub out']], TREES = [['pohutukawa', 'Pōhutukawa'], ['kowhai', 'Kōwhai'], ['nikau', 'Nīkau'], ['tikouka', 'Tī kōuka'], ['mamaku', 'Tree fern']], SIZE = { ferns: .85, flax: .95, flowers: .85, grasses: .85, trees: .55, paving: .5, pool: 1.5, rub: .7 }
+const TREES = [['pohutukawa', 'Pōhutukawa'], ['kowhai', 'Kōwhai'], ['nikau', 'Nīkau'], ['tikouka', 'Tī kōuka'], ['mamaku', 'Tree fern']], SIZE = { ferns: .85, flax: .95, flowers: .85, grasses: .85, trees: .55, paving: .5, pool: 1.5, rub: .7 }
 export async function desk (o) {
   const { r, post, view, st, beds, frame, size, small, calm, canvas, stage, scene, sun } = o, V3 = THREE.Vector3; let tool = 'flowers', tree = 'pohutukawa', long = 6
   // ---- where a finger is on the lawn
@@ -28,7 +28,8 @@ export async function desk (o) {
   // ---- brushes
   const tray = $('tray'), woods = $('trees'), pic = (n, l) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); const i = new Image(); i.src = `pictures/${n}.webp?v=1`; i.alt = ''; i.draggable = false; b.append(i, l); return b }
   const pick = t => { tool = t; for (const b of tray.children) b.setAttribute('aria-checked', b.dataset.t === t); woods.hidden = t !== 'trees'; draw(null) }, grow = t => { tree = t; for (const b of woods.children) b.setAttribute('aria-checked', b.dataset.t === t) }
-  for (const [t, l] of BRUSH) { const b = pic(t, l); b.dataset.t = t; b.addEventListener('click', () => { hands(); pick(t) }); tray.append(b) } for (const [t, l] of TREES) { const b = pic(t, l); b.dataset.t = t; b.addEventListener('click', () => { hands(); grow(t) }); woods.append(b) } pick(tool); grow(tree)
+  for (const b of tray.children) b.addEventListener('click', () => { hands(); pick(b.dataset.t) })
+  for (const [t, l] of TREES) { const b = pic(t, l); b.dataset.t = t; b.addEventListener('click', () => { hands(); grow(t) }); woods.append(b) } pick(tool); grow(tree)
   for (const g of [tray, woods]) g.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const c = [...g.children], n = c[(c.indexOf(document.activeElement) + d + c.length) % c.length]; n.focus(); n.click() } })
   // ---- views, undo, save
   const look = n => { view.go(n); for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === n); draw(null) }; for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { hands(); look(b.dataset.view) })
@@ -63,20 +64,34 @@ export async function desk (o) {
     const gap = Math.min(500, t - last || 16), dt = Math.min(.05, gap / 1000); last = t; st.clock += dt; own?.step(dt)
     const was = st.year; st.year = calm || Math.abs(st.goal - st.year) < .006 ? st.goal : st.year + (st.goal - st.year) * (1 - Math.exp(-dt * 6)); const moving = view.step(calm ? 1 : dt); if (st.year !== was || moving || beds.stale || beds.busy > st.clock || beds.gone.length || own) quiet = 0; else quiet += gap
     if (shownYear.v !== st.year) { shownYear.v = st.year; tell() }
-    U.wind.value += ((quiet > 500 ? 0 : 1) - U.wind.value) * (1 - Math.exp(-dt * 6))
-    if (quiet < 1100) { U.time.value += dt * Math.max(.15, U.wind.value); size(); post.n = 0; frame(false); since += gap; if (++count === 40) { const ms = since / 40; if (ms > 21 && o.fit > (small ? .8 : 1) && document.hasFocus()) o.fit *= .88; else if (ms > 34 && o.fit > .7 && document.hasFocus()) o.fit *= .85; count = since = 0 } } else { count = since = 0; if (post.n === 0) size(); frame(true, small ? 56 : 112) }
+    if (calm) U.wind.value = 0
+    else U.wind.value += ((quiet > 500 ? 0 : 1) - U.wind.value) * (1 - Math.exp(-dt * 6))
+    if (quiet < 1100) { if (!calm) U.time.value += dt * Math.max(.15, U.wind.value); size(); post.n = 0; frame(false); since += gap; if (++count === 40) { const ms = since / 40; if (ms > 21 && document.hasFocus()) o.fit = Math.min(o.fit, Math.max(small ? .75 : .9, o.fit * (ms > 34 ? .85 : .88))); count = since = 0 } } else {
+      count = since = 0
+      // Interactive downsampling must never become the still image. Restore within
+      // best()'s pixel budget and seed the crossfade if the targets changed size.
+      if (!post.held) {
+        const { w, h } = post
+        size(o.best())
+        if (post.w !== w || post.h !== h) frame(false)
+      }
+      // A full-resolution idle pass can afford fewer samples after a slow interaction.
+      frame(true, o.fit < o.best() ? (small ? 40 : 56) : (small ? 56 : 112))
+    }
     // the counting: a tick for each thing that goes in, and the total running up to meet it
     if (beds.news) { const n = Math.min(5, beds.news); beds.news = 0; for (let i = 0; i < n; i++) sound('notch', i * .045) }
     if (t - tallyAt > 180 && (beds.busy > st.clock - .4)) { tallyAt = t; const b = sum; add(); if (sum !== b) { list(); total.classList.toggle('up', sum > b); setTimeout(() => total.classList.remove('up'), 160) } }
     if (Math.abs(sum - shown) > .5) { shown += (sum - shown) * (1 - Math.exp(-dt * 9)); $('sum').textContent = '$' + Math.round(shown).toLocaleString('en-NZ') } else if (shown !== sum) { shown = sum; $('sum').textContent = '$' + Math.round(shown).toLocaleString('en-NZ') }
   }
-  let ready = false; const run = () => { if (ready) r.setAnimationLoop(vis && !document.hidden ? loop : null) }; document.addEventListener('visibilitychange', () => { last = 0; run() }); addEventListener('resize', () => { o.again(); stir() }); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); root.classList.remove('live'); root.classList.add('failed') })
+  let ready = false; const run = () => { if (ready && !root.classList.contains('failed')) r.setAnimationLoop(vis && !document.hidden ? loop : null) }; document.addEventListener('visibilitychange', () => { last = 0; run() }); addEventListener('resize', () => { o.again(); stir() })
   listen({ ticks: '#tray button,#trees button,.look button' })
   // every shader is made ready before the first picture, for the sun and the sky as well as for us
   let before = null; try { before = JSON.parse(localStorage.getItem(KEY) || 'null') } catch {}
   size(); view.go('garden', true); beds.tend(0); const hid = []; for (const s of [scene, sun.scene, sun.wide]) s.traverse(m => { if (!m.visible) { hid.push(m); m.visible = true } if (m.isMesh && m.count === 0) { m.count = 1; hid.push(m) } })
-  try { for (const [t, s, c] of [[post.now, scene, view.place()], [sun.near.t, sun.scene, sun.near.c], [sun.far.t, sun.wide, sun.far.c]]) { r.setRenderTarget(t); await r.compileAsync(s, c) } } catch (e) { console.warn(e) } for (const m of hid) { m.visible = m.isGroup ? false : m.count !== 1; if (m.count === 1) m.count = 0 } r.setRenderTarget(null)
+  try { for (const [t, s, c] of [[post.now, scene, view.place()], [sun.near.t, sun.scene, sun.near.c], [sun.far.t, sun.wide, sun.far.c]]) { r.setRenderTarget(t); await r.compileAsync(s, c); if (root.classList.contains('failed')) break } } catch (e) { console.warn(e) } for (const m of hid) { m.visible = m.isGroup ? false : m.count !== 1; if (m.count === 1) m.count = 0 } r.setRenderTarget(null)
+  if (root.classList.contains('failed')) return
   if (before?.length) { redo(before); log = before; held = true; say('') } else if (new URLSearchParams(location.search).has('stay')) held = true
-  st.clock = 0; frame(false); ready = true; root.classList.add('live'); beds.stale = true; o.fresh(); run(); if (!held) if (calm) { const d = demo(); d.stop(); say('Pick a plant and draw on the lawn.') } else { say(''); setTimeout(() => { if (!held) { own = demo() } }, 500) }
+  st.clock = 0; frame(false); if (root.classList.contains('failed')) return
+  ready = true; root.classList.add('live'); beds.stale = true; o.fresh(); run(); if (!held) if (calm) { const d = demo(); d.stop(); say('Pick a plant and draw on the lawn.') } else { say(''); setTimeout(() => { if (!held && !root.classList.contains('failed')) { own = demo() } }, 500) }
   if (window.__g) Object.assign(window.__g, { loop, hold () { ready = false; r.setAnimationLoop(null) }, begin, move, end, draw, grow, say, bar, redo, pick, add, dab, on, wipe, get rows () { return rows }, get sum () { return sum }, get log () { return log }, get quiet () { return quiet }, get fit () { return o.fit }, get own () { return own } })
 }

@@ -21,9 +21,15 @@
 <link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
 <link rel="preload" as="image" href="pictures/lawn-wide.webp?v=1" media="(min-aspect-ratio:4/5)" fetchpriority="high">
 <link rel="preload" as="image" href="pictures/lawn-tall.webp?v=1" media="(max-aspect-ratio:4/5)" fetchpriority="high">
-<link rel="stylesheet" href="garden.css?v=2">
+<link rel="preload" as="fetch" href="light/air.pack?v=1" crossorigin>
+<link rel="preload" as="fetch" href="light/blue.pack?v=1" crossorigin>
+<link rel="preload" as="fetch" href="light/yard.pack?v=1" crossorigin>
+<link rel="preload" as="fetch" href="light/bush.pack?v=1" crossorigin>
+<link rel="preload" as="fetch" href="light/plants.pack?v=1" crossorigin>
+<link rel="preload" as="fetch" href="light/lawn.pack?v=1" crossorigin>
+<link rel="stylesheet" href="garden.css?v=3">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
-<script type="module" src="assets/garden.js?v=2" onerror="document.documentElement.classList.add('failed')"></script>
+<script type="module" src="assets/garden.js?v=3" onerror="document.documentElement.classList.add('failed')"></script>
 </head>
 <body>
 <main id="stage">
@@ -43,10 +49,23 @@
   <button type="button" data-hush title="Clicks on" aria-label="Clicks"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="wave" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
  </nav>
  <p id="line" role="status">Pick a plant and draw on the lawn.</p>
- <div id="foot">
+ <div id="opening">
+  <span role="status">Loading the 3D garden…</span>
+  <button type="button" hidden>Try a lighter view</button>
+ </div>
+ <div id="foot" inert aria-busy="true">
   <div class="years"><output id="when" for="year">Year 8</output><input id="year" type="range" min="0" max="15" step=".1" value="8" aria-label="Years since planting"></div>
   <div id="trees" role="radiogroup" aria-label="Which tree" hidden></div>
-  <div id="tray" role="radiogroup" aria-label="Brushes"></div>
+  <div id="tray" role="radiogroup" aria-label="Brushes">
+   <button type="button" role="radio" data-t="ferns" aria-checked="false"><img src="pictures/ferns.webp?v=1" alt="" draggable="false">Ferns</button>
+   <button type="button" role="radio" data-t="flax" aria-checked="false"><img src="pictures/flax.webp?v=1" alt="" draggable="false">Flax</button>
+   <button type="button" role="radio" data-t="flowers" aria-checked="true"><img src="pictures/flowers.webp?v=1" alt="" draggable="false">Flowers</button>
+   <button type="button" role="radio" data-t="grasses" aria-checked="false"><img src="pictures/grasses.webp?v=1" alt="" draggable="false">Grasses</button>
+   <button type="button" role="radio" data-t="trees" aria-checked="false"><img src="pictures/trees.webp?v=1" alt="" draggable="false">Trees</button>
+   <button type="button" role="radio" data-t="paving" aria-checked="false"><img src="pictures/paving.webp?v=1" alt="" draggable="false">Paving</button>
+   <button type="button" role="radio" data-t="pool" aria-checked="false"><img src="pictures/pool.webp?v=1" alt="" draggable="false">Pool</button>
+   <button type="button" role="radio" data-t="rub" aria-checked="false"><img src="pictures/rub.webp?v=1" alt="" draggable="false">Rub out</button>
+  </div>
  </div>
  <aside id="bill" aria-label="What it costs" hidden>
   <button type="button" id="shut" aria-label="Close">×</button>
@@ -55,6 +74,43 @@
   <button type="button" id="clear">Start again</button>
  </aside>
 </main>
-<noscript><p class="none">This needs JavaScript to draw the garden.</p></noscript>
+<script>
+{
+  // The palette is part of the page. Keep it inert until the first interactive frame.
+  const root = document.documentElement
+  const tray = document.getElementById('foot')
+  const opening = document.getElementById('opening')
+  const status = opening.querySelector('span')
+  const retry = opening.querySelector('button')
+  const url = new URL(location.href)
+  if (url.searchParams.has('gl') && url.searchParams.has('small')) retry.textContent = 'Try again'
+  retry.addEventListener('click', () => {
+    if (root.classList.contains('live')) return
+    url.searchParams.set('gl', '1')
+    url.searchParams.set('small', '1')
+    if (url.href === location.href) location.reload()
+    else location.replace(url.href)
+  })
+  const slow = setTimeout(() => {
+    status.textContent = 'Still preparing the 3D view.'
+    retry.hidden = false
+  }, 9000)
+  function update () {
+    const live = root.classList.contains('live')
+    const failed = root.classList.contains('failed')
+    tray.toggleAttribute('inert', !live)
+    tray.setAttribute('aria-busy', String(!live && !failed))
+    if (live || failed) clearTimeout(slow)
+    if (live) retry.hidden = true
+    if (failed) {
+      status.textContent = 'The 3D view couldn’t open.'
+      retry.hidden = false
+    }
+  }
+  new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ['class'] })
+  update()
+}
+</script>
+<noscript><style>#opening,#foot{display:none}</style><p class="none">This needs JavaScript to draw the garden.</p></noscript>
 </body>
 </html>
