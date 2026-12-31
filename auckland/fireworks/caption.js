@@ -1,7 +1,7 @@
 // Composite only scene pixels and the personal message. Keep interface elements
 // out of the saved file, and leave enough room for social apps' top and side UI.
-const printFace = '"Iowan Old Style", Baskerville, Georgia, serif'
-const labelFace = '"Helvetica Neue", Arial, sans-serif'
+// Same variable Instrument Sans face as the page and the Auckland spark lettering.
+const face = 'Instrument, system-ui, sans-serif'
 const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity:'grapheme'}) : null
 const split = text => graphemes ? Array.from(graphemes.segment(text), it => it.segment) : Array.from(text)
 const fade = (t, a, b, ease) => {
@@ -61,9 +61,9 @@ function layout(ctx, w, h, card) {
         height+=leading
       }
     }
-    block(card.tag?.toUpperCase(),'500 '+(px*.425)+'px '+labelFace,px*.69,'#ffe0ab',px*.056,0)
-    block(card.text,px+'px '+printFace,px*1.16,'#fffaf1',0,px*.43)
-    block(card.sign,'italic '+px*.82+'px '+printFace,px*1.04,'#ffe1ad',0,px*.43)
+    block(card.tag?.toUpperCase(),'500 '+(px*.425)+'px '+face,px*.69,'#ffe0ab',px*.056,0)
+    block(card.text,'400 '+px+'px '+face,px*1.21,'#fffaf1',-px*.026,px*.43)
+    block(card.sign,'500 '+px*.74+'px '+face,px*1.04,'#ffe1ad',-px*.012,px*.43)
     if(height<=.49*h)break
     px*=.91
   }
@@ -110,8 +110,8 @@ export function paint(ctx,src,state,story,t,flat) {
     const str=countdown?String(digit):year?'2027':story.letters
     const y=h*(countdown?(w>h?.29:.236):year?.178:.255)
     const px=countdown?Math.min(.25*w,.195*h):year?.202*unit:.104*unit
-    ctx.font=px+'px '+printFace
-    if('letterSpacing' in ctx && year)ctx.letterSpacing=(.018*px)+'px'
+    ctx.font=px+'px '+face
+    if('letterSpacing' in ctx)ctx.letterSpacing=(-.047*px)+'px'
     const opacity=countdown?fade(t,5.04-digit,6.04-digit,.13):year?fade(t,35.64,40.6,.68):fade(t,11.3,15.9,.55)
     ctx.globalAlpha=opacity
     const glow=ctx.createLinearGradient(0,y-px*.4,0,y+px*.5)

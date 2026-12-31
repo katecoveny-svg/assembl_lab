@@ -1,5 +1,5 @@
 import {coast} from './coast.js?v=1'
-import {celebration} from './new-year.js?v=3'
+import {celebration} from './new-year.js?v=4'
 import {restore,angle} from './wish.js?v=1'
 // Auckland fireworks: the page. The city, the sky and the shells are drawn in scene/; here are the fingers, the sounds, and the name you write.
 import {quiet} from '../../shared/quiet/quiet.mjs?v=2'

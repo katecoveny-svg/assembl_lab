@@ -1,5 +1,5 @@
 .new-year body>.q,.new-year main>.q,.new-year #hush,#midnight [hidden],#midnight[hidden],#ny-back[hidden]{display:none!important}
-#midnight,#ny-back{--paper:#fff9ef;--tone:#f7dca5;--wash:rgb(15 24 44/.68);--face:Instrument,system-ui,sans-serif;--serif:'Iowan Old Style','Baskerville','Times New Roman',serif;font:500 15px/1.25 var(--face);color:var(--paper);-webkit-font-smoothing:antialiased}
+#midnight,#ny-back{--paper:#fff9ef;--tone:#f7dca5;--wash:rgb(15 24 44/.68);--face:Instrument,system-ui,sans-serif;font:500 15px/1.25 var(--face);color:var(--paper);-webkit-font-smoothing:antialiased}
 #midnight{position:fixed;inset:0;z-index:910;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:linear-gradient(180deg,#060d218c,transparent 16%,transparent 66%,#060d219c 80%,#050916ee)}
 #midnight.playing{background:linear-gradient(180deg,#060d216b,transparent 14%,transparent 86%,#060d2194)}
 #midnight *,#ny-back{box-sizing:border-box}
@@ -21,7 +21,7 @@
 #midnight footer{text-align:center;padding:0 10px max(12px,env(safe-area-inset-bottom))}
 #midnight.playing footer{padding-bottom:max(22px,env(safe-area-inset-bottom))}
 #midnight small{display:block;color:var(--tone);text-transform:uppercase;font:600 11px/1.2 var(--face);letter-spacing:.21em;text-shadow:0 2px 6px #05081e}
-#midnight h1,#midnight h2{font:400 clamp(30px,min(6vw,6.5vh),66px)/1.02 var(--serif);letter-spacing:-.045em;margin:7px auto 19px;text-wrap:balance;text-shadow:0 2px 22px #0009}
+#midnight h1,#midnight h2{font:400 clamp(30px,min(6vw,6.5vh),66px)/1.07 var(--face);letter-spacing:-.055em;margin:7px auto 19px;text-wrap:balance;text-shadow:0 2px 22px #0009}
 #midnight button.ny-main{background:var(--paper);color:#11192a;border-color:transparent;font-weight:600}
 #midnight button.ny-main:hover{background:#f9e2b8}
 #midnight .ny-min{border:none;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#ffffffde;height:40px;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#fff6}
@@ -29,7 +29,7 @@
 #ny-time{background:var(--wash);padding:14px 18px;border-radius:28px;display:flex;align-items:center;gap:12px;font-size:13px;line-height:16px;font-variant-numeric:tabular-nums;border:1px solid #fff3}
 #ny-time div{width:clamp(55px,24vw,260px);height:2px;background:#ffffff4d}
 #ny-time i{display:block;height:100%;background:var(--tone);transform-origin:left;transform:scaleX(0)}
-#ny-moment{position:absolute;left:50%;top:32%;width:min(75vw,780px);text-align:center;transform:translate(-50%,-50%);font:400 clamp(23px,min(4.4vw,6.9vh),66px)/1.08 var(--serif);letter-spacing:-.026em;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 15px #000c,0 1px 5px #040920}
+#ny-moment{position:absolute;left:50%;top:32%;width:min(75vw,780px);text-align:center;transform:translate(-50%,-50%);font:400 clamp(23px,min(4.4vw,6.9vh),66px)/1.08 var(--face);letter-spacing:-.026em;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 15px #000c,0 1px 5px #040920}
 #ny-moment[data-stage^=count]{font-size:clamp(72px,15vh,140px)}
 #ny-notice:not(:empty){position:absolute;bottom:40%;background:#081329dd;left:50%;width:max-content;max-width:90%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;text-align:center}
 #midnight dialog{pointer-events:auto;width:min(425px,94vw);max-height:min(92vh,92dvh);padding:32px;background:#111b32;color:inherit;border:1px solid #ffffff42;box-shadow:0 30px 100px #0008;border-radius:26px;overflow:auto}
@@ -66,7 +66,7 @@
 @media(max-width:375px){#ny-place{max-width:94px;overflow:hidden;text-overflow:ellipsis}}
 
 /* Keep the deck and antenna visible in the new closer compositions. */
-#ny-moment[data-stage^=count]{top:24%;font-variant-numeric:lining-nums}
+#ny-moment[data-stage^=count]{top:24%;font-variant-numeric:tabular-nums;letter-spacing:-.055em}
 #midnight.playing header{opacity:.82}
 #midnight.playing header:focus-within,#midnight.playing header:hover{opacity:1}
 @media(max-height:820px) and (orientation:landscape){
@@ -74,7 +74,7 @@
  #midnight #ny-title h1{font-size:clamp(26px,5.2vh,42px);margin:6px 0 12px}
 }
 @media(max-width:640px){
- #midnight h1{font-size:clamp(25px,8.4vw,38px)}
+ #midnight h1{font-size:clamp(24px,8vw,38px)}
 }
 @media(max-height:520px){
  #ny-moment[data-stage^=count]{top:34%;font-size:17vh}
@@ -95,13 +95,14 @@
 #midnight dialog h2{margin-bottom:18px}
 #ny-camera select{height:100%;width:100%;min-height:44px}
 #midnight dialog p{margin:10px 0 16px}
-#midnight #ny-moment[data-stage^=wish]{width:min(84vw,760px);font-size:clamp(23px,min(6.9vw,5.9vh),52px);line-height:1.16}
-#midnight #ny-moment[data-stage^=wish].long{font-size:clamp(19px,min(5.7vw,4.7vh),40px)}
+#midnight #ny-moment[data-stage=greeting]{font-size:clamp(18px,min(6.7vw,6.6vh),60px);letter-spacing:-.047em}
+#midnight #ny-moment[data-stage^=wish]{width:min(84vw,760px);font-size:clamp(22px,min(6.45vw,5.6vh),49px);line-height:1.21}
+#midnight #ny-moment[data-stage^=wish].long{font-size:clamp(18px,min(5.4vw,4.6vh),39px)}
 #ny-moment small:not(:empty){margin-bottom:14px;letter-spacing:.13em;line-height:1.4}
-#ny-moment em:not(:empty),#ny-letter em:not(:empty){display:block;font:italic .83em/1.2 var(--serif);color:var(--tone);margin-top:14px}
-#ny-moment[data-stage=year]{font-size:clamp(70px,16vw,180px);color:#ffdf9d;text-shadow:0 0 24px #ef974b}
-#ny-letter{font:400 clamp(22px,5.6vw,28px)/1.24 var(--serif);overflow-wrap:anywhere}
-#ny-letter h3{font:inherit;font-style:italic;color:var(--tone);margin:0 0 10px}
+#ny-moment em:not(:empty),#ny-letter em:not(:empty){display:block;font:500 .74em/1.3 var(--face);letter-spacing:-.015em;color:var(--tone);margin-top:14px}
+#ny-moment[data-stage=year]{font-size:clamp(70px,16vw,180px);letter-spacing:-.055em;color:#ffdf9d;text-shadow:0 0 24px #ef974b}
+#ny-letter{font:400 clamp(22px,5.6vw,28px)/1.32 var(--face);letter-spacing:-.02em;overflow-wrap:anywhere}
+#ny-letter h3{font:inherit;font-weight:500;color:var(--tone);margin:0 0 10px}
 #ny-letter blockquote{white-space:pre-wrap;margin:0}
 #midnight #ny-letter button{font:500 16px/1.2 var(--face);width:100%}
 #ny-letter #ny-again{margin-top:24px}
@@ -133,7 +134,8 @@
 @media(max-height:520px){
  #midnight #ny-title .secondary{margin:0}
  #midnight #ny-title h1,#midnight #ny-title small{display:none}
- #midnight #ny-moment[data-stage^=wish]{width:min(86vw,760px);font-size:clamp(16px,5.5vh,30px)}
+ #midnight #ny-moment[data-stage=greeting]{font-size:clamp(18px,min(6.7vw,6.6vh),60px);letter-spacing:-.047em}
+#midnight #ny-moment[data-stage^=wish]{width:min(86vw,760px);font-size:clamp(16px,5.5vh,30px)}
  #ny-moment em:not(:empty),#ny-moment small:not(:empty){margin:5px auto}
  #midnight #ny-title button{height:44px}
 }
@@ -154,7 +156,7 @@
 #ny-wait,#ny-progress{pointer-events:auto;width:fit-content;max-width:100%;margin:0 auto 16px;text-align:center;text-shadow:0 1px 6px #05081e}
 #ny-progress{display:flex;align-items:center;gap:16px;background:#0a0e1ed9;padding:5px 5px 5px 20px;border-radius:40px;position:relative;font:500 14px/1.2 var(--face);font-variant-numeric:tabular-nums}
 #midnight #ny-abort{height:44px}
-#ny-countdown,#ny-left{font:400 clamp(32px,8vw,62px)/1.2 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.025em;margin:14px auto;display:block;text-align:center;color:#ffe6b8}
+#ny-countdown,#ny-left{font:400 clamp(32px,8vw,62px)/1.2 var(--face);font-variant-numeric:tabular-nums;letter-spacing:-.025em;margin:14px auto;display:block;text-align:center;color:#ffe6b8}
 #midnight #ny-countdown{font-size:clamp(32px,8vw,46px)}
 #midnight dialog #ny-download,#midnight dialog #ny-share,#midnight dialog #ny-record,#midnight dialog #ny-arm,#midnight dialog #ny-rehearse{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:30px;font:500 16px/1.2 var(--face);letter-spacing:0}
 #midnight dialog #ny-download{background:#fffaf3;color:#121829;text-shadow:none}

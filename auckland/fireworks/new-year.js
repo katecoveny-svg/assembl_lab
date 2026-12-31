@@ -1,6 +1,6 @@
 import {createClock,nextMidnight,formatCountdown} from './clock.js?v=1'
 import {makeRecorder} from './recorder.js?v=1'
-import {paint} from './caption.js?v=1'
+import {paint} from './caption.js?v=2'
 import {createShow,towerSalute,towerCascade} from './new-year-show.js?v=3'
 
 import {clean,count,limits,encode,link,angle,plan} from './wish.js?v=1'
