@@ -148,8 +148,34 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  }
  let line=.5,place=null,home=null,slow=null,vessel=null,cabin=null,shown=-1
  const PLAIN={zoom:1,x:0,y:0,turn:0},straight=new T.Matrix4();let look=PLAIN
+ // Preserve the house as the focal point. Open slightly towards the tree
+ // only on the landscape approach, then rejoin the original indoor path.
+ function shoreFrame(k,u,aspect){
+  if(aspect<=1||u>=.34)return
+  const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+  const weight=ease((aspect-1)/.28)*(1-ease(u/.34))
+  k.yaw+=weight*.088
+  k.fov+=weight*(1.6+2.8*(1-ease((aspect-1.28)/.32)))
+ }
+ // At a quiet water view the reflected house changes much more slowly
+ // than the ripples. Cache only its off-screen image between small camera
+ // changes. Water shading, wind, main scene and temporal resolve still run
+ // every frame. Never reuse across a scroll, resize, zoom or loading change.
+ let reflection=null
+ function refreshWater(t,u,cam,look,mirror,ready){
+  const p=cam.position,r=cam.rotation,prev=reflection
+  if(u!==0||look.zoom!==1||look.turn||!ready()){
+   reflection=null;return true
+  }
+  if(prev&&t>prev.t&&t-prev.t<.070&&mirror.width===prev.w&&mirror.height===prev.h&&
+     Math.abs(r.y-prev.yaw)<.00065&&Math.abs(r.x-prev.pitch)<.0005&&
+     Math.abs(p.x-prev.x)+Math.abs(p.z-prev.z)<.022&&Math.abs(p.y-prev.y)<.007)return false
+  reflection={t,w:mirror.width,h:mirror.height,x:p.x,y:p.y,z:p.z,yaw:r.y,pitch:r.x}
+  return true
+ }
  function pose(t,u,dx,dy){
   const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
+  if(!lab&&!way)shoreFrame(k,u,w/h)
   cam.aspect=w/h;cam.fov=k.fov;line=k.line
   const reach=lerp(.35,1,first),sway=k.eye[1]>8?0:1,turn=trip.turn??.16
   cam.position.set(k.eye[0]+Math.cos(k.yaw)*dx*reach*(near*.9+.25)*sway,k.eye[1]+dy*.30*(near*.8+.2)*sway+Math.sin(t*.6)*.02*near,k.eye[2]-Math.sin(k.yaw)*dx*reach*(near*.9+.25)*sway)
@@ -303,9 +329,11 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   // Looking out at the sunset through a dark room, the glow of the lens would wash over everything.
   halo.strength.value=lean>1?0:.022*(lab?1:1-.75*smooth((u-2.4)/.3)*(1-smooth((u-3.7)/.15)))
   sea.step(t,dt)
-  dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*.5)}if(vessel)vessel.below.value=1;if(home)home.below.value=1
-  renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null);if(behind)renderer.backend.generateMipmaps(mirror.texture)
-  dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
+  if(!steady||lab||way||refreshWater(t,u,cam,look,mirror,ready)){
+   dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*.5)}if(vessel)vessel.below.value=1;if(home)home.below.value=1
+   renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null);if(behind)renderer.backend.generateMipmaps(mirror.texture)
+   dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
+  }
   pipe.render()
  }
  function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();steady?.dispose();pipe.dispose?.();renderer.dispose()}

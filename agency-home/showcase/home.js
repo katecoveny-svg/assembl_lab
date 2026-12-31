@@ -94,13 +94,14 @@ const NOTE='assembl-scene',keep=(on=true)=>{if(!low)return;try{on?localStorage.s
 const dropped=()=>{try{return Date.now()-localStorage.getItem(NOTE)<2592e5}catch{return false}}
 let risky=false
 addEventListener('pagehide',()=>{if(risky)keep(false)})
-async function open(){
- if(asked||navigator.connection?.saveData||calm.matches)return
+// Reduced motion starts on stills. Only a deliberate Play may override it for this visit.
+async function open(explicit=false){
+ if(asked||navigator.connection?.saveData||(calm.matches&&!explicit))return
  asked=true
  if(low&&dropped()){why='the last visit was dropped while the scene came in';return}
  risky=true;keep()
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=51'),import('./boat.js?v=10')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=35ebb65f89e1'),import('./boat.js?v=cb2385ede748')])
   const s=await m.opening(canvas,low,{at:()=>at??0,boat:()=>boat(low)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake();setTimeout(safe,4000)
@@ -108,13 +109,13 @@ async function open(){
 }
 
 const motion=$('motion')
-function setMotion(value){
+function setMotion(value,explicit=false){
  paused=value;body.classList.toggle('resting',value);body.classList.toggle('moving',!value);last=0
  motion.title=value?'Play motion':'Pause motion';motion.setAttribute('aria-label',motion.title)
- if(!value)open()
+ if(!value)open(explicit)
  measure();wake()
 }
-motion.onclick=()=>setMotion(!paused)
+motion.onclick=()=>setMotion(!paused,true)
 calm.addEventListener('change',()=>setMotion(calm.matches))
 listen({ticks:'.tools a,.try button,.chips button'})
 // The pictures over the box say their names in the line above them.
