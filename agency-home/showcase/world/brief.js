@@ -31,6 +31,8 @@ function exampleRoom(s,url){
 export function contact(go){
   const form=$('ask'),chips=[...form.querySelectorAll('.chip-btn')]
   const context=$('context'),box=$('buyer'),draft=$('draft'),body=$('copy-body')
+  // Only the homepage uses the new inbox. Never read a recipient from a deep link or draft.
+  const recipient=document.body.hasAttribute('data-tools-journey')?'assemblnz@outlook.com':'assembl@assembl.co.nz'
   let example=null,subject='assembl',previous=''
   for(const chip of chips)chip.addEventListener('click',()=>chip.setAttribute('aria-pressed',String(chip.getAttribute('aria-pressed')!=='true')))
   function route(){
@@ -127,7 +129,7 @@ export function contact(go){
     draft.showModal()
   })
   function syncEmail(){
-    $('mail-link').href='mailto:assembl@assembl.co.nz?subject='+encodeURIComponent('Project enquiry · '+subject)+'&body='+encodeURIComponent(body.value)
+    $('mail-link').href='mailto:'+recipient+'?subject='+encodeURIComponent('Project enquiry · '+subject)+'&body='+encodeURIComponent(body.value)
   }
   body.addEventListener('input',()=>{
     syncEmail()
