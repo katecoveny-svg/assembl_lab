@@ -118,6 +118,31 @@ html.quiet body>:is(header,footer,#launch){display:none!important}
 .q-sheet label{display:flex;justify-content:space-between;margin:10px 0 4px;font-size:15px;color:#33212f}.q-sheet input[type=range]{width:100%;accent-color:#21121f}
 .q-sheet aside{position:static!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;width:auto!important;color:#33212f;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .q-sheet :is(#caption,aside p){position:static;font-size:15px;color:#5f4f5b;margin:0 0 12px;text-shadow:none;max-width:none;text-align:left}
+/* A flat control strip keeps the full tour visible at 320 CSS pixels. */
+html.quiet .q-dock{
+  gap:4px;padding:6px;background:#faf7f2;
+  box-shadow:0 5px 24px rgb(4 13 22/.2);
+}
+html.quiet .q-dock button,html.quiet .q button.q-i{
+  width:48px;height:48px;background:none;box-shadow:none;translate:0;
+}
+html.quiet .q button.q-i{background:#faf7f2}
+html.quiet .q-mark{height:48px;padding-inline:18px}
+html.quiet .q-mark h1{font-size:15px}
+html.quiet .q-dock button>i{width:38px;height:38px;box-shadow:none}
+html.quiet .q-dock button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #352432;translate:0}
+html.quiet .q-dock button:focus-visible{outline:2px solid #352432;outline-offset:-2px}
+html.quiet .q-dock button:active{scale:.95}
+html.quiet .q-dock button:hover{background-color:#ede8e5}
+html.quiet .q-dock hr{width:1px;background:#d3c9c9;box-shadow:none;height:26px}
+html.quiet .q-line{font-size:15px;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 70px)}
+@media(max-width:380px){
+  html.quiet .q-mark{padding-inline:12px}
+  html.quiet .q-mark h1{font-size:13px}
+  html.quiet .q-dock{gap:3px}
+  html.quiet .q-dock button{width:46px;height:46px}
+  html.quiet .q-dock button>i{width:36px;height:36px}
+}
 </style>
 </head>
 <body>
