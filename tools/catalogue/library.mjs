@@ -99,7 +99,7 @@ export function rhythm(n) {
 }
 const spans = (n) => { let flip = false; return rhythm(n).flatMap((k) => (k === 2 ? ((flip = !flip) ? [7, 5] : [5, 7]) : Array(k).fill(12 / k)).map((s) => [s, k])); };
 
-/** Every tool as a picture with its name and one line. Links to the rooms inside a tool wait with the older pages, at the foot. */
+/** Every tool as a picture with its name and one line. Named tools within a family stay visible and searchable. Extra views remain in the index at the foot. */
 export function everything(data, { heading = 'h2' } = {}) {
   const list = entries(data);
   const gname = Object.fromEntries(data.groups.map((g) => [g.id, g.short || g.name]));
@@ -108,7 +108,10 @@ export function everything(data, { heading = 'h2' } = {}) {
   const rows = list.map((t, i) => {
     const anchor = linked.has(t.group) ? '' : ` id="shelf-${t.group}"`, [s, k] = size[i];
     linked.add(t.group);
-    return `<li class="lib-row" data-row${anchor} data-group="${t.group}" data-of="${k}" style="--s:${s}" data-text="${esc([t.title, t.promise, gname[t.group], ...(t.keywords || []), ...insideOf(data, t).map((a) => a.label)].join(' '))}">${tile(t, k === 2)}<div class="lib-row__body"><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p></div></li>`;
+    const children = data.tools.filter((child) => child.inside === t.slug);
+    const links = children.length ? `<p class="lib-row__also">${children.map((child) => `<a href="${esc(child.url)}">${esc(child.title)}</a>`).join('')}</p>` : '';
+    const search = [t, ...children].flatMap((tool) => [tool.title, tool.promise, gname[tool.group], ...(tool.keywords || []), ...(tool.also || []).map((a) => a.label)]);
+    return `<li class="lib-row" data-row${anchor} data-group="${t.group}" data-of="${k}" style="--s:${s}" data-text="${esc(search.join(' '))}">${tile(t, k === 2)}<div class="lib-row__body"><h3 class="lib-row__name"><a href="${t.url}">${esc(t.title)}</a></h3><p class="lib-row__line">${esc(t.promise)}</p>${links}</div></li>`;
   }).join('\n');
   const groups = data.groups.filter((g) => list.some((t) => t.group === g.id));
   const chips = [['all', 'All'], ...groups.map((g) => [g.id, g.short || g.name])].map(([id, label], i) => `<button class="lib-chip" type="button" data-filter="${id}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
@@ -126,10 +129,9 @@ ${rows}
   <p class="lib-all__none" data-none hidden>Nothing by that name. Try another word, or choose All.</p>
 </section>`;
 }
-const insideOf = (data, t) => [...data.tools.filter((x) => x.inside === t.slug).map((x) => ({ label: x.title, url: x.url })), ...(t.also || [])].filter((a, i, arr) => arr.findIndex((b) => b.url === a.url) === i);
 
 export function archive(data) {
-  const list = data.archive || [], rooms = entries(data).flatMap((t) => insideOf(data, t).map((a) => ({ ...a, note: t.title })));
+  const list = data.archive || [], rooms = data.tools.flatMap((t) => (t.also || []).map((a) => ({ ...a, note: t.title })));
   if (!list.length && !rooms.length) return '';
   const items = (l) => `<ul role="list">${l.map((a) => `<li>${a.url ? `<a href="${a.url}">${esc(a.title || a.label)}</a>` : esc(a.title)}${a.note ? `<span>${esc(a.note)}</span>` : ''}</li>`).join('')}</ul>`;
   return `<section class="lib-arch" id="archive" aria-labelledby="archive-h"><details><summary><h2 id="archive-h">Earlier versions</h2></summary>${rooms.length ? `<h3>Inside the tools</h3>${items(rooms)}` : ''}${list.length ? `<h3>Before these</h3>${items(list)}` : ''}</details></section>`;
