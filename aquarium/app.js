@@ -58,7 +58,7 @@ async function start(startPaused) {
   // Keep still views free of renderer, shader and simulation downloads.
   const [THREE, { OrbitControls }, tank] = await Promise.all([
     import('three/webgpu'), import('/aquarium/vendor/OrbitControls.js'),
-    import('/aquarium/tank.js?v=fish5'), import('three/tsl')
+    import('/aquarium/tank.js?v=fish6'), import('three/tsl')
   ]);
   const {
     TANK, STATE, uTime, uRippleCenter, uRippleTime, uSunTint, uDuskMix, uMoonMix, clampVal, getSubstrateHeight,

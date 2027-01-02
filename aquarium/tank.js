@@ -11,7 +11,7 @@ import {
   Fn, uniform, uv, positionLocal, positionWorld, normalWorld, modelPosition,
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
   pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture,
-  floor, fract, mod, cross, sign, dFdx, dFdy, positionView, positionViewDirection, normalView
+  attribute, floor, fract, mod, cross, sign, dFdx, dFdy, positionView, positionViewDirection, normalView
 } from 'three/tsl';
 import { ball, boulder, stoneSkin, barkSkin, moss, noise } from './stone.js?v=2';
 
@@ -774,6 +774,9 @@ function buildHardscape(scene, mobile = false) {
 // =========================================================================
 // Merge multiple BufferGeometries keeping strictly 3 attributes (position, normal, uv)
 // for Apple Metal WGSL <= 5 vertex buffer compatibility.
+// Lean a surface by how much a height (metres) changes from one point of the screen to the next (after Mikkelsen).
+const raisedBy = height => Fn(() => { const n = normalize(normalView), p = positionView, h = height.toVar(), px = dFdx(p), py = dFdy(p), A = cross(py, n), B = cross(n, px), t = dot(px, A); return normalize(n.mul(abs(t).max(1e-12)).sub(sign(t).mul(A.mul(dFdx(h)).add(B.mul(dFdy(h)))))); })();
+
 function mergeGeos(geos) {
   let totalVerts = 0;
   let totalIdx = 0;
@@ -785,6 +788,7 @@ function mergeGeos(geos) {
   const norm = new Float32Array(totalVerts * 3);
   const uvs = new Float32Array(totalVerts * 2);
   const idx = new Uint32Array(totalIdx);
+  const leafy = geos.some(g => g.attributes.along), along = leafy && new Float32Array(totalVerts).fill(-1); // how far along its own leaf; -1 on a stem
 
   let vOff = 0, iOff = 0;
   for (const g of geos) {
@@ -795,6 +799,7 @@ function mergeGeos(geos) {
     pos.set(p.array, vOff * 3);
     norm.set(n.array, vOff * 3);
     uvs.set(u.array, vOff * 2);
+    if (g.attributes.along) along.set(g.attributes.along.array, vOff);
     if (g.index) {
       const gi = g.index.array;
       for (let k = 0; k < gi.length; k++) idx[iOff + k] = gi[k] + vOff;
@@ -810,6 +815,7 @@ function mergeGeos(geos) {
   merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  if (leafy) merged.setAttribute('along', new THREE.BufferAttribute(along, 1));
   merged.setIndex(new THREE.BufferAttribute(idx, 1));
   return merged;
 }
@@ -821,7 +827,7 @@ function buildAquaticFlora(scene, mobile = false) {
   // Sculpted 3D arched, V-folded/cupped botanical leaf (anchored at origin, grows along +Z)
   // uv.y encodes normalized stem height when stamped onto a sprig (or leaf length if standalone)
   function createCurved3DLeaf(length, maxHalfW, archDrop, vFold, segsL = 4, shapeType = 'lanceolate', waveAmp = 0.0) {
-    const pos = [], uvs = [], idx = [];
+    const pos = [], uvs = [], idx = [], along = [];
     for (let i = 0; i <= segsL; i++) {
       const t = i / segsL;
       let wFrac;
@@ -833,7 +839,7 @@ function buildAquaticFlora(scene, mobile = false) {
         wFrac = Math.sin(Math.pow(t, 0.80) * Math.PI);
       } else {
         // Lanceolate (Rotala)
-        wFrac = Math.sin(Math.pow(t, 0.85) * Math.PI);
+        wFrac = Math.pow(Math.sin(Math.pow(t, 0.85) * Math.PI), 0.82);
       }
       const w = Math.max(0.00015, wFrac * maxHalfW);
       const z = t * length;
@@ -844,7 +850,7 @@ function buildAquaticFlora(scene, mobile = false) {
       pos.push(-w, yArch + vFold * wFrac + wave, z);
       pos.push(0,  yArch, z);
       pos.push(w,  yArch + vFold * wFrac - wave, z);
-      uvs.push(0.0, t, 0.5, t, 1.0, t);
+      uvs.push(0.0, t, 0.5, t, 1.0, t); along.push(t, t, t);
 
       if (i < segsL) {
         const r = i * 3, n = (i + 1) * 3;
@@ -854,6 +860,7 @@ function buildAquaticFlora(scene, mobile = false) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute('along', new THREE.Float32BufferAttribute(along, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     return geo;
@@ -935,7 +942,7 @@ function buildAquaticFlora(scene, mobile = false) {
 
       for (let l = 0; l < leavesPerNode; l++) {
         const leaf = createCurved3DLeaf(
-          0.019 * leafScale, 0.0044 * leafScale, 0.0042 * leafScale, 0.0014 * leafScale, 3, 'lanceolate'
+          0.019 * leafScale, 0.0044 * leafScale, 0.0042 * leafScale, 0.0014 * leafScale, mobile ? 3 : 6, 'lanceolate'
         );
         // Encode normalized stem height into uv.y for root-to-tip AO & color gradient
         const uAttr = leaf.attributes.uv;
@@ -956,7 +963,7 @@ function buildAquaticFlora(scene, mobile = false) {
     const tipX = Math.sin(Math.PI * 0.85) * bendX;
     const tipZ = Math.sin(Math.PI * 0.85) * bendZ;
     for (let c = 0; c < 5; c++) {
-      const crown = createCurved3DLeaf(0.011, 0.0032, 0.0022, 0.0011, 3, 'lanceolate');
+      const crown = createCurved3DLeaf(0.011, 0.0032, 0.0022, 0.0011, mobile ? 3 : 6, 'lanceolate');
       const uAttr = crown.attributes.uv;
       for (let k = 0; k < uAttr.count; k++) uAttr.setY(k, 1.0);
       const m = new THREE.Matrix4()
@@ -971,6 +978,14 @@ function buildAquaticFlora(scene, mobile = false) {
 
   const rotalaSprigGeo = buildRotalaSprigGeo(0.22, 0.010, 0.005);
 
+  // A leaf up close: a pale rib down the middle, finer veins running out from it to the edge, and the thin skin between them letting the lamp through.
+  const veined = () => {
+    const t = attribute('along', 'float'), c = uv().x.sub(.5).mul(2), leaf = smoothstep(-.02, 0, t), px = max(abs(dFdx(c)), abs(dFdy(c))), fine = smoothstep(.55, .12, px).mul(leaf);
+    const rib = exp(pow(c.div(px.mul(.6).add(.055)), 2).negate()).mul(fine), run = t.mul(7.5).sub(abs(c).mul(2.3)), vein = smoothstep(.14, .0, abs(fract(run).sub(.5))).mul(smoothstep(.02, .2, abs(c))).mul(smoothstep(.20, .05, px)).mul(leaf);
+    return { tone: rib.mul(.55).add(vein.mul(.20)).add(1).mul(smoothstep(.55, 1, abs(c)).mul(.16).mul(fine).oneMinus()), lets: rib.mul(.55).add(vein.mul(.30)).oneMinus().mul(smoothstep(.0, .9, abs(c)).mul(.35).add(.9)), normal: raisedBy(rib.mul(.00022).add(vein.mul(.00007)).negate()) };
+  };
+  const leafLook = veined();
+
   // Rotala 'Green' Material: deep forest emerald base -> chlorophyll green -> sunlit chartreuse-lime tips
   const rotalaGreenMat = new THREE.MeshStandardNodeMaterial({
     roughness: 0.56, metalness: 0.0, side: THREE.DoubleSide
@@ -983,9 +998,10 @@ function buildAquaticFlora(scene, mobile = false) {
     const tipCol  = vec3(0.557, 0.761, 0.227); // #8ec23a
     const grad = mix(mix(baseCol, midCol, smoothstep(float(0.0), float(0.58), h)), tipCol, smoothstep(float(0.55), float(1.0), h));
     const ao = mix(float(0.26), float(1.0), smoothstep(float(0.0), float(0.75), h));
-    return grad.mul(ao);
+    return grad.mul(ao).mul(leafLook.tone);
   })();
-  rotalaGreenMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.26, 0.52, 0.12), 0.18)();
+  rotalaGreenMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.30, 0.56, 0.10), 0.18)().mul(leafLook.lets);
+  rotalaGreenMat.normalNode = leafLook.normal; rotalaGreenMat.roughness = .40;
 
   // Rotala 'H'ra' Material: deep forest base -> lush olive-green -> warm coral-apricot/salmon-rose tips
   const rotalaHraMat = new THREE.MeshStandardNodeMaterial({
@@ -999,9 +1015,10 @@ function buildAquaticFlora(scene, mobile = false) {
     const tipCol  = vec3(0.831, 0.412, 0.271); // #d46945 warm coral-apricot
     const grad = mix(mix(baseCol, midCol, smoothstep(float(0.0), float(0.52), h)), tipCol, smoothstep(float(0.48), float(1.0), h));
     const ao = mix(float(0.26), float(1.0), smoothstep(float(0.0), float(0.75), h));
-    return grad.mul(ao);
+    return grad.mul(ao).mul(leafLook.tone);
   })();
-  rotalaHraMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.58, 0.26, 0.14), 0.18)();
+  rotalaHraMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.62, 0.25, 0.12), 0.18)().mul(leafLook.lets);
+  rotalaHraMat.normalNode = leafLook.normal; rotalaHraMat.roughness = .40;
 
   // Pack 130 Rotala 'Green' + 55 Rotala 'H'ra' sprigs into scissor-trimmed domed Amano hedges
   const greenHedgeMats = [];
@@ -1662,7 +1679,7 @@ function tetraSkin() {
     const mouth = bell(s, u.sub(.955).mul(-1.6).add(.60), .035).mul(smoothstep(.935, .965, u)); return c.mul(gill.mul(.55).oneMinus()).mul(mouth.mul(.72).oneMinus());
   })();
   const metal = clamp(silver.mul(.74).add(line.mul(.5)), 0, .9).mul(thin.mul(.9).oneMinus()), rough = clamp(float(.30).add(lot.sub(.5).mul(.20).mul(fine)).add(rim.mul(fine).mul(.22)).add(silver.oneMinus().mul(.12)), .14, .8);
-  const normal = Fn(() => { const n = normalize(normalView), p = positionView, h = dome.add(lot.mul(.55).mul(x)).mul(fine).mul(.000075), px = dFdx(p), py = dFdy(p), A = cross(py, n), B = cross(n, px), t = dot(px, A); return normalize(n.mul(abs(t).max(1e-12)).sub(sign(t).mul(A.mul(dFdx(h)).add(B.mul(dFdy(h)))))); })();
+  const normal = raisedBy(dome.add(lot.mul(.55).mul(x)).mul(fine).mul(.000075));
   return { colour, metal, rough, normal };
 }
 
