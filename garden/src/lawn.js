@@ -1,12 +1,25 @@
 // The ground: a mown lawn, the beds cut into it, and paving. What has been painted is kept as a map; the ground and every blade of grass look themselves up in it.
 import * as THREE from 'three/webgpu'
 import { Fn, uniform, attribute, texture, vec2, vec3, vec4, float, instanceIndex, mix, smoothstep, max, min, clamp, pow, abs, sin, cos, dot, normalize, length, floor, fract, varying, vertexStage, positionGeometry, normalGeometry, cameraPosition, reflect, step, If, Discard } from 'three/tsl'
-import { load, picture, wild, noise, fbm, hash, U, SUN, SUNLIGHT, LAWN, haze } from './kit.js'
+import { load, picture, smooth, wild, noise, fbm, hash, U, SUN, SUNLIGHT, LAWN, haze } from './kit.js'
 import { BOX } from './air.js'
 // where nothing can be planted: the house, its deck and the steps
 export const HARD = [[-.05, -9, 11.47, 7.75], [-1.23, -9, 0, 11.64], [-.05, 7.7, 5.09, 11.64], [5, 7.7, 11.4, 9.18], [-.36, 11.6, 4.26, 12.05], [6.09, 9.1, 10.91, 9.6]], EDGE = { x0: -4.7, x1: 14.7, z0: -3, z1: 27.4 }
 export const blocked = (x, z, m = 0) => x < EDGE.x0 + m || x > EDGE.x1 - m || z > EDGE.z1 - m || z < EDGE.z0 || HARD.some(([a, b, c, d]) => x > a - m && x < c + m && z > b - m && z < d + m)
-const rand = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }, soft = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (rand(i, j) * (1 - u) + rand(i + 1, j) * u) * (1 - v) + (rand(i, j + 1) * (1 - u) + rand(i + 1, j + 1) * u) * v }, cloud = (x, y) => soft(x, y) * .53 + soft(x * 2.1 + 7, y * 2.1 + 3) * .27 + soft(x * 4.3 + 1, y * 4.3 + 9) * .13 + soft(x * 9.1, y * 9.1) * .07
+const rand = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }
+// One fixed lattice for all scales. Reuse its corners rather than hashing
+// the neighbours for every 5 cm sample on a phone.
+function pastureNoise () {
+  const grid = new Float32Array(256 * 256)
+  for (let k = 0; k < grid.length; k++) grid[k] = rand(k & 255, k >> 8)
+  return (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j
+    const u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b)
+    const left = i & 255, right = (i + 1) & 255, top = (j & 255) * 256, bottom = ((j + 1) & 255) * 256
+    return (grid[top + left] * (1 - u) + grid[top + right] * u) * (1 - v) +
+      (grid[bottom + left] * (1 - u) + grid[bottom + right] * u) * v
+  }
+}
 // A tile of flattened leaves beneath the standing blades. Draw into a single byte
 // per texel once, wrapping the strokes at both edges. Mips preserve their average
 // brightness when a whole tuft fits in a pixel, including at grazing angles.
@@ -43,33 +56,61 @@ export async function lawn (sun, air, { small = false } = {}) {
   // ---- what is painted: how far inside a bed each place is, how far inside the paving, and whether there is a deck over it
   const C = .05, nx = Math.round(BOX.w / C), nz = Math.round(BOX.d / C), map = new Uint8Array(nx * nz * 4), sheet = new THREE.DataTexture(map, nx, nz, THREE.RGBAFormat); sheet.minFilter = sheet.magFilter = THREE.LinearFilter; sheet.colorSpace = THREE.NoColorSpace
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) { map[k] = 255; map[k + 1] = 255; map[k + 2] = blocked(BOX.x0 + (i + .5) * C, BOX.z0 + (j + .5) * C, -.02) ? 255 : 0; map[k + 3] = 255 } sheet.needsUpdate = true
-  // Encode growth as well as colour. Damp edges escape the mower and grow
-  // longer and darker. The lawn's ground and upright blades share this map.
-  const tint = new Uint8Array(nx * nz * 4), leaves = undergrowth()
+  // From above, the eye resolves the lay of the cut and changes in the
+  // sward long before it can distinguish the blades. Encode dryness, light,
+  // signed lean and growth together for the ground and all standing tufts.
+  const tint = new Uint8Array(nx * nz * 4), leaves = undergrowth(), field = pastureNoise()
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) {
     const x = BOX.x0 + (i + .5) * C, z = BOX.z0 + (j + .5) * C
-    const broad = cloud(x * .35 + 3, z * .35), patch = cloud(x * 1.47, z * 1.47 + 5)
-    const tuft = soft(x * 7.1, z * 7.1), drift = soft(x * .27, z * .22)
-    const lane = Math.tanh(2 * Math.sin((x + z * .18 + drift * .29) * Math.PI / .87))
+    // Warp the larger patches around neighbouring tufts. Rotate the scales
+    // independently to avoid a visible grid in the plan view.
+    const tuft = field(x * 5.4 + z * 3.9, z * 5.4 - x * 3.9)
+    const patch = field(x * 1.4 - z * .72 + tuft * .22, z * 1.4 + x * .72 + 37)
+    const curl = field(x * .71 + z * .3, z * .71 - x * .3 + 54) - .5
+    const u = x + .91 * curl + .35 * patch, v = z + .8 * patch + .17 * tuft
+    const bank = field(u * .12 - v * .21 + 75, v * .12 + u * .21)
+    const broad = field(u * .38 + v * .14, v * .38 - u * .14 + 61)
     const toFence = Math.min(x - EDGE.x0, EDGE.x1 - x, EDGE.z1 - z)
     const fringe = Math.max(0, 1 - Math.abs(toFence) / (.12 + .21 * patch + .08 * tuft)) ** 2
-    const dry = Math.min(1, Math.max(0, (broad * .58 + patch * .18 + tuft * .24 - .29) * 1.45 - fringe))
-    // Thinner growth below the deck edge and around the two steps.
-    let distance = 2
+    let distance = 4
     for (const [x0, z0, x1, z1] of HARD) {
       const dx = Math.max(0, x0 - x, x - x1), dz = Math.max(0, z0 - z, z - z1)
       distance = Math.min(distance, dx * dx + dz * dz)
     }
     const skirt = Math.exp(-distance * 22)
-    const l = (1 + .058 * lane + (tuft - .5) * .32 + (patch - .5) * .09) * (1 - fringe * .34) * (1 - skirt * .53)
-    tint[k] = Math.sqrt((.055 + .042 * dry) * l) * 255 + .5
-    tint[k + 1] = Math.sqrt((.091 + .028 * dry) * l) * 255 + .5
-    tint[k + 2] = Math.sqrt((.030 + .009 * dry) * l) * 255 + .5
-    tint[k + 3] = Math.min(255, 66 + 84 * patch + 56 * tuft + 162 * fringe - dry * 63)
+    // Overlapping sweeps, followed by a pass around the deck and perimeter.
+    // The cutter wanders a few centimetres. In short or worn grass the lay fades.
+    const edge = Math.min(toFence, Math.sqrt(distance))
+    const drift = field(x * .52 + 7, z * .23)
+    const cross = x * .96 + (z - 18) * .26 + .016 * (z - 18) ** 2 + .19 * drift
+    const swath = cross / .74 + .24 * field(cross * .41, 31) + .075 * (patch - .5)
+    const turn = smooth(.57, 1.23, edge + curl * .23)
+    const lane = Math.tanh(1.65 * Math.sin(swath * Math.PI)) * turn +
+      .65 * Math.sin((edge + patch * .075) * Math.PI / .61) * (1 - turn)
+    // Worn threshold, pockets of seeding rye and longer damp fence edges.
+    const feet = Math.exp(-((x - 2.6 + .5 * curl) ** 2 * .95 + (z - 12.05) ** 2 * .87))
+    const wear = feet * (.49 + .51 * patch)
+    const dry = smooth(.20, .92, .35 * bank + .27 * broad + .21 * patch + .17 * tuft +
+      .17 * curl + .37 * wear - .18 * fringe - .11 * (1 - smooth(0, 2, toFence)))
+    const light = (1 + .21 * (bank - .5) + .19 * (broad - .5) + .20 * (patch - .5) + .36 * (tuft - .5)) *
+      (1 - fringe * .34) * (1 - skirt * .53)
+    const lean = lane * (.58 + .54 * drift + .37 * curl) * (1 - dry * .31 - fringe * .65) * (1 - wear)
+    tint[k] = dry * 255 + .5
+    tint[k + 1] = light * 150 + .5
+    tint[k + 2] = 128 + 111 * Math.min(1, Math.max(-1, lean))
+    tint[k + 3] = Math.min(255, Math.max(18, 92 + 69 * patch + 52 * tuft + 162 * fringe - dry * 78 - wear * 43))
   }
   const green = new THREE.DataTexture(tint, nx, nz, THREE.RGBAFormat); green.minFilter = THREE.LinearMipmapLinearFilter; green.magFilter = THREE.LinearFilter; green.generateMipmaps = true; green.anisotropy = 8; green.colorSpace = THREE.NoColorSpace; green.needsUpdate = true
   const [gx, gz, gc, gn, gm] = lit.meta.grid, two = src => { const d = new Uint8Array(gn * gm * 4); for (let i = 0; i < gn * gm; i++) { d[i * 4] = src[i * 3]; d[i * 4 + 1] = src[i * 3 + 1]; d[i * 4 + 2] = src[i * 3 + 2]; d[i * 4 + 3] = 255 } const t = new THREE.DataTexture(d, gn, gm, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return texture(t) }, tS = two(lit.s), tB = two(lit.b), at = p => p.xz.sub(vec2(gx, gz)).div(vec2(gn * gc, gm * gc)), sq = c => c.mul(c).mul(lit.meta.top)
   const uvOf = p => p.xz.sub(vec2(BOX.x0, BOX.z0)).div(vec2(BOX.w, BOX.d)), painted = texture(sheet), greens = texture(green), UP = vec3(0, 1, 0)
+  // Under a high camera most contrast comes from the sun. Looking along
+  // the grass, the flattened blades catch light differently on opposing passes.
+  const turfColour = (g, eye) => {
+    const dry = g.r, lay = g.b.sub(128 / 255).mul(255 / 111)
+    const light = g.g.mul(255 / 150).mul(lay.mul(eye.z.mul(.046).add(.106)).add(1))
+    return mix(vec3(.048, .085, .039), vec3(.094, .112, .041), dry)
+      .add(vec3(.042, .024, .012).mul(smoothstep(.72, 1, dry))).mul(light)
+  }
   // light on the flat: what the sky and the walls give it, less what the planting keeps off
   const level = (p, vary) => { const inn = smoothstep(.5, .48, max(abs(at(p).x.sub(.5)), abs(at(p).y.sub(.5)))), s = mix(vec3(.46, .54, .78), sq(tS.sample(at(p)).level(0).rgb), inn), b = mix(vec3(.03, .03, .02), sq(tB.sample(at(p)).level(0).rgb), inn), k = air.shade(p); return { quick: s.add(b).mul(k), back: b.mul(k) } }
   const hole = uniform(new THREE.Vector4(0, -400, 0, 0)), m = new THREE.MeshBasicNodeMaterial(); m.fog = false; const vp = varying(positionGeometry)
@@ -84,7 +125,8 @@ export async function lawn (sun, air, { small = false } = {}) {
     const fleck = leaves.sample(vec2(q.x.mul(.164).add(q.y.mul(.037)), q.y.mul(.228))).r
     const speck = noise(q.mul(28).add(q.yx.mul(5.7))).sub(.5)
     const grain = down.mul(.73).add(across.mul(.52)).add(fleck.mul(1.26)).add(speck.mul(.48))
-    const thatch = mix(g.rgb.mul(g.rgb).mul(grain), so.mul(vec3(.32, .36, .31)), .09)
+    const dye = turfColour(g, normalize(cameraPosition.sub(p)))
+    const thatch = mix(dye.mul(grain), so.mul(vec3(.32, .36, .31)), .09)
     const off = mix(vec3(.050, .088, .027), vec3(.123, .165, .048), smoothstep(.28, .70, fbm(q.mul(.13)))).mul(fbm(q.mul(1.1)).mul(.8).add(.60)).mul(grain)
     // Blend to the unmown grass behind the open cutaway. The planting
     // mask remains hard-edged and paint never crosses the boundary.
@@ -118,20 +160,21 @@ export async function lawn (sun, air, { small = false } = {}) {
     const wave = sin(U.time.mul(1.65).sub(s.x.mul(1.3)).add(s.y.mul(.84)))
     const ripple = sin(U.time.mul(3.7).sub(s.x.mul(4.9)).sub(s.y.mul(2.9)).add(r2.mul(1.8)))
     const breeze = wave.mul(.0052).add(ripple.mul(.002)).mul(U.wind)
+    const lay = turf.b.sub(128 / 255).mul(255 / 111)
     const tip = b.z.mul(b.z).mul(cut)
     const p = root.add(vec3(
       x.add(b.x.mul(ca).sub(b.y.mul(sa)).mul(wide)).add(tip.mul(breeze.add(.005))),
       v.y.mul(cut),
-      z.add(b.x.mul(sa).add(b.y.mul(ca)).mul(wide)).add(tip.mul(breeze.mul(.43).add(turf.a.sub(.45).mul(.026))))
+      z.add(b.x.mul(sa).add(b.y.mul(ca)).mul(wide)).add(tip.mul(breeze.mul(.43).add(turf.a.sub(.45).mul(.020)).add(lay.mul(.010))))
     ))
     gm_.positionNode = mix(root.sub(vec3(0, .3, 0)), p, step(.02, tall))
-    const face = normalize(vec3(sa.mul(b.w.sub(.5)).mul(1.16).add(breeze.mul(b.z).mul(19)), 1, ca.mul(b.w.sub(.5)).mul(1.16)))
+    const face = normalize(vec3(sa.mul(b.w.sub(.5)).mul(1.16).add(breeze.mul(b.z).mul(19)), 1, ca.mul(b.w.sub(.5)).mul(1.16).add(lay.mul(.10))))
     const l = level(root), quick = vertexStage(l.quick), back = vertexStage(l.back)
     const g_ = vertexStage(turf), vq = varying(p), vn = varying(face), t = varying(b.z), one = varying(hash(s.mul(53.1).add(b.w.mul(9))))
     gm_.colorNode = Fn(() => {
       const n = normalize(vn), v_ = normalize(cameraPosition.sub(vq))
       const straw = smoothstep(.91, 1, one).mul(t).mul(g_.a.oneMinus())
-      const c = g_.rgb.mul(g_.rgb).mul(mix(.61, 1.44, one)).mul(mix(vec3(1), vec3(2.20, 1.30, .92), straw))
+      const c = turfColour(g_, v_).mul(mix(.61, 1.44, one)).mul(mix(vec3(1), vec3(2.20, 1.30, .92), straw))
       const dep = mix(.32, 1.39, t), V = sun.open(vq, UP, { lift: .02 })
       const amb = mix(quick, U.sky.mul(max(dot(n, U.way), 0)).mul(V).add(back), U.still)
       const sh = sun.at(vq, UP, { lift: .02, taps: small ? 1 : 4 }), nl = max(dot(n, S), 0)
