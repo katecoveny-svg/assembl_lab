@@ -7,14 +7,66 @@ import { BOX } from './air.js'
 export const HARD = [[-.05, -9, 11.47, 7.75], [-1.23, -9, 0, 11.64], [-.05, 7.7, 5.09, 11.64], [5, 7.7, 11.4, 9.18], [-.36, 11.6, 4.26, 12.05], [6.09, 9.1, 10.91, 9.6]], EDGE = { x0: -4.7, x1: 14.7, z0: -3, z1: 27.4 }
 export const blocked = (x, z, m = 0) => x < EDGE.x0 + m || x > EDGE.x1 - m || z > EDGE.z1 - m || z < EDGE.z0 || HARD.some(([a, b, c, d]) => x > a - m && x < c + m && z > b - m && z < d + m)
 const rand = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }, soft = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (rand(i, j) * (1 - u) + rand(i + 1, j) * u) * (1 - v) + (rand(i, j + 1) * (1 - u) + rand(i + 1, j + 1) * u) * v }, cloud = (x, y) => soft(x, y) * .53 + soft(x * 2.1 + 7, y * 2.1 + 3) * .27 + soft(x * 4.3 + 1, y * 4.3 + 9) * .13 + soft(x * 9.1, y * 9.1) * .07
+// A tile of flattened leaves beneath the standing blades. Draw into a single byte
+// per texel once, wrapping the strokes at both edges. Mips preserve their average
+// brightness when a whole tuft fits in a pixel, including at grazing angles.
+function undergrowth () {
+  const n = 512, bits = new Uint8Array(n * n).fill(65)
+  let seed = 8162
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
+  const at = (x, y) => (x & (n - 1)) + (y & (n - 1)) * n
+  for (let i = 0; i < 14500; i++) {
+    const x = random() * n, y = random() * n, lay = random() * Math.PI * 2
+    for (let j = 0; j < 4; j++) {
+      const a = lay + (random() - .5) * 3.8, dx = Math.cos(a), dy = Math.sin(a)
+      const reach = 4 + random() * 10, tone = 59 + random() * 121
+      for (let t = 0; t < reach; t++) {
+        const u = Math.floor(x + dx * t), v = Math.floor(y + dy * t), h = t / reach
+        const k = at(u + 1, v - 1)
+        bits[k] *= .78
+        bits[at(u, v)] = tone * (.78 + .58 * h)
+      }
+    }
+  }
+  const tile = new THREE.DataTexture(bits, n, n, THREE.RedFormat)
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping
+  tile.minFilter = THREE.LinearMipmapLinearFilter
+  tile.magFilter = THREE.LinearFilter
+  tile.generateMipmaps = true
+  tile.anisotropy = 4
+  tile.needsUpdate = true
+  return texture(tile)
+}
+
 export async function lawn (sun, air, { small = false } = {}) {
   const [lit, bark, soil] = await Promise.all([load('lawn'), picture('mulch'), picture('soil')]), S = vec3(...SUN.toArray()), L = vec3(...SUNLIGHT.toArray()), group = new THREE.Group()
   // ---- what is painted: how far inside a bed each place is, how far inside the paving, and whether there is a deck over it
   const C = .05, nx = Math.round(BOX.w / C), nz = Math.round(BOX.d / C), map = new Uint8Array(nx * nz * 4), sheet = new THREE.DataTexture(map, nx, nz, THREE.RGBAFormat); sheet.minFilter = sheet.magFilter = THREE.LinearFilter; sheet.colorSpace = THREE.NoColorSpace
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) { map[k] = 255; map[k + 1] = 255; map[k + 2] = blocked(BOX.x0 + (i + .5) * C, BOX.z0 + (j + .5) * C, -.02) ? 255 : 0; map[k + 3] = 255 } sheet.needsUpdate = true
-  // ---- the colour of the grass, place by place: mown in lanes, dry in patches, a little clover
-  const tint = new Uint8Array(nx * nz * 4); for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) { const x = i * C, z = j * C, lane = Math.sin((x + (cloud(x * .3, z * .2) - .5) * .5) / .56 * Math.PI), big = cloud(x * .34 + 3, z * .34), mid = cloud(x * 1.7 + 11, z * 1.7 + 5), dry = Math.max(0, big * .62 + mid * .38 - .50) * 2.3, cl = Math.max(0, cloud(x * .9 + 40, z * .9 + 20) - .60) * 3.2, l = 1 + .055 * Math.tanh(lane * 3) + (soft(x * 7, z * 7) - .5) * .16
-    const c = [.092 + .078 * dry - .010 * cl, .140 + .040 * dry - .002 * cl, .046 + .026 * dry + .001 * cl]; for (let q = 0; q < 3; q++) tint[k + q] = Math.min(255, Math.sqrt(c[q] * l) * 255 + .5); tint[k + 3] = Math.min(255, 128 + 127 * (soft(x * 3.1, z * 3.1) - .5) * 1.6) }
+  // Encode growth as well as colour. Damp edges escape the mower and grow
+  // longer and darker. The lawn's ground and upright blades share this map.
+  const tint = new Uint8Array(nx * nz * 4), leaves = undergrowth()
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) {
+    const x = BOX.x0 + (i + .5) * C, z = BOX.z0 + (j + .5) * C
+    const broad = cloud(x * .35 + 3, z * .35), patch = cloud(x * 1.47, z * 1.47 + 5)
+    const tuft = soft(x * 7.1, z * 7.1), drift = soft(x * .27, z * .22)
+    const lane = Math.tanh(2 * Math.sin((x + z * .18 + drift * .29) * Math.PI / .87))
+    const toFence = Math.min(x - EDGE.x0, EDGE.x1 - x, EDGE.z1 - z)
+    const fringe = Math.max(0, 1 - Math.abs(toFence) / (.12 + .21 * patch + .08 * tuft)) ** 2
+    const dry = Math.min(1, Math.max(0, (broad * .58 + patch * .18 + tuft * .24 - .29) * 1.45 - fringe))
+    // Thinner growth below the deck edge and around the two steps.
+    let distance = 2
+    for (const [x0, z0, x1, z1] of HARD) {
+      const dx = Math.max(0, x0 - x, x - x1), dz = Math.max(0, z0 - z, z - z1)
+      distance = Math.min(distance, dx * dx + dz * dz)
+    }
+    const skirt = Math.exp(-distance * 22)
+    const l = (1 + .058 * lane + (tuft - .5) * .32 + (patch - .5) * .09) * (1 - fringe * .34) * (1 - skirt * .53)
+    tint[k] = Math.sqrt((.055 + .042 * dry) * l) * 255 + .5
+    tint[k + 1] = Math.sqrt((.091 + .028 * dry) * l) * 255 + .5
+    tint[k + 2] = Math.sqrt((.030 + .009 * dry) * l) * 255 + .5
+    tint[k + 3] = Math.min(255, 66 + 84 * patch + 56 * tuft + 162 * fringe - dry * 63)
+  }
   const green = new THREE.DataTexture(tint, nx, nz, THREE.RGBAFormat); green.minFilter = THREE.LinearMipmapLinearFilter; green.magFilter = THREE.LinearFilter; green.generateMipmaps = true; green.anisotropy = 8; green.colorSpace = THREE.NoColorSpace; green.needsUpdate = true
   const [gx, gz, gc, gn, gm] = lit.meta.grid, two = src => { const d = new Uint8Array(gn * gm * 4); for (let i = 0; i < gn * gm; i++) { d[i * 4] = src[i * 3]; d[i * 4 + 1] = src[i * 3 + 1]; d[i * 4 + 2] = src[i * 3 + 2]; d[i * 4 + 3] = 255 } const t = new THREE.DataTexture(d, gn, gm, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return texture(t) }, tS = two(lit.s), tB = two(lit.b), at = p => p.xz.sub(vec2(gx, gz)).div(vec2(gn * gc, gm * gc)), sq = c => c.mul(c).mul(lit.meta.top)
   const uvOf = p => p.xz.sub(vec2(BOX.x0, BOX.z0)).div(vec2(BOX.w, BOX.d)), painted = texture(sheet), greens = texture(green), UP = vec3(0, 1, 0)
@@ -24,24 +76,69 @@ export async function lawn (sun, air, { small = false } = {}) {
   m.colorNode = Fn(() => {
     If(abs(vp.x.sub(hole.x)).lessThan(hole.z).and(abs(vp.z.sub(hole.y)).lessThan(hole.w)), () => { Discard() })
     const p = vp, q = p.xz, u = uvOf(p), inside = step(max(abs(u.x.sub(.5)), abs(u.y.sub(.5))), .4995), d = painted.sample(u).level(0), bed = d.r.sub(.5).mul(.8), g = greens.sample(u), n = UP.toVar(), l = level(p)
-    const mu = wild(bark, q.div(1.15)).rgb, so = wild(soil, q.div(1.5)).rgb, thatch = mix(g.rgb.mul(g.rgb).mul(small ? 1.0 : .74).mul(noise(q.mul(small ? 26 : 41)).mul(.5).add(noise(q.mul(small ? 61 : 97)).mul(.4)).add(.55)).mul(small ? vec3(1, 1.03, .82) : vec3(1)), so.mul(vec3(.34, .36, .34)), small ? .08 : .22), off = mix(vec3(.056, .088, .030), vec3(.150, .165, .058), smoothstep(.28, .70, fbm(q.mul(.13)))).mul(fbm(q.mul(1.1)).mul(.8).add(.60)).mul(noise(q.mul(23)).mul(.5).add(noise(q.mul(59)).mul(.4)).add(.55)), c = mix(off, thatch, inside).toVar()
+    const mu = wild(bark, q.div(1.15)).rgb, so = wild(soil, q.div(1.5)).rgb
+    // Cross the weave at two unrelated scales to break up repeat. Use the
+    // same bed under the sparse distant blades and the dense near ones.
+    const down = leaves.sample(q.mul(.69)).r, across = leaves.sample(vec2(q.x.add(q.y), q.y.sub(q.x)).mul(.347)).r
+    // Ragged thatch still reads at the normal elevated camera distance.
+    const fleck = leaves.sample(vec2(q.x.mul(.164).add(q.y.mul(.037)), q.y.mul(.228))).r
+    const speck = noise(q.mul(28).add(q.yx.mul(5.7))).sub(.5)
+    const grain = down.mul(.73).add(across.mul(.52)).add(fleck.mul(1.26)).add(speck.mul(.48))
+    const thatch = mix(g.rgb.mul(g.rgb).mul(grain), so.mul(vec3(.32, .36, .31)), .09)
+    const off = mix(vec3(.050, .088, .027), vec3(.123, .165, .048), smoothstep(.28, .70, fbm(q.mul(.13)))).mul(fbm(q.mul(1.1)).mul(.8).add(.60)).mul(grain)
+    // Blend to the unmown grass behind the open cutaway. The planting
+    // mask remains hard-edged and paint never crosses the boundary.
+    const margin = noise(q.mul(1.7)).mul(.83)
+    const apron = smoothstep(26.9, 28.94, p.z.add(margin)).mul(U.over)
+    const verge = vec3(.067, .101, .033).mul(grain)
+    const yard = mix(off, thatch, inside)
+    const c = mix(yard, mix(verge, off, smoothstep(29, 36, p.z)), apron).toVar()
     // a clean spaded edge, and bark inside it
     const e = bed.add(noise(q.mul(14)).sub(.5).mul(.022)), inbed = smoothstep(.006, -.010, e).mul(inside), mulch = mu.mul(vec3(.47, .52, .60)).mul(mix(.75, 1.15, noise(q.mul(2.2)))); c.assign(mix(c, mulch, inbed)); const cut = smoothstep(-.085, -.012, e).mul(inbed); c.mulAssign(cut.mul(.62).oneMinus())
     const V = sun.open(p, n, { lift: .03, taps: 4 }), amb = mix(l.quick, U.sky.mul(max(U.way.y, 0)).mul(V).add(l.back), U.still), nl = S.y, sh = sun.at(p, n, { lift: .03 })
     return haze(c.mul(amb.add(L.mul(nl).mul(sh))), p) })()
   const X = [-420, -260, -170, -120, -90, -66, -48, -34, -24, -14, -8, 0, 10, 18, 24, 34, 44, 58, 76, 100, 130, 180, 270, 430], g = new THREE.BufferGeometry(), V_ = [], I_ = []; for (const z of X) for (const x of X) { const d = Math.max(0, Math.hypot(x - 5, z - 9) - 34); V_.push(x, LAWN - Math.min(34, d * .13 + d * d * .0009), z) } for (let j = 0; j < X.length - 1; j++) for (let i = 0; i < X.length - 1; i++) { const a = j * X.length + i; I_.push(a, a + X.length, a + X.length + 1, a, a + X.length + 1, a + 1) } g.setAttribute('position', new THREE.Float32BufferAttribute(V_, 3)); g.setIndex(I_); const o = new THREE.Mesh(g, m); o.frustumCulled = false; group.add(o)
-  // ---- the grass itself: tufts of cut blades, thick near the eye, fewer and broader further off
+  // ---- the grass itself: tufts of cut blades, curved and splayed from a common base
   const step_ = small ? .052 : .036, areas = [[EDGE.x0 + .03, 9.1, EDGE.x1 - .03, EDGE.z1 - .02], [EDGE.x0 + .03, -2.6, -1.22, 9.1], [11.42, -2.6, EDGE.x1 - .03, 9.1]], cells = []
-  const B = 5, P = [], I = [], bl = []; for (let b = 0; b < B; b++) { const r = k => rand(b * 7.3 + k, 3.7 + k * 1.9), a = r(1) * 6.283, le = .18 + .62 * r(2), h = .023 + .015 * r(3), ox = (r(4) - .5) * .040, oz = (r(5) - .5) * .040, tw = r(6) * 6.283, q = P.length / 3; for (const [t, w] of [[0, 1], [.55, .82], [1, 0]]) for (const s of w ? [-1, 1] : [0]) { const y = h * t * Math.cos(le * .8), x = h * t * t * Math.sin(le); P.push(ox + Math.cos(a) * x, y, oz + Math.sin(a) * x); bl.push(Math.cos(tw) * s * w, Math.sin(tw) * s * w, t, r(7)) } I.push(q, q + 1, q + 3, q, q + 3, q + 2, q + 2, q + 3, q + 4) }
+  const B = 5, P = [], I = [], bl = []; for (let b = 0; b < B; b++) { const r = k => rand(b * 7.3 + k, 3.7 + k * 1.9), a = r(1) * 6.283, le = .18 + .62 * r(2), h = .031 + .019 * r(3), ox = (r(4) - .5) * .040, oz = (r(5) - .5) * .040, tw = r(6) * 6.283, q = P.length / 3; for (const [t, w] of [[0, 1], [.55, .82], [1, 0]]) for (const s of w ? [-1, 1] : [0]) { const y = h * t * Math.cos(le * .8), x = h * t * t * Math.sin(le); P.push(ox + Math.cos(a) * x, y, oz + Math.sin(a) * x); bl.push(Math.cos(tw) * s * w, Math.sin(tw) * s * w, t, r(7)) } I.push(q, q + 1, q + 3, q, q + 3, q + 2, q + 2, q + 3, q + 4) }
   const G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('blade', new THREE.Float32BufferAttribute(bl, 4)); G.setIndex(I)
   const TILE = 1.6; for (const [x0, z0, x1, z1] of areas) for (let z = z0; z < z1; z += TILE) for (let x = x0; x < x1; x += TILE) { const a = [], xe = Math.min(x1, x + TILE), ze = Math.min(z1, z + TILE); for (let j = z; j < ze; j += step_) for (let i = x; i < xe; i += step_) { const u = i + (rand(i * 91, j * 57) - .5) * step_, v = j + (rand(i * 33, j * 71) - .5) * step_; if (!blocked(u, v, -.015) && u > EDGE.x0 + .02 && u < EDGE.x1 - .02) a.push([u, v]) } for (let k = a.length - 1; k > 0; k--) { const s = Math.floor(rand(k, x + z * 3) * (k + 1)); [a[k], a[s]] = [a[s], a[k]] } if (a.length) cells.push({ x: (x + xe) / 2, z: (z + ze) / 2, at: new Float32Array(a.flat()) }) }
   const total = cells.reduce((n, c) => n + c.at.length / 2, 0), spots = new THREE.InstancedBufferAttribute(new Float32Array(total * 2), 2); spots.setUsage(THREE.DynamicDrawUsage); G.setAttribute('spot', spots); G.instanceCount = total
   const px = uniform(.001), gm_ = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); gm_.fog = false
-  { const s = attribute('spot', 'vec2'), b = attribute('blade', 'vec4'), root = vec3(s.x, LAWN, s.y), r = hash(s.mul(17.3)), r2 = hash(s.mul(31.7).add(4)), far = length(cameraPosition.sub(root)), u = uvOf(root), d = painted.sample(u).level(0), clear = min(d.r.sub(.5).mul(.8), d.g.sub(.5).mul(.8)), tall = smoothstep(.0, .05, clear).mul(d.b.lessThan(.5).select(float(1), float(0))), few = clamp(far.div(11), 1, 2.6), a = r.mul(6.2832), ca = cos(a), sa = sin(a), v = positionGeometry.mul(vec3(few.sqrt(), 1, few.sqrt())), x = v.x.mul(ca).sub(v.z.mul(sa)), z = v.x.mul(sa).add(v.z.mul(ca)), wide = max(float(.0019).mul(few.sqrt()), far.mul(px).mul(.34)), gust = sin(U.time.mul(1.3).add(s.x.mul(.8)).add(s.y.mul(.6))).mul(.0035).mul(b.z).mul(U.wind), lift = b.z.mul(r2.mul(.5).add(.75))
-    const p = root.add(vec3(x.add(b.x.mul(ca).sub(b.y.mul(sa)).mul(wide)).add(gust), v.y.mul(r2.mul(.5).add(.75)), z.add(b.x.mul(sa).add(b.y.mul(ca)).mul(wide)))); gm_.positionNode = mix(root.sub(vec3(0, .3, 0)), p, step(.02, tall)).sub(vec3(0, tall.oneMinus().mul(.02), 0))
-    const face = normalize(vec3(sa.mul(b.w.sub(.5)).mul(1.3), 1, ca.mul(b.w.sub(.5)).mul(1.3))), l = level(root), quick = vertexStage(l.quick), back = vertexStage(l.back), g_ = vertexStage(greens.sample(u).level(0)), vq = varying(p), vn = varying(face), t = varying(lift), one = varying(hash(s.mul(53.1).add(b.w.mul(9))))
-    gm_.colorNode = Fn(() => { const n = normalize(vn), v_ = normalize(cameraPosition.sub(vq)), c = g_.rgb.mul(g_.rgb).mul(mix(.74, 1.42, one)).mul(mix(vec3(1), vec3(1.55, 1.22, 1.05), smoothstep(.90, 1, one))), dep = mix(.42, 1.12, t), V = sun.open(vq, UP, { lift: .02 }), amb = mix(quick, U.sky.mul(max(dot(n, U.way), 0)).mul(V).add(back), U.still), sh = sun.at(vq, UP, { lift: .02, taps: small ? 1 : 4 }), nl = max(dot(n, S), 0), thr = pow(max(dot(v_.negate(), S), 0), 3).mul(.9).add(.16), h = normalize(v_.add(S)), sheen = pow(max(dot(n, h), 0), 22).mul(.055)
-      return haze(c.mul(amb).mul(dep).add(c.mul(nl.add(vec3(1.10, 1.08, .52).mul(thr).mul(.42))).add(sheen).mul(L).mul(sh).mul(dep)), vq) })() }
+  {
+    const s = attribute('spot', 'vec2'), b = attribute('blade', 'vec4'), root = vec3(s.x, LAWN, s.y)
+    const u = uvOf(root), d = painted.sample(u).level(0), turf = greens.sample(u).level(0)
+    const clear = min(d.r, d.g).sub(.5).mul(.8), tall = smoothstep(0, .055, clear).mul(d.b.lessThan(.5).select(float(1), float(0)))
+    const r = hash(s.mul(17.3)), r2 = hash(s.mul(31.7).add(4)), a = r.mul(6.2832), ca = cos(a), sa = sin(a)
+    const v = positionGeometry, x = v.x.mul(ca).sub(v.z.mul(sa)), z = v.x.mul(sa).add(v.z.mul(ca))
+    const scale = r2.mul(.47).add(.41).add(turf.a.mul(.83)), cut = tall.mul(scale)
+    const wide = clamp(length(cameraPosition.sub(root)).mul(px).mul(.13), .0019, .0034)
+    // Neighbouring leaves share a low gust. Individual tips flutter out of
+    // phase. Roots stay fixed, and both waves stop with the garden's wind.
+    const wave = sin(U.time.mul(1.65).sub(s.x.mul(1.3)).add(s.y.mul(.84)))
+    const ripple = sin(U.time.mul(3.7).sub(s.x.mul(4.9)).sub(s.y.mul(2.9)).add(r2.mul(1.8)))
+    const breeze = wave.mul(.0052).add(ripple.mul(.002)).mul(U.wind)
+    const tip = b.z.mul(b.z).mul(cut)
+    const p = root.add(vec3(
+      x.add(b.x.mul(ca).sub(b.y.mul(sa)).mul(wide)).add(tip.mul(breeze.add(.005))),
+      v.y.mul(cut),
+      z.add(b.x.mul(sa).add(b.y.mul(ca)).mul(wide)).add(tip.mul(breeze.mul(.43).add(turf.a.sub(.45).mul(.026))))
+    ))
+    gm_.positionNode = mix(root.sub(vec3(0, .3, 0)), p, step(.02, tall))
+    const face = normalize(vec3(sa.mul(b.w.sub(.5)).mul(1.16).add(breeze.mul(b.z).mul(19)), 1, ca.mul(b.w.sub(.5)).mul(1.16)))
+    const l = level(root), quick = vertexStage(l.quick), back = vertexStage(l.back)
+    const g_ = vertexStage(turf), vq = varying(p), vn = varying(face), t = varying(b.z), one = varying(hash(s.mul(53.1).add(b.w.mul(9))))
+    gm_.colorNode = Fn(() => {
+      const n = normalize(vn), v_ = normalize(cameraPosition.sub(vq))
+      const straw = smoothstep(.91, 1, one).mul(t).mul(g_.a.oneMinus())
+      const c = g_.rgb.mul(g_.rgb).mul(mix(.61, 1.44, one)).mul(mix(vec3(1), vec3(2.20, 1.30, .92), straw))
+      const dep = mix(.32, 1.39, t), V = sun.open(vq, UP, { lift: .02 })
+      const amb = mix(quick, U.sky.mul(max(dot(n, U.way), 0)).mul(V).add(back), U.still)
+      const sh = sun.at(vq, UP, { lift: .02, taps: small ? 1 : 4 }), nl = max(dot(n, S), 0)
+      const thr = pow(max(dot(v_.negate(), S), 0), 3).mul(.9).add(.16), h = normalize(v_.add(S)), sheen = pow(max(dot(n, h), 0), 22).mul(.032)
+      return haze(c.mul(amb).mul(dep).add(c.mul(nl.add(vec3(1.10, 1.08, .52).mul(thr).mul(.42))).add(sheen).mul(L).mul(sh).mul(dep)), vq)
+    })()
+  }
   const grass = new THREE.Mesh(G, gm_); grass.frustumCulled = false; group.add(grass)
   // ---- paving: sawn sandstone, 600 by 600, each stone its own piece of the bed it was cut from
   const PN = 700, stones = new THREE.InstancedBufferAttribute(new Float32Array(PN * 4), 4); stones.setUsage(THREE.DynamicDrawUsage); const pg = new THREE.InstancedBufferGeometry(), slab = (() => { const h = .297, b = .004, y = .030, P = [], N = [], I = [], face = (v, n) => { const q = P.length / 3; for (const p of v) { P.push(...p); N.push(...n) } I.push(q, q + 1, q + 2, q, q + 2, q + 3) }; face([[-h + b, y, h - b], [h - b, y, h - b], [h - b, y, -h + b], [-h + b, y, -h + b]], [0, 1, 0]); for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const R = (x, z) => [x * c - z * s, x * s + z * c], t = (x, y_, z) => { const [a, b_] = R(x, z); return [a, y_, b_] }, n = R(1, 0), k = Math.SQRT1_2; face([t(h - b, y, h - b), t(h, y - b, h), t(h, y - b, -h), t(h - b, y, -h + b)], [n[0] * k, k, n[1] * k]); face([t(h, y - b, h), t(h, -.05, h), t(h, -.05, -h), t(h, y - b, -h)], [n[0], 0, n[1]]) } return { P, N, I } })(); pg.setAttribute('position', new THREE.Float32BufferAttribute(slab.P, 3)); pg.setAttribute('normal', new THREE.Float32BufferAttribute(slab.N, 3)); pg.setIndex(slab.I); pg.setAttribute('stone', stones); pg.instanceCount = 0
@@ -51,6 +148,24 @@ export async function lawn (sun, air, { small = false } = {}) {
   const lay = list => { let n = 0; for (const p of list) if (n < PN) stones.array.set([p.x, p.z, p.born, p.gone || 0], n++ * 4); stones.needsUpdate = true; pg.instanceCount = n; pave.visible = paveCast.visible = n > 0 }
   // which tufts to draw, by how near each square of lawn is
   const v = new THREE.Vector3(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.35)
-  const watch = (cam, most = 1) => { fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem); let n = 0; const A = spots.array; for (const c of cells) { ball.center.set(c.x, LAWN, c.z); if (!fr.intersectsSphere(ball)) continue; const d = v.set(c.x, LAWN, c.z).distanceTo(cam.position), k = Math.min(1, most / Math.min(2.6, Math.max(1, d / 11))), m = Math.floor(c.at.length / 2 * k); A.set(c.at.subarray(0, m * 2), n * 2); n += m } G.instanceCount = n; spots.clearUpdateRanges(); spots.addUpdateRange(0, n * 2); spots.needsUpdate = true; return n }
+  const watch = (cam, most = 1) => {
+    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem)
+    let n = 0
+    for (const c of cells) {
+      ball.center.set(c.x, LAWN, c.z)
+      if (!fr.intersectsSphere(ball)) continue
+      const d = v.set(c.x, LAWN, c.z).distanceTo(cam.position)
+      // Fade the number of actual blades smoothly. Keep a stable prefix of
+      // each shuffled cell so turning the camera doesn't reseed the lawn.
+      const k = most / (1 + Math.max(0, (d - 5) / 9) ** 2), m = Math.floor(c.at.length / 2 * k)
+      spots.array.set(c.at.subarray(0, m * 2), n * 2)
+      n += m
+    }
+    G.instanceCount = n
+    spots.clearUpdateRanges()
+    spots.addUpdateRange(0, n * 2)
+    spots.needsUpdate = true
+    return n
+  }
   return { group, map, nx, nz, C, sheet, level, watch, px, grass, painted, uvOf, lay, hole, tsl: { attribute } }
 }

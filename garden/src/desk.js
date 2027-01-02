@@ -8,7 +8,8 @@ import { listen, sound } from '../../agency-home/showcase/click.js'
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const TREES = [['pohutukawa', 'Pōhutukawa'], ['kowhai', 'Kōwhai'], ['nikau', 'Nīkau'], ['tikouka', 'Tī kōuka'], ['mamaku', 'Tree fern']], SIZE = { ferns: .85, flax: .95, flowers: .85, grasses: .85, trees: .55, paving: .5, pool: 1.5, rub: .7 }
 export async function desk (o) {
-  const { r, post, view, st, beds, frame, size, small, calm, canvas, stage, scene, sun } = o, V3 = THREE.Vector3; let tool = 'flowers', tree = 'pohutukawa', long = 6
+  const { r, post, view, st, beds, frame, size, small, canvas, stage, scene, sun } = o, V3 = THREE.Vector3; let tool = 'flowers', tree = 'pohutukawa', long = 6
+  let calm = o.calm
   // ---- where a finger is on the lawn
   const ray = new THREE.Raycaster(), flat = new THREE.Plane(new V3(0, 1, 0), -LAWN), hit = new V3(), on = (x, y) => { const b = canvas.getBoundingClientRect(); view.place(); ray.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2), view.cam); return ray.ray.intersectPlane(flat, hit) && Math.hypot(hit.x - 5, hit.z - 14) < 40 ? [hit.x, hit.z] : null }
   const ring = $('ring'), lines = ring.querySelectorAll('path'), p3 = new V3(), draw = at => { if (!at || view.name === 'stand') { ring.classList.remove('on'); return } const w = canvas.clientWidth, h = canvas.clientHeight, cam = view.place(); let d = ''; const pt = (x, z, i) => { p3.set(x, LAWN + .04, z).project(cam); d += (i ? 'L' : 'M') + ((p3.x + 1) / 2 * w).toFixed(1) + ' ' + ((1 - p3.y) / 2 * h).toFixed(1) }
@@ -60,13 +61,23 @@ export async function desk (o) {
         if (k >= 1 && (path.length > 1 || l)) { i++; t = 0; l = null; ring.classList.remove('on'); if (i < steps.length) { pick(steps[i][0]); did.push({ t: steps[i][0], k: 'pohutukawa', p: [] }) } } } }; const did = []; return me }
   // ---- running
   let last = 0, count = 0, since = 0, vis = true, tallyAt = 0; const shownYear = { v: -1 }
+  let idleAt = 0
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  motion?.addEventListener?.('change', e => {
+    calm = e.matches
+    if (calm && own) hands()
+    stir()
+    o.fresh()
+  })
   const loop = t => {
-    const gap = Math.min(500, t - last || 16), dt = Math.min(.05, gap / 1000); last = t; st.clock += dt; own?.step(dt)
+    // The first timestamp also includes loading and GPU compilation. Only
+    // actual frame intervals should reduce the resolution of the editor.
+    const gap = last ? Math.min(500, t - last || 16) : 16, dt = Math.min(.05, gap / 1000); last = t; st.clock += dt; own?.step(dt)
     const was = st.year; st.year = calm || Math.abs(st.goal - st.year) < .006 ? st.goal : st.year + (st.goal - st.year) * (1 - Math.exp(-dt * 6)); const moving = view.step(calm ? 1 : dt); if (st.year !== was || moving || beds.stale || beds.busy > st.clock || beds.gone.length || own) quiet = 0; else quiet += gap
     if (shownYear.v !== st.year) { shownYear.v = st.year; tell() }
     if (calm) U.wind.value = 0
-    else U.wind.value += ((quiet > 500 ? 0 : 1) - U.wind.value) * (1 - Math.exp(-dt * 6))
-    if (quiet < 1100) { if (!calm) U.time.value += dt * Math.max(.15, U.wind.value); size(); post.n = 0; frame(false); since += gap; if (++count === 40) { const ms = since / 40; if (ms > 21 && document.hasFocus()) o.fit = Math.min(o.fit, Math.max(small ? .75 : .9, o.fit * (ms > 34 ? .85 : .88))); count = since = 0 } } else {
+    else U.wind.value += ((quiet > 500 ? .72 : 1) - U.wind.value) * (1 - Math.exp(-dt * 6))
+    if (quiet < 1100) { idleAt = t; if (!calm) U.time.value += dt * Math.max(.15, U.wind.value); size(); post.n = 0; frame(false); since += gap; if (++count === 40) { const ms = since / 40; if (ms > 21 && document.hasFocus()) o.fit = Math.min(o.fit, Math.max(small ? .75 : .9, o.fit * (ms > 34 ? .85 : .88))); count = since = 0 } } else {
       count = since = 0
       // Interactive downsampling must never become the still image. Restore within
       // best()'s pixel budget and seed the crossfade if the targets changed size.
@@ -75,15 +86,23 @@ export async function desk (o) {
         size(o.best())
         if (post.w !== w || post.h !== h) frame(false)
       }
-      // A full-resolution idle pass can afford fewer samples after a slow interaction.
-      frame(true, o.fit < o.best() ? (small ? 40 : 56) : (small ? 56 : 112))
+      // A stationary camera keeps a gentle breeze, with a bounded history.
+      // Reduced motion converges as before, then issues no more draw calls.
+      const cap = o.fit < o.best() ? (small ? 40 : 56) : (small ? 56 : 112)
+      const interval = small ? 80 : 1000 / 18
+      if (calm) frame(true, cap)
+      else if (post.n < 40 || t - idleAt >= interval - 1) {
+        U.time.value += Math.min(.12, Math.max(0, t - idleAt) / 1000)
+        idleAt = t
+        frame(true, Infinity)
+      }
     }
     // the counting: a tick for each thing that goes in, and the total running up to meet it
     if (beds.news) { const n = Math.min(5, beds.news); beds.news = 0; for (let i = 0; i < n; i++) sound('notch', i * .045) }
     if (t - tallyAt > 180 && (beds.busy > st.clock - .4)) { tallyAt = t; const b = sum; add(); if (sum !== b) { list(); total.classList.toggle('up', sum > b); setTimeout(() => total.classList.remove('up'), 160) } }
     if (Math.abs(sum - shown) > .5) { shown += (sum - shown) * (1 - Math.exp(-dt * 9)); $('sum').textContent = '$' + Math.round(shown).toLocaleString('en-NZ') } else if (shown !== sum) { shown = sum; $('sum').textContent = '$' + Math.round(shown).toLocaleString('en-NZ') }
   }
-  let ready = false; const run = () => { if (ready && !root.classList.contains('failed')) r.setAnimationLoop(vis && !document.hidden ? loop : null) }; document.addEventListener('visibilitychange', () => { last = 0; run() }); addEventListener('resize', () => { o.again(); stir() })
+  let ready = false; const run = () => { if (ready && !root.classList.contains('failed')) r.setAnimationLoop(vis && !document.hidden ? loop : null) }; document.addEventListener('visibilitychange', () => { last = count = since = 0; run() }); addEventListener('resize', () => { o.again(); stir() })
   listen({ ticks: '#tray button,#trees button,.look button' })
   // every shader is made ready before the first picture, for the sun and the sky as well as for us
   let before = null; try { before = JSON.parse(localStorage.getItem(KEY) || 'null') } catch {}
@@ -92,6 +111,6 @@ export async function desk (o) {
   if (root.classList.contains('failed')) return
   if (before?.length) { redo(before); log = before; held = true; say('') } else if (new URLSearchParams(location.search).has('stay')) held = true
   st.clock = 0; frame(false); if (root.classList.contains('failed')) return
-  ready = true; root.classList.add('live'); beds.stale = true; o.fresh(); run(); if (!held) if (calm) { const d = demo(); d.stop(); say('Pick a plant and draw on the lawn.') } else { say(''); setTimeout(() => { if (!held && !root.classList.contains('failed')) { own = demo() } }, 500) }
+  ready = true; root.classList.add('live'); beds.stale = true; o.fresh(); run(); if (!held) if (calm) { const d = demo(); d.stop(); say('Pick a plant and draw on the lawn.') } else { say(''); setTimeout(() => { if (!held && !calm && !root.classList.contains('failed')) { own = demo() } }, 500) }
   if (window.__g) Object.assign(window.__g, { loop, hold () { ready = false; r.setAnimationLoop(null) }, begin, move, end, draw, grow, say, bar, redo, pick, add, dab, on, wipe, get rows () { return rows }, get sum () { return sum }, get log () { return log }, get quiet () { return quiet }, get fit () { return o.fit }, get own () { return own } })
 }

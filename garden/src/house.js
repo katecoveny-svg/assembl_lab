@@ -54,11 +54,56 @@ export async function house (sun, air, sky, { small = false } = {}) {
     If(positionWorld.z.greaterThan(27.15).and(U.over.greaterThan(.5)), () => { Discard() })
     const o = from(), y = U.year, k = o.kind, r1 = fract(o.rn.mul(7.31)), r2 = fract(o.rn.mul(23.7)), r3 = fract(o.rn.mul(61.9)), along = o.q.x, across = o.q.y, round = is(k, 'soffit').and(is(k, 'deck')), soff = is(k, 'soffit')
     const gu = round.or(soff).select(vec2(o.q.x.div(1.0).add(r1), o.q.y.div(1.9)), vec2(floor(r2.mul(6.99)).add(fract(across.div(.15)).mul(.94).add(.03)).mul(146 / 1024), along.div(1.9).add(r3.mul(3)))), grain = texture(cedar, gu).rgb.div(.40), old = texture(silver, vec2(gu.x.mul(1.75), gu.y.mul(1.9 / .81))).rgb.div(.36)
-    const deck = is(k, 'deck'), pine = is(k, 'fence'), teak = is(k, 'teak'), new_ = deck.select(mix(vec3(.335, .175, .085), vec3(.42, .245, .125), r1), pine.select(mix(vec3(.265, .200, .140), vec3(.335, .262, .190), r1).mul(mix(.84, 1.12, r2)), teak.select(vec3(.34, .185, .092).mul(mix(.85, 1.15, r1)), vec3(.44, .27, .15)))).mul(mix(vec3(1), grain, .9))
-    const sunny = years(o, 0), rain = years(o, 1), damp = years(o, 2), st = noise(vec2(o.p.x.mul(7).add(o.p.z.mul(5)), o.p.z.mul(7).sub(o.p.x.mul(5)))), use = sunny.mul(2.25).mul(mix(.75, 1.25, r2)), grey = float(1).sub(exp(use.mul(-1.1))).mul(soff.select(float(.5), float(1))), ash = vec3(.172, .164, .150).mul(mix(.80, 1.16, r1)).mul(mix(vec3(1), old, .8)), c = mix(mix(new_, new_.mul(vec3(.72, .64, .56)), smoothstep(0, .6, use)), ash, grey).toVar()
-    const wet = damp.mul(mix(.6, 1.4, st)), green = smoothstep(4.5, 16, wet.add(noise(o.p.xz.mul(9).add(o.p.y.mul(3))).sub(.5).mul(6))); c.assign(mix(c, c.mul(vec3(.46, .46, .43)), smoothstep(1.5, 11, wet).mul(.6))); c.assign(mix(c, texture(moss, o.p.xz.add(o.p.y).mul(1.6)).rgb.mul(vec3(.60, .60, .5)), green.mul(max(o.n.y, 0).mul(.5).add(.35))))
-    const al = new_, seam = soff.select(smoothstep(.0, .012, abs(fract(o.p.z.div(.14)).sub(.5)).sub(.470).negate()).mul(.55).add(.45), float(1))
+    const deck = is(k, 'deck'), pine = is(k, 'fence'), teak = is(k, 'teak'), new_ = deck.select(mix(vec3(.335, .175, .085), vec3(.42, .245, .125), r1), teak.select(vec3(.34, .185, .092).mul(mix(.85, 1.15, r1)), vec3(.44, .27, .15))).mul(mix(vec3(1), grain, .9))
+    const st = noise(vec2(o.p.x.mul(7).add(o.p.z.mul(5)), o.p.z.mul(7).sub(o.p.x.mul(5))))
+    // The original horizontal boards include their own eased edges. Give them
+    // a silvered face, a rain-shadow under the cap and damp lower courses.
+    const cap = smoothstep(1.418, 1.422, o.p.y)
+    const timber = mix(vec3(.108, .071, .045), vec3(.165, .134, .104), r1)
+      .mul(mix(.87, 1.07, r2)).mul(mix(vec3(1), grain, .42)).mul(mix(vec3(1), old, .46))
+    const patina = smoothstep(-.42, .14, o.p.y.add(st.mul(.09))).mul(.39).add(.61)
+      .mul(smoothstep(1.28, 1.414, o.p.y).mul(-.36).add(1))
+    const pineFace = mix(timber.mul(patina), vec3(.052, .042, .035).mul(grain), cap)
+    const al = pine.select(pineFace, new_), seam = soff.select(smoothstep(.0, .012, abs(fract(o.p.z.div(.14)).sub(.5)).sub(.470).negate()).mul(.55).add(.45), float(1))
     return lit(o, al.mul(seam), { rough: float(.75) }) })()
+  // Cover battens over the board ends, with an eased arris to catch the sun.
+  // Inside the cap overhang, clear of the editable beds. One mesh for all bays.
+  {
+    const P = [], N = [], Q = [], I = []
+    const batten = (x, z, vx, vz) => {
+      const section = [[-.045, -.003], [-.045, .018], [-.041, .022], [.041, .022], [.045, .018], [.045, -.003]]
+      for (let j = 1; j < section.length; j++) {
+        const [u, v] = section[j - 1], [s, t] = section[j], l = Math.hypot(s - u, t - v)
+        const k = P.length / 3
+        for (const [w, d] of [[u, v], [s, t]]) for (const y of [-.41, 1.423]) {
+          P.push(x + d * vx - w * vz, y, z + d * vz + w * vx)
+          N.push(((s - u) * vx + (t - v) * vz) / l, 0, ((s - u) * vz - (t - v) * vx) / l)
+          Q.push(w + z * .7, y * .43 + x * .24)
+        }
+        I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+      }
+    }
+    for (let i = 0; i <= 14; i++) {
+      const z = -6 + 33.4 * i / 14 + (i === 0 ? .045 : i === 14 ? -.045 : 0)
+      batten(-4.7, z, 1, 0)
+      batten(14.7, z, -1, 0)
+    }
+    for (let i = 1; i < 9; i++) batten(-4.7 + 19.4 * i / 9, 27.4, 0, -1)
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3))
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(Q, 2))
+    geometry.setIndex(I)
+    const face = new THREE.MeshBasicNodeMaterial()
+    face.colorNode = Fn(() => {
+      If(positionWorld.z.greaterThan(27.15).and(U.over.greaterThan(.5)), () => { Discard() })
+      const p = varying(positionGeometry), n = varying(normalGeometry)
+      const E = vertexStage(air.at(positionGeometry, normalGeometry))
+      const grain = texture(silver, attribute('uv', 'vec2')).rgb.div(.36)
+      return lit({ p, n, E }, vec3(.072, .052, .036).mul(mix(vec3(1), grain, .62)), { taps: 1 })
+    })()
+    group.add(new THREE.Mesh(geometry, face))
+  }
   // ---- steel
   const m3 = base(THREE.DoubleSide); m3.colorNode = Fn(() => { const o = from(), y = U.year, k = o.kind, roof = either(k, 'roof', 'flash', 'ribs'), sunny = years(o, 0), damp = years(o, 2), base_ = roof.select(vec3(.0275, .0295, .0320), o.tint), left = U.kept.oneMinus(), chalk = smoothstep(4, 32, sunny.mul(1.1)).mul(left.mul(.7).add(.3)), st = noise(vec2(o.p.x.mul(9), o.p.z.mul(.7).add(o.p.y.mul(.9)))), big = fbm(o.p.xz.mul(.9).add(o.p.y))
     const c = mix(base_, base_.mul(1.25).add(vec3(.006, .0065, .007)), roof.select(chalk.mul(.8), float(0))).toVar(), li = smoothstep(.66, .78, noise(o.p.xz.mul(23).add(o.p.y.mul(17))).mul(.5).add(big.mul(.6)).add(clamp(y.sub(8).div(150), 0, .15))).mul(smoothstep(8, 22, y)).mul(left).mul(roof.select(float(1), float(0))).mul(smoothstep(.6, .9, o.n.y)); c.assign(mix(c, vec3(.25, .26, .225), li.mul(.34))); c.assign(mix(c, vec3(.075, .10, .035), smoothstep(7, 24, damp.mul(mix(.6, 1.4, st))).mul(left).mul(roof.select(float(.8), float(0)))))
