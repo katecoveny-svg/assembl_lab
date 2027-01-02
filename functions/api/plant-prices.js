@@ -7,7 +7,12 @@ const groups=Object.entries(Object.groupBy?Object.groupBy(Object.entries(stock),
 export function line(entry,p){
  const c=entry?.prices
  if(!entry||entry.id!==p.id||entry.sku!==p.sku||entry.permalink!==p.url||entry.type!=='simple'||typeof entry.name!=='string'||!entry.name.toLowerCase().includes(p.match)||c?.currency_code!=='NZD'||c?.currency_minor_unit!==2||typeof c.price!=='string'||!/^[1-9]\d{2,5}$/.test(c.price))return null
- const cents=Number(c.price);return cents>p.cents*4||cents<p.cents/4?null:{cents,stock:entry.is_in_stock===false?'out':entry.is_on_backorder===true?'back':'in'}
+ const cents=Number(c.price)
+ if(cents>p.cents*4||cents<p.cents/4)return null
+ const result={cents,stock:entry.is_in_stock===false?'out':entry.is_on_backorder===true?'back':entry.is_in_stock===true?'in':'unknown'}
+ const max=entry.add_to_cart?.maximum
+ if(Number.isSafeInteger(max)&&max>0&&max<9999)result.maximum=max
+ return result
 }
 export async function read([origin,list],load=(...a)=>fetch(...a)){
  try{
@@ -23,5 +28,5 @@ export async function onRequest({request}){
  if(request.method!=='GET'||url.search)return new Response('{}',{status:request.method!=='GET'?405:400,headers:{...headers,'Cache-Control':'no-store'}})
  const [rows,sizes]=await Promise.all([Promise.all(groups.map(g=>read(g))),readSizes()]),items=Object.fromEntries(rows.flat()),pools=Object.fromEntries(sizes.map(s=>[/(\d)X3$/.exec(s.sku)?.[1],s.cents]).filter(e=>e[0]&&e[1]))
  const some=Object.keys(items).length||Object.keys(pools).length
- return new Response(JSON.stringify({checked:Date.now(),items,pools}),{status:some?200:503,headers:some?headers:{...headers,'Cache-Control':'no-store'}})
+ return new Response(JSON.stringify({checked:Date.now(),items,pools,poolAsOf:sizes[0]?.asOf}),{status:some?200:503,headers:some?headers:{...headers,'Cache-Control':'no-store'}})
 }

@@ -5,10 +5,10 @@
 <script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Garden designer | assembl lab</title>
-<meta name="description" content="Paint on a lawn and a real New Zealand garden grows where you painted, with today's shop prices adding up as you go.">
+<meta name="description" content="Plan a New Zealand garden in 3D. Choose plants, paving and a pool, then download an itemised estimate in NZD.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Garden designer | assembl lab">
-<meta property="og:description" content="Paint on a lawn and a real New Zealand garden grows where you painted, with today's shop prices adding up as you go.">
+<meta property="og:description" content="Plan a New Zealand garden in 3D. Choose plants, paving and a pool, then download an itemised estimate in NZD.">
 <meta property="og:image" content="https://lab.assembl.co.nz/garden/pictures/share.jpg?v=1">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A cedar house and lawn with beds of ferns, flax, flowers and a pōhutukawa painted in">
@@ -27,9 +27,9 @@
 <link rel="preload" as="fetch" href="light/bush.pack?v=1" crossorigin>
 <link rel="preload" as="fetch" href="light/plants.pack?v=1" crossorigin>
 <link rel="preload" as="fetch" href="light/lawn.pack?v=1" crossorigin>
-<link rel="stylesheet" href="garden.css?v=7">
+<link rel="stylesheet" href="garden.css?v=8">
 <script type="module" src="/showrooms/shared/return.mjs"></script>
-<script type="module" src="assets/garden.js?v=6" onerror="document.documentElement.classList.add('failed')"></script>
+<script type="module" src="assets/garden.js?v=7" onerror="document.documentElement.classList.add('failed')"></script>
 </head>
 <body>
 <main id="stage">
@@ -54,6 +54,7 @@
   <button type="button" hidden>Try a lighter view</button>
  </div>
  <div id="foot" inert aria-busy="true">
+  <button id="configure" type="button" aria-haspopup="dialog" aria-controls="options"><span>Choose plants</span><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13l6-6 6 6"/></svg></button>
   <div class="years"><output id="when" for="year">Year 8</output><input id="year" type="range" min="0" max="15" step=".1" value="8" aria-label="Years since planting"></div>
   <div id="trees" role="radiogroup" aria-label="Which tree" hidden></div>
   <div id="tray" role="radiogroup" aria-label="Brushes">
@@ -67,9 +68,42 @@
    <button type="button" role="radio" data-t="rub" aria-checked="false"><img src="pictures/rub.webp?v=1" alt="" draggable="false">Rub out</button>
   </div>
  </div>
+ <dialog id="options" aria-labelledby="option-title">
+  <div class="opt-head"><h2 id="option-title">Choose plants</h2><button type="button" id="dismiss" aria-label="Close options">×</button></div>
+  <section id="catalogue">
+   <input id="query" type="search" placeholder="Find a plant" aria-label="Search plants" autocomplete="off">
+   <p class="muted">Tap the lawn to place a plant or drag to plant a row.</p>
+   <div id="varieties"></div>
+  </section>
+  <form id="pool-options" hidden>
+   <label>Pool size<select id="length"></select></label>
+   <label>Direction<select id="orientation"><option value="wide">Across the garden</option><option value="deep">Along the garden</option></select></label>
+   <fieldset><legend>Shell colour</legend><div id="colours"></div></fieldset>
+   <p id="shell-price"></p>
+   <p class="muted">Shell price only. Colours are illustrative. Tap the lawn to place the pool or drag to move it. Its footprint clears planting and paving.</p>
+   <button class="primary" type="submit" id="apply-pool">Choose pool</button>
+   <button type="button" id="remove-pool" hidden>Remove pool</button>
+  </form>
+  <section id="surfaces" hidden>
+   <p class="muted">Drag on the lawn to lay a path. The finish applies to all 600 × 600 mm pavers in this garden.</p>
+   <div id="stones"></div>
+  </section>
+ </dialog>
  <aside id="bill" aria-label="What it costs" hidden>
   <button type="button" id="shut" aria-label="Close">×</button>
+  <h2>Garden estimate</h2>
+  <div id="cost"></div>
+  <p id="coverage"></p>
+  <details id="budget">
+   <summary>Quantities &amp; allowances</summary>
+   <label>Mulch depth<select id="depth"><option value="50">50 mm</option><option value="75" selected>75 mm</option><option value="100">100 mm</option></select></label>
+   <label>Spare paving<select id="spare"><option value="0">None</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select></label>
+   <label id="kit-label" hidden>Pool installation kit (+$6,000)<input type="checkbox" id="kit"></label>
+   <label>Other costs (NZD)<input id="extra" type="number" min="0" max="10000000" inputmode="decimal" step=".01" placeholder="0"></label>
+   <p class="muted">Allow for your own labour, delivery or site quotes. A kit covers equipment only.</p>
+  </details>
   <ul id="list"></ul>
+  <button id="export" type="button" class="primary">Download estimate (CSV)</button>
   <p id="note"></p>
   <button type="button" id="clear">Start again</button>
  </aside>

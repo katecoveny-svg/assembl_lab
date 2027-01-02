@@ -112,3 +112,77 @@ html:not(.live) #tray{opacity:.86;filter:saturate(.64)}
 @media(max-height:350px) {
   #opening{font-size:14px;gap:2px}
 }
+
+/* Choices stay within reach of the drawing tools. The full list only
+   occupies the canvas when it has been opened. */
+#configure{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--paper);box-shadow:var(--well);min-height:44px;max-width:calc(100vw - 24px);padding:8px 18px;border-radius:24px;font-size:16px}
+#configure span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#configure svg{flex:none}
+#configure b{font-weight:600}
+#configure[hidden],html:not(.live) #configure,#kit-label[hidden],#options [hidden],#bill [hidden]{display:none}
+.live #line{display:none}
+#options,#bill{font-size:15px;line-height:1.36;color:var(--ink);background:var(--paper);user-select:text;box-shadow:0 12px 60px #28182432}
+#options{margin:auto;border:none;border-radius:24px;width:min(428px,calc(100vw - 28px));max-height:82dvh;padding:0 22px 22px;overscroll-behavior:contain}
+#options::backdrop{background:rgb(19 12 18/.32)}
+#options h2,#bill h2{font-weight:500;letter-spacing:-.04em;font-size:24px}
+.opt-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;background:var(--paper);padding:12px 0 6px}
+#dismiss,#shut{display:grid;place-items:center;width:44px;height:44px;font-size:25px;font-weight:400;border-radius:50%}
+#dismiss{margin-right:-9px}
+#options fieldset{border:0;padding:0;margin:16px 0}
+#options legend,#varieties h3{font-weight:600;font-size:15px;margin:12px 0 6px}
+#options select,#query,#budget select,#extra{font:inherit;font-size:16px;font-weight:450;border:1px solid #38243136;border-radius:12px;padding:9px 10px;min-height:44px;color:var(--ink);background:#fffefa}
+#query{width:100%;margin:2px 0 8px}
+#pool-options label,#budget label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}
+#pool-options select{max-width:70%;width:230px}
+#extra,#budget select{width:115px}
+#kit{width:23px;height:23px;accent-color:var(--plum)}
+#budget{margin:13px 0 3px;padding:11px 14px;background:#eee9e5;border-radius:15px}
+#budget summary{cursor:pointer;min-height:24px}
+#budget p,.muted,#coverage,#note{font-size:14px;color:#644f5d;font-weight:400}
+#varieties button,#stones button{display:grid;width:100%;text-align:left;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;padding:10px 8px;min-height:46px;border-bottom:1px solid #4224381b}
+#varieties small,#stones small{display:block;font-size:13px;grid-column:1/-1;color:#635561;font-weight:400}
+#varieties button[aria-pressed=true],#stones button[aria-pressed=true],#colours button[aria-pressed=true]{border-radius:12px;background:#e9dfde;box-shadow:inset 0 0 0 1px var(--plum)}
+#stones{margin-top:14px}
+#stones i,#colours i{display:inline-block;width:22px;height:22px;vertical-align:middle;margin-right:9px;border-radius:50%;box-shadow:inset 0 0 0 1px #341a3021}
+#colours{display:flex;gap:6px}
+#colours button{flex:1;min-width:0;font-size:14px;padding:9px 2px}
+#colours i{display:block;margin:0 auto 6px;width:30px;height:30px}
+#shell-price{font-size:19px;margin-bottom:6px}
+#options .primary,#bill .primary{width:100%;border-radius:24px;background:var(--plum);color:white;min-height:46px;font-weight:550;margin-top:16px}
+#bill .primary:disabled{opacity:.5}
+#remove-pool{width:100%;min-height:44px;margin-top:4px}
+#bill{z-index:4;padding-top:17px;width:min(414px,calc(100vw - 36px))}
+#shut{display:block;top:10px}
+#cost{margin:6px 0 2px;font-size:26px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#list li{padding:13px 0}
+#list li span{grid-column:1/-1;color:#594753;font-size:13.5px}
+#list li .warning{color:#883c2a;font-weight:600}
+#list a{overflow-wrap:anywhere}
+#clear{background:transparent;box-shadow:none;color:var(--plum);border:1px solid #38243133}
+@media(hover:hover){#varieties button:hover,#stones button:hover,#colours button:hover,#dismiss:hover,#shut:hover{background:#ece5e2}}
+@media(max-width:840px){
+ #bill{width:100%;max-height:82dvh}
+ #configure{font-size:15px}
+ #options{padding:0 16px 18px}
+ .mark{min-width:0;flex-shrink:1}
+ #total{flex:none}
+ #total b{font-size:clamp(16px,5vw,21px)}
+ h1{line-height:1.04}
+}
+@media(max-width:370px){.mark h1{white-space:normal;font-size:12px}.mark a{font-size:17px}#total{gap:4px;padding:0 10px}}
+@media(max-height:520px){#options{max-height:92dvh}#foot{gap:5px}#configure{min-height:38px;padding:5px 14px}#tray img,#trees img{display:none}#tray button,#trees button{align-items:center;min-height:42px;padding:5px}#bill{max-height:85dvh}}
+/* Keep pool and paving visible alongside the planting brushes on phones. */
+@media (max-width:680px) and (min-height:521px){
+ #tray,#trees:not([hidden]){display:grid;width:min(490px,calc(100vw - 16px));grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:6px}
+ #tray button,#trees button{grid-column:span 2;min-width:0;width:100%;font-size:clamp(12px,3.45vw,14px);gap:3px;padding:3px 3px 5px}
+ #tray img,#trees img{width:100%;height:clamp(30px,5dvh,46px)}
+ #tray button:nth-child(n+6){display:flex;align-items:center;justify-content:center;grid-column:span 3;gap:6px;min-height:44px;padding:4px}
+ #tray button[data-t=pool]{grid-column:span 4}
+ #tray button:nth-child(n+6) img{width:26px;height:26px;border-radius:6px}
+ #opening{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 142px)}
+}
+@media (max-width:360px) and (min-height:521px){#tray button:nth-child(n+6) img{width:20px;height:20px}#tray button:nth-child(n+6){gap:3px}}
+@media(max-height:520px) and (min-width:550px) and (max-width:840px){
+ #tray{width:calc(100vw - 16px)}
+ #tray button{flex:1;min-width:0;font-size:12px;padding:4px}
+}
