@@ -1,14 +1,16 @@
 // The homepage is one live scene (moonrise/) and one long camera move through it, driven by the scroll. Until the scene has loaded, pictures
 // of the same views lie behind the page and melt one into the next as it moves (views.js). A browser that can't draw the scene keeps them,
-// reduced motion sets them one under another, and every word and link is there either way. The enquiry is a local draft (world/brief.js).
+// reduced motion sets them one under another, and every word and link is there either way. The enquiry is written in world/brief.js and sent by send.js.
 import {views} from './views.js?v=2'
 import {closer} from './closer.js?v=1'
 import {listen} from './click.js?v=2'
 import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 import {peek} from './peek.js?v=3'
 import {contact} from './world/brief.js?v=work13'
+import {sending} from './send.js?v=1'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 contact(()=>$('ask').scrollIntoView({block:'start'}))
+sending()
 const offer=$('offer')
 $('services').onclick=()=>{offer.showModal();offer.scrollTop=0}
 offer.querySelector('.close').onclick=()=>offer.close()

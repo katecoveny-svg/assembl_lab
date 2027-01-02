@@ -173,7 +173,17 @@ dialog h2{font:300 clamp(28px,2.6vw,40px)/1.1 var(--big);letter-spacing:-.047em}
 #offer>a{display:block;padding:15px 0;border-top:1px solid var(--line);font-size:23px;letter-spacing:-.025em}
 #offer small{display:block;max-width:47ch;margin-top:3px;font-size:15px;line-height:1.5;letter-spacing:0;color:var(--mute)}
 #draft .more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+#reply{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;align-items:center;margin-top:14px}
+#reply[hidden]{display:none}
+#reply label:not(.sr){font-size:15px;color:var(--mute)}
+#reply label:not(.sr) input{display:block;width:100%;min-height:50px;margin-top:5px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:17px}
+#send{justify-self:start;padding:0 24px;background:var(--ink);color:#fff}
+#send:disabled{opacity:.55}
+#reply p{font-size:14px;color:var(--mute);text-align:right}
+#reply p a{text-decoration:underline;text-underline-offset:.25em}
+@media(max-width:560px){#reply{grid-template-columns:1fr}#reply p{text-align:left}#send{width:100%}}
 #draft .more a{display:inline-flex;align-items:center;min-height:46px;padding:0 19px;border-radius:99px;background:var(--ink);color:#fff}
+#draft .more a.quiet{padding:0;background:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
 .meter{position:fixed;left:14px;bottom:14px;z-index:9;padding:10px 12px;border-radius:8px;background:#000b;color:#fff;font:12px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
 
 .journey :focus-visible,header :focus-visible{outline:2px solid;outline-offset:4px}

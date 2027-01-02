@@ -1,14 +1,22 @@
-// www.assembl.co.nz: a Cloudflare Worker that only serves the homepage's static files (no script).
+// www.assembl.co.nz: a Cloudflare Worker that serves the homepage's static files, and takes enquiries at /api/enquiries (worker.js).
 // Connected to this repo with Workers Builds:
 //   Build command:  node agency-home/tools/cf-pages-build.mjs      (writes agency-home-dist at the repo root)
 //   Deploy command: npx wrangler deploy --config agency-home/wrangler.jsonc
 //   Preview command (other branches): npx wrangler versions upload --config agency-home/wrangler.jsonc
-// Only files in the reviewed allowlist (tools/public-files.json) are published.
+// Only files in the reviewed allowlist (tools/public-files.json) are published. A preview shares the live enquiries database.
 {
   "name": "assembl-home-site",
+  "main": "worker.js",
   "compatibility_date": "2026-11-30",
   "assets": {
     "directory": "../agency-home-dist",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "assembl-enquiries", "database_id": "57fe0bf9-c6cd-4931-8245-7db5cce9e4fc" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "ratelimits": [{ "name": "VISITOR", "namespace_id": "4201", "simple": { "limit": 5, "period": 60 } }],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true }
 }
