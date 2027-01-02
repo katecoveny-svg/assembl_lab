@@ -135,9 +135,15 @@ test('search engines and assistants are told about the same tools, at addresses 
   assert.doesNotMatch(llms + read('agency-home/preserved/llms.txt'), /vercel\.app|#faq/); assert.match(read('robots.txt'), /Sitemap: https:\/\/lab\.assembl\.co\.nz\/sitemap\.xml/);
 });
 test('everything the homepage offers opens something you can use', () => {
-  const home = read('agency-home/showcase/tools.html'), list = home.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0]; assert.equal(hrefs(list).length, 6);
+  const home = read('agency-home/showcase/tools.html'), list = home.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0]; assert.equal(hrefs(list).length, 7);
   for (const u of hrefs(list)) { assert.ok(u.startsWith('https://lab.assembl.co.nz/'), u); assert.ok(resolves(root.pathname, u.replace('https://lab.assembl.co.nz', '').replace(/&amp;/g, '&')), u); }
-  assert.match(home, /Design reviews\.[\s\S]{0,260}href="https:\/\/lab\.assembl\.co\.nz\/sign-off\/"/);
+  assert.match(list, /href="https:\/\/lab\.assembl\.co\.nz\/sign-off\/"/);
+  // Kate, 2 January 2027: a full-service agentic agency, not a 3D studio. The first thing said, the first stop and the first line of the list all say so.
+  const text = m => m[1].replace(/<[^>]+>/g, ''), arrival = text(home.match(/<h1[\s\S]*?<\/h1>\s*<p>([\s\S]*?)<\/p>/));
+  for (const w of ['agentic agency', 'Strategy', 'campaigns', 'AI agents', '3D tools']) assert.ok(arrival.includes(w), w);
+  assert.deepEqual([...home.matchAll(/<div class="say"><h2[^>]*>([^<]*)</g)].map(m => m[1]), ['AI agents.', '3D showrooms.', 'Strategy.', 'Campaigns.']);
+  assert.deepEqual([...list.matchAll(/<strong>([^<]*)</g)].slice(0, 2).map(m => m[1]), ['AI agents', 'Campaigns']);
+  assert.doesNotMatch(home, /\bAssembl\b/);
 });
 test('there is one enquiry form, on the homepage, and every way in leads to it', async () => {
   const ask = 'https://www.assembl.co.nz/#ask', { onRequest } = await import('../../functions/_middleware.js');
@@ -147,7 +153,7 @@ test('there is one enquiry form, on the homepage, and every way in leads to it',
   }
   for (const f of ['index.html', 'catalogue/index.html', 'assistant/index.html', 'sign-off/index.html', 'playable-ad/index.html']) { assert.ok(hrefs(read(f)).includes(ask), f); assert.doesNotMatch(read(f), /href="\/brief\//, f); }
   const work = read('agency-home/preserved/work/index.html'); assert.ok(hrefs(work).includes('/#ask')); assert.doesNotMatch(work, /<textarea|mailto:/);
-  assert.match(read('agency-home/showcase/tools.html'), /id="ask"/);
+  assert.match(read('agency-home/showcase/tools.html'), /id="ask"[\s\S]{0,160}What should we assembl\?/);
   // They all land below a whole 3D scene, so the picture behind the form has to come first for them.
   assert.match(read('agency-home/showcase/tools.html'), /5-wide\.webp[^\n]*<\/picture>\n\s*<script>[^\n]*ask\|contact\|enquire[^\n]*loading='eager'/); assert.ok(hrefs(read('agency-home/preserved/404.html')).includes('/#ask'));
 });

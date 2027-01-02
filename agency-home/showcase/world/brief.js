@@ -14,7 +14,7 @@ const servicesByName={
   '3D showroom':'an interactive 3D showroom',
   'Plans and property':'plans and property',
   'Live data':'live data people can use',
-  'Strategy':'AI strategy',
+  'Strategy':'strategy',
   'AI strategy':'AI strategy',
   'Campaign':'a campaign'
 }
@@ -87,7 +87,7 @@ export function contact(go){
         }
         context.append(list)
       }
-      chips[0].setAttribute('aria-pressed','true')
+      (chips.find(c=>c.textContent.trim()==='3D showroom')||chips[0]).setAttribute('aria-pressed','true')
       example=visit.description
     }else if(state){
       const url='https://lab.assembl.co.nz'+basePath+'#decision='+coastal.pack(state)
@@ -110,7 +110,7 @@ export function contact(go){
         list.append(li)
       }
       context.append(a,description,list)
-      chips[0].setAttribute('aria-pressed','true')
+      (chips.find(c=>c.textContent.trim()==='3D showroom')||chips[0]).setAttribute('aria-pressed','true')
     }else if(token){
       context.textContent='This room link is incomplete. You can still describe your project below.'
     }
