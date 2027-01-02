@@ -140,9 +140,9 @@ test('everything the homepage offers opens something you can use', () => {
   assert.match(list, /href="https:\/\/lab\.assembl\.co\.nz\/sign-off\/"/);
   // Kate, 2 January 2027: a full-service agentic agency, not a 3D studio. The first thing said, the first stop and the first line of the list all say so.
   const text = m => m[1].replace(/<[^>]+>/g, ''), arrival = text(home.match(/<h1[\s\S]*?<\/h1>\s*<p>([\s\S]*?)<\/p>/));
-  for (const w of ['agentic agency', 'Strategy', 'campaigns', 'AI agents', '3D tools']) assert.ok(arrival.includes(w), w);
-  assert.deepEqual([...home.matchAll(/<div class="say"><h2[^>]*>([^<]*)</g)].map(m => m[1]), ['AI agents.', '3D showrooms.', 'Strategy.', 'Campaigns.']);
-  assert.deepEqual([...list.matchAll(/<strong>([^<]*)</g)].slice(0, 2).map(m => m[1]), ['AI agents', 'Campaigns']);
+  for (const w of ['agentic agency', 'Strategy', 'campaigns', 'AI', '3D']) assert.ok(arrival.includes(w), w);
+  assert.deepEqual([...home.matchAll(/<div class="say"><h2[^>]*>([^<]*)</g)].map(m => m[1]), ['Agentic AI.', '3D showrooms.', 'Strategy.', 'Campaigns.']);
+  assert.deepEqual([...list.matchAll(/<strong>([^<]*)</g)].slice(0, 2).map(m => m[1]), ['Agentic AI', 'Campaigns']);
   assert.doesNotMatch(home, /\bAssembl\b/);
 });
 test('there is one enquiry form, on the homepage, and every way in leads to it', async () => {

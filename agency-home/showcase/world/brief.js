@@ -9,6 +9,7 @@ const $=id=>document.getElementById(id)
 const servicesByName={
   'Agents':'AI agents',
   'AI agents':'AI agents',
+  'Agentic AI':'agentic AI',
   'Enquiries and quotes':'help with enquiries and quotes',
   'Customer tools':'a tool for our customers',
   '3D showroom':'an interactive 3D showroom',
