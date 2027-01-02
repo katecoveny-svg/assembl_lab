@@ -19,11 +19,15 @@ class put:
         for k,p in parts.items():
             if not p:continue
             for i in range(s.a.get(k,0),len(p.v)):
-                v=p.v[i]*s.size
+                v=p.v[i]*s.size;M=np.eye(3)
                 if s.lean:v=rot(v,s.lean,(0,0,0),'x')
                 if s.roll:v=rot(v,s.roll,(0,0,0),'y')
                 if s.turn:v=rot(v,s.turn)
                 p.v[i]=v+s.at
+                if p.r[i] is not None:
+                    for deg,ax in((s.lean,'x'),(s.roll,'y'),(s.turn,'z')):
+                        if deg:M=rot(M,deg,(0,0,0),ax)
+                    assert s.size==1;p.r[i]=carried(p.r[i],M,s.at)
 THINGS={}   # name: the pieces it is made of, for counting and for checking what touches what
 class thing:
     def __init__(s,name):s.name=name
@@ -47,6 +51,7 @@ def smooth_(prof):
     return np.maximum(curve(prof,4,62),[0,-1])
 def turned(mat,c,prof,sides=24,tone=1.0,tones=None):
     # like the kit's lathe, but closes neatly on the axis, and each ring can have its own tone
+    was=[tuple(map(float,q)) for q in prof];hue=None if tones is None else [(np.ones(3)*np.asarray(tone,float)*np.asarray(t,float)).tolist() for t in tones]
     if tones is None and mat in('ceramic','clay','bisque') and len(prof)>6:prof=[tuple(q) for q in smooth_(prof)];sides=max(sides,40)
     if sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(prof,prof[1:]+prof[:1]))<0:prof=prof[::-1];tones=tones[::-1] if tones else None
     vs=[];fs=[];tn=[];ring=[]
@@ -59,6 +64,7 @@ def turned(mat,c,prof,sides=24,tone=1.0,tones=None):
         for j in range(sides):
             k=(j+1)%sides
             fs.append((A[0],B[k],B[j]) if len(A)==1 else (A[j],A[k],B[0]) if len(B)==1 else (A[j],A[k],B[k],B[j]))
+    as_form('lathe',c,prof=was,**({'tones':hue} if hue else {}))
     out(mat,np.array(vs)+np.array(c,float),fs,np.array(tn))
 def grid_normals(P):
     a=np.empty_like(P);b=np.empty_like(P);a[:,1:-1]=P[:,2:]-P[:,:-2];a[:,0]=P[:,1]-P[:,0];a[:,-1]=P[:,-1]-P[:,-2];b[1:-1]=P[2:]-P[:-2];b[0]=P[1]-P[0];b[-1]=P[-1]-P[-2];return unit(np.cross(a,b))
@@ -231,26 +237,50 @@ def fern(at,seed=7,n=25,reach=.46):
                         z=len(V);V+=[v+up*.0004*sg for v in K];T+=[c*.75,c,c*1.18,c] if sg>0 else [c*.8,c*.95,c*1.05,c*.95];fl=(np.cross(K[1]-K[0],K[2]-K[0])@up>0)==(sg>0);Q+=[(z,z+1,z+2),(z,z+2,z+3)] if fl else [(z,z+2,z+1),(z,z+3,z+2)]
         out('leaf',np.array(V),Q,np.array(T))
 heart_v=np.array([[0,0],[0,.36],[0,.70],[0,1.],[.27,-.13],[.50,.14],[.37,.56]])
-def heart(mat,o,d,up,L,tone,fold=.30,curl=.12):
+rnd_=lambda o:abs(math.sin(float(np.dot(np.asarray(o,float),(127.1,311.7,74.7))))*43758.5)%1
+def heart(mat,o,d,up,L,tone,fold=.30,curl=.12,kept=True):
     # a small heart-shaped leaf, both faces
     d=unit(d);sd=unit(np.cross(d,up));n=np.cross(sd,d);P=[]
     for x,y in heart_v:P.append(np.array(o)+d*y*L+sd*x*L*math.cos(fold)+n*L*(x*math.sin(fold)-curl*max(0,y-.3)**2*1.6))
     for x,y in heart_v[4:]:P.append(np.array(o)+d*y*L-sd*x*L*math.cos(fold)+n*L*(x*math.sin(fold)-curl*max(0,y-.3)**2*1.6))
     P=np.array(P);f=[(0,4,5),(0,5,1),(1,5,6),(1,6,2),(2,6,3)];f+=[tuple({4:7,5:8,6:9}.get(i,i) for i in q[::-1]) for q in f];T=np.array([1.35,1.3,1.2,1.05,.95,.92,.98,.95,.92,.98])[:,None]*np.asarray(tone,float)
+    if kept:as_form('heart',o,long=L,fold=fold,curl=curl,seed=float(rnd_(o)));FORM[0]['at'][:,:3]=np.stack([sd,d,n],1);FORM[0]['tone']=(np.asarray(tone,float)*1.02).tolist()
+    else:gone()
     out(mat,np.concatenate([P+n*.0004,P-n*.0004]),f+[tuple(i+10 for i in q[::-1]) for q in f],np.concatenate([T,T*np.array([1.12,1.15,1.2])]))
 def trailer(at,edge,seed=9,vines=11,longest=.95,span=.30):
     # a trailing plant: vines climb out of the pot, find the edge of the shelf and hang in front of it. edge: how far forward the shelf ends
-    r=np.random.default_rng(seed)
+    r=np.random.default_rng(seed);V_=[]
     with put(at):
         pot('bisque',(0,0,0),.082,.135,(1.15,1.05,.95),.72,.010,22,.022)
         for i in range(vines):
-            u=(i+.5)/vines*2-1;x1=u*span+r.normal(0,.02);L=longest*(.34+.66*(1-abs(u)**1.4)*(.55+.45*r.random()));y1=-edge-.030-.022*r.random();P=finer([(u*.035,-.02,.115),(u*.075,-.055-.02*r.random(),.165+.03*r.random()),(x1*.55,-.5*(.08+edge),.10+.02*r.random()),(x1*.85,y1+.012,.012),(x1,y1,-.10),(x1+r.normal(0,.03),y1-.012,-L*.55),(x1+r.normal(0,.05),y1-.004,-L)],2,0);tube('leaf',P,np.linspace(.0026,.0012,len(P)),3,(.9,.75,.6),cap=False)
+            u=(i+.5)/vines*2-1;x1=u*span+r.normal(0,.02);L=longest*(.34+.66*(1-abs(u)**1.4)*(.55+.45*r.random()));y1=-edge-.030-.022*r.random();P=finer([(u*.035,-.02,.115),(u*.075,-.055-.02*r.random(),.165+.03*r.random()),(x1*.55,-.5*(.08+edge),.10+.02*r.random()),(x1*.85,y1+.012,.012),(x1,y1,-.10),(x1+r.normal(0,.03),y1-.012,-L*.55),(x1+r.normal(0,.05),y1-.004,-L)],2,0);tube('leaf',P,np.linspace(.0026,.0012,len(P)),3,(.9,.75,.6),cap=False);parts['leaf'].r[-1]=dict(op='gone',at=np.eye(3,4));V_.append(P)
             s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);z=.05;side=1 if r.random()<.5 else -1
             while z<s[-1]:
                 p=np.array([np.interp(z,s,P[:,k]) for k in range(3)]);t=z/s[-1];hang=p[2]<.0;l=(.082-.034*t)*(.80+.40*r.random());side=-side;k=.70+.55*r.random();y_=(.10+.9*t)
                 d=np.array([side*(.72+.3*r.random()),-.35-.35*r.random(),(-.62 if hang else .05)-.35*r.random()]);up=unit(np.array([side*.12,-1.0 if hang else -.45,.42 if hang else 1.]));o=p+unit(d)*.016
-                heart('leaf',o,d,up,l,(k*(.92+.35*t),k*1.05,k*.70),.22+.2*r.random());z+=.050+.020*r.random()
-            heart('leaf',P[-1],(r.normal(0,.3),-.25,-1),(0,-1,.3),.034,(1.35,1.4,.8))
+                heart('leaf',o,d,up,l,(k*(.92+.35*t),k*1.05,k*.70),.22+.2*r.random(),kept=False);z+=.050+.020*r.random()
+            heart('leaf',P[-1],(r.normal(0,.3),-.25,-1),(0,-1,.3),.034,(1.35,1.4,.8),kept=False)
+        # Made finely (forms.js): every leaf on a stalk of its own that leaves the vine, arches over and lets the leaf hang face to the room.
+        # New leaves near the tips are small and pale; the old ones by the pot are broad, dark and lie over each other.
+        g=np.random.default_rng(seed+30);crown=np.array([0,-.01,.118])
+        def blade(p,away,L,t,k):
+            # away: which way the stalk sets off. The leaf's face turns to the light, which is out in the room and a little above.
+            s0=unit(away+np.array([0,-.25,.30]));l=L*(.50+.35*g.random());q=[p,p+s0*l*.45+np.array([0,0,.004]),p+s0*l*.85+np.array([0,-.004,-.004])];o=p+s0*l+np.array([0,-.008,-.016-.010*g.random()]);q.append(o)
+            only('leaf','tube',path=np.array(q).tolist(),r=[.00115,.00095,.0009,.0011],ends=False,sides=4,tone=np.array([1.15,1.10,.55])*(.75+.4*t))
+            d=unit(np.array([away[0]*(.35+.45*g.random()),-.20-.25*g.random(),-.95+.55*(1-t)*g.random()]));n=unit(np.array([away[0]*.45+g.normal(0,.16),-.95,.35+.35*g.random()]));n=unit(n-d*(n@d));x=np.cross(d,n);h=g.normal(0,1,3)
+            only('leaf','heart',o,turn=np.stack([x,d,n],1),long=L,fold=.16+.20*g.random(),curl=.10+.22*g.random(),wave=.012+.022*g.random(),seed=float(g.random()),tone=np.array([k*(.90+.55*t**2),k*(1.02+.28*t**2),k*(.66+.10*t)])*(1+.05*h))
+        for P in V_:
+            s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);at_=lambda z:np.array([np.interp(z,s,P[:,k]) for k in range(3)])
+            # the vine itself wanders a little between one leaf and the next
+            n=int(s[-1]/.022);Z=np.linspace(0,s[-1],n);L_=np.array([at_(z) for z in Z]);w=np.minimum(1,Z/.12)[:,None]*np.stack([np.sin(Z*71+g.random()*6),np.cos(Z*63+g.random()*6)*.5,0*Z],1)*.0022;L_=L_+w
+            only('leaf','tube',path=L_.tolist(),r=np.linspace(.0024,.0010,7).tolist(),ends=True,sides=5,far=.09,tone=(.62,.66,.36))
+            z=.06+.02*g.random();side=1 if g.random()<.5 else -1
+            while z<s[-1]-.01:
+                t=z/s[-1];p=np.array([np.interp(z,Z,L_[:,k]) for k in range(3)]);side=-side;L=(.078-.040*t)*(.82+.36*g.random());blade(p,np.array([side*(.75+.4*g.random()),-.30*g.random(),.05*g.normal()]),L,t,.62+.42*g.random());z+=(.036+.016*g.random())*(1-.25*t)
+            tip=L_[-1];h=unit(L_[-1]-L_[-2]);only('leaf','heart',tip,turn=(lambda d,n:np.stack([np.cross(d,n),d,n],1))(*(lambda d,n:(d,unit(n-d*(n@d))))(unit(h+[g.normal(0,.2),-.1,0]),np.array([0,-1.,.3]))),long=.026+.008*g.random(),fold=.5,curl=.05,tone=(1.55,1.62,.80),seed=.3)
+        # and the head of the plant, which fills the pot
+        for i in range(26):
+            a=i*2.39996+.3;u=np.array([math.cos(a),math.sin(a)*.8-.22,0]);rr=.030+.050*((i+.5)/26)**.6;p=crown+np.array([u[0]*rr*.5,u[1]*rr*.5,.006*g.random()]);blade(p,unit(np.array([u[0],u[1]-.2,.75-.5*(i/26)])),.058+.026*g.random(),.15*g.random(),.55+.40*g.random())
 def flax(at,seed=11,n=30,H=.74,lean=34):
     # a small bronze flax: fans of stiff folded swords, plum on top, green underneath
     r=np.random.default_rng(seed);sw=lambda t:(.55+.45*min(1,t*3))*(1-max(0,(t-.42)/.58)**1.8)
@@ -276,7 +306,8 @@ def mug(c,tone,turn=0,r=.041,h=.092,drink=(.16,.060,.022)):
     d=glaze(*drink);tone=np.asarray(tone,float)*np.ones(3)
     with put(c,turn):
         turned('ceramic',(0,0,0),[(0,.001),(r*.70,.0),(r*.80,.003),(r*.97,.013),(r,h*.5),(r*.99,h-.003),(r*.955,h),(r*.91,h-.003),(r*.90,h-.017),(r*.898,h-.0172),(0,h-.0172)],20,1,[tone*.8]*3+[tone]*5+[tone*.9,d,d])
-        tube('ceramic',finer([(r*.96,0,h*.80),(r*1.40,0,h*.84),(r*1.74,0,h*.60),(r*1.60,0,h*.33),(r*.97,0,h*.22)],2,0),.0050,6,tone,cap=False)
+        tube('ceramic',finer([(r*.96,0,h*.80),(r*1.40,0,h*.84),(r*1.74,0,h*.60),(r*1.60,0,h*.33),(r*.97,0,h*.22)],2,0),.0050,6,tone,cap=False);h_=parts['ceramic'].r[-1];a_=h_['at'];gone_=dict(op='gone',at=a_);parts['ceramic'].r[-1]=gone_
+        only('ceramic','tube',path=[(r*.93,0,h*.815),(r*1.20,0,h*.865),(r*1.52,0,h*.815),(r*1.70,0,h*.66),(r*1.66,0,h*.47),(r*1.44,0,h*.30),(r*1.16,0,h*.215),(r*.93,0,h*.20)],r=[.0078,.0066,.0060,.0060,.0062,.0070,.0080],flat=.62,ends=False,sides=10,bend=24,tone=tone)
 def dish(c,r,h,outside,inside,sides=28,foot=.45,t=.006,mat='ceramic'):
     # an open bowl on a small foot ring; its inside is a parabola, so things can be laid in it exactly
     if sides<27:
@@ -289,17 +320,25 @@ def rests(r,h,q,rho):
     for _ in range(20):m=2*k*x;x=rho+q*m/math.sqrt(1+m*m)
     m=2*k*x;return k*x*x+q*math.sqrt(1+m*m)+.005
 def fruit(c,r,mat='fruit',tone=1.,sides=10,turn=0,tip=0,long=1.):
-    with put(c,turn,tip):turned(mat,(0,0,0),[(0,-r*.93*long),(r*.62,-r*.74*long),(r*.97,-r*.20*long),(r*.90,r*.42*long),(r*.44,r*.86*long),(0,r*.84*long)],sides,tone)
+    k=r*long;prof=[(0,-.915*k),(.30*r,-.895*k),(.62*r,-.765*k),(.88*r,-.47*k),(.995*r,-.06*k),(.965*r,.30*k),(.80*r,.62*k),(.52*r,.83*k),(.26*r,.905*k),(.10*r,.900*k),(0,.885*k)]
+    with put(c,turn,tip):
+        only(mat,'lathe',prof=prof,wob=.012,sides=16,bend=26,tone=tone);only('leaf','lathe',(0,0,.886*k),prof=[(0,0),(.0042,.0004),(.0040,.0012),(.0016,.0020),(.0014,.0042),(0,.0046)],sides=6,tone=(.8,.72,.35))
+    with put(c,turn,tip):turned(mat,(0,0,0),[(0,-r*.93*long),(r*.62,-r*.74*long),(r*.97,-r*.20*long),(r*.90,r*.42*long),(r*.44,r*.86*long),(0,r*.84*long)],sides,tone);parts[mat].r[-1]=dict(op='gone',at=np.eye(3,4))
 def fruitbowl(c,r,h,outside,inside,q,tones,mat='fruit',n=5,long=1.,seed=1):
     g=random.Random(seed);dish(c,r,h,outside,inside);rho=q/math.sin(math.pi/n)*1.02;z=rests(r,h,q,rho)
     for i in range(n):a=i*6.2832/n+.3;fruit((c[0]+rho*math.cos(a),c[1]+rho*math.sin(a),c[2]+z),q*(1-.05*g.random()),mat,np.asarray(tones[i%len(tones)])*(.9+.2*g.random()),10,g.random()*360,(20+50*g.random()) if long==1 else 90,long)
     if n>3:fruit((c[0]+.2*q,c[1],c[2]+z+math.sqrt(max(4*q*q-rho*rho,q*q*.6))),q,mat,np.asarray(tones[-1]),10,40,15 if long==1 else 90,long)
+def laid(mat,w,d,t,tone,seed=.5):
+    # a book flat on its side, its back towards the room: w wide, d deep, t thick, resting at the origin
+    only(mat,'book',(0,-d/2,t/2),turn=[[0,0,-1],[0,1,0],[1,0,0]],size=[t,d,w],hard=t>.012,seed=seed,tone=tone);parts[mat].r[-1]['at'][:,3]+=[w/2,0,0]
 def lying(c,items,turn=0,seed=1):
     # books or magazines laid flat in a pile, none quite square to the next. items: width, depth, thickness, cover
     g=random.Random(seed);z=c[2]
     for w,d,t,tone in items:
         with put((c[0]+g.uniform(-.008,.008),c[1]+g.uniform(-.006,.006),z),turn+g.uniform(-9,9)):
             box('print',-w/2,w/2,-d/2,d/2,0,.0025,.001,tone);box('print',-w/2,w/2,-d/2,d/2,t-.0025,t,.001,tone);box('print',-w/2+.004,w/2-.004,-d/2+.004,d/2-.004,.0025,t-.0025,.001,rgb(.62,.57,.48));box('print',-w/2,-w/2+.0035,-d/2,d/2,.0024,t-.0024,.001,tone)
+            for i in range(1,5):parts['print'].r[-i]=dict(op='gone',at=np.eye(3,4))
+            laid('print',w,d,t,tone,g.random())
         z+=t+.0004
     return z
 
@@ -369,7 +408,8 @@ def magazine(c,turn=0,w=.205,h=.275,seed=1):
                     P=[(x[i],y[j],z[i]),(x[i+1],y[j],z[i+1]),(x[i+1],y[j+1],z[i+1]),(x[i],y[j+1],z[i])];V+=P;T+=[c0]*4;Q.append((k,k+1,k+2,k+3) if sd>0 else (k+3,k+2,k+1,k))
             for yy,f in((-h/2,1),(h/2,-1)):
                 for i in range(nx):k=len(V);V+=[(x[i],yy,0),(x[i+1],yy,0),(x[i+1],yy,z[i+1]),(x[i],yy,z[i])];T+=[rgb(.56,.52,.45)]*4;q=(k,k+1,k+2,k+3);Q.append(q if f*sd>0 else q[::-1])
-            k=len(V);V+=[(x[-1],-h/2,0),(x[-1],h/2,0),(x[-1],h/2,z[-1]),(x[-1],-h/2,z[-1])];T+=[rgb(.56,.52,.45)]*4;q=(k,k+1,k+2,k+3);Q.append(q if sd>0 else q[::-1]);out('print',np.array(V),Q,np.array(T))
+            k=len(V);V+=[(x[-1],-h/2,0),(x[-1],h/2,0),(x[-1],h/2,z[-1]),(x[-1],-h/2,z[-1])];T+=[rgb(.56,.52,.45)]*4;q=(k,k+1,k+2,k+3);Q.append(q if sd>0 else q[::-1]);gone();out('print',np.array(V),Q,np.array(T))
+        only('print','pages',w=w,h=h,tone=rgb(.66,.63,.57))
 def basket(c,w,d,h,tone,rings=9,sides=28):
     # woven: a soft square, each round of cane a little in or out, open at the top with dark inside
     V=[];T=[];Q=[]
@@ -434,10 +474,19 @@ with thing('trailing plant'):trailer((-.12,4.150,TOP),.130)
 with thing('on the coffee table'):
     z=F+.36;magazine((1.135,.045,z),-13);mug((.915,.485,z),glaze(.30,.105,.13),205);fruitbowl((.86,.690,z),.122,.050,glaze(.10,.115,.055),glaze(.42,.40,.27),.0235,[(1.05,1.0,.9),(1.0,.85,.7),(1.1,1.1,1.0)],n=3,seed=4)
     # reading glasses, left on the books
+    n_=len(parts['black'].r)
     with put((1.205,.405,F+.4385),24):
         for s_ in(-1,1):
             tube('black',[(s_*.034+.024*math.cos(a),.004*math.cos(a*2),.0225+.0205*math.sin(a)) for a in np.linspace(0,6.2832,13)],.0014,4,cap=False);tube('black',[(s_*.058,0,.027),(s_*.060,.060,.024),(s_*.052,.118,.004)],.0014,4,cap=False)
         tube('black',[(-.010,0,.026),(0,-.002,.029),(.010,0,.026)],.0014,4,cap=False)
+        for i in range(n_,len(parts['black'].r)):parts['black'].r[i]=dict(op='gone',at=np.eye(3,4))
+        # round wire rims, a saddle bridge, two little pads, and arms that hook at the end
+        rim=lambda s_:[(s_*.0335+.0235*math.cos(a),-.0016*math.cos(a)**2,.0222+.0208*math.sin(a)) for a in np.linspace(0,2*math.pi,25)]
+        for s_ in(-1,1):
+            only('black','tube',path=rim(s_)[:-1]+[rim(s_)[0]],r=[.00125,.00125],closed=True,ends=False,sides=8,bend=20,tone=1.)
+            only('black','tube',path=[(s_*.0565,-.0012,.0268),(s_*.0598,.0010,.0270),(s_*.0618,.0060,.0268),(s_*.0616,.036,.0252),(s_*.0600,.072,.0215),(s_*.0578,.100,.0150),(s_*.0560,.118,.0066),(s_*.0552,.127,.0014)],r=[.0013,.0014,.0012,.0011,.0012,.0016,.0018],sides=8,bend=18,tone=1.)
+            only('black','tube',path=[(s_*.0118,.0002,.0205),(s_*.0098,.0040,.0195),(s_*.0082,.0058,.0180)],r=[.0006,.0006],sides=5,tone=1.);only('glassware','lathe',(s_*.0078,.0062,.0165),prof=[(0,-.0042),(.0019,-.0024),(.0022,.0008),(.0012,.0036),(0,.0040)],sides=8,tone=(2.2,1.8,1.7))
+        only('black','tube',path=[(-.0108,-.0012,.0262),(-.0062,-.0030,.0296),(0,-.0038,.0306),(.0062,-.0030,.0296),(.0108,-.0012,.0262)],r=[.0012,.0012],sides=8,bend=18,tone=1.)
 
 # --- 7. dining table ----------------------------------------------------------------------------------------------
 TABLE=F+.74

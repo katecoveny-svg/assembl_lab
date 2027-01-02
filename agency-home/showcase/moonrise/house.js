@@ -5,6 +5,8 @@ import {Fn,vec2,vec3,vec4,float,uniform,attribute,texture,positionLocal,position
 import {unfold} from './fold.js'
 import {fires,charred} from './fire.js'
 import {furnish,lounge} from './lounge.js'
+import {gather,nearby} from './near.js'
+import {hire,dismiss} from './shape.js'
 import {raising} from './raise.js'
 
 const read=async(base,name)=>{const r=await fetch(base+name);if(!r.ok)throw new Error(name);return r}
@@ -20,16 +22,18 @@ export async function survey(base,low,issue='',drawn=false,single=false){
  return {meta,bytes,table,day,lamp,things,plan}
 }
 // What lies about in the rooms has files of its own, and so has the table laid for dinner. They follow (tools/house-on-the-water/parcel.py).
-export async function contents(base,issue,surveyed,low=false){
- const pack=n=>read(base,n+'.pack'+issue).then(open),[inside,set,more,cloth,flames]=await Promise.all([pack('house-in'),pack('table'),pack('lounge-in'),picture(base+'table.webp'+issue),picture(base+(low?'flame-s':'flame')+'.webp'+issue)])
+// close: the small things made finely as well (near.js). If they can't be had, the plain ones simply stay.
+export async function contents(base,issue,surveyed,low=false,close=false){
+ if(close)hire(new URL('../shape.min.js'+issue,new URL(base,location.href)))
+ const pack=n=>read(base,n+'.pack'+issue).then(open),[small,inside,set,more,cloth,flames]=await Promise.all([close?gather(base,low,issue).catch(e=>{console.warn('The small things stay plain',e);return null}):null,pack('house-in'),pack('table'),pack('lounge-in'),picture(base+'table.webp'+issue),picture(base+(low?'flame-s':'flame')+'.webp'+issue)])
  const {meta,table,things}=await surveyed;unfold(inside,meta.near);unfold(set,table.fold);unfold(more,things.meta.near)
- return {inside,set,more,cloth,flames}
+ return {inside,set,more,cloth,flames,small}
 }
 // pause: a chance to hand the page back, so that building it never holds the page up.
 // slow: the lamps one at a time, their light still on its way through the rooms (slow-light/src/lamps.js). Without it they are all on, as one picture.
 export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,plan},low,pause=()=>{},slow=null){
  let cloth=null
- const root=new T.Group(),used=[],put=o=>{o.visible=false;root.add(o)},laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
+ const ready=[],root=new T.Group(),used=[],put=o=>{o.visible=false;root.add(o)},laid=uniform(0),below=uniform(0),glow=uniform(1),spin=uniform(0),fabric=uniform(new T.Color(...things.meta.fabric)),clock=sky.clock
  const keep=t=>{t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;used.push(t);return t}
  if(day)keep(day);if(lamp)keep(lamp)
  const about=slow?slow.about:glow
@@ -85,9 +89,9 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
    const[r,gr,b,e]=f.glow,face=abs(dot(normalWorld,v)),form=f.name==='shade'?mix(float(.34),float(1),pow(face,.9)).mul(1.32):num(Math.min(3.6,e**.62));let c=tint([r,gr,b]).mul(form)
    if(f.name==='shade'){
     // The lamp over the sofa has a spun metal shade: enamel outside, taking the light of the room, and only its inside is bright.
-    // Spun on a lathe, so its curve is worked out from where a point is: the few flat faces it is drawn with never show.
-    const round=normalize(vec3(p.x.sub(2.1).div(.185**2),p.y.sub(2.985).max(.004).div(.195**2),p.z.add(1.45).div(.185**2))),lie=abs(dot(normalize(modelWorldMatrix.mul(vec4(round,0)).xyz),v))
-    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=max(faceDirection,0),room_=vec3(.30,.205,.128).mul(slow?about.mul(.8).add(.1):float(1)).mul(round.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(lie),3))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
+    // The plain one has few faces, so its curve is worked out from where a point is: the few flat faces it is drawn with never show.
+    const fine=step(tone.b,.75),round=normalize(mix(vec3(p.x.sub(2.1).div(.185**2),p.y.sub(2.985).max(.004).div(.195**2),p.z.add(1.45).div(.185**2)),normalLocal.mul(30),fine)),lie=abs(dot(normalize(modelWorldMatrix.mul(vec4(round,0)).xyz),v))
+    const over=step(abs(p.x.sub(2.1)),.4).mul(step(abs(p.z.add(1.45)),.4)).mul(step(p.y,3.3)),outside=mix(max(faceDirection,0),step(.5,tone.r),fine),room_=vec3(.30,.205,.128).mul(slow?about.mul(.8).add(.1):float(1)).mul(round.y.mul(.22).add(.62)).add(vec3(.34,.24,.15).mul(pow(float(1).sub(lie),3)).mul(fine.mul(-.72).add(1))).add(vec3(.95,.62,.36).mul(smoothstep(3.004,2.986,p.y)))
     c=mix(c,mix(vec3(1.9,1.28,.76),room_,outside),over)
    }
    // One lamp at a time: whatever is off is opal glass or enamel, lit by the room it hangs in.
@@ -176,7 +180,7 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
    const mid=attribute('mid','vec4').div(1000),t=laid.mul(table.span).sub(mid.w).div(.30).clamp(0,1),fall=t.oneMinus()
    m.positionNode=part.at(mid.xyz.add(positionGeometry.sub(mid.xyz).mul(smoothstep(0,.34,t))).add(vec3(0,fall.mul(fall).mul(.26),0)))
   }
-  const o=new T.Mesh(g,m);o.name=(f.set?'table':'house')+':'+(f.in?'i':'')+f.pos;o.renderOrder=f.name==='glass'?3:f.name==='d_crystal'?2:0;put(o);used.push(g,m)
+  const o=new T.Mesh(g,m);o.name=(f.set?'table':'house')+':'+(f.in?'i':'')+f.pos;o.userData.finish=f.name;o.renderOrder=f.name==='glass'?3:f.name==='d_crystal'?2:0;put(o);used.push(g,m)
  }
  for(const f of meta.finishes)if(!f.in)await build(f,bytes)
  if(plan){
@@ -185,11 +189,12 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
  }
  const suite=lounge(put,used,sky,things,{up,glow,fabric,back,local:backL,hearth,scan,about,slow},pause);await suite.add(things.bytes)
  // The rest of what is in the rooms, and the fire.
- async function fill({inside,set,more,cloth:c,flames:film}){
+ async function fill({inside,set,more,cloth:c,flames:film,small}){
   cloth=keep(c)
   for(const f of meta.finishes)if(f.in)await build(f,inside)
   for(const f of table.finishes)await build({...f,set:1},set)
   await suite.add(more,1);await pause()
+  if(small&&!slow){const n=await nearby(put,used,sky,small,{up,glow,hearth,scan,about,spin,standing:root.children.slice()},low,pause),soft=await suite.refine();dismiss();ready.push(()=>{n.clear(root.children);suite.top(small);soft()})}
   for(const o of fires(sky,{lit:up.lit,glow,low,flames:keep(film)})){put(o);used.push(o.geometry,o.material)}
   // The island is a cupboard, not a box of air: without this you see the lit floor behind it through the gaps between its boards.
   if(slow){const g=new T.BoxGeometry(3.15,.88,.955).translate(-6.95,1.541,.391),m=new T.MeshBasicNodeMaterial();m.colorNode=vec3(.0022,.0024,.0030);put(new T.Mesh(g,m));used.push(g,m)}
@@ -212,7 +217,9 @@ export async function dwelling(scene,sky,scan,{meta,bytes,table,day,lamp,things,
   const o=new T.Mesh(g,m);o.renderOrder=4;o.frustumCulled=false;o.userData.aside=aside;put(o);used.push(g,m)
  }
  root.visible=false;scene.add(root)
- return {root,below,glow,spin,laid,fill,covers:null,raise(t){glow.value=up.to(t)},
+ return {root,below,glow,spin,laid,fill,covers:null,
+  // What the small things take the place of goes out in the same frame as they come in.
+  swap(){for(const f of ready.splice(0))f()},raise(t){glow.value=up.to(t)},
   dress(r,g,b){this.covers=new T.Color(r,g,b)},settle(dt){if(this.covers)fabric.value.lerp(this.covers,1-Math.exp(-dt*7))},
   face(camera){const a=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z)-root.rotation.y;for(const o of root.children){if(o.userData.flame)o.rotation.y=a;if(o.userData.aside)o.userData.aside.value=a}},
   dispose(){scene.remove(root);plan?.dispose();for(const x of used)x.dispose()}}

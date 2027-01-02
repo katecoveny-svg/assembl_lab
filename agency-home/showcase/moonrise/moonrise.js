@@ -17,7 +17,7 @@ import {apple,hasten,blank,facing,breathe} from './ready.js'
 import {Steady,free} from './steady.js'
 
 // The files that go with this version of the scene. Browsers keep them for an hour, so a new version asks for them by a new name.
-const ISSUE='?r=dusk22'
+const ISSUE='?r=dusk23'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),lerp=(a,b,t)=>a+(b-a)*t
 // Both first views are also stills (home-wide, lab-wide and their tall versions), so their shape is fixed, and they fill the screen the
 // way those pictures do.
@@ -78,7 +78,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
  const renderer=new T.WebGPURenderer({canvas,antialias:false,forceWebGL:webgl,powerPreference:'high-performance',...(vivid?{outputType:T.HalfFloatType}:{})})
  // What is seen first is asked for first. The rest of the files follow when those have landed.
  const here=n=>new URL(n,root).href,files={},arriving=patient(i=>firmament(here('./sky/'),i,low)),single=lamps?.load();single?.catch(()=>{})
- const load={house:i=>survey(here('./house/'),low,i,lab,!!lamps),surfaces:i=>photographed(here('./house/'),low,i),rooms:i=>contents(here('./house/'),i,fetched('house'),low),ground:i=>plot(here('./garden/'),i),garden:i=>nursery(here('./garden/'),i,fetched('ground')),boat:i=>lab?fitout(here('./saloon/'),low,'?r=boat3'+i.slice(ISSUE.length)):null}
+ const load={house:i=>survey(here('./house/'),low,i,lab,!!lamps),surfaces:i=>photographed(here('./house/'),low,i),rooms:i=>contents(here('./house/'),i,fetched('house'),low,!lamps),ground:i=>plot(here('./garden/'),i),garden:i=>nursery(here('./garden/'),i,fetched('ground')),boat:i=>lab?fitout(here('./saloon/'),low,'?r=boat3'+i.slice(ISSUE.length)):null}
  const fetched=n=>{if(!(n in files)){files[n]=patient(load[n]);files[n].catch(()=>{})}return files[n]}
  // The house stands at the water's edge, turned a little so you see along it.
  const site=new T.Vector3(0,0,-38),turned=.375
@@ -274,6 +274,7 @@ async function stage(canvas,low,{webgl,lab,boat,at,ask,fell,root,way,acts,lamps,
   // nobody sees it, before it is shown: the next frame draws over both pictures.
   if(!real)for(const o of parts[n])await once(o)
   for(const o of parts[n])o.visible=true
+  if(n==='rooms')home.swap()
   done.add(n)
  }
  async function first(){
