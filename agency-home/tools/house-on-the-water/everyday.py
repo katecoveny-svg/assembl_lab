@@ -225,17 +225,18 @@ def nikau(at,seed=5,keep=None,n=8):
                     leaf('leaf',p,sd*g*math.sin(spread)+e*math.cos(spread)+up*(.26+.12*r.random()),up,l,.0160+.004*math.sin(math.pi*x),lf,(k*1.02,k*1.22,k*.78),.42,.50+.55*r.random(),0,3,1,1.35,.0,.1,0,r.normal(0,.12))
 def fern(at,seed=7,n=25,reach=.46):
     # a crown fern: fronds that rise, arch and hang, each edged with small leaflets that shrink to the tip
-    r=np.random.default_rng(seed);V=[];Q=[];T=[]
+    r=np.random.default_rng(seed);V=[];Q=[];T=[];FR=[]
     with put(at):
         for i in range(n):
-            a=(i+.5)/n;ph=i*2.39996+r.normal(0,.2);th=math.radians(12+58*a**.8+r.normal(0,5));L=reach*(.72+.42*r.random())*(1.05-.12*a);q,h=bend([.022*math.cos(ph),.022*math.sin(ph),0],az(ph,th),L,1.15+1.15*r.random(),7);tube('leaf',q,np.linspace(.0026,.0009,8),3,(.95,.62,.45),cap=False);s=np.linspace(0,1,8);sd=unit(np.cross(h[0],facing(h[0])));pr=16;k0=(.78+.50*r.random())*np.array([1.05,1.12,.70])
+            a=(i+.5)/n;ph=i*2.39996+r.normal(0,.2);th=math.radians(12+58*a**.8+r.normal(0,5));L=reach*(.72+.42*r.random())*(1.05-.12*a);q,h=bend([.022*math.cos(ph),.022*math.sin(ph),0],az(ph,th),L,1.15+1.15*r.random(),7);tube('leaf',q,np.linspace(.0026,.0009,8),3,(.95,.62,.45),cap=False);s=np.linspace(0,1,8);sd=unit(np.cross(h[0],facing(h[0])));pr=16;k0=(.78+.50*r.random())*np.array([1.05,1.12,.70]);FR.append(dict(path=q.tolist(),side=sd.tolist(),long=float(L),pairs=19,tone=(k0*.95).tolist(),seed=i))
             for j in range(pr):
                 x=.10+.89*(j+.5)/pr;p=np.array([np.interp(x,s,q[:,k]) for k in range(3)]);e=unit(np.array([np.interp(x,s,h[:,k]) for k in range(3)]));up=unit(np.cross(sd,e));l=L*.205*math.sin(math.pi*min(1,.13+x*.87))**.75*(.9+.2*r.random());w=L*.0205*(1.05-.55*x)
                 for g in(-1,1):
                     b=unit(sd*g*.94+e*.34+up*(.10-.30*r.random()));f=unit(np.cross(b,up));f=f if f@e>0 else -f;m=p+b*l*.36+up*l*.05;tip=p+b*l-np.array([0,0,1.])*l*.10;K=[p,m-f*w,tip,m+f*w];c=k0*(.88+.24*r.random())*(1-.12*x)
                     for sg in(1,-1):
                         z=len(V);V+=[v+up*.0004*sg for v in K];T+=[c*.75,c,c*1.18,c] if sg>0 else [c*.8,c*.95,c*1.05,c*.95];fl=(np.cross(K[1]-K[0],K[2]-K[0])@up>0)==(sg>0);Q+=[(z,z+1,z+2),(z,z+2,z+3)] if fl else [(z,z+2,z+1),(z,z+3,z+2)]
-        out('leaf',np.array(V),Q,np.array(T))
+        gone();out('leaf',np.array(V),Q,np.array(T))
+        for f in FR:only('leaf','frond',(0,0,0),f.pop('tone'),**f)
 heart_v=np.array([[0,0],[0,.36],[0,.70],[0,1.],[.27,-.13],[.50,.14],[.37,.56]])
 rnd_=lambda o:abs(math.sin(float(np.dot(np.asarray(o,float),(127.1,311.7,74.7))))*43758.5)%1
 def heart(mat,o,d,up,L,tone,fold=.30,curl=.12,kept=True):
@@ -434,7 +435,7 @@ with thing('paper lantern'):
         t=i/12;r_=f(t)+.0016;V=[];Q=[]
         for j in range(26):a=j/26*6.2832;V+=[(x+r_*math.cos(a),y+r_*math.sin(a),F+.075+H*t-.0011),(x+r_*math.cos(a),y+r_*math.sin(a),F+.075+H*t+.0011)]
         for j in range(26):k=(j+1)%26;Q.append((2*j,2*k,2*k+1,2*j+1))
-        out('print',np.array(V),Q,rgb(.42,.24,.12))
+        gone();out('print',np.array(V),Q,rgb(.42,.24,.12))       # near/ sees the hoops through the paper instead
     turned('walnut',(x,y,F+.060),[(0,0),(f(0)+.004,0),(f(0)+.006,.016),(0,.016)],24,.8)
     for i in range(3):a=.6+i*2.0944;tube('walnut',[(x+.055*math.cos(a),y+.055*math.sin(a),F+.064),(x+.085*math.cos(a),y+.085*math.sin(a),F)],[.0085,.0065],8,.8)
 
@@ -497,17 +498,20 @@ with thing('linen runner'):
     P=np.array(P);T=np.ones((len(pa),len(ys),3))*rgb(.52,.345,.300);T[:,[2,3,6,7]]=rgb(.070,.026,.050);sheet('cloth',P,T,True);sheet('cloth',P[:6]+[.0016,0,0],T[:6]*.8);sheet('cloth',P[-6:]-[.0016,0,0],T[-6:]*.8)
 def pohutukawa(c,seed=6,n=6):
     # cut stems: leathery leaves in pairs, crimson brushes at the tips
-    r=np.random.default_rng(seed);el=lambda t:.10+.90*math.sin(math.pi*min(1,(t+.02)*.98))**.7;V=[];Q=[];T=[]
+    r=np.random.default_rng(seed);el=lambda t:.10+.90*math.sin(math.pi*min(1,(t+.02)*.98))**.7;V=[];Q=[];T=[];FLOWERS=[]
     for i in range(n):
         a=i*2.39996+.7;q,h=bend(np.array(c)+[.010*math.cos(a),.010*math.sin(a),0],unit([math.cos(a)*(.30+.16*r.random()),math.sin(a)*(.24+.12*r.random()),1.]),.31+.13*r.random(),.55+.5*r.random(),8);tube('log',q,np.linspace(.0036,.0020,9),5,(1.7,1.6,1.5),cap=False);s=np.linspace(0,1,9)
         for j in range(5):
             t=.36+.60*(j+.3*r.random())/5;p=np.array([np.interp(t,s,q[:,k]) for k in range(3)]);e=unit(np.array([np.interp(t,s,h[:,k]) for k in range(3)]));b=a+j*1.5708+r.normal(0,.2);x=unit(np.cross(e,[math.cos(b),math.sin(b),.2]))
-            for g in(-1,1):k=.75+.45*r.random();leaf('puka',p,unit(x*g*.86+e*.55),e,.052+.020*r.random(),.0150,el,(k*1.05,k*.95,k*1.1),.18,.35,0,4,1,1.45,.05,.15,0,r.normal(0,.3),(1.6,1.45,2.1))
+            for g in(-1,1):
+                k=.75+.45*r.random();l=.052+.020*r.random();tw=r.normal(0,.3);d=unit(x*g*.86+e*.55);sd=unit(np.cross(d,e));n0=np.cross(sd,d);sd=unit(sd*math.cos(tw)+n0*math.sin(tw));as_form('greens',oval=True,long=l*1.05,wide=.0155,tone=[k*1.05,k*.95,k*1.1],rib=[1.55,1.5,1.5],under=[1.7,1.5,2.2],fold=.16,droop=.38,ruffle=.05,seed=(j*7+i*3+g+1)%11/11);FORM[0]['at']=np.stack([sd,d,np.cross(sd,d),p],1)
+                leaf('puka',p,d,e,l,.0150,el,(k*1.05,k*.95,k*1.1),.18,.35,0,4,1,1.45,.05,.15,0,tw,(1.6,1.45,2.1))
         if i in(0,1,3,4):
-            m=q[-1]+h[-1]*.012;fr=[unit(np.cross(h[-1],[.3,.8,.1]))];fr.append(np.cross(h[-1],fr[0]))
+            m=q[-1]+h[-1]*.012;fr=[unit(np.cross(h[-1],[.3,.8,.1]))];fr.append(np.cross(h[-1],fr[0]));FLOWERS.append(np.stack([fr[0],fr[1],h[-1],m-h[-1]*.008],1))
             for j in range(40):
                 th=math.radians(8+88*math.sqrt((j+.5)/40));w=j*2.39996;d=h[-1]*math.cos(th)+(fr[0]*math.cos(w)+fr[1]*math.sin(w))*math.sin(th);l=.034+.008*r.random();u=unit(np.cross(d,[.2,.3,.9]))*.0011;v=np.cross(d,u);k=len(V);V+=[m+u,m-u*.5+v*.87,m-u*.5-v*.87,m+d*l];c0=rgb(.40+.12*r.random(),.012,.022);T+=[c0*.55]*3+[c0*1.15];Q+=[(k,k+1,k+3),(k+1,k+2,k+3),(k+2,k,k+3)]
-    out('print',np.array(V),Q,np.array(T))
+    gone();out('print',np.array(V),Q,np.array(T))
+    for i,M in enumerate(FLOWERS):only('print','brush',(0,0,0),rgb(.46+.03*(i%3),.014,.026),n=96,long=.039,tip=rgb(.72,.46,.10).tolist());parts['print'].r[-1]['at']=M;parts['print'].r[-1]['skin']='stem'
 with thing('jug with pōhutukawa'):
     c=(6.752,.530,TABLE+.0024);T_=(.96,.93,.88);turned('ceramic',c,[(0,0),(.050,0),(.055,.006),(.074,.050),(.078,.090),(.064,.145),(.047,.180),(.046,.205),(.053,.232),(.049,.234),(.041,.205),(.040,.185),(0,.170)],26,T_)
     tube('ceramic',finer([(c[0]-.046,c[1],c[2]+.212),(c[0]-.082,c[1],c[2]+.222),(c[0]-.110,c[1],c[2]+.180),(c[0]-.104,c[1],c[2]+.120),(c[0]-.072,c[1],c[2]+.092)],3,0),.0068,7,T_,cap=False);pohutukawa((c[0],c[1],c[2]+.172))

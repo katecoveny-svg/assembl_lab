@@ -49,7 +49,7 @@ def napkin(c,turn,tone,W=.098,L=.205,seed=0):
                     u=U[min(max(i-1,0),nu-1)];v=V[min(max(j-1,0),nv-1)];rim=(i in(0,nu+1)) or (j in(0,nv+1))
                     z=.0056+.0016*math.sin(2.3*u+q[0])*math.cos(1.9*v+q[1])+.0011*math.sin(5*u*v+q[2])+.0030*max(0,v)**3-.0012*(abs(u)**6)
                     P[i,j]=(dx+v*W/2*(1+.012*math.sin(3*u+q[3])),dy+u*L/2*(1+.010*math.sin(2.6*v+q[1])),dz+(0 if rim else z))
-            T=np.ones((nu+2,nv+2,3))*tone*k;T[[0,1,-1,-2]]*=.93;hem=np.zeros((nu+2,nv+2),bool);hem[2:4]=1;hem[-4:-2]=1;T[hem]*=.80;sheet('d_linen',P,T)
+            as_form('napkin',wide=W,long=L,q=q.tolist(),lift=dz,tone=(tone*k).tolist());FORM[0]['at'][:,3]=(dx,dy,0);T=np.ones((nu+2,nv+2,3))*tone*k;T[[0,1,-1,-2]]*=.93;hem=np.zeros((nu+2,nv+2),bool);hem[2:4]=1;hem[-4:-2]=1;T[hem]*=.80;sheet('d_linen',P,T)
 def fork():
     z=lambda y:.0016+.0052*math.sin(min(1,max(0,y/.155))*math.pi)*.55+(.0085*max(0,(y-.150)/.05)**1.5)
     loft('d_steel',[(y,z(y),w,t) for y,w,t in((0,.0030,.0009),(.004,.0062,.0013),(.022,.0066,.0014),(.055,.0046,.0015),(.095,.0029,.0017),(.122,.0030,.0016),(.137,.0072,.0012),(.150,.0118,.0010),(.160,.0122,.0009))])
@@ -100,13 +100,15 @@ def loaf(c,L,w,h,turn,cut=None,tone=1.):
     for i,u in enumerate(U):
         k=max(.02,1-abs(2*u-1)**3.0)**.5;c_=.5+.5*math.cos((u*4-.2)*2*math.pi)
         for j,t in enumerate(A):top=math.sin(t);P[i,j]=((u-.5)*L,-math.cos(t)*w/2*k*(1+.10*top),h*k*top**.62*(1+.07*c_*top));T[i,j]=mid(.50,.255,.095)*(.55+.42*(1-top)+.80*c_*top**4)*np.array([1,1+.30*c_*top**4,1+.75*c_*top**4])*tone
-    with put(c,turn):sheet('d_crust',P,T,True)
+    with put(c,turn):as_form('loaf',size=[L,w,h],tone=(mid(.50,.255,.095)*.95*tone).tolist(),pale=(mid(.66,.47,.27)*tone).tolist());sheet('d_crust',P,T,True)
 def slice_(c,turn,lean,s=1.):
     n=14;q=[(math.cos(a)*.046*s*(1+.10*math.sin(a)),(max(-.30,math.sin(a))*.040+.012)*s) for a in np.linspace(-.35,math.pi+.35,n)]
     with put(c,turn,lean):
         v=[(x,0,y) for x,y in q]+[(x,.012,y) for x,y in q];cr=np.array(v)[:n].mean(0)
+        # lying on its side as a slab does: its outline is across and up, its thickness runs back
+        as_form('slab',outline=[[x,-y] for x,y in q],t=.0122,r=.0022,under=True,tone=mid(.66,.53,.36).tolist(),rim=mid(.40,.20,.08).tolist());FORM[0].update(skin='crumb',at=np.array([[1,0,0,0],[0,0,1,0],[0,-1,0,0]],float))
         out('d_crust',v,[(i,i+1,n+i+1,n+i) for i in range(n-1)]+[(n-1,0,n,2*n-1)],mid(.42,.215,.085))
-        for k,f in((0,1),(.012,-1)):out('d_crust',[(cr[0],k,cr[2])]+[(x*.985,k,y*.985+cr[2]*.015) for x,y in q],[((0,i+1,i+2) if f<0 else (0,i+2,i+1)) for i in range(n-1)]+[((0,n,1) if f<0 else (0,1,n))],mid(.64,.50,.33))
+        for k,f in((0,1),(.012,-1)):gone();out('d_crust',[(cr[0],k,cr[2])]+[(x*.985,k,y*.985+cr[2]*.015) for x,y in q],[((0,i+1,i+2) if f<0 else (0,i+2,i+1)) for i in range(n-1)]+[((0,n,1) if f<0 else (0,1,n))],mid(.64,.50,.33))
 z=TABLE+.0125
 with lay(.44):loaf((7.527,.548,z),.205,.108,.074,24);slice_((7.632,.470,z+.010),30,-62);slice_((7.655,.500,z+.022),44,-50,.97)
 def salad(c,r=.135,h=.078):
@@ -115,20 +117,22 @@ def salad(c,r=.135,h=.078):
     for i in range(46):
         a=i*2.39996;rr=(r-.034)*math.sqrt((i+.5)/46);o=np.array(c)+[rr*math.cos(a),rr*math.sin(a),h*.60+.030*(1-(rr/r)**2)+.010*g.random()]
         d=unit(np.array([math.cos(a+g.normal(0,.9)),math.sin(a+g.normal(0,.9)),.35+.5*g.random()]));k=.7+.75*g.random();red=g.random()<.22
-        leaf('d_leaf',o,d,unit(np.array([g.normal(0,.35),g.normal(0,.35),1.])),.050+.028*g.random(),.017+.007*g.random(),el,(1.9*k,.55*k,.9*k) if red else (1.15*k,1.25*k,.75*k),.30,.7,.05,4,1,1.3,.05,.2,0,g.normal(0,.5),(1.05,1.08,1.2))
+        up=unit(np.array([g.normal(0,.35),g.normal(0,.35),1.]));l,w=.050+.028*g.random(),.017+.007*g.random();tn_=(1.9*k,.55*k,.9*k) if red else (1.15*k,1.25*k,.75*k);tw=g.normal(0,.5)
+        sd=unit(np.cross(d,up));n0=np.cross(sd,d);sd=unit(sd*math.cos(tw)+n0*math.sin(tw));as_form('greens',long=l*1.06,wide=w*1.32,tone=list(tn_),rib=[1.7,1.1,1.0] if red else [1.75,1.6,1.9],fold=.30+.25*((i*7)%5)/5,droop=.55+.5*((i*3)%7)/7,ruffle=.24+.20*((i*5)%8)/8,seed=((i*29)%97)/97);FORM[0]['at']=np.stack([sd,d,np.cross(sd,d),o],1)
+        leaf('d_leaf',o,d,up,l,w,el,tn_,.30,.7,.05,4,1,1.3,.05,.2,0,tw,(1.05,1.08,1.2))
     for i in range(9):
         a=i*2.39996+.5;rr=.030+.055*g.random();q=np.array(c)+[rr*math.cos(a),rr*math.sin(a),h*.60+.036*(1-(rr/r)**2)+.012]
         turned('d_crust',q,[(0,-.012),(.0085,-.0088),(.0125,0),(.0092,.0085),(0,.0118)],12,mid(.50,.050,.022) if i%3 else mid(.58,.30,.045))
 def bottle(c,turn):
     r=.0378
     with put(c,turn):
-        turned('d_bottle',(0,0,0),[(0,.006),(.028,.003),(.034,0),(r,.004),(r,.175),(r*.985,.192),(.030,.212),(.0185,.232),(.0148,.250),(.0142,.288),(.0158,.290),(.0160,.300),(.0142,.301),(.0118,.300),(.0115,.27),(0,.27)],30)
+        turned('d_bottle',(0,0,0),[(0,.006),(.028,.003),(.034,0),(r,.004),(r,.014),(r,.160),(r,.175),(r*.985,.192),(.030,.212),(.0185,.232),(.0148,.250),(.0142,.288),(.0158,.290),(.0160,.300),(.0142,.301),(.0118,.300),(.0115,.27),(0,.27)],30)
         n=22;v=[];
         for z_ in(.052,.142):
             for i in range(n):a=math.radians(-78+156*i/(n-1));v.append(((r+.0004)*math.sin(a),-(r+.0004)*math.cos(a),z_))
-        T=np.ones((2*n,3))*mid(.62,.585,.52);out('d_linen',v,[(i,i+1,n+i+1,n+i) for i in range(n-1)],T)
+        T=np.ones((2*n,3))*mid(.62,.585,.52);as_form('label',r=r+.0004,a=math.radians(156),z=[.052,.142],tone=mid(.62,.585,.52).tolist());FORM[0]['skin']='label';out('d_linen',v,[(i,i+1,n+i+1,n+i) for i in range(n-1)],T)
         for (a0,a1,z0,z1,t) in((-34,34,.111,.1135,mid(.30,.10,.09)),(-20,20,.092,.0965,mid(.10,.05,.08)),(-13,13,.083,.0855,mid(.30,.27,.26))):
-            m=9;w=[((r+.0009)*math.sin(math.radians(a0+(a1-a0)*i/(m-1))),-(r+.0009)*math.cos(math.radians(a0+(a1-a0)*i/(m-1))),q) for q in(z0,z1) for i in range(m)];out('d_linen',w,[(i,i+1,m+i+1,m+i) for i in range(m-1)],t)
+            m=9;w=[((r+.0009)*math.sin(math.radians(a0+(a1-a0)*i/(m-1))),-(r+.0009)*math.cos(math.radians(a0+(a1-a0)*i/(m-1))),q) for q in(z0,z1) for i in range(m)];gone();out('d_linen',w,[(i,i+1,m+i+1,m+i) for i in range(m-1)],t)
 with lay(.48):bottle((7.780,.500,TABLE+RUN),-28)
 with lay(.70):salad((5.835,.530,TABLE+RUN))
 NAMES=[k for k in parts if k.startswith('d_')]
