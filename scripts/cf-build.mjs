@@ -69,8 +69,8 @@ writeFileSync(join(OUT, '_redirects'), redirects.join('\n') + '\n');
 
 // a real not-found page (without one, Cloudflare Pages answers every unknown address with the home page)
 if (!existsSync(join(OUT, '404.html'))) writeFileSync(join(OUT, '404.html'), `<!doctype html><html lang="en-NZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found · assembl lab</title>
-<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#21121F;color:#F9F6F2;font-family:system-ui,sans-serif;text-align:center;padding:24px}a{color:#D9BACB}</style></head>
-<body><main><p style="font:500 28px/1 system-ui;letter-spacing:-.05em">assembl<span style="color:#D9BACB">.</span> lab</p><p>There's nothing at this address.</p><p><a href="/">Back to the lab</a></p></main></body></html>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f9f6f2;color:#33212f;font:400 18px/1.45 Instrument,system-ui,sans-serif;letter-spacing:-.012em;text-align:center;padding:24px}@font-face{font-family:Instrument;src:url(/lab/v3/instrument.woff) format("woff");font-weight:400 700;font-display:swap}h1{margin:26px 0 10px;font-size:clamp(38px,7vw,72px);font-weight:400;line-height:1;letter-spacing:-.055em}a{display:inline-flex;align-items:center;min-height:50px;margin:14px 4px 0;padding:0 24px;border-radius:25px;background:#21121f;color:#fff;text-decoration:none;font-weight:500}</style></head>
+<body><main><img src="/lab/ui/assembl.svg" alt="assembl." width="128" height="28"><h1>That page has moved on.</h1><p>Everything we’re showing today is in All tools.</p><a href="/catalogue/">See all tools</a></main></body></html>
 `);
 
 // headers: the site-wide security headers, CORS and caching for the AR folders, and the USDZ type on every .usdz

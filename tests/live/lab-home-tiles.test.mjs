@@ -93,8 +93,11 @@ test('standalone flight, old bookmarks and direct links survive', () => {
   assert.ok(hrefs(html).includes('https://www.assembl.co.nz/'));
   for (const url of hrefs(html).filter(h => h.startsWith('/'))) assert.ok(resolves(root.pathname,url),url);
   for (const url of hrefs(html).filter(h => h.startsWith('#'))) assert.ok(html.includes('id="' + url.slice(1) + '"'),url);
-  for (const url of ['/roof-solar/','/manu/','/auckland/buses/','/auckland/live/?view=3d','/waitemata-tides/tables/','/tamaki-from-the-air/','/catalogue/#archive'])
+  for (const url of ['/roof-solar/','/manu/','/auckland/buses/','/auckland/live/?view=3d','/waitemata-tides/tables/','/tamaki-from-the-air/'])
     assert.ok(hrefs(html + catalogue).includes(url), url);
+  // Earlier versions keep their addresses and are on no list, and an old link to the archive still lands on the page.
+  assert.match(catalogue, /id="archive"/);
+  for (const a of data.archive.filter(a => !data.more.some(m => m.url === a.url) && !data.tools.some(t => t.url === a.url || (t.also || []).some(x => x.url === a.url)))) assert.ok(!hrefs(catalogue).includes(a.url), a.url);
   // off the list, still there for anyone who kept the link
   for (const url of ['/plan-studio/twins/16a/','/architecture/house/site','/showrooms/coastal-house/']) assert.ok(resolves(root.pathname,url), url);
   const fl = read('tamaki-from-the-air/index.html');
@@ -123,4 +126,16 @@ test('home and catalogue images have dimensions, alternatives and real assets', 
     assert.match(v, /muted/); assert.match(v, /playsinline/);
     assert.match(v, /preload="none"/); assert.doesNotMatch(v, /autoplay/);
   }
+});
+
+test('search engines and assistants are told about the same tools, at addresses that open', () => {
+  const llms = read('llms.txt'), map = read('sitemap.xml'), site = 'https://lab.assembl.co.nz';
+  for (const t of data.tools) { assert.ok(llms.includes('](' + site + t.url + ')'), t.url); assert.ok(map.includes('<loc>' + site + t.url.split(/[?#]/)[0] + '</loc>'), t.url); }
+  for (const u of [...llms.matchAll(/https:\/\/lab\.assembl\.co\.nz(\/[^\s),]*)/g)].map(m => m[1].replace(/\.$/, '')).filter(u => !u.startsWith('/api/') && u !== '/llms.txt')) assert.ok(resolves(root.pathname, u), u);
+  assert.doesNotMatch(llms + read('agency-home/preserved/llms.txt'), /vercel\.app|#faq/); assert.match(read('robots.txt'), /Sitemap: https:\/\/lab\.assembl\.co\.nz\/sitemap\.xml/);
+});
+test('everything the homepage offers opens something you can use', () => {
+  const home = read('agency-home/showcase/tools.html'), list = home.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0]; assert.equal(hrefs(list).length, 6);
+  for (const u of hrefs(list)) { assert.ok(u.startsWith('https://lab.assembl.co.nz/'), u); assert.ok(resolves(root.pathname, u.replace('https://lab.assembl.co.nz', '').replace(/&amp;/g, '&')), u); }
+  assert.match(home, /Design reviews\.[\s\S]{0,260}href="https:\/\/lab\.assembl\.co\.nz\/sign-off\/"/);
 });

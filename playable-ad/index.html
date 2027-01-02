@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-NZ" class="quiet desk">
+<head>
+<meta charset="utf-8">
+<script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Playable ad | assembl lab</title>
+<meta name="description" content="Drop in a photo of your product in each colour and download an ad people can touch. It runs in the browser, and your photos stay on your computer.">
+<meta property="og:type" content="website"><meta property="og:title" content="Playable ad | assembl lab">
+<meta property="og:description" content="An ad people can touch. Make one from your own photos.">
+<meta property="og:image" content="https://lab.assembl.co.nz/lab/ui/tiles/playable-ad-card.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/playable-ad/">
+<link rel="canonical" href="https://lab.assembl.co.nz/playable-ad/">
+<meta name="theme-color" content="#e6d9d6">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="/shared/desk/desk.css?v=1">
+<style>
+.q-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.desk #stage{background:linear-gradient(#ece1de,#dccdc9)}
+.desk #stage.over::after{content:'Drop your photos';position:absolute;inset:18px;display:grid;place-items:center;border:2px dashed #65515f;border-radius:28px;background:rgb(249 246 242/.86);font:400 34px Instrument,sans-serif;letter-spacing:-.04em;color:#33212f}
+#hold{position:absolute;left:50%;top:50%;transform-origin:0 0;border-radius:var(--r,10px);overflow:hidden;background:#f9f6f2;box-shadow:0 2px 4px rgb(33 18 31/.16),0 40px 60px -30px rgb(33 18 31/.55)}
+.desk #stage #hold iframe{position:static;display:block;border:0;opacity:1}
+#shades{margin:0;padding:0;list-style:none}
+#shades li{display:grid;grid-template-columns:54px 36px 1fr 44px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}
+#shades img{width:54px;height:54px;border-radius:14px;object-fit:cover;background:#e6d9d6}
+#shades input[type=color]{width:36px;height:36px;padding:0;border:0;border-radius:18px;background:none;cursor:pointer;overflow:hidden}
+#shades input[type=color]::-webkit-color-swatch-wrapper{padding:0}#shades input[type=color]::-webkit-color-swatch{border:0;border-radius:18px;box-shadow:inset 0 0 0 1px rgb(33 18 31/.2)}
+#paper input[type=text]{width:100%;height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--sheet);box-shadow:0 0 0 1px var(--hair);font:400 16.5px Instrument,system-ui,sans-serif;letter-spacing:-.012em;color:var(--ink)}
+#paper label.f{display:block;margin:14px 0 0;font-size:15px;color:var(--soft)}#paper label.f input{display:block;margin-top:5px}
+#shades button{width:44px;height:44px;border:0;background:none;font-size:22px;font-weight:400}
+</style>
+</head>
+<body>
+<main>
+ <div id="stage"><div id="hold"></div></div>
+ <div id="paper">
+  <h2>An ad people can play with.</h2>
+  <p>Add a photo of your product in each colour. Then tap the ad, or wipe across it.</p>
+  <ul id="shades" aria-label="Colours"></ul>
+  <div class="row"><button type="button" class="key" id="add">Use my own photos</button><input type="file" id="file" accept="image/*" multiple hidden><button type="button" class="plain" id="reset" hidden>Back to the boat</button></div>
+  <label class="f">Headline<input type="text" id="headline" maxlength="48" value="Which one is yours?"></label>
+  <label class="f">Button<input type="text" id="button" maxlength="22" value="Design your own"></label>
+  <label class="f">Where the button goes<input type="text" id="link" inputmode="url" autocomplete="url" maxlength="300" value="https://lab.assembl.co.nz/architecture/yacht/"></label>
+  <h3>Size</h3>
+  <div class="row" id="sizes" role="group" aria-label="Size" style="margin-top:0"></div>
+  <div class="row" style="margin-top:26px"><button type="button" class="key dark" id="save">Download the ad</button><button type="button" class="key" id="open">See it full size</button></div>
+  <p class="note" id="weight" aria-live="polite"></p>
+ </div>
+</main>
+<div id="more"><p>Your photos are worked on here, in your browser. They aren’t uploaded.</p><p>The zip follows <a href="https://support.google.com/google-ads/answer/1722096" target="_blank" rel="noopener">Google’s rules for uploaded HTML5 ads</a>: under 600 KB, with everything inside it. Google decides which accounts can use them, so run the file through its validator before you book anything.</p><p>“Whole screen” is one page for your own website or a QR code. Facebook and Instagram don’t take this kind of ad.</p><div class="q-acts"><a href="/brief/">Ask us to make one</a></div></div>
+<script type="module" src="/playable-ad/page.mjs?v=1"></script>
+</body>
+</html>

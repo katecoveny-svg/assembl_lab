@@ -41,7 +41,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 
 - Keep All tools visible on the homepage at phone and desktop sizes. Keep the catalogue filters linkable. Forward the old shelf hashes to that catalogue and preserve #flight and #lidar-about on the standalone flight page.
 - `Everything`: an editorial image grid (poster, title, one line, truth label, and also-inside links), with
-  search and shelf chips. The archive is linked once, in small type, and lives on `/catalogue/#archive`.
+  search and shelf chips. Earlier versions are not listed anywhere (2 January 2027): they keep their addresses, and `archive` in `tools.json` remembers them.
 
 ## 7. Controls (library and tools alike)
 
@@ -73,7 +73,7 @@ or `catalogue/index.html` by hand. Brand source: `docs/assembl-brand-system.md` 
 - `tools`: one entry per tool family, best first; `featured: 1` opens the page; `inside` + `scene: true` adds a
   featured "inside" screen after its parent; `also` (at most three links); `label` (truth only); `poster`, `loop`
   or `stills`; `place`, `mplace`, `ink`, `fx`, `fy`, `mfx`; optional `phone_url`.
-- `archive`: earlier versions and duplicates, kept reachable on `/catalogue/#archive`. Never list a broken page or
+- `archive`: earlier versions and duplicates. A record only: nothing on the site lists them. Never list a broken page or
   anything private there.
 - `node tools/catalogue/library.mjs --check` fails if a page is out of date, a listed tool has no poster, a named loop
   or still is missing, or any link does not resolve to a file in the repo.

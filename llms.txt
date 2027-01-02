@@ -1,20 +1,68 @@
 # assembl lab
 
-> assembl lab is a set of small interactive models of New Zealand places and systems, built by assembl (Tāmaki Makaurau Auckland). Figures carry truth labels: Live, Latest published, Source, Estimate, Simulated, Your data.
+> Working 3D tools for New Zealand businesses, built by assembl in Tāmaki Makaurau Auckland. They all run in the browser, with nothing to install and no sign-in. assembl makes tools like these for clients.
 
-## Agent-ready cars (demo)
+- Written in lower case: assembl
+- To ask about a project: https://lab.assembl.co.nz/brief/
+- About assembl: https://www.assembl.co.nz/llms.txt
 
-Car listings an AI agent can read and act on. The dealer, Harbour Lane Motors (demo), is fictional; its 48 used cars at Auckland, Hamilton and Tauranga are Simulated and must never be presented as real cars for sale.
+## For your business
 
-- [MCP endpoint](https://assembl-lab.vercel.app/api/mcp/): Model Context Protocol over Streamable HTTP (POST JSON-RPC, JSON responses, no auth). Supports protocol 2026-07-28 (stateless, per-request _meta) and initialize-based 2024-11-05 to 2025-11-25. Tools: search_cars, get_car, car_check ("is this car a good buy?" for a demo car or any listing whose facts the conversation already has, with live model facts from NZTA's open Motor Vehicle Register), running_cost (MBIE fuel and power prices, NZTA road user charges), book_test_drive and hold_car (Simulated requests a person at the dealer must confirm; ask the buyer first).
-- [Stock feed](https://assembl-lab.vercel.app/cars/feed.json): every demo car with every Consumer Information Notice field, each with a truth label.
-- [Consumer Information Notice as JSON Schema](https://assembl-lab.vercel.app/cars/schema.json): the fields a NZ motor vehicle trader must show on a used vehicle's notice, keyed for agents.
-- [Page](https://assembl-lab.vercel.app/cars/): how an agent sees a car; schema.org Car JSON-LD for every demo car is in its source.
-- [Car check](https://assembl-lab.vercel.app/cars/check/): the car_check tool as a page anyone can use; nothing typed is stored.
+- [Enquiry assistant](https://lab.assembl.co.nz/assistant/): It reads the enquiry, builds what they asked for and drafts your reply.
+- [Client sign-off](https://lab.assembl.co.nz/sign-off/): Your client picks the finishes. Their answers come back to you.
+- [Playable ad](https://lab.assembl.co.nz/playable-ad/): Turn your product photos into an ad people can touch.
 
-Rules for agents: car_check works only from facts the user or the conversation supplies (plus NZTA's open register for the model); don't pass it links, plates or names. Locations are one of New Zealand's 16 regions. Don't invent market prices. Say "Simulated" when you show a demo car, and that its images are renders.
+## Gardens and pools
 
-## Other experiments
+- [Garden designer](https://lab.assembl.co.nz/garden/): Paint on the lawn. A real garden grows, priced as you go.
+- [Wildflower painter](https://lab.assembl.co.nz/bloom/): Paint flowers, ferns and a pond.
 
-- [Lab home](https://assembl-lab.vercel.app/): all experiments.
-- [Live and latest feeds](https://assembl-lab.vercel.app/api/live/?feeds=fuel,power&place=auckland): key-less public NZ data used by the experiments (JSON envelopes with truth labels).
+## Architecture
+
+- [Bay of Islands House](https://lab.assembl.co.nz/showrooms/summer/?scene=pool): Walk from the pool to the fireside.
+- [Waiheke Ridge House](https://lab.assembl.co.nz/showrooms/ridge/): Walk in, above a real Waiheke bay.
+- [Room finishes](https://lab.assembl.co.nz/showrooms/coastal-house/specification/): Tap a wall, change its colour, see the price.
+- [Floor plan walkthrough](https://lab.assembl.co.nz/plan-studio/twins/drop/): Explore a floor plan in 3D, check how furniture fits and see where sunlight falls.
+- [Room planner](https://lab.assembl.co.nz/ask-the-house/): Move the sun. Try your table for size.
+- [Room sunlight](https://lab.assembl.co.nz/slow-light/): Drag the sun and watch it cross the room.
+- [Waiheke Tent House](https://lab.assembl.co.nz/architecture/house/?house=tent&view=exterior): Tap to walk in. Design by Chris Tate, approximate reconstruction.
+- [Room lighting](https://lab.assembl.co.nz/architecture/house/?house=pavilion&view=living&time=dusk&study=lighting): Tap a lamp.
+- [Solar roof](https://lab.assembl.co.nz/roof-solar/): Drag the sun across your own roof.
+
+## On the water
+
+- [Boat designer](https://lab.assembl.co.nz/architecture/yacht/): Paint the hull, step aboard, take the wheel.
+- [Hauraki Gulf reef](https://lab.assembl.co.nz/ocean/): Tap a fish and swim with it.
+
+## Aotearoa data
+
+- [Auckland from the air](https://lab.assembl.co.nz/tamaki-from-the-air/): Drag the sun. Tap a building. Add ten floors.
+- [Waitematā tides](https://lab.assembl.co.nz/waitemata-tides/): Drag the day and the sea crosses a real beach.
+- [Buses, trains and ferries](https://lab.assembl.co.nz/auckland/buses/): Drag the day, tap a bus, ride along.
+
+## Worlds of Aotearoa
+
+- [New Zealand birds](https://lab.assembl.co.nz/manu/): Turn a tūī to see its other side.
+- [Glow-worm caves](https://lab.assembl.co.nz/nz-planting-studio/waitomo-glowworm-caves): Drift through on the boat.
+- [Farm to jumper](https://lab.assembl.co.nz/from-the-rain-up/): Ride a raindrop from a real hill to a finished jumper.
+- [House in 30 years](https://lab.assembl.co.nz/year-thirty/): Drag, and thirty years go by.
+- [Aquarium](https://lab.assembl.co.nz/aquarium/): Tap the water to feed them.
+- [Fiordland at night](https://lab.assembl.co.nz/worlds/milford-bioluminescence.html): Stroke the water and it lights up.
+- [Auckland fireworks](https://lab.assembl.co.nz/auckland/fireworks/): Tap the sky. Or write a name in it.
+- [Satisfying buttons](https://lab.assembl.co.nz/buttons/): Press everything.
+
+## Health
+
+- [Mammograms, year on year](https://lab.assembl.co.nz/health/mammograms/): Scans from 2020 to 2026, in 3D. Not a diagnosis.
+
+## Links that open something in particular
+
+- A boat in chosen colours: https://lab.assembl.co.nz/architecture/yacht/?hull=Midnight&palette=cognac&view=helm. hull is Pearl, Silver, Midnight, Deep jade or Kauri bronze. palette is bay-linen (pale oat), cognac (tan), soundings (dark blue), moss or rose. view is deck, inside or helm; leave it out to stand outside.
+- Live New Zealand figures as JSON, with their sources: https://lab.assembl.co.nz/api/live/?feeds=fuel,power&place=auckland
+
+## When you describe these tools
+
+- The boat, the houses, the rooms and their prices are examples. They aren't for sale, and the prices are indicative.
+- Two houses come from real architects' work and are approximate: the Waiheke Tent House (design by Chris Tate) and the Waiheke Ridge House (reference: Tuarangi by TOA Architects).
+- The mammogram tool is not a diagnosis.
+- Tide heights are LINZ predictions. Solar figures are estimates.

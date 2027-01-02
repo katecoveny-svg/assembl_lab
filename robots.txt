@@ -1,0 +1,5 @@
+# assembl lab: everyone is welcome, search engines and AI assistants alike.
+User-agent: *
+Allow: /
+
+Sitemap: https://lab.assembl.co.nz/sitemap.xml

@@ -22,8 +22,8 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer;background:none
 .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .7s ease}
 .live .view canvas{opacity:1}
 /* before the first frame: the same place, out of focus */
-.first{position:absolute;inset:0;background:linear-gradient(180deg,#5f86c4 0,#a9c4e6 20%,#d6e4f2 34%,#c3d6e2 36.4%,#a9c6d2 44%,#8fbfc4 56%,#c9cfc4 66%,#eae2d2 72%,#efe8da 100%);transition:opacity .9s ease .2s}
-[data-sky=night] .first{background:linear-gradient(180deg,#1d2f58 0,#26406e 24%,#2f4a74 34%,#223a60 36.4%,#1f3b5e 56%,#2d3c5e 70%,#39456a 100%)}
+.first{position:absolute;inset:0;background:var(--open,none) 50% 36%/cover no-repeat,linear-gradient(180deg,#5f86c4 0,#a9c4e6 20%,#d6e4f2 34%,#c3d6e2 36.4%,#a9c6d2 44%,#8fbfc4 56%,#c9cfc4 66%,#eae2d2 72%,#efe8da 100%);transition:opacity .9s ease .2s}
+[data-sky=night] .first{background:var(--open,none) 50% 36%/cover no-repeat,linear-gradient(180deg,#1d2f58 0,#26406e 24%,#2f4a74 34%,#223a60 36.4%,#1f3b5e 56%,#2d3c5e 70%,#39456a 100%)}
 .live .first{opacity:0}
 .view picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .tag,.chip{position:absolute;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;font-size:13px;line-height:1;font-weight:500;padding:7px 11px;border-radius:99px;background:rgba(255,253,251,.90);color:var(--ink);transition:opacity .3s;font-variant-numeric:tabular-nums}

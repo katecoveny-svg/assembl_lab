@@ -747,6 +747,8 @@ pre,#summary{background:rgba(16,7,15,.62)!important;color:var(--ink)!important;b
 .hg-legend{bottom:28px!important;transition:opacity .5s}
 .hg-lens,.hg-ann,.hg-lines{z-index:2}
 .foot{color:var(--muted)!important}
+/* between a tablet and a wide screen the words sat against the edge of the glass */
+@media(min-width:901px) and (max-width:1340px){.hero .wrap{padding-inline:clamp(30px,4.4vw,58px)!important;box-sizing:border-box}}
 @media(max-width:900px){.hero .wrap{padding:0 max(5vw,20px)!important;box-sizing:border-box}.hero h1{max-width:8ch}.chap{padding:0 max(5vw,20px) 12vh}.hg-legend{top:12px!important;bottom:auto!important}}
 @media(prefers-reduced-motion:reduce){.btn,.glass,#heroGL{transition:none}}
 </style>
@@ -1284,9 +1286,9 @@ async function heroScan(){const c=$('#heroGL');if(!c)return;try{
   addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);yaw=cl(yaw+dx*.005,-.75,.95);if(free||e.pointerType==='mouse')pitch=cl(pitch+dy*.004,-.5,.5);drag.x=e.clientX;drag.y=e.clientY});
   const up=()=>{if(drag&&drag.moved<7&&HG.pick)HG.pick(drag);drag=null};addEventListener('pointerup',up);addEventListener('pointercancel',()=>{drag=null});
   let zoom=1;c.addEventListener('wheel',e=>{if(free){e.preventDefault();zoom=cl(zoom*Math.exp(e.deltaY*.0012),.45,1.35)}},{passive:false});
-  // yaw, pitch, distance, look x y, shift x y, depth centre, depth sweep, dense light
-  const K=[[-.40,.03,2.95,.36,.02,.24,0,.10,.55,0],[.40,-.04,1.85,.46,-.30,.22,0,.05,.50,0],[-.10,.0,2.85,.36,.0,.20,0,.0,.10,0],[-.52,.05,1.45,.42,-.06,.28,0,.0,.85,1],[-.16,.0,2.95,.36,.02,.24,0,.0,.0,.0]];
-  const KM=[[-.30,.03,4.3,.36,.0,.12,.46,.10,.55,0],[.34,-.04,2.8,.44,-.30,0,.22,.05,.50,0],[-.10,.0,4.4,.36,.0,0,.30,.0,.10,0],[-.42,.05,2.3,.42,-.06,0,.20,.0,.85,1],[-.12,.0,4.6,.36,.02,.34,.24,.0,.0,.0]];
+  // yaw, pitch, distance, look x y, shift x y, depth centre, depth sweep, dense light. The sweep stays in the middle of the scan: nearer the skin there is almost nothing to see.
+  const K=[[-.40,.03,2.95,.36,.02,.24,0,-.05,.26,0],[.40,-.04,1.85,.46,-.30,.22,0,-.03,.28,0],[-.10,.0,2.85,.36,.0,.20,0,.0,.10,0],[-.52,.05,1.45,.42,-.06,.28,0,.0,.85,1],[-.16,.0,2.95,.36,.02,.24,0,.0,.0,.0]];
+  const KM=[[-.30,.03,4.3,.36,.0,.12,.46,-.05,.26,0],[.34,-.04,2.8,.44,-.30,0,.22,-.03,.28,0],[-.10,.0,4.4,.36,.0,0,.30,.0,.10,0],[-.42,.05,2.3,.42,-.06,0,.20,.0,.85,1],[-.12,.0,4.6,.36,.02,.34,.24,.0,.0,.0]];
   const KF=[-.35,.03,2.75,.36,.02,.06,.03,.0,.0,0],KFM=[-.3,.03,4.3,.36,.0,0,.12,0,0,0];
   const cur=K[0].slice();let first=true,p=0,raf=0;const ease=x=>x*x*(3-2*x);HG.motion=!RM;
   const loop=now=>{raf=requestAnimationFrame(loop);if(document.hidden)return;
@@ -1302,7 +1304,7 @@ async function heroScan(){const c=$('#heroGL');if(!c)return;try{
     // the second chapter turns the years with the scroll
     const ch=f<1.35?0:f<2.62?1:f<3.4?2:3;if(!free&&now-hold>6000){if(ch===1){const n=cl(Math.floor((f-1.45)/1.1*5),0,4);setYear(YR[n])}else if(ch!==seen)setYear(ch===3?'2026':'2025');seen=ch}
     yearEl.classList.toggle('big',ch===1||free);HG.chg=free?0:cl((p-.9)/.08,0,1)*(1-cl((post-.05)/.2,0,1));if(HG.frame)HG.frame(now);sc.draw(now)};
-  S.cut=.6;loop(performance.now());c.dataset.ready='1';c.classList.add('on');con.hidden=false;MGL.ready();HG.ready=true;if(HG.pending)heroMarkers(HG.pending);
+  S.cut=.2;loop(performance.now());c.dataset.ready='1';c.classList.add('on');con.hidden=false;MGL.ready();HG.ready=true;if(HG.pending)heroMarkers(HG.pending);
   setTimeout(async()=>{for(const y of ['2026','2024','2023','2022']){try{await get(y)}catch(e){}}},1500)}
   catch(e){console.error(e);c.hidden=true;document.documentElement.classList.add('noGL');MGL.ready()}}
 /* Where the pictures changed: rings on the open face of the 2026 scan, each with its own crops in the lens. */

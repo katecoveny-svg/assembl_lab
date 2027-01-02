@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-NZ" class="quiet desk" style="--still:url(/architecture/yacht/dusk/still/out.webp?v=2);--tall:url(/architecture/yacht/dusk/still/out-tall.webp?v=2)">
+<head>
+<meta charset="utf-8">
+<script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="/architecture/yacht/dusk/still/out.webp?v=2" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/architecture/yacht/dusk/still/out-tall.webp?v=2" media="(max-aspect-ratio:4/5)" fetchpriority="high">
+<title>Enquiry assistant | assembl lab</title>
+<meta name="description" content="A customer asks for a navy boat with tan seats. The assistant builds it in 3D, drafts the reply and leaves it with you to approve.">
+<meta property="og:type" content="website"><meta property="og:title" content="Enquiry assistant | assembl lab">
+<meta property="og:description" content="It reads the enquiry, builds what they asked for in 3D and drafts the reply. You approve it.">
+<meta property="og:image" content="https://lab.assembl.co.nz/lab/ui/tiles/assistant-card.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/assistant/">
+<link rel="canonical" href="https://lab.assembl.co.nz/assistant/">
+<meta name="theme-color" content="#cbb8b4">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="/shared/desk/desk.css?v=1">
+<style>
+#got{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+#got li{display:flex;align-items:center;gap:10px;min-height:52px;padding:5px 18px 5px 6px;border-radius:26px;background:#efe6e4;font-size:16px;font-weight:500;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+#got :is(i,img){width:42px;height:42px;border-radius:21px;object-fit:cover;box-shadow:inset 0 0 0 1px rgb(33 18 31/.14)}
+#owed{margin:16px 0 0;padding:0;list-style:none}#owed li{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--hair);font-size:16px}#owed li::before{content:'';flex:none;width:9px;height:9px;margin-top:8px;border-radius:5px;box-shadow:inset 0 0 0 1.5px #916a70}
+#shot{margin:0 0 12px}#shot img{display:block;width:100%;height:auto;border-radius:16px}
+#okd{display:flex;align-items:center;gap:9px;margin:18px 0 0;font-weight:500}#okd svg{width:22px;height:22px;fill:none;stroke:#33212f;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main>
+ <div id="stage"></div>
+ <div id="paper">
+  <h2>An enquiry comes in.</h2>
+  <label class="q-sr" for="mail">The customer’s message</label>
+  <textarea class="letter" id="mail" maxlength="900" spellcheck="false"></textarea>
+  <div class="letter" id="seen" hidden></div>
+  <div class="row" id="first"><button type="button" class="key dark" id="go">Read it</button><button type="button" class="chip" data-eg="1">Another one</button></div>
+  <button type="button" class="plain" id="edit" hidden>Change the message</button>
+  <section id="done" hidden>
+   <ul id="got" aria-label="What they asked for"></ul>
+   <h3>The reply</h3>
+   <figure id="shot" hidden><img alt=""></figure>
+   <label class="q-sr" for="reply">The reply, ready to edit</label>
+   <textarea class="letter" id="reply"></textarea>
+   <div id="left" hidden><h3>Left for you</h3><ul id="owed"></ul></div>
+   <div class="row" id="ask"><button type="button" class="key dark" id="yes">Approve the reply</button></div>
+   <div id="after" hidden><p id="okd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg><span></span></p>
+    <div class="row"><a class="key" id="send" href="#">Open in your email</a><button type="button" class="key" id="copy">Copy it</button><button type="button" class="key" id="pic">Save the pictures</button></div></div>
+   <p class="note" id="how"></p>
+  </section>
+  <p class="q-sr" role="status" id="tell"></p>
+ </div>
+</main>
+<div id="more"><p>An example boat and example customers. The assistant can only offer what the boat designer has, and it passes questions about price, timing or size to you.</p><p>Your message goes to an AI service to be read, and isn’t kept by us. Nothing is sent to a customer from this page.</p><div class="q-acts"><a href="/architecture/yacht/">Open the boat designer</a><a href="/brief/">Ask us for one like this</a></div></div>
+<style>.q-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
+<script type="module" src="/assistant/page.mjs?v=1"></script>
+</body>
+</html>

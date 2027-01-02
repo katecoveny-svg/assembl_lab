@@ -60,6 +60,12 @@ function moment(t,{user=false}={}){
  root.dataset.sky=T.sunPosition(at).alt<-5?'night':'day'
  tell()
 }
+// The scene takes a few seconds to draw the first time. Until then there is a picture of this beach, in about this light and at about this height of tide.
+function opening(){
+ const r=T.heightAt(events,at);if(!r)return;const a=T.sunPosition(at).alt
+ const name=(a>14?'day':a>-6?'gold':'night')+(r.h>1.95?'-high':'-low')+(innerHeight>innerWidth?'-tall':'')
+ $('view').style.setProperty('--open',`url(${new URL('media/open/'+name+'.webp?v=1',import.meta.url).href})`)
+}
 // What the scene needs to know, whenever any of it changes.
 function tell(){
  if(!bay)return;const r=T.heightAt(events,at);if(!r)return
@@ -200,7 +206,7 @@ async function main(){
  if(a){const t=/^\d+$/.test(a)?Number(a):Date.parse(a)/1000;Number.isFinite(t)&&t>=events[0].t&&t<=events.at(-1).t?pick(T.dateOf(t),{t,user:true}):pick(T.dateOf(n))}
  else if(d&&days[d]){const i=q.has('event')?Number(q.get('event')):-1,l=events.filter(e=>e.date===d);pick(d,Number.isInteger(i)&&l[i]?{t:l[i].t,user:true}:{})}
  else pick(T.dateOf(n))
- week();let was=n,day=T.dateOf(n)
+ opening();week();let was=n,day=T.dateOf(n)
  setInterval(()=>{const t=now();if(document.hidden||t===was)return;was=t;const d=T.dateOf(t);if(d!==day){day=d;week();if(follow)pick(d)}else if(follow&&!playing)moment(t)},1000)
  if(!EMBED&&!CLEAN)import('./watch.js?v=water3').then(({mountGauge})=>mountGauge($('gauge'),{events})).catch(()=>{$('gauge').textContent='The gauge is not available right now.'})
  // On a metered connection the picture waits to be asked for.
