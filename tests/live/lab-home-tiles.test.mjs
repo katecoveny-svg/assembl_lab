@@ -147,5 +147,7 @@ test('there is one enquiry form, on the homepage, and every way in leads to it',
   }
   for (const f of ['index.html', 'catalogue/index.html', 'assistant/index.html', 'sign-off/index.html', 'playable-ad/index.html']) { assert.ok(hrefs(read(f)).includes(ask), f); assert.doesNotMatch(read(f), /href="\/brief\//, f); }
   const work = read('agency-home/preserved/work/index.html'); assert.ok(hrefs(work).includes('/#ask')); assert.doesNotMatch(work, /<textarea|mailto:/);
-  assert.match(read('agency-home/showcase/tools.html'), /id="ask"/); assert.ok(hrefs(read('agency-home/preserved/404.html')).includes('/#ask'));
+  assert.match(read('agency-home/showcase/tools.html'), /id="ask"/);
+  // They all land below a whole 3D scene, so the picture behind the form has to come first for them.
+  assert.match(read('agency-home/showcase/tools.html'), /5-wide\.webp[^\n]*<\/picture>\n\s*<script>[^\n]*ask\|contact\|enquire[^\n]*loading='eager'/); assert.ok(hrefs(read('agency-home/preserved/404.html')).includes('/#ask'));
 });
