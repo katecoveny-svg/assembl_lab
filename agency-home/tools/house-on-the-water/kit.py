@@ -3,11 +3,26 @@ import numpy as np,math,random
 from collections import defaultdict
 R=random.Random(7)
 class Part:
-    def __init__(s,name):s.name=name;s.v=[];s.f=[];s.n=[];s.c=[];s.count=0
+    def __init__(s,name):s.name=name;s.v=[];s.f=[];s.n=[];s.c=[];s.r=[];s.count=0
 parts=defaultdict(lambda:None)
+# A small thing is also kept as the few numbers it was made from, so that it can be made again as finely as it is looked at
+# (showcase/moonrise/forms.js, near/). Say what it is just before out(); form['at'] is its turn and its place, three rows of four.
+FORM=[None]
+def as_form(op,c=(0,0,0),**k):FORM[0]=dict(op=op,at=np.concatenate([np.eye(3),np.asarray(c,float).reshape(3,1)],1),**k)
+def gone():FORM[0]=dict(op='gone',at=np.eye(3,4))     # what comes next out() is made again as part of something else
+def only(mat,op,c=(0,0,0),tone=1.,turn=None,**k):
+    # a form with nothing in the plain model: it is only ever seen made finely
+    as_form(op,c,**k)
+    if turn is not None:FORM[0]['at'][:,:3]=np.asarray(turn,float)
+    out(mat,np.zeros((0,3)),[],np.ones((0,3)));parts[mat].r[-1]['tone']=(np.ones(3)*np.asarray(tone,float)).tolist()
+def carried(r,M,t):
+    # the same form after everything was turned by M (rows are points) and moved by t
+    if r is None:return None
+    a=r['at'];return {**r,'at':np.concatenate([np.asarray(M).T@a[:,:3],(a[:,3]@np.asarray(M)+t).reshape(3,1)],1)}
 def out(mat,v,f,tone=1.0,smooth=None):
     p=parts[mat] or Part(mat);parts[mat]=p
-    v=np.asarray(v,float);p.v.append(v);p.f.append([tuple(i+p.count for i in q) for q in f]);p.count+=len(v)
+    v=np.asarray(v,float);p.v.append(v);p.f.append([tuple(i+p.count for i in q) for q in f]);p.count+=len(v);p.r.append(FORM[0]);FORM[0]=None
+    if p.r[-1] is not None and 'tone' not in p.r[-1]:q=np.asarray(tone,float);p.r[-1]['tone']=(np.ones(3)*(q if q.size in(1,3) else q.reshape(-1,3).mean(0) if q.size else 1)).tolist()
     t=np.asarray(tone,float);t=np.repeat(t.reshape(1,-1) if t.ndim else np.full((1,3),float(t)),len(v),0) if t.ndim<2 else t
     if t.shape[1]==1:t=np.repeat(t,3,1)
     p.c.append(t)
@@ -51,7 +66,8 @@ def plain(c,s):
     return np.array(v),f
 def box(mat,x0,x1,y0,y1,z0,z1,r=.006,tone=1.0,seg=0,turn=0,about=None):
     c=((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);v,f=plain(c,(abs(x1-x0),abs(y1-y0),abs(z1-z0))) if r<=.0031 else rbox(c,(abs(x1-x0),abs(y1-y0),abs(z1-z0)),r,seg)
-    if turn:v=rot(v,turn,np.array(about if about is not None else c))
+    q=np.array(about if about is not None else c,float);as_form('block',c,size=[abs(x1-x0),abs(y1-y0),abs(z1-z0)],r=r)
+    if turn:v=rot(v,turn,q);I=rot(np.eye(3),turn);FORM[0]=carried(FORM[0],I,q-q@I)
     out(mat,v,f,tone)
 def soft(mat,c,s,r=.09,tone=1.0,puff=.03,turn=0,tip=0,about=None,seg=3,crease=0):
     # an upholstered block: rounded, and slightly fuller in the middle of each face
@@ -100,6 +116,7 @@ def tube(mat,path,r,sides=10,tone=1.0,cap=True):
         for j in range(sides):
             k=(j+1)%sides;fs.append([i*sides+j,i*sides+k,(i+1)*sides+k,(i+1)*sides+j])
     if cap:fs.append(list(range(sides))[::-1]);fs.append([ (n-1)*sides+j for j in range(sides)])
+    as_form('tube',path=P.tolist(),r=r.tolist(),closed=bool(np.linalg.norm(P[0]-P[-1])<1e-4 and n>3),ends=bool(cap),sides=sides)
     out(mat,vs,[tuple(q) for q in fs],tone)
 def curve(P,k,corner=50):
     # a smooth line through every point, still sharp where it turns a real corner
@@ -114,6 +131,7 @@ def curve(P,k,corner=50):
                 t=j/k;out_.append(.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
     return np.array(out_+[P[-1]])
 def lathe(mat,c,prof,sides=28,tone=1.0):
+    was=[tuple(map(float,q)) for q in prof]
     if mat in('ceramic','clay','glassware','brass','shade'):prof=[tuple(q) for q in curve(prof,4)];sides=max(sides,72 if mat=='shade' else 40 if mat in('ceramic','clay') else 28)
     # the outside always runs bottom to top, so every turned piece faces outwards
     if sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(prof,prof[1:]+prof[:1]))<0:prof=prof[::-1]
@@ -124,6 +142,7 @@ def lathe(mat,c,prof,sides=28,tone=1.0):
     for i in range(m-1):
         for j in range(sides):
             k=(j+1)%sides;fs.append([i*sides+j,i*sides+k,(i+1)*sides+k,(i+1)*sides+j])
+    as_form('lathe',c,prof=was)
     out(mat,vs,fs,tone)
 def boards(mat,x0,x1,y0,y1,z0,z1,w=.14,gap=.005,length=3.2,along='x',r=.003,spread=.16):
     # separate boards, each with its own length, tone and a hair of height

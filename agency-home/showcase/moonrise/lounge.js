@@ -2,9 +2,10 @@
 // fifty books. Modelled in code at real sizes, the upholstery stuffed by a cloth simulation, and lit by tracing the evening and the lamps
 // through the finished house. They belong to the house and are measured from it. Made by tools/house-on-the-water/lounge.
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,float,attribute,texture,positionGeometry,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,max,dot,pow,mix,smoothstep,abs,step,varying,length,fract,dFdx,dFdy} from 'three/tsl'
+import {Fn,uniform,vec2,vec3,float,attribute,texture,positionGeometry,positionWorld,normalWorld,normalLocal,cameraPosition,normalize,max,dot,pow,mix,smoothstep,abs,step,varying,length,fract,dFdx,dFdy} from 'three/tsl'
 import {unfold} from './fold.js'
 import {close} from './weave.js'
+import {work} from './shape.js'
 
 export async function furnish(base,low,issue=''){
  const get=async n=>{const r=await fetch(base+n+issue);if(!r.ok)throw new Error(n);return r}
@@ -29,23 +30,32 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   for(const[x,y,z,size,c]of LAMPS){const d=vec3(x,y,z).sub(p),l=length(d);glint.addAssign(vec3(...c).mul(pow(max(dot(local,d.div(l)),0),k)).mul((k+8)/25.1*Math.PI*size*size).div(l.mul(l)))}
   return mix(lit.mul(.46).add(vec3(.030,.021,.014).mul(about)),far.mul(.86),max(front,end)).add(glint.mul(slow?slow.level(0):glow))
  })()
+ const slab={map:new T.Texture(),on:uniform(0),range:uniform(new T.Vector2(1,1)),at:uniform(new T.Vector4(0,0,1,0))};{const t=slab.map;t.colorSpace=T.NoColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;used.push(t)}
+ // Most of the light in the room comes down from the lamp over the sofa, some from the globes beside it and from the ceiling. What leans towards
+ // them is brighter, so cloth has threads and leather has a grain that stand up.
+ const from=(x,y,z,k)=>{const d=vec3(x,y,z).sub(p),l=length(d);return d.div(l.mul(l).mul(l).max(.05)).mul(k)},way=varying(normalize(from(2.1,2.95,-1.45,1).add(from(-1.44,2.79,-2.84,.30)).add(from(-1.2,2.35,-2.67,.18)).add(from(7,2.9,-.53,.6)).add(vec3(0,.10,.03)))),flat=normalize(normalLocal)
+ const leans=(kind,pull)=>{const K=scan.lean(kind,p,flat);return dot(K,way).sub(dot(flat,way)).mul(pull).add(1).clamp(.35,1.7)}
  const surface=(kind,lit,corded)=>{
   // The cord sewn into a seam sits half inside the cushion, where hardly any light was found for it. It is the same cloth, so it is lit nearly as brightly.
   if(corded)lit=lit.mul(1.7).add(vec3(.05,.036,.024).mul(about))
   if(kind==='boucle'||kind==='wool'||kind==='linen'||kind==='loop'){
    // The fuzz on cloth catches a little light at the edge of every shape.
-   const c=(kind==='boucle'?base.mul(fabric):base).mul(scan.face(kind,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95));return c.mul(lit).add(hearth(c))
+   const c=(kind==='boucle'?base.mul(fabric):base).mul(scan.face(kind,p,normalLocal)).mul(pow(float(1).sub(facing),2.6).mul(.36).add(.95)).mul(leans(kind,kind==='loop'?.6:1));return c.mul(lit).add(hearth(c))
   }
   const F=pow(float(1).sub(facing),5)
   if(kind==='hide'){
    // Leather: a fine pebble, and softer and lighter where it has been sat on.
-   const {broad,at}=close(sky.noise,p,normalLocal),skin=scan.face('hide',p,normalLocal),grain=skin.sub(1),worn=broad(at.mul(1.15)),c=base.mul(vec3(.90,.80,.72)).mul(skin).mul(worn.mul(.30).add(1))
+   const {broad,at}=close(sky.noise,p,normalLocal),skin=scan.face('hide',p,normalLocal),grain=skin.sub(1),worn=broad(at.mul(1.15)),c=base.mul(vec3(.90,.80,.72)).mul(skin).mul(worn.mul(.30).add(1)).mul(leans('hide',.9))
    return c.mul(lit).add(mirrored(lit,.54).mul(F.mul(.46).add(.036)).mul(grain.mul(1.4).add(worn.mul(.6)).add(1).max(.2))).add(hearth(c))
   }
   if(kind==='stone'){
-   // Travertine: soft beds of colour, finer ones across them, and here and there a pit.
-   const {fine}=close(sky.noise,p,normalLocal),bed=noise(vec2(p.x.mul(.42).add(p.z.mul(.16)),p.z.mul(1.5).add(p.y))).r.mul(.6).add(mix(float(.5),noise(vec2(p.x.mul(1.9),p.z.mul(4.1))).g,smoothstep(.3,.8,abs(normalLocal.y))).mul(.4)),vein=fine(vec2(p.x.mul(1.1).add(p.z.mul(.3)),p.z.mul(6.7).add(p.y.mul(3))),6.7,4.8),pit=smoothstep(.76,.84,noise(vec2(p.x.mul(5.1),p.z.mul(8.3))).b)
-   const c=base.mul(bed.sub(.5).mul(.62).add(vein.mul(smoothstep(.3,.8,abs(normalLocal.y)).mul(.42).add(.10))).add(1)).mul(mix(float(1),float(.76),pit));return c.mul(lit).add(mirrored(lit,.30).mul(F.mul(.85).add(.04)).mul(mix(float(1),float(.4),pit))).add(hearth(c))
+   // Travertine, honed: beds of colour laid down one on another, hair-thin ones between them, and the small holes that springs left in it.
+   const {span}=close(sky.noise,p,normalLocal),lie=smoothstep(.3,.8,abs(normalLocal.y)),n=(u,k)=>texture(sky.noise,u).level(span.mul(512*k).max(1).log2()),far_=vec2(p.x.add(p.z.mul(.31)),p.z.sub(p.x.mul(.31))),bend_=n(far_.mul(.9),.9).r.sub(.5),s=mix(p.x.add(p.z),far_.x,lie),t=mix(p.y.mul(1.7),far_.y,lie).add(bend_.mul(.07))
+   const l1=n(vec2(t.mul(1.9),s.mul(.23)),1.9).r.sub(.5),l2=n(vec2(t.mul(6.1),s.mul(.61)),6.1).g.sub(.5),l3=n(vec2(t.mul(23),s.mul(1.7)),23).b.sub(.5),hole=n(vec2(t.mul(7.7).add(.3),s.mul(2.9)),7.7).b,pit=smoothstep(.70,.80,hole.add(l2.mul(.22))).mul(smoothstep(.0045,.0012,span)).mul(smoothstep(.75,.97,lie)),grit=n(far_.mul(37),37).r.sub(.5)
+   const disc=p.xz.sub(slab.at.xy),on=slab.on.mul(step(.5,normalLocal.y)).mul(step(length(disc),slab.at.z.mul(.955))).mul(step(abs(p.y.sub(slab.at.w)),.004)),tu=disc.x.div(slab.at.z).mul(.5).add(.5),tv=disc.y.div(slab.at.z).mul(.5).add(.5).clamp(.002,.998),pic=k=>pow(texture(slab.map,vec2(tu,tv.add(k).mul(.5))).level(0).rgb,vec3(2/.75))
+   const lit_=slow?lit:mix(lit,up.under(pic(0).mul(slab.range.x)).add(calm(pic(1).mul(slab.range.y)).mul(glow)),on)
+   const c=base.mul(l1.mul(.34).add(l2.mul(.26)).mul(lie.mul(.5).add(.5)).add(l3.mul(.16)).add(grit.mul(.10)).add(1)).mul(mix(vec3(1),vec3(1.05,.95,.83),smoothstep(-.12,.16,l1.add(l2.mul(.5))))).mul(mix(vec3(1),vec3(.66,.58,.50),pit))
+   return c.mul(lit_).add(mirrored(lit_,.26).mul(F.mul(.85).add(.04)).mul(mix(float(1),float(.15),pit)).mul(l2.mul(.5).add(1))).add(hearth(c))
   }
   if(kind==='wood'){
    // Grain runs along each arm and leg, however it bends.
@@ -68,7 +78,7 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   const edge=abs(leaf.x.mul(2).sub(1)),tuck=mix(float(1),float(1).sub(pow(edge,5).mul(.62)),spine).mul(mix(float(1),smoothstep(0,.012,y).mul(.45).add(.55),step(abs(normalLocal.y),.5)))
   return c.mul(tuck).mul(lit).add(hearth(c))
  }
- const made=new Map(),look=(kind,charted)=>{
+ const later=[],made=new Map(),look=(kind,charted)=>{
   const k=kind+charted;if(made.has(k))return made.get(k)
   const m=new T.MeshBasicNodeMaterial({side:charted||kind!=='wool'?T.FrontSide:T.DoubleSide});m.fog=false;m.positionNode=up.rooms.at(positionGeometry);m.maskNode=up.rooms.shown;m.colorNode=surface(kind,charted?mapped:held,kind==='boucle'&&!charted);made.set(k,m);used.push(m);return m
  }
@@ -82,7 +92,10 @@ export function lounge(put,used,sky,{meta,light},{up,glow,fabric,back,local,hear
   for(const k of['col','fin','sky','lamp','leaf'])if(f[k]!==undefined&&!(slow&&k==='lamp'))g.setAttribute(k,new T.BufferAttribute(take(f[k],Uint8Array,f.count*4),4,true))
   if(f.uv!==undefined)g.setAttribute('uv',new T.BufferAttribute(take(f.uv,Uint16Array,f.count*2),2,true))
   g.setIndex(new T.BufferAttribute(take(f.idx,f.wide?Uint32Array:Uint16Array,f.index),1))
-  slow?.dress(g,'lounge',f);const o=new T.Mesh(g,look(f.kind,f.uv!==undefined));o.name='lounge:'+(f.in?'i':'')+f.pos;put(o);used.push(g)
+  slow?.dress(g,'lounge',f);const o=new T.Mesh(g,look(f.kind,f.uv!==undefined));o.name='lounge:'+(f.in?'i':'')+f.pos;o.userData.kind=f.kind;put(o);used.push(g)
+  // The sofa, its cushions and the chairs' are drawn plainly until the rooms are in. Then they are divided again (soft.js).
+  if(f.uv!==undefined&&(f.kind==='boucle'||f.kind==='wool'||f.kind==='hide'))later.push(async()=>{const l={};for(const[k,w]of[['col',4],['fin',4],['uv',2]])l[k]=[g.getAttribute(k).array,w];const d=await work('soft',{args:[q.slice(),4,g.index.array.slice(),Object.fromEntries(Object.entries(l).map(([k,[a,w]])=>[k,[a.slice(),w]])),meta.scale,meta.origin,{cord:f.kind==='hide'?0:.0030}]}),G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(d.pos,3));G.setAttribute('normal',new T.BufferAttribute(d.nor,4,true));for(const[k,w]of[['col',4],['fin',4],['uv',2]])G.setAttribute(k,new T.BufferAttribute(d.look[k],w,true));G.setIndex(new T.BufferAttribute(d.index,1));used.push(G);return ()=>{o.geometry=G}})
  }}
- return {add}
+ // The top of the coffee table has a picture of its own light, with every shadow on it (near/light.py).
+ return {add,async refine(){const all=[];for(const f of later.splice(0)){all.push(await f());await pause()}return ()=>{for(const f of all)f()}},top({top,slate:s}){slab.map.image=top;slab.map.needsUpdate=true;slab.range.value.set(...s.range);slab.at.value.set(s.about[0],-s.about[1],s.about[2],s.about[3]);slab.on.value=1}}
 }

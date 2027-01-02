@@ -16,7 +16,7 @@ def _taken(a):
         if len(p.v)>n:
             base=sum(len(v) for v in p.v[:n])
             for v,f,c in zip(p.v[n:],p.f[n:],p.c[n:]):T.append((k,v,[tuple(i-base for i in q) for q in f],c));base+=len(v)
-            del p.v[n:],p.f[n:],p.c[n:];p.count=sum(len(v) for v in p.v)
+            del p.v[n:],p.f[n:],p.c[n:],p.r[n:];p.count=sum(len(v) for v in p.v)
     return T
 class piece:
     # hold: 'chart' (a light picture, d pixels to the metre) or 'corner'. only: which way the charted faces look. turn: how the piece is turned.

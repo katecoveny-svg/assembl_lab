@@ -99,7 +99,7 @@ async function open(explicit=false){
  if(low&&dropped())return
  risky=true;keep()
  try{
-  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=35ebb65f89e1'),import('/agency-home/showcase/boat.js?v=cb2385ede748')])
+  const [m,b]=await Promise.all([import('/agency-home/showcase/moonrise/moonrise.min.js?v=add178b59fc5'),import('/agency-home/showcase/boat.js?v=cb2385ede748')])
   const s=await m.opening(canvas,low,{front:'lab',at:()=>at??0,boat:()=>b.boat(low,undefined,true)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const g of document.querySelectorAll('.try'))g.hidden=false;wake();setTimeout(safe,4000)

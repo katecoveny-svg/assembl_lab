@@ -11,6 +11,9 @@ are only ever put together.
 | `stroll.js` | The homepage's way: the water, in through the door, the sofa, the table (which lays itself), the boat (which rises from the waterline) |
 | `voyage.js` | The lab's way: round the boat's stern and in through her doors, out again to the garden, the room, then overhead for the drawing and down as the house goes up out of it |
 | `house.js`, `house/` | The house and the table laid for six: geometry, traced light, curtains, glass, candles. Made by `tools/house-on-the-water/` |
+| `near.js`, `small.js`, `forms.js`, `house/near.pack` | Every small thing in the rooms (books, ivy, mugs, fruit, frames), sent as the few numbers it is made from and shaped in the browser to a tenth of a millimetre, with light of its own. They take the place of plain ones in the house's file. How, and the check to do before anything 3D goes out: `tools/house-on-the-water/near/README.md` |
+| `lounge.js`, `soft.js`, `weave.js` | The sofa, rug and chairs; dividing a cushion again so that it is smooth, with a cord in its seam; and what cloth, leather, wood and concrete are like close up |
+| `shape.js`, `shape.min.js` | The long sums for both, done in a helper beside the page so that it never stops for them |
 | `fire.js` | The two wood fires, their embers and the firebox. The flames are worked out as moving gas (`tools/house-on-the-water/fire/`) and kept as a film, `house/flame.webp` |
 | `garden.js` | The garden walls and the soil of the beds |
 | `grove.js`, `garden/` | Everything that grows: New Zealand planting, grown in code, every lot of leaves with light of its own. Two leaf shaders and one for bark, whatever the plant. Made by `tools/house-on-the-water/garden/grove/` |
@@ -38,3 +41,4 @@ only then gives up. `?debug=1` on either page shows what happened (`report`).
 
 **Build.** `moonrise.min.js` is made from these files with esbuild and three 0.188.0 (check which copy it finds):
 `esbuild moonrise.js --bundle --minify --format=esm --target=es2022 --outfile=moonrise.min.js`
+`esbuild shape.js --bundle --minify --format=iife --target=es2022 --outfile=shape.min.js`

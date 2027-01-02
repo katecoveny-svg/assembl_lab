@@ -127,13 +127,13 @@ for i,(x,y,t) in enumerate(DINING):
 # --- the books on the shelves --------------------------------------------------------------------------------------------------------
 INKS=[((.60,.555,.475),9),((.68,.65,.60),7),((.40,.355,.29),5),((.055,.052,.055),5),((.050,.070,.115),4),((.34,.135,.085),3),((.40,.205,.200),4),((.085,.030,.062),4),((.125,.135,.070),3),((.25,.245,.235),4),((.46,.33,.17),2),((.17,.115,.085),3)]
 B_=np.random.default_rng(77);pick=lambda:np.array(INKS[B_.choice(len(INKS),p=np.array([w for _,w in INKS])/sum(w for _,w in INKS))][0])
-BOOKS=[]
+BOOKS=[];COVERS=[]
 _all=np.concatenate([np.concatenate(p.v) for k,p in parts.items() if p and p.v and k not in('led','led_soft','book_a','book_b','book_c','book_d','book_e')]);_all=_all[(_all[:,1]>3.95)&(_all[:,1]<4.24)&(_all[:,2]>1.655)]
 def room(x1,z0):
     # how far it is from here to whatever stands next on this shelf
     q=_all[(_all[:,2]>z0+.004)&(_all[:,2]<z0+.33)&(_all[:,0]>x1+.001)];return q[:,0].min()-x1 if len(q) else 0
 with piece('books','corner',div=.21,whole=True):
-    old=[(v.min(0),v.max(0)) for k in('book_a','book_b','book_c','book_d','book_e') for v in parts[k].v if v[:,2].min()>1.6 and v[:,1].min()>3.9];old.sort(key=lambda q:(round(q[0][2],2),q[0][0]));last=None;run=0
+    old=[(v.min(0),v.max(0)) for k in('book_a','book_b','book_c','book_d','book_e') for v in parts[k].v if len(v) and v[:,2].min()>1.6 and v[:,1].min()>3.9];old.sort(key=lambda q:(round(q[0][2],2),q[0][0]));last=None;run=0
     for n_,(lo,hi) in enumerate(old):
         # sets of the same binding stand together now and then
         if run<=0 or last is None:last=pick();run=1+(int(B_.integers(2,6)) if B_.random()<.13 else 0);H_=None
@@ -151,7 +151,7 @@ with piece('books','corner',div=.21,whole=True):
             t=math.radians(B_.uniform(7,14));at=min(h,old[n_-1][1][2]-z0)*math.tan(t)
             if at+w*math.cos(t)+.012<room(hi[0],z0)+w:V=rot(V,-math.degrees(t),(x0,0,z0),'y') if False else V;c_,s_=math.cos(t),math.sin(t);X,Zz=V[:,0]-x0,V[:,2]-z0;V=np.stack([x0+at+X*c_-Zz*s_,V[:,1],z0+X*s_+Zz*c_],1);V[:,2]-=V[:,2].min()-z0
             else:t=at=0.
-        out('s_book',V,Q,col/.5);BOOKS.append((x0,x1,y0,y1,z0,z1,t,at))
+        out('s_book',V,Q,col/.5);BOOKS.append((x0,x1,y0,y1,z0,z1,t,at));COVERS.append(col)
 print('books',len(BOOKS),'leaning',sum(b[6]>0 for b in BOOKS))
 # what these replace, in the house as it was: (finish, where)
 def gone(k,c):

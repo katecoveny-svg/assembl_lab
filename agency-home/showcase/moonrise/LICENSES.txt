@@ -35,6 +35,7 @@ From Poly Haven again:
     The sofa              https://polyhaven.com/a/curly_teddy_natural
     Linen                 https://polyhaven.com/a/rough_linen
     Leather               https://polyhaven.com/a/fabric_leather_02
+    (The sofa's and the linen's are only on the older pages now. Here both cloths are made in code: agency-home/tools/house-on-the-water/near/yarn.py)
     Concrete              https://polyhaven.com/a/concrete_layers_02  https://polyhaven.com/a/wood_textured_concrete
 
 The line of the far shore, with Rangitoto
