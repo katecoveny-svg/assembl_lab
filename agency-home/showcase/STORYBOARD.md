@@ -72,7 +72,7 @@ Written 8 Dec 2026, before the build; updated as built (see "As built" at the en
     should we assembl?" The strategy / creative / digital section and its heading are gone. The journey lands under the
     stars on one short ending: **What should we assembl?**, one line, a row of chips naming what the journey showed (a
     garden, a house, a configurator, a showpiece, something else) and a text field, and one button that opens the
-    visitor's email to assembl@assembl.co.nz with the subject "Start a project" and their choice and words in the body.
+    visitor's email to assemblnz@outlook.com with the subject "Start a project" and their choice and words in the body.
 
 ## The beats (p is progress through the scroll track, 0 to 1)
 
@@ -87,7 +87,7 @@ Written 8 Dec 2026, before the build; updated as built (see "As built" at the en
 | 7 | 0.965 to 1.000 | among the stars | slow turn inside the cluster | | **What should we assembl?** · Tell us what you want to make possible. · chips + field · **Start a project** |
 
 Every panel: one small plum glass panel, mono number and offer, one headline (8 words or fewer), one sentence,
-"Start a project" (mailto:assembl@assembl.co.nz?subject=Start%20a%20project). Placed beside the subject, never over it
+"Start a project" (mailto:assemblnz@outlook.com?subject=Start%20a%20project). Placed beside the subject, never over it
 (desktop: left or right per beat; phone: bottom, with the subject framed in the upper part). All copy is Kate's existing
 wording from the r12 page or the configurator hub; nothing invented. Small lines kept: "Drawn live in your browser. Not
 a photograph.", "Stars: HYG v4.4 and Gaia DR3, CC BY-SA.", "Aquarium: Nachat's Cardinal Tetra Tank assets, CC0."

@@ -31,8 +31,8 @@ function exampleRoom(s,url){
 export function contact(go){
   const form=$('ask'),chips=[...form.querySelectorAll('.chip-btn')]
   const context=$('context'),box=$('buyer'),draft=$('draft'),body=$('copy-body')
-  // Only the homepage uses the new inbox. Never read a recipient from a deep link or draft.
-  const recipient=document.body.hasAttribute('data-tools-journey')?'assemblnz@outlook.com':'assembl@assembl.co.nz'
+  // One inbox for every page. Never read a recipient from a deep link or draft.
+  const recipient='assemblnz@outlook.com'
   let example=null,subject='assembl',previous=''
   for(const chip of chips)chip.addEventListener('click',()=>chip.setAttribute('aria-pressed',String(chip.getAttribute('aria-pressed')!=='true')))
   function route(){

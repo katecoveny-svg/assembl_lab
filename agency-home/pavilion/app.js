@@ -14,7 +14,7 @@ function cameraDining(progress){
 }
 import {walkInput} from './house-walk.js?v=ee2f6128a2';
 import {installExplore} from './explore.js?v=832259faaa';
-import {lab} from './lab.js?v=86bf7f87fc';
+import {lab} from './lab.js?v=d4fafb54fe';
 const $=s=>document.querySelector(s);
 const asset=name=>'/pavilion/assets/'+name;
 const pictures=new IntersectionObserver(entries=>{

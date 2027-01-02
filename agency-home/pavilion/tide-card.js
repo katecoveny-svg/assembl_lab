@@ -40,7 +40,7 @@ export function tideCard(asset){
   byId('gauge').textContent=kind+' tide · '+height+' m';byId('water-reading').textContent=label;slider.value=String(index);slider.setAttribute('aria-valuetext',label);
   showSelection();byId('tide-stops').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(index===j)));
   const detail=byId('tide-date').textContent+' · '+label;byId('tides-context').textContent=detail;
-  byId('brief-tides').querySelector('a[href^="mailto"]').href='mailto:assembl@assembl.co.nz?subject='+encodeURIComponent('A project like Waitematā Tides')+'&body='+encodeURIComponent('I was looking at the Auckland station 070 prediction for '+detail+'.')
+  byId('brief-tides').querySelector('a[href^="mailto"]').href='mailto:assemblnz@outlook.com?subject='+encodeURIComponent('A project like Waitematā Tides')+'&body='+encodeURIComponent('I was looking at the Auckland station 070 prediction for '+detail+'.')
  }
  function renderDay(){
   const date=keys[day],events=days[date];byId('tide-date').textContent=new Intl.DateTimeFormat('en-NZ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));

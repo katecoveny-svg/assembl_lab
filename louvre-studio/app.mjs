@@ -274,7 +274,7 @@ function compose(){
   'Options',...variants
  ].join('\n')
  text('copyPrompt','Copy AI prompt')
- $('mail').href='mailto:assembl@assembl.co.nz?subject=Louvre%20Studio%20project&body='+encodeURIComponent(content.toWellFormed?.()??content.replace(/[\uD800-\uDFFF]/gu,'�'))
+ $('mail').href='mailto:assemblnz@outlook.com?subject=Louvre%20Studio%20project&body='+encodeURIComponent(content.toWellFormed?.()??content.replace(/[\uD800-\uDFFF]/gu,'�'))
  text('copied','')
 }
 let priorSize
