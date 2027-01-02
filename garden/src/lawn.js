@@ -183,10 +183,52 @@ export async function lawn (sun, air, { small = false } = {}) {
     })()
   }
   const grass = new THREE.Mesh(G, gm_); grass.frustumCulled = false; group.add(grass)
-  // ---- paving: sawn sandstone, 600 by 600, each stone its own piece of the bed it was cut from
-  const PN = 700, stones = new THREE.InstancedBufferAttribute(new Float32Array(PN * 4), 4); stones.setUsage(THREE.DynamicDrawUsage); const pg = new THREE.InstancedBufferGeometry(), slab = (() => { const h = .297, b = .004, y = .030, P = [], N = [], I = [], face = (v, n) => { const q = P.length / 3; for (const p of v) { P.push(...p); N.push(...n) } I.push(q, q + 1, q + 2, q, q + 2, q + 3) }; face([[-h + b, y, h - b], [h - b, y, h - b], [h - b, y, -h + b], [-h + b, y, -h + b]], [0, 1, 0]); for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const R = (x, z) => [x * c - z * s, x * s + z * c], t = (x, y_, z) => { const [a, b_] = R(x, z); return [a, y_, b_] }, n = R(1, 0), k = Math.SQRT1_2; face([t(h - b, y, h - b), t(h, y - b, h), t(h, y - b, -h), t(h - b, y, -h + b)], [n[0] * k, k, n[1] * k]); face([t(h, y - b, h), t(h, -.05, h), t(h, -.05, -h), t(h, y - b, -h)], [n[0], 0, n[1]]) } return { P, N, I } })(); pg.setAttribute('position', new THREE.Float32BufferAttribute(slab.P, 3)); pg.setAttribute('normal', new THREE.Float32BufferAttribute(slab.N, 3)); pg.setIndex(slab.I); pg.setAttribute('stone', stones); pg.instanceCount = 0
+  // A single finish throughout. A switch only changes the material uniform.
+  const finishes = ['sandstone', 'limestone', 'charcoal'], finish = uniform(0)
+  const setPaving = key => {
+    finish.value = Math.max(0, finishes.indexOf(key))
+    return finishes[finish.value]
+  }
+  // The previous 700 slots could hide slabs included in the estimate.
+  // Budget one instance per 600 mm square, even before excluding the house.
+  const PN = Math.ceil((EDGE.x1 - EDGE.x0) / .6) * Math.ceil((EDGE.z1 - EDGE.z0) / .6)
+  const stones = new THREE.InstancedBufferAttribute(new Float32Array(PN * 4), 4); stones.setUsage(THREE.DynamicDrawUsage); const pg = new THREE.InstancedBufferGeometry(), slab = (() => { const h = .297, b = .004, y = .030, P = [], N = [], I = [], face = (v, n) => { const q = P.length / 3; for (const p of v) { P.push(...p); N.push(...n) } I.push(q, q + 1, q + 2, q, q + 2, q + 3) }; face([[-h + b, y, h - b], [h - b, y, h - b], [h - b, y, -h + b], [-h + b, y, -h + b]], [0, 1, 0]); for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const R = (x, z) => [x * c - z * s, x * s + z * c], t = (x, y_, z) => { const [a, b_] = R(x, z); return [a, y_, b_] }, n = R(1, 0), k = Math.SQRT1_2; face([t(h - b, y, h - b), t(h, y - b, h), t(h, y - b, -h), t(h - b, y, -h + b)], [n[0] * k, k, n[1] * k]); face([t(h, y - b, h), t(h, -.05, h), t(h, -.05, -h), t(h, y - b, -h)], [n[0], 0, n[1]]) } return { P, N, I } })(); pg.setAttribute('position', new THREE.Float32BufferAttribute(slab.P, 3)); pg.setAttribute('normal', new THREE.Float32BufferAttribute(slab.N, 3)); pg.setIndex(slab.I); pg.setAttribute('stone', stones); pg.instanceCount = 0
   const pmesh = shadow => { const s = attribute('stone', 'vec4'), k = clamp(U.clock.sub(s.z).div(.34), 0, 1), up = k.oneMinus().mul(k.oneMinus()).mul(.55), gone = s.w.greaterThan(.5).select(smoothstep(0, .3, U.clock.sub(s.w)), float(0)), r1 = hash(s.xy.mul(3.1)), r2 = hash(s.xy.mul(5.7).add(3)), on = step(.001, k).mul(gone.oneMinus()), p = mix(vec3(s.x, -30, s.y), positionGeometry.add(vec3(s.x, up.add(r1.mul(.0025)).add(LAWN + .001), s.y)), on), m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); m.fog = false; m.positionNode = p; if (shadow) { m.colorNode = vec3(0); m.colorWrite = false; return m }
-    const vq = varying(p), vn = varying(normalGeometry), a = varying(r1), b = varying(r2), l = level(p), quick = vertexStage(l.quick), back = vertexStage(l.back); m.colorNode = Fn(() => { const n = normalize(vn), t = b.greaterThan(.5).select(vq.xz, vq.zx.mul(vec2(1, -1))).add(vec2(a.mul(31), b.mul(17))), band = fbm(vec2(t.x.mul(1.3), t.y.mul(5.5).add(noise(t.mul(1.7)).mul(1.4)))), grit = noise(t.mul(420)).mul(.5).add(noise(t.mul(150)).mul(.5)), c = mix(vec3(.405, .325, .235), vec3(.520, .440, .335), band).mul(mix(.88, 1.10, a)).mul(grit.mul(.16).add(.92)).mul(mix(vec3(1), vec3(1.02, .93, .82), smoothstep(.62, .80, band).mul(.7))), nl = max(dot(n, S), 0), amb = mix(quick.mul(mix(.55, 1, n.y)), U.sky.mul(max(dot(n, U.way), 0)).mul(sun.open(vq, n, { lift: .012, taps: 4 })).add(back), U.still); return haze(c.mul(amb.add(L.mul(nl).mul(sun.at(vq, n, { lift: .014 })))), vq) })(); return m }
+    const vq = varying(p), vn = varying(normalGeometry), a = varying(r1), b = varying(r2), l = level(p), quick = vertexStage(l.quick), back = vertexStage(l.back)
+    m.colorNode = Fn(() => {
+      // Stable cut and orientation per slab. Share the same seven noise
+      // samples across the finishes. Charcoal has a finer grain.
+      const n = normalize(vn), t = b.greaterThan(.5).select(vq.xz, vq.zx.mul(vec2(1, -1))).add(vec2(a.mul(31), b.mul(17)))
+      const dark = finish.greaterThan(1.5)
+      const warp = noise(t.mul(1.7)).mul(1.4).toVar()
+      const band = fbm(vec2(t.x.mul(dark.select(2.7, 1.3)), t.y.mul(5.5).add(warp))).toVar()
+      const fine = noise(t.mul(420)), grain = noise(t.mul(150)).toVar(), grit = fine.mul(.5).add(grain.mul(.5)).toVar()
+      const c = vec3(0).toVar(), sheen = float(0).toVar()
+      If(finish.lessThan(.5), () => {
+        c.assign(mix(vec3(.405, .325, .235), vec3(.520, .440, .335), band).mul(mix(.88, 1.10, a)).mul(grit.mul(.16).add(.92)).mul(mix(vec3(1), vec3(1.02, .93, .82), smoothstep(.62, .80, band).mul(.7))))
+      }).Else(() => {
+        // Keep pores and mineral flecks quiet when a pixel spans several
+        // grains, without flattening the broader variation in each slab.
+        const eye = cameraPosition.sub(vq), detail = smoothstep(2, 9, length(eye)).oneMinus()
+        If(dark, () => {
+          const matrix = mix(vec3(.061, .065, .070), vec3(.115, .120, .124), band).mul(mix(.91, 1.08, a))
+          const fleck = smoothstep(.74, .91, grit).mul(.038), pit = smoothstep(.72, .89, grain.oneMinus()).mul(.023)
+          c.assign(matrix.add(fleck.sub(pit).mul(detail)))
+          const half = normalize(normalize(eye).add(S))
+          sheen.assign(pow(max(dot(n, half), 0), 18).mul(.019).mul(mix(.9, 1.1, b)))
+        }).Else(() => {
+          const base = mix(vec3(.53, .476, .392), vec3(.76, .71, .618), band).mul(mix(.94, 1.04, a))
+          const seam = smoothstep(.017, .065, abs(band.sub(.38))).oneMinus().mul(smoothstep(.32, .68, warp))
+          const grainTone = grit.sub(.5).mul(.16).sub(smoothstep(.76, .94, grain).mul(.092))
+          c.assign(base.sub(vec3(.050, .065, .081).mul(seam)).add(grainTone.mul(detail)))
+        })
+      })
+      const nl = max(dot(n, S), 0), amb = mix(quick.mul(mix(.55, 1, n.y)), U.sky.mul(max(dot(n, U.way), 0)).mul(sun.open(vq, n, { lift: .012, taps: 4 })).add(back), U.still)
+      const light = L.mul(nl).mul(sun.at(vq, n, { lift: .014 }))
+      return haze(c.mul(amb.add(light)).add(light.mul(sheen)), vq)
+    })()
+    return m
+  }
   const pave = new THREE.Mesh(pg, pmesh(false)), paveCast = new THREE.Mesh(pg, pmesh(true)); for (const [o, w] of [[pave, group], [paveCast, sun.scene]]) { o.frustumCulled = false; o.visible = false; w.add(o) }
   const lay = list => { let n = 0; for (const p of list) if (n < PN) stones.array.set([p.x, p.z, p.born, p.gone || 0], n++ * 4); stones.needsUpdate = true; pg.instanceCount = n; pave.visible = paveCast.visible = n > 0 }
   // which tufts to draw, by how near each square of lawn is
@@ -210,5 +252,5 @@ export async function lawn (sun, air, { small = false } = {}) {
     spots.needsUpdate = true
     return n
   }
-  return { group, map, nx, nz, C, sheet, level, watch, px, grass, painted, uvOf, lay, hole, tsl: { attribute } }
+  return { group, map, nx, nz, C, sheet, level, watch, px, grass, painted, uvOf, lay, setPaving, hole, tsl: { attribute } }
 }
