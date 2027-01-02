@@ -2,7 +2,7 @@
 // Google's rules for uploaded HTML5 ads (support.google.com/google-ads/answer/1722096, read 2 Jan 2027): a zip of at most 600 KB and 40 files, one HTML
 // page with an ad.size tag, pictures inside the zip, and nothing fetched from anywhere else.
 export const LIMIT = 600 * 1024
-export const SIZES = { half: { w: 300, h: 600, name: 'Half page', foot: 192 }, box: { w: 300, h: 250, name: 'Box', foot: 92 }, phone: { w: 320, h: 480, name: 'Phone', foot: 138 }, page: { w: 0, h: 0, name: 'Whole screen', foot: 190 } }
+export const SIZES = { half: { w: 300, h: 600, name: 'Half page', foot: 192 }, box: { w: 300, h: 250, name: 'Box', foot: 92 }, phone: { w: 320, h: 480, name: 'Phone', foot: 160 }, page: { w: 0, h: 0, name: 'Whole screen', foot: 190 } }
 /** how big each photo has to be for a size: twice over, for sharp screens */
 export const photoSize = key => { const s = SIZES[key]; return s.w ? [s.w * 2, (s.h - s.foot) * 2] : [1080, 1350] }
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -25,13 +25,13 @@ html,body{height:100%;overflow:hidden}
 body{position:relative;${full ? 'width:100%;height:100vh;height:100dvh' : `width:${s.w}px;height:${s.h}px`};background:#f9f6f2;color:#33212f;font:400 ${small ? 13 : 15}px/1.3 "Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
 #p{position:absolute;left:0;right:0;top:0;bottom:${s.foot}px;overflow:hidden;background:#d8ccc8;cursor:pointer;touch-action:pan-y}
 #p img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-#f{position:absolute;left:0;right:0;bottom:0;height:${s.foot}px;padding:${small ? '9px 14px' : full ? '20px 22px 26px' : size === 'half' ? '20px 20px 20px' : '14px 18px'};display:${small ? 'grid' : 'flex'};${small ? 'grid-template-columns:1fr auto;align-content:center;gap:7px 10px;align-items:center' : 'flex-direction:column;justify-content:space-between'}}
+#f{position:absolute;left:0;right:0;bottom:0;height:${s.foot}px;padding:${small ? '9px 14px' : full ? '20px 22px 26px' : size === 'half' ? '20px' : '16px 18px 18px'};display:${small ? 'grid' : 'flex'};${small ? 'grid-template-columns:1fr auto;align-content:center;gap:7px 10px;align-items:center' : 'flex-direction:column;justify-content:space-between'}}
 h1{font-size:${small ? 17 : full ? 34 : size === 'half' ? 27 : 24}px;font-weight:400;line-height:1.05;letter-spacing:-.04em;${small ? 'grid-column:1/3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' : ''}}
 #r{display:flex;align-items:center;gap:${small ? (shades.length > 4 ? 6 : 8) : 9}px;min-width:0}
 #r button{flex:none;width:${dot}px;height:${dot}px;padding:0;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(33,18,31,.22);cursor:pointer;transition:box-shadow .2s}
 #r button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f9f6f2,0 0 0 2px #21121f}
 #n{margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${small || shades.length > (full ? 5 : 4) ? 'display:none' : ''}}
-#g{border:0;border-radius:30px;padding:${small ? '0 14px' : '0 20px'};height:${small ? 30 : full ? 52 : 40}px;background:#21121f;color:#fff;font:500 ${small ? 13 : 15}px "Helvetica Neue",Arial,sans-serif;cursor:pointer;${small ? 'max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : 'align-self:flex-start'}}
+#g{border:0;border-radius:30px;padding:${small ? '0 12px' : '0 20px'};height:${small ? 30 : full ? 52 : 40}px;background:#21121f;color:#fff;font:500 ${small ? 13 : 15}px "Helvetica Neue",Arial,sans-serif;cursor:pointer;${small ? 'max-width:146px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : 'align-self:flex-start'}}
 button:focus-visible{outline:2px solid #21121f;outline-offset:3px}
 </style>
 </head>

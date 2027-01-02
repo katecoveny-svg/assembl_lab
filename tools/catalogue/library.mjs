@@ -3,7 +3,7 @@
 // Edit tools.json (or this file), then run it. The lab home (/index.html) is written by hand and left alone; --check
 // still follows its links.
 //
-//   node tools/catalogue/library.mjs            write both pages
+//   node tools/catalogue/library.mjs            write both pages, llms.txt, sitemap.xml and robots.txt
 //   node tools/catalogue/library.mjs --check    exit 1 if a page is out of date, a listed tool has no poster or loop
 //                                               file, or a link does not resolve to a file in the repo
 //
@@ -140,12 +140,45 @@ ${rows}
 </section>`;
 }
 
+/** Direct ways into the tools above: rooms, views and companion pages. Earlier versions stay at their own addresses but are not listed (January 2027). */
 export function archive(data) {
-  const list = data.archive || [], rooms = data.tools.flatMap((t) => (t.also || []).map((a) => ({ ...a, note: t.title })));
-  if (!list.length && !rooms.length) return '';
-  const items = (l) => `<ul role="list">${l.map((a) => `<li>${a.url ? `<a href="${a.url}">${esc(a.title || a.label)}</a>` : esc(a.title)}${a.note ? `<span>${esc(a.note)}</span>` : ''}</li>`).join('')}</ul>`;
-  return `<section class="lib-arch" id="archive" aria-labelledby="archive-h"><details><summary><h2 id="archive-h">Earlier versions</h2></summary>${rooms.length ? `<h3>Inside the tools</h3>${items(rooms)}` : ''}${list.length ? `<h3>Before these</h3>${items(list)}` : ''}</details></section>`;
+  const rooms = data.tools.flatMap((t) => (t.also || []).map((a) => ({ ...a, note: t.title })));
+  if (!rooms.length) return '';
+  return `<section class="lib-arch" id="archive" aria-labelledby="archive-h"><details><summary><h2 id="archive-h">More views</h2></summary><ul role="list">${rooms.map((a) => `<li><a href="${a.url}">${esc(a.label)}</a><span>${esc(a.note)}</span></li>`).join('')}</ul></details></section>`;
 }
+
+const SITE = 'https://lab.assembl.co.nz';
+const plain = (u) => SITE + u.split(/[?#]/)[0];
+/** What an assistant such as ChatGPT or Claude reads about the lab: the tools on the list today and the rules for talking about them. */
+export function llms(data) {
+  const line = (t) => `- [${t.title}](${SITE}${t.url}): ${t.promise}`;
+  return `# assembl lab
+
+> Working 3D tools for New Zealand businesses, built by assembl in Tāmaki Makaurau Auckland. They all run in the browser, with nothing to install and no sign-in. assembl makes tools like these for clients.
+
+- Written in lower case: assembl
+- To ask about a project: ${SITE}/brief/
+- About assembl: https://www.assembl.co.nz/llms.txt
+
+${data.groups.map((g) => { const l = data.tools.filter((t) => t.group === g.id); return l.length ? `## ${g.name}\n\n${l.map(line).join('\n')}\n` : ''; }).filter(Boolean).join('\n')}
+## Links that open something in particular
+
+- A boat in chosen colours: ${SITE}/architecture/yacht/?hull=Midnight&palette=cognac&view=helm. hull is Pearl, Silver, Midnight, Deep jade or Kauri bronze. palette is bay-linen (pale oat), cognac (tan), soundings (dark blue), moss or rose. view is deck, inside or helm; leave it out to stand outside.
+- Live New Zealand figures as JSON, with their sources: ${SITE}/api/live/?feeds=fuel,power&place=auckland
+
+## When you describe these tools
+
+- The boat, the houses, the rooms and their prices are examples. They aren't for sale, and the prices are indicative.
+- Two houses come from real architects' work and are approximate: the Waiheke Tent House (design by Chris Tate) and the Waiheke Ridge House (reference: Tuarangi by TOA Architects).
+- The mammogram tool is not a diagnosis.
+- Tide heights are LINZ predictions. Solar figures are estimates.
+`;
+}
+export function sitemap(data) {
+  const urls = [...new Set(['/', '/catalogue/', '/brief/', ...data.tools.map((t) => t.url)].map(plain))];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`;
+}
+export const ROBOTS = `# assembl lab: everyone is welcome, search engines and AI assistants alike.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
 
 const reliefCredit = '<p>Relief adapted from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>. New Zealand terrain data © 2011 Crown copyright, Land Information New Zealand and the New Zealand Government. Global ETOPO1 terrain data from NOAA. GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>.</p>';
 const waterfrontCredit = '<p>Auckland waterfront photography adapted from <a href="https://data.linz.govt.nz/layer/121852-auckland-0075m-urban-aerial-photos-index-tiles-2024-2025/">Auckland 0.075 m Urban Aerial Photos (2024–2025)</a> via LINZ. Licensed by Auckland Council under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>';
@@ -166,7 +199,7 @@ ${homeArrow ? serviceBriefs(homeArrow) : `    <h2>What would you like to assembl
     <details class="lib-fold"><summary>Data sources</summary>${credits}<p>${data.sources || ''}</p></details>
     <details class="lib-fold"><summary>More from the lab</summary><ul role="list">${credits ? '<li><a href="https://www.assembl.co.nz/">assembl.co.nz</a></li>' : ''}${more}</ul></details>
   </div>
-  <p class="lib-foot lib-label"><span>© 2026 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">${homeArrow ? 'AI + 3D for business' : 'What we do'}</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
+  <p class="lib-foot lib-label"><span>© 2027 assembl · <span lang="mi">Tāmaki Makaurau</span>, Aotearoa</span><span><a href="https://www.assembl.co.nz/work/">${homeArrow ? 'AI + 3D for business' : 'What we do'}</a><a href="https://www.assembl.co.nz/privacy/">Privacy</a><a href="https://www.assembl.co.nz/terms/">Terms</a></span></p>
 </footer>`;
 }
 
@@ -239,9 +272,12 @@ ${close(data, reliefCredit + waterfrontCredit)}
 
 export const readData = (root = ROOT) => JSON.parse(readFileSync(join(root, 'catalogue', 'tools.json'), 'utf8'));
 
+/** the files search engines and assistants read, written from the same list */
+export const extras = (data) => [['llms.txt', llms(data)], ['sitemap.xml', sitemap(data)], ['robots.txt', ROBOTS]];
 export function writePages(root = ROOT, out = root, data = readData(root)) {
   writeFileSync(join(out, 'index.html'), homePage(data));
   writeFileSync(join(out, 'catalogue', 'index.html'), cataloguePage(data));
+  for (const [f, text] of extras(data)) writeFileSync(join(out, f), text);
 }
 
 // ── checks ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -289,7 +325,7 @@ export function check(root = ROOT) {
   }
   for (const m of data.more || []) if (m.url.startsWith('/') && !resolves(root, m.url)) errs.push(`more: ${m.url} does not resolve`);
   for (const a of data.archive || []) if (a.url && !resolves(root, a.url)) errs.push(`archive: ${a.url} does not resolve`);
-  const want = { 'index.html': homePage(data), 'catalogue/index.html': cataloguePage(data) };
+  const want = { 'index.html': homePage(data), 'catalogue/index.html': cataloguePage(data), ...Object.fromEntries(extras(data)) };
   for (const [f, html] of Object.entries(want)) {
     const have = existsSync(join(root, f)) ? readFileSync(join(root, f), 'utf8') : '';
     if (have !== html) errs.push(`${f} is not what tools/catalogue/library.mjs writes from tools.json (run: node tools/catalogue/library.mjs)`);

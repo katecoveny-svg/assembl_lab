@@ -72,13 +72,19 @@ const OWED = { price: 'the price', timing: 'when it could be ready', size: 'the 
 export function draft (r) {
   const bits = []
   const hull = r.hull != null ? HULLS[r.hull] : '', covers = r.covers != null ? COVERS[r.covers] : ''
-  if (hull && covers) bits.push(`Yes, you can have both. The picture shows the boat in ${hull} with ${covers} covers${r.view && r.view !== 'out' ? ', seen from ' + { deck: 'the deck', inside: 'inside', helm: 'the helm' }[r.view] : ''}.`)
-  else if (hull) bits.push(`Yes, it comes in ${hull}. There's a picture of it below.`)
-  else if (covers) bits.push(`Yes, those covers come in ${covers}. The picture shows them from inside.`)
-  else bits.push(`Thanks for getting in touch about the boat.${r.view && r.view !== 'out' ? ` The picture shows it ${VIEW_WORDS[r.view]}.` : ' There’s a picture of it below.'}`)
+  const seen = [hull && `the hull in ${hull}`, covers && `the ${covers} covers`, { deck: 'the back deck', helm: 'the view from the helm', inside: covers ? '' : 'the inside' }[r.view]].filter(Boolean)
+  if (hull && covers) bits.push('Yes, you can have both.')
+  else if (hull) bits.push(`Yes, it comes in ${hull}.`)
+  else if (covers) bits.push(`Yes, the seats come in ${covers}.`)
+  else bits.push('Thanks for getting in touch about the boat.')
+  bits.push(seen.length ? `The ${seen.length > 1 ? 'pictures show' : 'picture shows'} ${list(seen)}.` : 'There’s a picture of it below.')
   bits.push('Open the link and you can turn it round, step aboard and try the other colours yourself.')
   if (r.asks.length) bits.push(`I'll come back to you about ${list(r.asks.map(a => OWED[a]))}.`)
   return bits.join(' ')
+}
+/** where the assistant takes its pictures: one for each thing that was asked for, in the order you'd walk them */
+export function stops (r) {
+  const out = []; if (r.hull != null) out.push('out'); if (r.covers != null) out.push(r.view === 'deck' ? 'deck' : 'inside'); if (r.view && !out.includes(r.view)) out.push(r.view); return out.length ? out : ['out']
 }
 /** the whole email around the reply: the greeting, the link to this very boat, the sign-off */
 export const letter = (name, reply, link) => `Kia ora${name ? ' ' + name : ''},\n\n${reply.trim()}\n\nYour boat: ${link}\n\nKind regards,\n`

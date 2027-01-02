@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { resolves } from '../../tools/catalogue/library.mjs';
 import { readFileSync } from 'node:fs';
 
 const home = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
@@ -39,13 +40,14 @@ test('shared library styles and page scripts have versioned assets', () => {
   }
 });
 
-test('the catalogue is the same index, in the same look, with the archive kept reachable', () => {
+test('the catalogue is the same index, in the same look, with earlier versions off the list but still at their addresses', () => {
   assert.match(cat, /<header class="lib-nav"/);
   assert.match(home, /href="\/catalogue\/">All tools/);
   assert.match(cat, /class="lib-word" href="\/"/);
   assert.match(cat, /<section class="lib-arch" id="archive"/);
   for (const bad of ['/waiheke-hero/', 'unseen-bloom', 'temporal-vision']) assert.ok(!cat.includes(bad), `archive does not link ${bad}`);
-  for (const a of data.archive) assert.ok(a.url ? cat.includes(`href="${a.url}"`) : cat.includes(a.title), `archive keeps ${a.url || a.title}`);
+  assert.ok(data.archive.length > 50); for (const a of data.archive.filter(a => a.url)) assert.ok(resolves(new URL('../../', import.meta.url).pathname, a.url), `still there: ${a.url}`);
+  assert.ok(!/Earlier versions|Before these/.test(cat));
   assert.ok(!/catalogue\.css|#180B18|#21121F/.test(cat), 'the old dark catalogue is gone');
 });
 

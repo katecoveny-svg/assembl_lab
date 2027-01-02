@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { read, draft, letter, boatLink, check, nameOf, HULLS, COVERS, COVER_KEYS } from '../../assistant/read.mjs'
+import { read, draft, stops, letter, boatLink, check, nameOf, HULLS, COVERS, COVER_KEYS } from '../../assistant/read.mjs'
 import { onRequest, _forget, SCHEMA, PER_VISITOR } from '../../functions/api/enquiry.js'
 const file = p => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
 const got = s => { const r = read(s); return [HULLS[r.hull] ?? null, COVERS[r.covers] ?? null, r.view, r.asks.join()] }
@@ -29,6 +29,10 @@ test('its own reply names what was asked for, owns up to what it can’t answer,
   const r = read('Navy with tan seats. How much, and when could we have it?\nSam'), t = draft(r)
   assert.match(t, /Midnight/); assert.match(t, /Saddle/); assert.match(t, /come back to you about the price and when it could be ready/); assert.doesNotMatch(t, /\d|\$/)
   const l = letter('Sam', t, boatLink(r)); assert.match(l, /^Kia ora Sam,/); assert.match(l, /hull=Midnight&palette=cognac&view=inside/)
+})
+test('it takes a picture of each thing they asked about, and ends where they wanted to look', () => {
+  for (const [q, want] of [['Navy, tan seats, at the helm', 'out,inside,helm'], ['The green one, from the back deck', 'out,deck'], ['Pink covers please', 'inside'], ['Blue seats on the deck', 'deck'], ['How much is it?', 'out']]) assert.equal(stops(read(q)).join(), want, q)
+  assert.match(draft(read('Navy with tan seats, seen from the helm')), /The pictures show the hull in Midnight, the Saddle covers and the view from the helm\./); assert.match(draft(read('Do you have it in white?')), /comes in Pearl\. The picture shows the hull in Pearl\./)
 })
 test('every link opens that boat: the designer knows each name in it', () => {
   const code = file('architecture/yacht/dusk/page.js'), hulls = [...code.match(/const HULLS=\[(.+)\]\n/)[1].matchAll(/\['([^']+)',/g)].map(m => m[1]), covers = [...code.match(/const COVERS=\[(.+)\]\n/)[1].matchAll(/\['([^']+)',\[[^\]]+\],'#[0-9a-f]+','([^']*)'\]/g)].map(m => [m[1], m[2]])

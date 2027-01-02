@@ -2,7 +2,7 @@
 // read.mjs reads the message straight away, here in the page; /api/enquiry reads it again and writes a better reply when it is free. Nothing is sent from here.
 import { quiet } from '/shared/quiet/quiet.mjs?v=2'
 import { tool, until, pause, copy, clock } from '/shared/desk/desk.mjs?v=1'
-import { HULLS, COVERS, VIEW_WORDS, ASKS, read, draft, letter, boatLink, check } from '/assistant/read.mjs?v=1'
+import { HULLS, COVERS, VIEW_WORDS, ASKS, read, draft, stops, letter, boatLink, check } from '/assistant/read.mjs?v=1'
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const EXAMPLES = [
   'Hi there,\n\nDo you have this in navy with tan seats? We’d love to see what it looks like from the helm. And roughly how much is it?\n\nCheers,\nSam',
@@ -18,22 +18,32 @@ const ui = quiet({ name: 'Enquiry assistant', more: ['#more'] })
 // ---- the boat, worked from here
 const up = tool($('stage'), { src: '/architecture/yacht/?debug', title: 'The boat, drawn live', up: w => w.boat?.scene && w.document.getElementById('hold')?.classList.contains('live') }).then(async w => { await pause(500); boat = w; return w }).catch(e => { console.warn('The boat is a picture here', e); return null })
 const still = () => until(() => !boat?.boat.trip, 7000)
-/** Changes the boat in the order you would want to see it: the paint from outside, then aboard, then the covers under your eyes. */
+/** Walks the boat the way you would show somebody: the paint from outside, then aboard with the covers under your eyes, then where they asked to stand. A picture is taken at each. */
 async function show (r, mine) {
-  await up; const b = boat?.boat; if (!b || mine !== turn) return
-  const hull = r.hull ?? 0, covers = r.covers ?? 0, view = r.view || 'out'
-  if (hull !== was.hull && b.where !== 'out') { b.go('out'); await still(); if (mine !== turn) return }
-  if (hull !== was.hull) { b.paint(hull); was.hull = hull; await pause(calm ? 60 : view === 'out' ? 2200 : 1900); if (mine !== turn) return }
-  if (b.where !== view) { b.go(view); await still(); if (mine !== turn) return }
-  if (covers !== was.covers) { b.dress(covers); was.covers = covers; await pause(calm ? 60 : 1500) }
+  await up; const b = boat?.boat; if (!b || mine !== turn) return []
+  const hull = r.hull ?? 0, covers = r.covers ?? 0, shots = [], gone = () => mine !== turn
+  if (hull !== was.hull && b.where !== 'out') { b.go('out'); await still(); if (gone()) return [] }
+  for (const place of stops(r)) {
+    if (b.where !== place) { b.go(place); await still(); if (gone()) return [] }
+    if (place === 'out' && hull !== was.hull) { b.paint(hull); was.hull = hull; await pause(calm ? 90 : 2100) }
+    if (place !== 'out' && covers !== was.covers) { b.dress(covers); was.covers = covers; await pause(calm ? 90 : 1600) }
+    await pause(350); if (gone()) return []; const c = photo(); if (c) shots.push(c)
+  }
+  if (covers !== was.covers) { b.dress(covers); was.covers = covers }
+  return shots
 }
-/** The boat as it stands, as a picture for the email. */
+/** The boat as it stands, as a picture. */
 function photo () {
-  const b = boat?.boat, c = boat?.document.querySelector('#hold canvas'); if (!b?.scene || !c?.width) return ''
+  const b = boat?.boat, c = boat?.document.querySelector('#hold canvas'); if (!b?.scene || !c?.width) return null
   try {
-    b.scene.draw(performance.now() / 1000, 1, 0, 0, 1); const R = 1.5, w = c.width, h = c.height, cw = Math.min(w, h * R), ch = cw / R, o = document.createElement('canvas'); o.width = Math.min(1200, Math.round(cw)); o.height = Math.round(o.width / R)
-    o.getContext('2d').drawImage(c, (w - cw) / 2, (h - ch) * (b.where === 'out' ? .56 : .5), cw, ch, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', .88)
-  } catch (e) { console.warn('No picture', e); return '' }
+    b.scene.draw(performance.now() / 1000, 1, 0, 0, 1); const R = 1.5, w = c.width, h = c.height, cw = Math.min(w, h * R), ch = cw / R, o = document.createElement('canvas'); o.width = 1200; o.height = 800
+    o.getContext('2d').drawImage(c, (w - cw) / 2, (h - ch) * (b.where === 'out' ? .56 : .5), cw, ch, 0, 0, 1200, 800); return o
+  } catch (e) { console.warn('No picture', e); return null }
+}
+/** One picture for the email: the first across the top, any others side by side under it. */
+function sheet (shots) {
+  if (!shots.length) return ''; const gap = 12, [first, ...rest] = shots, o = document.createElement('canvas'), w = rest.length ? (1200 - gap * (rest.length - 1)) / rest.length : 0, h = rest.length ? Math.round(w / 1.5) : 0; o.width = 1200; o.height = 800 + (h ? gap + h : 0)
+  const g = o.getContext('2d'); g.fillStyle = '#fffdfb'; g.fillRect(0, 0, o.width, o.height); g.imageSmoothingQuality = 'high'; g.drawImage(first, 0, 0); rest.forEach((c, i) => g.drawImage(c, i * (w + gap), 800 + gap, w, h)); return o.toDataURL('image/jpeg', .88)
 }
 
 // ---- the paper
@@ -63,9 +73,9 @@ async function go () {
   if (better) marked(text, r.marks); told(r); write(r, better ? better.reply : draft(r))
   $('how').textContent = better ? 'The assistant wrote this draft. Check it before you use it.' : 'The live assistant is busy, so this draft comes from the page’s own simple rules. Check it before you use it.'
   $('first').hidden = true; $('edit').hidden = false; $('shot').hidden = true; $('done').hidden = false; fit(); busy(false); $('tell').textContent = 'The reply is ready to check.'
-  await moving; if (mine !== turn) return
-  if (better && ['hull', 'covers', 'view'].some(k => (better[k] ?? null) !== (first[k] ?? null))) await show(r, mine); if (mine !== turn) return
-  await pause(250); picture = photo(); if (picture) { const im = $('shot').querySelector('img'); im.src = picture; im.alt = 'The boat they asked for: ' + [...$('got').children].map(l => l.textContent).join(', '); $('shot').hidden = false }
+  let shots = await moving; if (mine !== turn) return
+  if (better && ['hull', 'covers', 'view'].some(k => (better[k] ?? null) !== (first[k] ?? null))) shots = await show(r, mine); if (mine !== turn) return
+  picture = sheet(shots || []); if (picture) { const im = $('shot').querySelector('img'); im.src = picture; im.alt = 'The boat they asked for: ' + [...$('got').children].map(l => l.textContent).join(', '); $('shot').hidden = false }
 }
 function again (next = false) {
   turn++; if (next) mail.value = EXAMPLES[eg = (eg + 1) % EXAMPLES.length]; mail.hidden = false; $('seen').hidden = true; $('done').hidden = true; $('edit').hidden = true; $('first').hidden = false; busy(false); unsign(); fit(); paper.scrollTo({ top: 0 }); if (!next) mail.focus()
