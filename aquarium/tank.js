@@ -1507,11 +1507,12 @@ function buildWaterAndParticles(scene) {
 // 10. ANATOMICAL 3D FISH WITH 1024x512 SCALE TEXTURES & STRICT IN-TANK BOIDS
 // =========================================================================
 function createAnatomicalBody(len, maxHalfW, maxHalfH, profileType) {
-  const lenSegs = 28, radSegs = 20;
+  // A tetra is looked at from a hand's width away: more rings, most of them towards the snout, so it ends in a blunt nose and not a cone.
+  const close = profileType === 'tetra', lenSegs = close ? 40 : 28, radSegs = close ? 26 : 20;
   const pos = [], uvs = [], idx = [];
 
   for (let i = 0; i <= lenSegs; i++) {
-    const u = i / lenSegs; // 0 = caudal peduncle, 1 = snout
+    const u = close ? 1 - Math.pow(1 - i / lenSegs, 1.45) : i / lenSegs; // 0 = caudal peduncle, 1 = snout
     const z = (u - 0.5) * len;
 
     let hProfile, wProfile, yCenter = 0;
@@ -1658,7 +1659,7 @@ function tetraSkin() {
     c = c.mul(lot.sub(.5).mul(.34).mul(fine).add(1)).mul(rim.mul(fine).mul(mix(float(.46), float(.16), silver)).oneMinus());
     c = mix(c, vec3(.78, .80, .36), line.mul(.78)); c = mix(c, vec3(.50, .58, .50), thin.mul(.62));
     c = mix(c, mix(vec3(.20, .011, .009), vec3(.49, .036, .022), smoothstep(.10, .60, s)).mul(smoothstep(.70, 1, u).mul(.25).add(.80)), blush.mul(mix(float(.93), float(.42), smoothstep(.62, 1, s))));
-    return c.mul(gill.mul(.55).oneMinus());
+    const mouth = bell(s, u.sub(.955).mul(-1.6).add(.60), .035).mul(smoothstep(.935, .965, u)); return c.mul(gill.mul(.55).oneMinus()).mul(mouth.mul(.72).oneMinus());
   })();
   const metal = clamp(silver.mul(.74).add(line.mul(.5)), 0, .9).mul(thin.mul(.9).oneMinus()), rough = clamp(float(.30).add(lot.sub(.5).mul(.20).mul(fine)).add(rim.mul(fine).mul(.22)).add(silver.oneMinus().mul(.12)), .14, .8);
   const normal = Fn(() => { const n = normalize(normalView), p = positionView, h = dome.add(lot.mul(.55).mul(x)).mul(fine).mul(.000075), px = dFdx(p), py = dFdy(p), A = cross(py, n), B = cross(n, px), t = dot(px, A); return normalize(n.mul(abs(t).max(1e-12)).sub(sign(t).mul(A.mul(dFdx(h)).add(B.mul(dFdy(h)))))); })();
@@ -1799,9 +1800,9 @@ function buildFishSystem(scene) {
     const eyeX = cfg.hw * (cfg.prof === 'tetra' ? .61 : .72);
     const eyeY = cfg.hh * .22, eyeZ = halfLen * .68;
     const irises = mergeGeos([-1,1].map(side =>
-      corneaGeo.clone().scale(.53,1,1).translate(side*eyeX,eyeY,eyeZ)));
+      corneaGeo.clone().scale(cfg.prof === 'tetra' ? .31 : .53,1,1).translate(side*eyeX,eyeY,eyeZ)));
     const pupils = mergeGeos([-1,1].map(side =>
-      pupilGeo.clone().scale(.34,1,1).translate(side*(eyeX+.00084),eyeY,eyeZ+.00024)));
+      pupilGeo.clone().scale(cfg.prof === 'tetra' ? .15 : .34,1,1).translate(side*(eyeX+(cfg.prof === 'tetra' ? .00049 : .00084)),eyeY,eyeZ+(cfg.prof === 'tetra' ? .0001 : .00024))));
 
     eyes = [new THREE.InstancedMesh(irises, irisMat, cfg.count), new THREE.InstancedMesh(pupils, pupilMat, cfg.count)];
     for (const batch of eyes) {
