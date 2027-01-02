@@ -4,12 +4,14 @@
 // createFinGeo removed (it stopped the page loading), the GLB importer and recorder dropped, a moonlight state added
 // beside her dusk, the water's unused 'reflectivity' (three.js warned) dropped, and the module exports its builders
 // so /aquarium/app.js can run it. 30 Dec 2026: the five stones and the root keep her places and sizes, but their shape and
-// surface up close, and the moss on them, come from stone.js.
+// surface up close, and the moss on them, come from stone.js. 3 Jan 2027: the rummy-nose tetras keep her shapes and the way they
+// school; their skin and fins up close are worked out point by point (tetraSkin).
 import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, uv, positionLocal, positionWorld, normalWorld, modelPosition,
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
-  pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture
+  pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture,
+  floor, fract, mod, cross, sign, dFdx, dFdy, positionView, positionViewDirection, normalView
 } from 'three/tsl';
 import { ball, boulder, stoneSkin, barkSkin, moss, noise } from './stone.js?v=2';
 
@@ -398,7 +400,9 @@ function createFishTextures(speciesId) {
 
   if (speciesId === 'rummynose') {
     // Crisp jet-black & pure-white horizontal stripes on the forked tail
-    tCtx.fillStyle = 'rgba(246, 250, 252, 0.90)';
+    // Clear at the edges, white between the bars.
+    const wg = tCtx.createLinearGradient(0, 0, 0, 512); wg.addColorStop(0, 'rgba(236,244,246,.10)'); wg.addColorStop(.16, 'rgba(246,250,252,.34)'); wg.addColorStop(.30, 'rgba(250,252,252,.92)'); wg.addColorStop(.70, 'rgba(250,252,252,.92)'); wg.addColorStop(.84, 'rgba(246,250,252,.34)'); wg.addColorStop(1, 'rgba(236,244,246,.10)');
+    tCtx.fillStyle = wg;
     tCtx.fillRect(0, 0, 512, 512);
     tCtx.fillStyle = 'rgba(12, 14, 18, 0.96)';
     // 3 crisp horizontal bars (upper lobe, center fork, lower lobe)
@@ -1640,13 +1644,34 @@ function createFinGeo(points, yOff, zOff, xOff = 0, rotY = -Math.PI / 2) {
   return geo;
 }
 
+// A rummy-nose tetra's skin. q.x runs from the tail (0) to the snout (1), q.y round the body with the back at .5. Scales are laid in offset rows,
+// each a low dome tipped its own way, so they flash one by one as the fish turns. Silver is a mirror, not a grey, and the thin parts let the water through.
+function tetraSkin() {
+  const q = uv(), u = q.x, s = abs(q.y.sub(.5)).mul(2), a = u.mul(40), b = q.y.mul(32), row = floor(b), along = a.add(mod(row, 2).mul(.5)), x = fract(along), y = fract(b), col = floor(along);
+  const wide = max(max(abs(dFdx(a)), abs(dFdy(a))), max(abs(dFdx(b)), abs(dFdy(b)))), body = smoothstep(.77, .72, u), fine = smoothstep(.58, .20, wide).mul(body);
+  const d = length(vec2(x.sub(.62).mul(.95), y.sub(.5).mul(1.05))), dome = smoothstep(.62, .0, d), rim = smoothstep(.42, .60, d), lot = fract(sin(col.mul(127.1).add(row.mul(311.7))).mul(43758.5453));
+  const facing = clamp(abs(dot(normalize(normalView), normalize(positionViewDirection))), 0, 1), bell = (v, at, w) => exp(pow(v.sub(at).div(w), 2).negate());
+  const wander = sin(s.mul(9).add(1.3)).mul(.012).add(sin(s.mul(23)).mul(.005)), blush = smoothstep(.690, .835, u.add(wander.mul(1.6))).pow(.8), gill = bell(u.sub(s.sub(.55).mul(.035)), .742, .0055).mul(smoothstep(.12, .3, s)), line = bell(s, .415, .034).mul(smoothstep(.02, .14, u)).mul(smoothstep(.77, .69, u));
+  const silver = smoothstep(.34, .60, s).mul(blush.mul(-.72).add(1)), thin = clamp(smoothstep(.46, .02, u).mul(.62).add(smoothstep(.5, .95, facing.oneMinus()).mul(.30)), 0, .8).mul(blush.oneMinus()).mul(line.oneMinus());
+  const colour = Fn(() => {
+    let c = mix(vec3(.075, .092, .046), vec3(.36, .41, .33), smoothstep(.10, .40, s)); c = mix(c, vec3(.80, .83, .79), smoothstep(.38, .62, s)); c = mix(c, vec3(.88, .86, .80), smoothstep(.80, 1, s));
+    c = c.mul(lot.sub(.5).mul(.34).mul(fine).add(1)).mul(rim.mul(fine).mul(mix(float(.46), float(.16), silver)).oneMinus());
+    c = mix(c, vec3(.78, .80, .36), line.mul(.78)); c = mix(c, vec3(.50, .58, .50), thin.mul(.62));
+    c = mix(c, mix(vec3(.20, .011, .009), vec3(.49, .036, .022), smoothstep(.10, .60, s)).mul(smoothstep(.70, 1, u).mul(.25).add(.80)), blush.mul(mix(float(.93), float(.42), smoothstep(.62, 1, s))));
+    return c.mul(gill.mul(.55).oneMinus());
+  })();
+  const metal = clamp(silver.mul(.74).add(line.mul(.5)), 0, .9).mul(thin.mul(.9).oneMinus()), rough = clamp(float(.30).add(lot.sub(.5).mul(.20).mul(fine)).add(rim.mul(fine).mul(.22)).add(silver.oneMinus().mul(.12)), .14, .8);
+  const normal = Fn(() => { const n = normalize(normalView), p = positionView, h = dome.add(lot.mul(.55).mul(x)).mul(fine).mul(.000075), px = dFdx(p), py = dFdy(p), A = cross(py, n), B = cross(n, px), t = dot(px, A); return normalize(n.mul(abs(t).max(1e-12)).sub(sign(t).mul(A.mul(dFdx(h)).add(B.mul(dFdy(h)))))); })();
+  return { colour, metal, rough, normal };
+}
+
 function buildFishSystem(scene) {
   const schoolGroup = new THREE.Group();
   scene.add(schoolGroup);
 
-  const corneaGeo = new THREE.SphereGeometry(0.0021, 10, 10);
-  const irisMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xb89c73, roughness: 0.29, metalness: 0.28, clearcoat: 1.0 });
-  const pupilGeo = new THREE.SphereGeometry(0.0013, 8, 8);
+  const corneaGeo = new THREE.SphereGeometry(0.0021, 16, 14);
+  const irisMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xcdbfa8, roughness: 0.24, metalness: 0.62, clearcoat: 1.0 });
+  const pupilGeo = new THREE.SphereGeometry(0.00142, 12, 12);
   const pupilMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x050709, roughness: 0.02, clearcoat: 1.0 });
 
   const speciesCache = {};
@@ -1683,6 +1708,11 @@ function buildFishSystem(scene) {
       iridescenceThicknessRange: [180, 420]
     });
     bodyMat.positionNode = swimPosNode();
+    const tetra = speciesId === 'rummynose';
+    if (tetra) {
+      const skin = tetraSkin(); bodyMat.map = bodyMat.bumpMap = bodyMat.roughnessMap = null; bodyMat.colorNode = skin.colour; bodyMat.metalnessNode = skin.metal; bodyMat.roughnessNode = skin.rough; bodyMat.normalNode = skin.normal;
+      bodyMat.clearcoat = .42; bodyMat.clearcoatRoughness = .13; bodyMat.iridescence = .42;
+    }
     bodyMat.emissiveNode = Fn(() => {
       const wn = normalize(normalWorld);
       return uSunTint.mul(computeCaustics(positionWorld)).mul(max(wn.y, float(0.0))).mul(0.28);
@@ -1704,6 +1734,10 @@ function buildFishSystem(scene) {
       side: THREE.DoubleSide
     });
     finMat.positionNode = swimPosNode();
+    if (tetra) {
+      // Clear skin stretched over fine rays, thickest where it grows from the body.
+      const ray = pow(abs(sin(positionLocal.z.mul(3900).add(positionLocal.y.mul(1500)))), 3); finMat.opacityNode = ray.mul(.13).add(.13); finMat.roughness = .16;
+    }
 
     speciesCache[speciesId] = { bodyMat, tailMat, finMat };
     return speciesCache[speciesId];
