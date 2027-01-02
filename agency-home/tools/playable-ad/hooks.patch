@@ -1,0 +1,53 @@
+--- a/agency-home/showcase/moonrise/moonrise.js
++++ b/agency-home/showcase/moonrise/moonrise.js
+@@ -26,7 +26,7 @@
+ const PUNCH=.10
+ // On a computer each frame is drawn with this much of the screen's points across and down, and the picture is put together at all of them (steady.js).
+ const PART=.75
+-const HULLS=[0x8b8f92,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
++const HULLS=[0xa01420,0xf3ede4,0x0b5a55,0x14263a,0xa27a58]
+ // What the scene is made of, besides the sky and the water. Each is brought in as it is needed.
+ const ACTS=['house','ground','surfaces','rooms','garden','boat']
+ // In the first minute after a release a file can still be missing somewhere. It is asked for again a moment later, by another name, because browsers
+@@ -174,12 +174,12 @@
+   return true
+  }
+  function pose(t,u,dx,dy){
+-  const tall=w<=h,k=trip.at(u,tall),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
++  const tall=w<=h,k=Object.assign({},trip.at(u,tall),globalThis.EYE||{}),near=1-(k.near===undefined?k.aboard:k.near*.55),first=1-smooth(u/.5),deck=Math.cos(k.pitch)
+   if(!lab&&!way)shoreFrame(k,u,w/h)
+   cam.aspect=w/h;cam.fov=k.fov;line=k.line
+   const reach=lerp(.35,1,first),sway=k.eye[1]>8?0:1,turn=trip.turn??.16
+   cam.position.set(k.eye[0]+Math.cos(k.yaw)*dx*reach*(near*.9+.25)*sway,k.eye[1]+dy*.30*(near*.8+.2)*sway+Math.sin(t*.6)*.02*near,k.eye[2]-Math.sin(k.yaw)*dx*reach*(near*.9+.25)*sway)
+-  cam.rotation.order='YXZ';cam.rotation.set(k.pitch-dy*.05*(1-first)*deck,k.yaw-dx*lerp(turn,.03,first)*deck+look.turn,0)
++  cam.rotation.order='YXZ';cam.rotation.set(k.pitch-dy*.05*(1-first)*deck,k.yaw-dx*lerp(turn,.03,first)*deck+look.turn,k.roll||0)
+   // Start exactly on the still, then let the frame open to whatever shape the screen is.
+   // Looking closer: the same view, drawn larger about the place that was pinched, so it is as sharp as ever.
+   const A=tall?LAND.tall:LAND.wide,y=lerp(1,Math.max(w/(h*A),1),first),z=look.zoom,H=h*y*z,W=w*y*z,X=(w*y-w)/2*z+look.x*w,Y=((.5-line)*h*y+(h*y-h)*LAND.at)*z+look.y*h
+@@ -311,7 +311,7 @@
+   const {tall,k}=pose(t,u,dx,dy),lens=2*Math.tan(cam.fov*Math.PI/360)/(h*dpr*part*look.zoom)
+   sky.clock.value=t;sky.blow(still?ask.wind:since);sea.eye.value.set(cam.position.x,cam.position.z);sea.pixel.value=lens;if(place)place.pixel.value=lens
+   if(vessel){
+-   const to=trip.bow(u),angle=trip.heading(u)-(lab?0:.012*Math.sin(t*.29))
++   const to=trip.bow(u),angle=(globalThis.EYE?.heading??trip.heading(u))-(lab?0:.012*Math.sin(t*.29))
+    if(lab||still)bow=to;else{const[from,full]=trip.hull;bow=Math.max(bow,from,Math.min(to,bow+dt*trip.rate));if(bow>=full)bow=1e4}
+    vessel.root.visible=lab||bow>trip.hull[0]+.01;vessel.hide.value=bow
+    vessel.root.position.set(berth.x,berth.y+.022*Math.sin(t*.83)+.012*Math.sin(t*1.31+1),berth.z);vessel.root.rotation.set(.0075*Math.sin(t*.71)+.004*Math.sin(t*1.13+2),angle,.0022*Math.sin(t*.57+1))
+@@ -332,11 +332,14 @@
+   sea.step(t,dt)
+   if(!steady||lab||way||refreshWater(t,u,cam,look,mirror,ready)){
+    dome.visible=sea.mesh.visible=false;if(place){place.below.value=1;place.thin(place.share*.5)}if(vessel)vessel.below.value=1;if(home)home.below.value=1
+-   renderer.setRenderTarget(mirror);renderer.render(scene,under);renderer.setRenderTarget(null);if(behind)renderer.backend.generateMipmaps(mirror.texture)
++   globalThis.BEFORE?.();renderer.setRenderTarget(mirror);renderer.render(scene,under);globalThis.AFTER?.();renderer.setRenderTarget(null);if(behind)renderer.backend.generateMipmaps(mirror.texture)
+    dome.visible=sea.mesh.visible=true;if(place){place.below.value=0;place.thin(place.share)}if(vessel)vessel.below.value=0;if(home)home.below.value=0
+   }
+-  pipe.render()
++  globalThis.MAIN?globalThis.MAIN(renderer,scene,cam,pipe):pipe.render()
+  }
+  function dispose(){closed=true;release();cabin?.dispose();cabin=null;vessel?.dispose();vessel=null;home?.dispose();home=null;scene.traverse(o=>{o.geometry?.dispose?.();[o.material].flat().forEach(m=>m?.dispose?.())});scan.dispose();mirror.dispose();steady?.dispose();pipe.dispose?.();renderer.dispose()}
+- return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get boat(){return vessel&&{vessel,cabin,cam,root:vessel.root}},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]},get drawn(){return part<1?`each frame ${Math.floor(w*dpr*part)} × ${Math.floor(h*dpr*part)}, put together at full size`:''}}
++ globalThis.PARTS=()=>({sea,dome,place,home,vessel,cabin,scene});return {draw,resize,first,rest,ready,disturb,dress,dispose,vivid,real,renderer,aim,project,get slow(){return slow},get home(){return home},get boat(){return vessel&&{vessel,cabin,cam,root:vessel.root}},get place(){return place},get pixels(){return [Math.round(w*dpr),Math.round(h*dpr),dpr]},get drawn(){return part<1?`each frame ${Math.floor(w*dpr*part)} × ${Math.floor(h*dpr*part)}, put together at full size`:''}}
+ }
++
++export * as TSL from 'three/tsl'
++export * as THREE from 'three/webgpu'

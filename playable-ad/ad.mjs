@@ -38,7 +38,7 @@ h1{font-size:${small ? 17 : full ? 34 : size === 'half' ? 27 : 24}px;font-weight
 #r{display:flex;align-items:center;gap:${small ? (shades.length > 4 ? 6 : 8) : 9}px;min-width:0}
 #r button{flex:none;width:${dot}px;height:${dot}px;padding:0;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(33,18,31,.22);cursor:pointer;transition:box-shadow .2s}
 #r button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f9f6f2,0 0 0 2px #21121f}
-#n{margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${small || shades.length > (full ? 5 : 4) ? 'display:none' : ''}}
+#n{margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${small || shades.length > 4 ? 'display:none' : ''}}
 #g{border:0;border-radius:30px;padding:${small ? '0 12px' : '0 20px'};height:${small ? 30 : full ? 52 : 40}px;background:#21121f;color:#fff;font:500 ${small ? 13 : 15}px "Helvetica Neue",Arial,sans-serif;cursor:pointer;${small ? 'max-width:146px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : 'align-self:flex-start'}}
 #g{position:relative;isolation:isolate;overflow:hidden;transition:color .2s .12s}#g::before{content:"";position:absolute;z-index:-1;left:50%;top:35%;width:0;height:0;border-radius:50%;background:var(--d)}
 #g.in{animation:hop .5s cubic-bezier(.3,1.6,.5,1)}#g.in::before{animation:fill .62s cubic-bezier(.2,.7,.2,1) forwards}

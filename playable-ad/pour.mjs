@@ -31,20 +31,23 @@ const vec3 cream=vec3(.976,.965,.949);
 vec2 on(vec2 p){return (p-fit.zw)/fit.xy;}
 float inside(vec2 q){vec2 a=step(vec2(0),q)*step(q,vec2(1));return a.x*a.y;}
 float ago(vec2 q){return now-texture(T,q).r;}
+// the same, read smoothly between the points of the grid (a cubic spline in four looks), so the light along the lip doesn't break into dots
+float ease(vec2 q){vec2 g=vec2(lay.x,lay.x*lay.y),p=q*g-.5,i=floor(p),f=p-i,a=f*f*f/6.,d=(1.-f)*(1.-f)*(1.-f)/6.,b=2./3.-.5*(1.-f)*(1.-f)*(1.+f),c=2./3.-.5*f*f*(2.-f);vec2 l=d+c,r=a+b,x=(i-.5+c/l)/g,y=(i+1.5+a/r)/g;return now-mix(mix(texture(T,vec2(y.x,y.y)).r,texture(T,vec2(x.x,y.y)).r,l.x),mix(texture(T,vec2(y.x,x.y)).r,texture(T,vec2(x.x,x.y)).r,l.x),l.y);}
 float ns(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 k=fract(sin(vec4(0,1,57,58)+dot(i,vec2(1,57)))*43758.5453);return mix(mix(k.x,k.y,f.x),mix(k.z,k.w,f.x),f.y);}
 vec3 wave(vec2 q){vec2 e=vec2(1,1./lay.y)/lay.x;float a=texture(R,q-vec2(e.x,0)).r,b=texture(R,q+vec2(e.x,0)).r,c=texture(R,q-vec2(0,e.y)).r,d=texture(R,q+vec2(0,e.y)).r;return vec3(a-b,c-d,texture(R,q).r);}
 // light off something wet: the sun, and the sky of this very photo
 vec3 gloss(vec3 n){vec3 l=normalize(vec3(-.42-tilt.x*.5,-.72-tilt.y*.4,.60)),k=normalize(l+vec3(0,0,1));float f=.035+.75*pow(1.-max(n.z,0.),2.2);return texture(P,vec2(.5+n.x*.42,.30+n.y*.26),4.5).rgb*f*1.5+vec3(1.,.95,.87)*(pow(max(dot(n,k),0.),130.)*1.5+pow(max(dot(n,k),0.),18.)*.12);}
 vec3 painted(vec2 q,float body){
- vec2 e=vec2(1,1./lay.y)/lay.x;float s=ago(q),can=smoothstep(.10,.42,texture(S,q).r);
+ vec2 e=vec2(1,1./lay.y)/lay.x;float s=ago(q),can=smoothstep(.10,.42,texture(S,q).r);vec3 old=mix(texture(A,q).rgb,texture(B,q).rgb,rest*(1.-can));
+ if(s<-40.||can<.001)return old;if(body<.5)return mix(old,texture(B,q).rgb,smoothstep(0.,.02,s)*can);s=ease(q);
  // how far behind the edge of the paint this is, in points of the screen, and which way the edge is going
- vec2 g=vec2(ago(q-vec2(e.x,0))-ago(q+vec2(e.x,0)),ago(q-vec2(0,e.y))-ago(q+vec2(0,e.y)))*lay.x*.5;float steep=max(length(g),.12),d=s/steep*fit.x,r=clamp(fit.x*.017,4.,15.),x=d/r;vec2 dir=g/steep;
+ vec2 g=vec2(ease(q-vec2(e.x,0))-ease(q+vec2(e.x,0)),ease(q-vec2(0,e.y))-ease(q+vec2(0,e.y)))*lay.x*.5;float steep=max(length(g),.12),d=s/steep*fit.x,r=clamp(fit.x*.017,4.,15.),x=d/r;vec2 dir=g/steep;
  // a rounded lip, then a thinner skin that is still moving, then dry
  float fresh=exp(-max(s,0.)*1.25),up=x<1.?(1.-x)/sqrt(max(.05,1.-(1.-x)*(1.-x))):-.34*exp(-(x-1.)*.55);
  vec2 f=vec2(q.x,q.y*lay.y),a=f*vec2(21.,11.)-vec2(0,now*1.1),b=f*vec2(47.,26.)-vec2(0,now*1.9);vec2 rip=vec2(ns(a+vec2(.3,0))-ns(a-vec2(.3,0)),ns(a+vec2(0,.3))-ns(a-vec2(0,.3)))*.85+vec2(ns(b+vec2(.3,0))-ns(b-vec2(.3,0)),ns(b+vec2(0,.3))-ns(b-vec2(0,.3)))*.22;
  vec2 lean=(dir*clamp(up,-.5,2.4)*.62*step(0.,x)*smoothstep(9.,2.,x)+rip*fresh*smoothstep(.4,2.5,x))*can;
  float over=smoothstep(-.3,1.1,d)*can,shade=smoothstep(-r*1.5,0.,d)*(1.-step(0.,d))*can*body*(.7+.3*dir.y);
- vec3 dry=mix(texture(A,q).rgb,texture(B,q).rgb,rest*(1.-can))*(1.-.42*shade*shade),w=texture(B,q-lean*.010).rgb,n=normalize(vec3(lean,1.));
+ vec3 dry=old*(1.-.42*shade*shade),w=texture(B,q-lean*.010).rgb,n=normalize(vec3(lean,1.));
  w+=(dye*(.10+.16*max(-n.y,0.))*fresh+gloss(n)*min(1.,fresh*1.5)*smoothstep(0.,2.,d)-gloss(vec3(0,0,1))*fresh)*body*can;w*=1.-.30*smoothstep(1.,0.,x)*max(0.,dir.y)*body;
  return mix(dry,w,over);
 }
@@ -61,11 +64,11 @@ void main(){
  float fall=textureLod(S,on(p-near-vec2(5.,13.)),3.6).g*inside(on(p-near-vec2(5.,13.)));
  col*=1.-.42*fall*pop*vec3(.86,.96,1.);col*=1.-.10*exp(-max(edge,0.)*.28)*(1.-frame)*vec3(.9,1.,1.);
  if(frame>0.){
-  vec3 w=wave(q);float sea=smoothstep(.4,.8,texture(S,q).b);vec2 r=q+w.xy*sea*vec2(.030,.055);
+  vec3 w=wave(q);float sea=smoothstep(.4,.8,texture(S,q).b);vec2 r=q+w.xy*sea*vec2(.018,.030);
   vec3 pic=painted(r,0.);
   // beside the product, what is behind it
   float hide=smoothstep(.02,.22,textureLod(S,q,2.).g)*step(.001,pop);pic=mix(pic,texture(P,r).rgb,hide);
-  pic+=sea*(pow(max(0.,w.y*1.6+w.x*.7),1.4)*.9-max(0.,-w.y)*.22)*vec3(1.,.86,.74);
+  pic+=sea*(pow(max(0.,w.y*1.6+w.x*.7),1.4)*.30-max(0.,-w.y)*.08)*vec3(1.,.86,.74);
   pic*=1.-.30*textureLod(S,on(p-near-vec2(2.,5.)),2.6).g*pop*(1.-sea*.5);
   col=mix(col,pic,frame);
  }
@@ -123,7 +126,7 @@ void main(){
   function begin (i) { if (b !== a) { if (now() < full + .2) keep(); else finish() } b = i; a = -1; base = now(); when.fill(1e4); sendWhen(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, photo[b]); gl.uniform3fv(u.dye, c.dyes[b]); wake() }
   function finish () { a = b; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, photo[a]); when.fill(1e4); full = 0; sendWhen() }
   // ---- the drop that falls off her and dyes the button
-  let bead = null; const colour = k => c.dyes[k]
+  let bead = null, was_ = null
   function dripTo () {
     bead = null; const e = c.target && c.target(); if (!e) return; const X = cell(e[0], 0)[0]; let best = -1, far = 1e9; for (let x = bx0; x <= bx1; x++) for (let y = by1; y >= by0; y--) { const i = y * W + x; if (can[i] && !wet[i]) { if (Math.abs(x - X) < far) { far = Math.abs(x - X); best = i } break } } if (best < 0) return
     const x = e[0], y = Math.min(pop ? h : pane[3], (Math.floor(best / W) + 1) / H * fit[1] + fit[3]); bead = { x, y, to: e[1], t: Math.max(when[best], base) + .12, i: b, r: Math.max(3.2, Math.min(8, w * .014)) }
@@ -139,13 +142,13 @@ void main(){
   const drop = (X, Y, k, r = 2) => { if (!sea) return; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const p = X + x, q = Y + y; if (p < 1 || q < 1 || p > W - 2 || q > H - 2) continue; const n = q * W + p; if (wet[n]) { high[n] -= k * Math.exp(-(x * x + y * y) / (r * .9)); stir = true } } }
   function ripple () { let most = 0; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!wet[i]) { was[i] = 0; continue } const v = (high[i - 1] + high[i + 1] + high[i - W] + high[i + W]) * .5 - was[i]; was[i] = v * .972; most = Math.max(most, Math.abs(was[i])) } for (let i = 0; i < N; i++) { const t = high[i]; high[i] = was[i]; was[i] = t } stir = most > .002 }
   let drips = []
-  function dripping () { drips = []; if (!sea) return; for (let x = 2; x < W - 2; x += 1) for (let y = H - 2; y > 1; y--) { const i = y * W + x; if (can[i] && !wet[i] && wet[i + W]) { if (rnd(x, y + b) > .62 && when[i] < 9e3) drips.push([when[i] + .05 + rnd(y, x) * .5, x, y + 2]); break } } }
+  function dripping () { drips = []; if (!sea) return; for (let x = 2; x < W - 2; x += 1) for (let y = H - 2; y > 1; y--) { const i = y * W + x; if (can[i] && !wet[i] && wet[i + W]) { if (rnd(x, y + b) > .78 && when[i] < 9e3) drips.push([when[i] + .05 + rnd(y, x) * .5, x, y + 2]); break } } }
   // ---- each picture
   function draw (t) {
     raf = 0; const dt = Math.min(.05, (t - last) / 1000); last = t; clock = (t - t0) / 1000
     // It breathes by itself until it has been on show for half a minute, then only when somebody is there.
     const sway = c.calm ? 0 : Math.max(0, Math.min(1, (29 - clock) / 3)) * idle, wx = gx + Math.sin(clock * .9) * .55 * sway, wy = gy + Math.sin(clock * .63 + 1) * .4 * sway; tx += (wx - tx) * Math.min(1, dt * 5); ty += (wy - ty) * Math.min(1, dt * 5)
-    for (const e of drips) if (e[0] && clock > e[0]) { drop(e[1], e[2], .55, 1); e[0] = 0 }
+    for (const e of drips) if (e[0] && clock > e[0]) { drop(e[1], e[2], .32, 1); e[0] = 0 }
     if (stir) { ripple(); send(5, high) }
     if (b !== a && full && clock > full + 2.2 && !c.held) finish()
     gl.uniform2f(u.size, w, h); gl.uniform2f(u.tilt, tx, ty); gl.uniform2f(u.lay, W, c.tall); gl.uniform4fv(u.pane, pane); gl.uniform4fv(u.fit, fit); gl.uniform1f(u.now, clock - base); gl.uniform1f(u.pop, pop); gl.uniform1f(u.round_, c.round); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.rest, settled()); gl.uniform1f(u.still, c.calm ? 0 : 1); gl.uniform1f(u.sun, c.calm ? 9 : Math.sin(clock * .5) * .30 * sway)
@@ -160,9 +163,9 @@ void main(){
     /* all of it at once, from one place */
     to (i, x, y) { if (i === b) return; begin(i); if (c.calm) { finish(); c.land && c.land(i); return wake() } start(landed(...cell(x, y)), now() + .02); spread(now()); dripping(); dripTo(); wake() },
     /* a finger that pours as it goes */
-    touch (x, y) { const [X, Y] = cell(x, y), i = Y * W + X; if (can[i] || !wet[i]) { if (c.held) { const t = now(); start(landed(X, Y), t); spread(t, .17) } } else drop(X, Y, 1.1, 2); wake() },
+    touch (x, y) { const [X, Y] = cell(x, y), i = Y * W + X; if (can[i] || !wet[i]) { if (c.held) { const t = now(), [px, py] = was_ || [X, Y], n = Math.max(1, Math.ceil(Math.hypot(X - px, Y - py) / 2)); for (let k = 1; k <= n; k++) start(landed(Math.round(px + (X - px) * k / n), Math.round(py + (Y - py) * k / n)), t); was_ = [X, Y]; spread(t, .17) } } else drop(X, Y, 1.1, 2); wake() },
     water (x, y) { const [X, Y] = cell(x, y), i = Y * W + X; return !can[i] && !!wet[i] },
-    hold (i) { begin(i); c.held = 1 }, let_go () { if (!c.held) return; c.held = 0; const t = now(); for (let j = 0; j < N; j++) if (when[j] <= t) push(t, j); else when[j] = 1e4; spread(t, 0, t); dripping(); dripTo(); wake() },
+    hold (i) { begin(i); c.held = 1; was_ = null }, let_go () { if (!c.held) return; c.held = 0; const t = now(); for (let j = 0; j < N; j++) if (when[j] <= t) push(t, j); else when[j] = 1e4; spread(t, 0, t); dripping(); dripTo(); wake() },
     lean (x, y) { gx = Math.max(-1, Math.min(1, x)); gy = Math.max(-1, Math.min(1, y)); idle = 0; wake() }, rest () { gx = gy = 0; idle = 1; wake() }
   }
 }
