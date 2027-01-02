@@ -4,12 +4,14 @@
 // createFinGeo removed (it stopped the page loading), the GLB importer and recorder dropped, a moonlight state added
 // beside her dusk, the water's unused 'reflectivity' (three.js warned) dropped, and the module exports its builders
 // so /aquarium/app.js can run it. 30 Dec 2026: the five stones and the root keep her places and sizes, but their shape and
-// surface up close, and the moss on them, come from stone.js.
+// surface up close, and the moss on them, come from stone.js. 3 Jan 2027: the rummy-nose tetras keep her shapes and the way they
+// school; their skin and fins up close are worked out point by point (tetraSkin).
 import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, uv, positionLocal, positionWorld, normalWorld, modelPosition,
   cameraPosition, vec2, vec3, float, sin, cos, dot, mix, clamp, smoothstep,
-  pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture
+  pow, abs, length, normalize, max, exp, varying, transformNormalToView, texture,
+  attribute, floor, fract, mod, cross, sign, dFdx, dFdy, positionView, positionViewDirection, normalView
 } from 'three/tsl';
 import { ball, boulder, stoneSkin, barkSkin, moss, noise } from './stone.js?v=2';
 
@@ -398,7 +400,9 @@ function createFishTextures(speciesId) {
 
   if (speciesId === 'rummynose') {
     // Crisp jet-black & pure-white horizontal stripes on the forked tail
-    tCtx.fillStyle = 'rgba(246, 250, 252, 0.90)';
+    // Clear at the edges, white between the bars.
+    const wg = tCtx.createLinearGradient(0, 0, 0, 512); wg.addColorStop(0, 'rgba(236,244,246,.10)'); wg.addColorStop(.16, 'rgba(246,250,252,.34)'); wg.addColorStop(.30, 'rgba(250,252,252,.92)'); wg.addColorStop(.70, 'rgba(250,252,252,.92)'); wg.addColorStop(.84, 'rgba(246,250,252,.34)'); wg.addColorStop(1, 'rgba(236,244,246,.10)');
+    tCtx.fillStyle = wg;
     tCtx.fillRect(0, 0, 512, 512);
     tCtx.fillStyle = 'rgba(12, 14, 18, 0.96)';
     // 3 crisp horizontal bars (upper lobe, center fork, lower lobe)
@@ -770,6 +774,9 @@ function buildHardscape(scene, mobile = false) {
 // =========================================================================
 // Merge multiple BufferGeometries keeping strictly 3 attributes (position, normal, uv)
 // for Apple Metal WGSL <= 5 vertex buffer compatibility.
+// Lean a surface by how much a height (metres) changes from one point of the screen to the next (after Mikkelsen).
+const raisedBy = height => Fn(() => { const n = normalize(normalView), p = positionView, h = height.toVar(), px = dFdx(p), py = dFdy(p), A = cross(py, n), B = cross(n, px), t = dot(px, A); return normalize(n.mul(abs(t).max(1e-12)).sub(sign(t).mul(A.mul(dFdx(h)).add(B.mul(dFdy(h)))))); })();
+
 function mergeGeos(geos) {
   let totalVerts = 0;
   let totalIdx = 0;
@@ -781,6 +788,7 @@ function mergeGeos(geos) {
   const norm = new Float32Array(totalVerts * 3);
   const uvs = new Float32Array(totalVerts * 2);
   const idx = new Uint32Array(totalIdx);
+  const leafy = geos.some(g => g.attributes.along), along = leafy && new Float32Array(totalVerts).fill(-1); // how far along its own leaf; -1 on a stem
 
   let vOff = 0, iOff = 0;
   for (const g of geos) {
@@ -791,6 +799,7 @@ function mergeGeos(geos) {
     pos.set(p.array, vOff * 3);
     norm.set(n.array, vOff * 3);
     uvs.set(u.array, vOff * 2);
+    if (g.attributes.along) along.set(g.attributes.along.array, vOff);
     if (g.index) {
       const gi = g.index.array;
       for (let k = 0; k < gi.length; k++) idx[iOff + k] = gi[k] + vOff;
@@ -806,6 +815,7 @@ function mergeGeos(geos) {
   merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  if (leafy) merged.setAttribute('along', new THREE.BufferAttribute(along, 1));
   merged.setIndex(new THREE.BufferAttribute(idx, 1));
   return merged;
 }
@@ -817,7 +827,7 @@ function buildAquaticFlora(scene, mobile = false) {
   // Sculpted 3D arched, V-folded/cupped botanical leaf (anchored at origin, grows along +Z)
   // uv.y encodes normalized stem height when stamped onto a sprig (or leaf length if standalone)
   function createCurved3DLeaf(length, maxHalfW, archDrop, vFold, segsL = 4, shapeType = 'lanceolate', waveAmp = 0.0) {
-    const pos = [], uvs = [], idx = [];
+    const pos = [], uvs = [], idx = [], along = [];
     for (let i = 0; i <= segsL; i++) {
       const t = i / segsL;
       let wFrac;
@@ -829,7 +839,7 @@ function buildAquaticFlora(scene, mobile = false) {
         wFrac = Math.sin(Math.pow(t, 0.80) * Math.PI);
       } else {
         // Lanceolate (Rotala)
-        wFrac = Math.sin(Math.pow(t, 0.85) * Math.PI);
+        wFrac = Math.pow(Math.sin(Math.pow(t, 0.85) * Math.PI), 0.82);
       }
       const w = Math.max(0.00015, wFrac * maxHalfW);
       const z = t * length;
@@ -840,7 +850,7 @@ function buildAquaticFlora(scene, mobile = false) {
       pos.push(-w, yArch + vFold * wFrac + wave, z);
       pos.push(0,  yArch, z);
       pos.push(w,  yArch + vFold * wFrac - wave, z);
-      uvs.push(0.0, t, 0.5, t, 1.0, t);
+      uvs.push(0.0, t, 0.5, t, 1.0, t); along.push(t, t, t);
 
       if (i < segsL) {
         const r = i * 3, n = (i + 1) * 3;
@@ -850,6 +860,7 @@ function buildAquaticFlora(scene, mobile = false) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute('along', new THREE.Float32BufferAttribute(along, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     return geo;
@@ -931,7 +942,7 @@ function buildAquaticFlora(scene, mobile = false) {
 
       for (let l = 0; l < leavesPerNode; l++) {
         const leaf = createCurved3DLeaf(
-          0.019 * leafScale, 0.0044 * leafScale, 0.0042 * leafScale, 0.0014 * leafScale, 3, 'lanceolate'
+          0.019 * leafScale, 0.0044 * leafScale, 0.0042 * leafScale, 0.0014 * leafScale, mobile ? 3 : 6, 'lanceolate'
         );
         // Encode normalized stem height into uv.y for root-to-tip AO & color gradient
         const uAttr = leaf.attributes.uv;
@@ -952,7 +963,7 @@ function buildAquaticFlora(scene, mobile = false) {
     const tipX = Math.sin(Math.PI * 0.85) * bendX;
     const tipZ = Math.sin(Math.PI * 0.85) * bendZ;
     for (let c = 0; c < 5; c++) {
-      const crown = createCurved3DLeaf(0.011, 0.0032, 0.0022, 0.0011, 3, 'lanceolate');
+      const crown = createCurved3DLeaf(0.011, 0.0032, 0.0022, 0.0011, mobile ? 3 : 6, 'lanceolate');
       const uAttr = crown.attributes.uv;
       for (let k = 0; k < uAttr.count; k++) uAttr.setY(k, 1.0);
       const m = new THREE.Matrix4()
@@ -967,6 +978,14 @@ function buildAquaticFlora(scene, mobile = false) {
 
   const rotalaSprigGeo = buildRotalaSprigGeo(0.22, 0.010, 0.005);
 
+  // A leaf up close: a pale rib down the middle, finer veins running out from it to the edge, and the thin skin between them letting the lamp through.
+  const veined = () => {
+    const t = attribute('along', 'float'), c = uv().x.sub(.5).mul(2), leaf = smoothstep(-.02, 0, t), px = max(abs(dFdx(c)), abs(dFdy(c))), fine = smoothstep(.55, .12, px).mul(leaf);
+    const rib = exp(pow(c.div(px.mul(.6).add(.055)), 2).negate()).mul(fine), run = t.mul(7.5).sub(abs(c).mul(2.3)), vein = smoothstep(.14, .0, abs(fract(run).sub(.5))).mul(smoothstep(.02, .2, abs(c))).mul(smoothstep(.20, .05, px)).mul(leaf);
+    return { tone: rib.mul(.55).add(vein.mul(.20)).add(1).mul(smoothstep(.55, 1, abs(c)).mul(.16).mul(fine).oneMinus()), lets: rib.mul(.55).add(vein.mul(.30)).oneMinus().mul(smoothstep(.0, .9, abs(c)).mul(.35).add(.9)), normal: raisedBy(rib.mul(.00022).add(vein.mul(.00007)).negate()) };
+  };
+  const leafLook = veined();
+
   // Rotala 'Green' Material: deep forest emerald base -> chlorophyll green -> sunlit chartreuse-lime tips
   const rotalaGreenMat = new THREE.MeshStandardNodeMaterial({
     roughness: 0.56, metalness: 0.0, side: THREE.DoubleSide
@@ -979,9 +998,10 @@ function buildAquaticFlora(scene, mobile = false) {
     const tipCol  = vec3(0.557, 0.761, 0.227); // #8ec23a
     const grad = mix(mix(baseCol, midCol, smoothstep(float(0.0), float(0.58), h)), tipCol, smoothstep(float(0.55), float(1.0), h));
     const ao = mix(float(0.26), float(1.0), smoothstep(float(0.0), float(0.75), h));
-    return grad.mul(ao);
+    return grad.mul(ao).mul(leafLook.tone);
   })();
-  rotalaGreenMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.26, 0.52, 0.12), 0.18)();
+  rotalaGreenMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.30, 0.56, 0.10), 0.18)().mul(leafLook.lets);
+  rotalaGreenMat.normalNode = leafLook.normal; rotalaGreenMat.roughness = .40;
 
   // Rotala 'H'ra' Material: deep forest base -> lush olive-green -> warm coral-apricot/salmon-rose tips
   const rotalaHraMat = new THREE.MeshStandardNodeMaterial({
@@ -995,9 +1015,10 @@ function buildAquaticFlora(scene, mobile = false) {
     const tipCol  = vec3(0.831, 0.412, 0.271); // #d46945 warm coral-apricot
     const grad = mix(mix(baseCol, midCol, smoothstep(float(0.0), float(0.52), h)), tipCol, smoothstep(float(0.48), float(1.0), h));
     const ao = mix(float(0.26), float(1.0), smoothstep(float(0.0), float(0.75), h));
-    return grad.mul(ao);
+    return grad.mul(ao).mul(leafLook.tone);
   })();
-  rotalaHraMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.58, 0.26, 0.14), 0.18)();
+  rotalaHraMat.emissiveNode = makeSubsurfaceEmissive(vec3(0.62, 0.25, 0.12), 0.18)().mul(leafLook.lets);
+  rotalaHraMat.normalNode = leafLook.normal; rotalaHraMat.roughness = .40;
 
   // Pack 130 Rotala 'Green' + 55 Rotala 'H'ra' sprigs into scissor-trimmed domed Amano hedges
   const greenHedgeMats = [];
@@ -1503,11 +1524,12 @@ function buildWaterAndParticles(scene) {
 // 10. ANATOMICAL 3D FISH WITH 1024x512 SCALE TEXTURES & STRICT IN-TANK BOIDS
 // =========================================================================
 function createAnatomicalBody(len, maxHalfW, maxHalfH, profileType) {
-  const lenSegs = 28, radSegs = 20;
+  // A tetra is looked at from a hand's width away: more rings, most of them towards the snout, so it ends in a blunt nose and not a cone.
+  const close = profileType === 'tetra', lenSegs = close ? 40 : 28, radSegs = close ? 26 : 20;
   const pos = [], uvs = [], idx = [];
 
   for (let i = 0; i <= lenSegs; i++) {
-    const u = i / lenSegs; // 0 = caudal peduncle, 1 = snout
+    const u = close ? 1 - Math.pow(1 - i / lenSegs, 1.45) : i / lenSegs; // 0 = caudal peduncle, 1 = snout
     const z = (u - 0.5) * len;
 
     let hProfile, wProfile, yCenter = 0;
@@ -1640,13 +1662,34 @@ function createFinGeo(points, yOff, zOff, xOff = 0, rotY = -Math.PI / 2) {
   return geo;
 }
 
+// A rummy-nose tetra's skin. q.x runs from the tail (0) to the snout (1), q.y round the body with the back at .5. Scales are laid in offset rows,
+// each a low dome tipped its own way, so they flash one by one as the fish turns. Silver is a mirror, not a grey, and the thin parts let the water through.
+function tetraSkin() {
+  const q = uv(), u = q.x, s = abs(q.y.sub(.5)).mul(2), a = u.mul(40), b = q.y.mul(32), row = floor(b), along = a.add(mod(row, 2).mul(.5)), x = fract(along), y = fract(b), col = floor(along);
+  const wide = max(max(abs(dFdx(a)), abs(dFdy(a))), max(abs(dFdx(b)), abs(dFdy(b)))), body = smoothstep(.77, .72, u), fine = smoothstep(.58, .20, wide).mul(body);
+  const d = length(vec2(x.sub(.62).mul(.95), y.sub(.5).mul(1.05))), dome = smoothstep(.62, .0, d), rim = smoothstep(.42, .60, d), lot = fract(sin(col.mul(127.1).add(row.mul(311.7))).mul(43758.5453));
+  const facing = clamp(abs(dot(normalize(normalView), normalize(positionViewDirection))), 0, 1), bell = (v, at, w) => exp(pow(v.sub(at).div(w), 2).negate());
+  const wander = sin(s.mul(9).add(1.3)).mul(.012).add(sin(s.mul(23)).mul(.005)), blush = smoothstep(.690, .835, u.add(wander.mul(1.6))).pow(.8), gill = bell(u.sub(s.sub(.55).mul(.035)), .742, .0055).mul(smoothstep(.12, .3, s)), line = bell(s, .415, .034).mul(smoothstep(.02, .14, u)).mul(smoothstep(.77, .69, u));
+  const silver = smoothstep(.34, .60, s).mul(blush.mul(-.72).add(1)), thin = clamp(smoothstep(.46, .02, u).mul(.62).add(smoothstep(.5, .95, facing.oneMinus()).mul(.30)), 0, .8).mul(blush.oneMinus()).mul(line.oneMinus());
+  const colour = Fn(() => {
+    let c = mix(vec3(.075, .092, .046), vec3(.36, .41, .33), smoothstep(.10, .40, s)); c = mix(c, vec3(.80, .83, .79), smoothstep(.38, .62, s)); c = mix(c, vec3(.88, .86, .80), smoothstep(.80, 1, s));
+    c = c.mul(lot.sub(.5).mul(.34).mul(fine).add(1)).mul(rim.mul(fine).mul(mix(float(.46), float(.16), silver)).oneMinus());
+    c = mix(c, vec3(.78, .80, .36), line.mul(.78)); c = mix(c, vec3(.50, .58, .50), thin.mul(.62));
+    c = mix(c, mix(vec3(.20, .011, .009), vec3(.49, .036, .022), smoothstep(.10, .60, s)).mul(smoothstep(.70, 1, u).mul(.25).add(.80)), blush.mul(mix(float(.93), float(.42), smoothstep(.62, 1, s))));
+    const mouth = bell(s, u.sub(.955).mul(-1.6).add(.60), .035).mul(smoothstep(.935, .965, u)); return c.mul(gill.mul(.55).oneMinus()).mul(mouth.mul(.72).oneMinus());
+  })();
+  const metal = clamp(silver.mul(.74).add(line.mul(.5)), 0, .9).mul(thin.mul(.9).oneMinus()), rough = clamp(float(.30).add(lot.sub(.5).mul(.20).mul(fine)).add(rim.mul(fine).mul(.22)).add(silver.oneMinus().mul(.12)), .14, .8);
+  const normal = raisedBy(dome.add(lot.mul(.55).mul(x)).mul(fine).mul(.000075));
+  return { colour, metal, rough, normal };
+}
+
 function buildFishSystem(scene) {
   const schoolGroup = new THREE.Group();
   scene.add(schoolGroup);
 
-  const corneaGeo = new THREE.SphereGeometry(0.0021, 10, 10);
-  const irisMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xb89c73, roughness: 0.29, metalness: 0.28, clearcoat: 1.0 });
-  const pupilGeo = new THREE.SphereGeometry(0.0013, 8, 8);
+  const corneaGeo = new THREE.SphereGeometry(0.0021, 16, 14);
+  const irisMat = new THREE.MeshPhysicalNodeMaterial({ color: 0xcdbfa8, roughness: 0.24, metalness: 0.62, clearcoat: 1.0 });
+  const pupilGeo = new THREE.SphereGeometry(0.00142, 12, 12);
   const pupilMat = new THREE.MeshPhysicalNodeMaterial({ color: 0x050709, roughness: 0.02, clearcoat: 1.0 });
 
   const speciesCache = {};
@@ -1683,6 +1726,11 @@ function buildFishSystem(scene) {
       iridescenceThicknessRange: [180, 420]
     });
     bodyMat.positionNode = swimPosNode();
+    const tetra = speciesId === 'rummynose';
+    if (tetra) {
+      const skin = tetraSkin(); bodyMat.map = bodyMat.bumpMap = bodyMat.roughnessMap = null; bodyMat.colorNode = skin.colour; bodyMat.metalnessNode = skin.metal; bodyMat.roughnessNode = skin.rough; bodyMat.normalNode = skin.normal;
+      bodyMat.clearcoat = .42; bodyMat.clearcoatRoughness = .13; bodyMat.iridescence = .42;
+    }
     bodyMat.emissiveNode = Fn(() => {
       const wn = normalize(normalWorld);
       return uSunTint.mul(computeCaustics(positionWorld)).mul(max(wn.y, float(0.0))).mul(0.28);
@@ -1704,6 +1752,10 @@ function buildFishSystem(scene) {
       side: THREE.DoubleSide
     });
     finMat.positionNode = swimPosNode();
+    if (tetra) {
+      // Clear skin stretched over fine rays, thickest where it grows from the body.
+      const ray = pow(abs(sin(positionLocal.z.mul(3900).add(positionLocal.y.mul(1500)))), 3); finMat.opacityNode = ray.mul(.13).add(.13); finMat.roughness = .16;
+    }
 
     speciesCache[speciesId] = { bodyMat, tailMat, finMat };
     return speciesCache[speciesId];
@@ -1765,9 +1817,9 @@ function buildFishSystem(scene) {
     const eyeX = cfg.hw * (cfg.prof === 'tetra' ? .61 : .72);
     const eyeY = cfg.hh * .22, eyeZ = halfLen * .68;
     const irises = mergeGeos([-1,1].map(side =>
-      corneaGeo.clone().scale(.53,1,1).translate(side*eyeX,eyeY,eyeZ)));
+      corneaGeo.clone().scale(cfg.prof === 'tetra' ? .31 : .53,1,1).translate(side*eyeX,eyeY,eyeZ)));
     const pupils = mergeGeos([-1,1].map(side =>
-      pupilGeo.clone().scale(.34,1,1).translate(side*(eyeX+.00084),eyeY,eyeZ+.00024)));
+      pupilGeo.clone().scale(cfg.prof === 'tetra' ? .15 : .34,1,1).translate(side*(eyeX+(cfg.prof === 'tetra' ? .00049 : .00084)),eyeY,eyeZ+(cfg.prof === 'tetra' ? .0001 : .00024))));
 
     eyes = [new THREE.InstancedMesh(irises, irisMat, cfg.count), new THREE.InstancedMesh(pupils, pupilMat, cfg.count)];
     for (const batch of eyes) {
