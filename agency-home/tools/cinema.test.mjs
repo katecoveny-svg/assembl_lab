@@ -36,28 +36,43 @@ const journey=async()=>{
    await loaded
    const home=frame.contentDocument
    await home.fonts.ready
-   check(home.documentElement.scrollWidth<=width+1,width+' sales journey overflow')
-   check(home.querySelectorAll('section[data-view]').length===4,'four tool stops')
-   check(!/Butterfly House|Palm Springs/i.test(home.body.innerText),'unexpected house title')
-   for(const link of home.querySelectorAll('section .actions a')){
-    check(link.offsetHeight>=44&&link.hostname==='lab.assembl.co.nz','tool link '+link.href)
+   const see=(ok,msg)=>check(ok,width+' homepage: '+msg)
+   const big=e=>e&&e.offsetHeight>=44&&e.offsetWidth>=44
+   see(home.documentElement.scrollWidth<=width+1,'overflow')
+   // With 3D switched off, the page is its pictures, words and links. All of it has to be there, and nothing may ask for a scene that isn't.
+   see(home.querySelector('h1').textContent.trim()==='assembl what’s possible.','heading')
+   see(home.querySelector('.arrival p').textContent.includes('full-service agentic agency'),'what assembl is')
+   const stops=[...home.querySelectorAll('.journey section.stop')]
+   see(stops.map(s=>s.querySelector('h2').textContent).join(' ')==='Strategy. 3D showrooms. Agentic AI. Campaigns.','four stops, strategy first')
+   for(const stop of stops){
+    const picture=stop.querySelector('.still img')
+    see(picture.alt.length>20&&picture.offsetWidth>=home.documentElement.clientWidth-1,'picture at '+stop.id)
+    const links=[...stop.querySelectorAll('.actions a')]
+    see(links.length&&links.every(a=>big(a)&&(a.getAttribute('href')==='#ask'||a.hostname==='lab.assembl.co.nz')),'links at '+stop.id)
    }
+   see(!home.querySelector('.choose').offsetHeight&&!home.querySelector('#trim').offsetHeight,'a control with no scene to change')
+   see(home.querySelector('#picked').textContent==='Oat'&&home.querySelector('.try [aria-pressed=true]').textContent==='Oat','sofa fabric to begin with')
    const boat=new URL(home.querySelector('#aboard').href)
-   check(boat.pathname==='/architecture/yacht/' && boat.searchParams.get('view')==='exterior' && !boat.searchParams.has('tour'),'configure from the exterior')
-   check(!/\bYacht studio\b/i.test(home.body.textContent),'marine naming')
-   const finishes=home.querySelector('#inside a[href="https://lab.assembl.co.nz/showrooms/coastal-house/specification/"]')
-   check(finishes?.offsetHeight>=44 && finishes.offsetWidth>=44,'showroom finishes link '+width)
-   check(home.querySelector('#inside #fabric[data-fabric="0"] span')?.textContent==='Linen','showroom fabric default')
+   see(boat.pathname==='/architecture/yacht/' && boat.searchParams.get('view')==='exterior' && !boat.searchParams.has('tour'),'the boat opens from outside')
+   see(home.querySelectorAll('.useful .tools a').length===7&&[...home.querySelectorAll('.useful .tools a')].every(big),'seven things we make')
+   see(!/\b(?:Butterfly House|Palm Springs|Ridge House|Yacht studio|(?:Marine|Yacht|Product) configurators?)\b/i.test(home.body.textContent),'plain names')
+   // Phones leave this button out: the same services are further down the page.
+   see(big(home.querySelector('#services'))||(width<=height&&!home.querySelector('#services').offsetHeight),'What we do')
+   home.querySelector('#services').click()
+   see(home.querySelector('#offer').open&&home.querySelectorAll('#offer>a').length===6&&home.querySelector('#offer').scrollWidth<=home.querySelector('#offer').clientWidth+1,'list of services')
+   home.querySelector('#offer .close').click()
    home.querySelector('#examples').click()
-   check(home.querySelector('#buyer').open,'root work dialog')
-   check(home.querySelectorAll('#buyer a.scene img').length===4,'four direct visual links')
-   check(!/\b(?:Ridge House|(?:Marine|Yacht|Product) configurators?)\b/i.test(home.body.textContent),'plain names in homepage and Work')
+   see(home.querySelector('#buyer').open&&!home.querySelector('#offer').open,'Work opens')
+   see(home.querySelectorAll('#buyer a.scene img').length===6&&home.querySelector('#buyer').scrollWidth<=home.querySelector('#buyer').clientWidth+1,'six pieces of work')
    home.querySelector('#buyer .close').click()
+   see(!home.querySelector('#buyer').open,'Work closes')
    const inbox='assemblnz@outlook.com',mail='mailto:'+inbox
    for(const selector of ['#direct-contact a','footer a[href^="mailto:"]','#mail-link']){
     check(home.querySelector(selector)?.getAttribute('href')===mail,'root recipient '+selector)
    }
    check(home.querySelector('footer a[href^="mailto:"]').textContent.trim()===inbox,'root visible inbox')
+   for(let i=0;i<100&&home.querySelector('#ask button[type=submit]').disabled;i++)await wait(20)
+   see(!home.querySelector('#ask button[type=submit]').disabled,'the enquiry button never switched on')
    home.querySelector('#ask-text').value='Pricing in Tāmaki Makaurau'
    home.querySelector('#ask').requestSubmit()
    check(home.querySelector('#draft').open&&home.querySelector('#copy-body').value.includes('Tāmaki Makaurau'),'root enquiry preview')
@@ -72,6 +87,33 @@ const journey=async()=>{
    home.querySelector('#copy-body').value+=' &bcc=test@example.invalid #2'
    home.querySelector('#copy-body').dispatchEvent(new frame.contentWindow.Event('input'))
    verifyMail()
+   await wait(30)
+   see(!home.querySelector('#reply').offsetHeight&&big(home.querySelector('#mail-link'))&&big(home.querySelector('#copy-draft')),'sending offered when mail is not set up')
+   see(home.documentElement.scrollWidth<=width+1&&home.querySelector('#draft').scrollWidth<=home.querySelector('#draft').clientWidth+1,'overflow in the brief')
+   if(width===390||width===1440){
+    // The same form once mail is set up. The answers come from this test's own server; nothing leaves the machine.
+    const sends=new Promise(resolve=>frame.onload=resolve)
+    await fetch('/mail-on')
+    frame.src='/?sending'
+    await sends
+    const page=frame.contentDocument,button=page.querySelector('#ask button[type=submit]'),$=s=>page.querySelector(s)
+    for(let i=0;i<100&&button.disabled;i++)await wait(20)
+    const chips=[...page.querySelectorAll('.chip-btn')].filter(c=>/^(Strategy|Agentic AI)$/.test(c.textContent.trim()))
+    see(chips.length===2&&chips.every(big),'interests to choose')
+    for(const c of chips)c.click()
+    $('#ask-text').value='Test only · Tāmaki Makaurau & 3D'
+    $('#ask').requestSubmit()
+    for(let i=0;i<100&&!$('#reply').offsetHeight;i++)await wait(20)
+    see(big($('#send'))&&$('#copy-body').value.includes('strategy and agentic AI'),'the form that sends')
+    $('#reply').requestSubmit()
+    see(/email address/.test($('#draft-status').textContent),'sent without an address to reply to')
+    $('#reply-name').value='Test';$('#reply-email').value='someone@example.invalid'
+    $('#reply').requestSubmit()
+    for(let i=0;i<100&&!/^We have your enquiry/.test($('#draft-status').textContent);i++)await wait(20)
+    see(/^We have your enquiry/.test($('#draft-status').textContent)&&!$('#reply').offsetHeight&&!$('#ask-text').value,'thank you')
+    const got=await(await fetch('/mail-off')).json()
+    see(got.length===1&&got[0].about==='Strategy, Agentic AI'&&got[0].message.includes('Tāmaki Makaurau & 3D')&&got[0].website==='','what was sent')
+   }
    const legacy=new Promise(resolve=>frame.onload=resolve)
    frame.src=width===390?'/showcase/index.html#what':'/showcase/index.html'
    await legacy
@@ -104,7 +146,7 @@ const journey=async()=>{
     const r=rect(selector),hit=d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
     test(r.height>10&&hit?.closest(selector),'unusable '+selector)
    }
-   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/nz-planting-studio/paint-studio.html?studio=landscape'}
+   const gardens={bloom:'/bloom/',nativegarden:'/landscape/?stage=garden',gardenpaint:'/garden/'}
    test(q('[data-destination=bloom]').href===studio.origin+'/bloom/','garden landing')
    if(rect('#examples').height>0){
     q('#examples').click()
@@ -217,52 +259,20 @@ const journey=async()=>{
    frame.src='/folio-fixture'
    await galleryLoaded
    const lab=frame.contentDocument
-   // The curated Lab uses a short selection and links to the full catalogue.
-   // Exercise the real destinations, including the precise Ridge camera.
-   const labLink=(parent,url)=>{
-    const link=lab.querySelector(parent+' a[href="'+url+'"]')
-    test(link && link.offsetHeight>=44 && link.offsetWidth>=44,'Lab target '+url)
-    return link
-   }
-   test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
-   labLink('#services','/catalogue/')
-   labLink('#services','https://www.assembl.co.nz/#ask')
-   test(!/\b(?:Ridge House|(?:Marine|Yacht) configurator)\b/i.test(lab.querySelector('main').textContent),'plain Lab names')
-   labLink('#yacht','/architecture/yacht/?hero=1')
-   const cameras=lab.querySelectorAll('#yacht a[data-camera]')
-   test(cameras.length===4,'yacht viewpoints')
-   for(const [i,name] of ['Exterior','Helm','Saloon','Upper table'].entries()){
-    const camera=cameras[i],url=new URL(camera.href)
-    test(camera.dataset.camera===name && url.pathname==='/architecture/yacht/' && url.searchParams.get('view')===name.toLowerCase(),'yacht view '+name)
-    test(url.searchParams.get('time')==='sunset' && (!i||url.searchParams.get('palette')==='bay-linen'),'yacht finish '+name)
-   }
-   for(const [url,image] of [['/showrooms/ridge/?view=1&open=1&dusk=0','/lab/ui/studios/ridge-living.webp'],['/nz-planting-studio/waitomo-glowworm-caves','/catalogue/media/waitomo-1280.webp']]){
-    const feature=labLink('#studios',url)
-    test(feature.querySelector('strong')?.offsetHeight>0 && feature.querySelector('img')?.getAttribute('src')===image,'featured studio '+url)
-   }
-   test(lab.querySelectorAll('#preview-bloom').length===1 && !lab.querySelector('.highlights [data-preview=bloom]'),'one garden')
-   test(lab.querySelector('#preview-bloom img')?.getAttribute('src')==='/bloom/walk-meadow.webp','garden alternate view')
-   labLink('#meadow','/bloom/')
-   const open=lab.querySelector('#meadow .garden-open')
-   test(open.offsetHeight>=44 && open.offsetWidth>=44,'garden walk target')
-   open.click()
-   const dialog=lab.querySelector('.garden-live')
-   const stops=dialog.querySelector('.garden-stops')
-   for(let n=0;n<80&&stops.hidden;n++)await wait(25)
-   test(dialog.open && !dialog.querySelector('canvas') && stops.offsetHeight>=44,'no-GL garden controls')
-   for(const stop of ['falls','water','meadow']){
-    const control=stops.querySelector('[data-stop="'+stop+'"]')
-    control.click()
-    test(control.getAttribute('aria-pressed')==='true' && dialog.querySelector('img')?.getAttribute('src')==='/bloom/walk-'+stop+'.webp','garden camera '+stop)
-   }
-   dialog.querySelector('.garden-close').click()
-   test(!dialog.open,'close garden')
-   for(const stop of ['100','0']){
-    const control=lab.querySelector('#auckland [data-stop="'+stop+'"]')
-    control.click()
-    test(control.getAttribute('aria-pressed')==='true' && lab.querySelector('#auckland input[type=range]').value===stop,'survey stop '+stop)
-   }
-   test(lab.documentElement.scrollWidth<=width+1,'Lab interaction overflow')
+   // The Lab's front page, 3D off: the walk through the boat, the house and the room as pictures, then the wall of tools.
+   await lab.fonts.ready
+   const tap=e=>e&&e.offsetHeight>=44&&e.offsetWidth>=44
+   test(lab.documentElement.scrollWidth<=width+1,'Lab overflow '+lab.documentElement.scrollWidth)
+   test(lab.querySelector('h1').textContent==='assembl lab.','Lab heading')
+   test(!/\b(?:Ridge House configurator|(?:Marine|Yacht) configurator)\b/i.test(lab.querySelector('main').textContent),'plain Lab names')
+   const opens=[...lab.querySelectorAll('.journey section.stop')].map(s=>s.querySelector('a.open'))
+   test(opens.map(a=>new URL(a.href).pathname).join()==='/architecture/yacht/,/showrooms/ridge/,/showrooms/coastal-house/specification/,/plan-studio/twins/drop/'&&opens.every(tap),'Lab stops')
+   test([...lab.querySelectorAll('.try')].every(e=>!e.offsetHeight),'a Lab control with no scene to change')
+   const wall=[...lab.querySelectorAll('#new li a')]
+   test(wall.length>=12&&wall.every(a=>tap(a)&&a.querySelector('strong').offsetHeight&&a.querySelector('img')),'wall of tools')
+   test(new Set(wall.map(a=>a.getAttribute('href'))).size===wall.length,'a tool listed twice')
+   test(tap(lab.querySelector('#new a.everything[href="/catalogue/"]')),'all tools')
+   test(tap(lab.querySelector('#services a[href="https://www.assembl.co.nz/#ask"]')),'start a project')
    if([320,390,844,1440].includes(width)){
     const bloomReady=new Promise(resolve=>frame.onload=resolve)
     frame.src='/bloom/index.html#b1.bp.0.1.'
@@ -424,8 +434,17 @@ const sample=async()=>{
 // Hold this local test page's load event until all real frame checks finish.
 let releasePage
 const checked=new Promise(done=>{releasePage=done})
+// What the stand-in for the enquiry address has been sent, or null while sending is off.
+let mail=null
 const server=createServer(async(req,res)=>{
  if(req.url==='/wait-for-checks'){await checked;res.writeHead(204);return res.end()}
+ if(req.url==='/mail-on'||req.url==='/mail-off'){const was=mail;mail=req.url==='/mail-on'?[]:null;res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(was||[]))}
+ if(req.url==='/api/enquiries'){
+  res.writeHead(200,{'Content-Type':'application/json'})
+  if(req.method!=='POST')return res.end(JSON.stringify({direct:!!mail}))
+  let sent='';for await(const part of req)sent+=part
+  mail?.push(JSON.parse(sent));return res.end('{"kept":true}')
+ }
  if(req.url==='/checks-done'){releasePage();res.writeHead(204);return res.end()}
  try{
   const url=new URL(req.url,'http://127.0.0.1').pathname
@@ -437,7 +456,7 @@ const server=createServer(async(req,res)=>{
    return res.end(data)
   }
   // Use the generated Lab and its actual controls without starting remote scenes.
-  if(['/folio-fixture','/lab/ui/home.js','/lab/ui/home.css','/lab/ui/assembl-lab.css','/lab/ui/library.css'].includes(path)){
+  if(['/folio-fixture','/lab/ui/home.js','/lab/ui/home.css','/lab/ui/assembl-lab.css','/lab/ui/library.css','/shared/sharp/sharp.mjs'].includes(path)||/^\/agency-home\/showcase\/[a-z]+\.js$/.test(path)){
    const file=path==='/folio-fixture'?'index.html':path.slice(1)
    const data=await readFile(new URL('../../'+file,import.meta.url))
    res.writeHead(200,{'Content-Type':types[extname(file)],'Content-Security-Policy':"default-src 'self'; img-src 'none'; frame-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"})

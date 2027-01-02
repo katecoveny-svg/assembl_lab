@@ -17,7 +17,12 @@ const servicesByName={
   'Live data':'live data people can use',
   'Strategy':'strategy',
   'AI strategy':'AI strategy',
-  'Campaign':'a campaign'
+  'Campaign':'a campaign',
+  // The older showcase page, still at /showcase/, names them like this.
+  'Interactive 3D':'an interactive 3D experience',
+  'Architecture':'an architectural walkthrough and selections schedule',
+  'Service design':'service design',
+  'Campaigns':'a campaign'
 }
 const joinServices=values=>typeof Intl.ListFormat==='function'?
   new Intl.ListFormat('en-NZ',{style:'long',type:'conjunction'}).format(values):values.join(' and ')
