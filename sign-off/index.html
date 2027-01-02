@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-NZ" class="quiet desk" style="--still:url(/showrooms/coastal-house/specification/open.webp?v=1);--tall:url(/showrooms/coastal-house/specification/open-tall.webp?v=1)">
+<head>
+<meta charset="utf-8">
+<script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="/showrooms/coastal-house/specification/open.webp?v=1" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/showrooms/coastal-house/specification/open-tall.webp?v=1" media="(max-aspect-ratio:4/5)" fetchpriority="high">
+<title>Client sign-off | assembl lab</title>
+<meta name="description" content="Send a client the room. They choose the wall, the sofa and the floor in 3D, see the price move, and their answers come back to you.">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website"><meta property="og:title" content="Choose your room">
+<meta property="og:description" content="Stand in the room, pick what you like and send it back.">
+<meta property="og:image" content="https://lab.assembl.co.nz/lab/ui/tiles/sign-off-card.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://lab.assembl.co.nz/sign-off/">
+<link rel="canonical" href="https://lab.assembl.co.nz/sign-off/">
+<meta name="theme-color" content="#cbb8b4">
+<link rel="icon" href="/site-v2/mark-a-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/site-v2/mark-a-180.png">
+<link rel="preload" as="font" href="/lab/v3/instrument.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/quiet/quiet.css?v=2"><link rel="stylesheet" href="/shared/desk/desk.css?v=1">
+<style>
+.q-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#paper label.f{display:block;margin:0 0 14px;font-size:15px;color:var(--soft)}
+#paper input[type=text]{display:block;width:100%;height:50px;margin-top:5px;padding:0 18px;border:0;border-radius:25px;background:var(--sheet);box-shadow:0 0 0 1px var(--hair);font:400 17px Instrument,system-ui,sans-serif;letter-spacing:-.012em;color:var(--ink)}
+#paper .steps{font-size:15px;color:var(--soft);margin:0 0 10px;font-variant-numeric:tabular-nums}
+#paper .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 0}
+#paper .pick{display:block;padding:9px 9px 15px;border:0;border-radius:24px;background:var(--sheet);box-shadow:0 0 0 1px var(--hair);text-align:left;transition:box-shadow .2s,translate .2s}
+#paper .pick i{display:block;height:clamp(104px,15vh,150px);margin-bottom:12px;border-radius:17px;background:var(--c) var(--t,none) center/170px;box-shadow:inset 0 0 0 1px rgb(33 18 31/.1),inset 0 14px 22px -14px rgb(255 255 255/.55)}
+#paper .pick b{display:block;padding:0 8px;font-size:19px;font-weight:400;letter-spacing:-.03em;line-height:1.15}
+#paper .pick span{display:block;padding:4px 8px 0;font-size:15px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+#paper .pick[aria-pressed=true]{box-shadow:0 0 0 3px #21121f}
+@media(hover:hover){#paper .pick:hover{translate:0 -2px}}
+#paper .total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 0;padding-top:16px;border-top:1px solid var(--hair);font-size:16px}
+#paper .total b{font-size:30px;font-weight:400;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#paper .list{margin:0;padding:0;list-style:none}
+#paper .list button{display:grid;grid-template-columns:46px 1fr auto;gap:3px 13px;align-items:center;width:100%;padding:11px 0;border:0;border-top:1px solid var(--hair);background:none;text-align:left;font-weight:400}
+#paper .list i{grid-row:span 2;width:46px;height:46px;border-radius:23px;background:var(--c) var(--t,none) center/80px;box-shadow:inset 0 0 0 1px rgb(33 18 31/.14)}
+#paper .list b{font-weight:500}#paper .list small{grid-column:2;font-size:14.5px;color:var(--soft)}#paper .list em{grid-row:1;grid-column:3;font-style:normal;font-variant-numeric:tabular-nums}
+#paper .list q{grid-column:2/4;quotes:none;font-size:15px;padding:7px 13px 8px;margin-top:5px;border-radius:14px;background:#efe6e4}
+</style>
+</head>
+<body>
+<main>
+ <div id="stage"></div>
+ <div id="paper"></div>
+ <p class="q-sr" role="status" id="tell"></p>
+</main>
+<div id="more"><p>An example room with indicative New Zealand prices, including GST. Colours vary with light, so check a real sample.</p><p>Everything a client chooses travels in the link. We don’t keep a copy. It’s a record of what they picked, not a signature, a quote or an order.</p><div class="q-acts"><a href="/showrooms/coastal-house/specification/">Open Room finishes</a><a href="/brief/">Ask us for one of your own room</a></div></div>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+<script type="module" src="/sign-off/page.mjs?v=1"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 const hold=document.getElementById('hold'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,low=matchMedia('(pointer:coarse)').matches||innerWidth<760,asked=new URLSearchParams(location.search)
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2
 const HULLS=[['Pearl',0xf3ede4,'#efe9e0'],['Silver',0x8b8f92,'#a3a8ab'],['Midnight',0x14263a,'#16283c'],['Deep jade',0x0b5a55,'#0c5b56'],['Kauri bronze',0xa27a58,'#a27a58']]
-const COVERS=[['Oyster',[1,1,1],'#dccfb8','bay-linen'],['Saddle',[.50,.255,.135],'#9a6242','cognac'],['Marine',[.055,.115,.27],'#2b4560','soundings'],['Moss',[.20,.235,.115],'#6f7650',''],['Rose',[.74,.45,.49],'#c08f92','']]
+const COVERS=[['Oyster',[1,1,1],'#dccfb8','bay-linen'],['Saddle',[.50,.255,.135],'#9a6242','cognac'],['Marine',[.055,.115,.27],'#2b4560','soundings'],['Moss',[.20,.235,.115],'#6f7650','moss'],['Rose',[.74,.45,.49],'#c08f92','rose']]
 // Where to stand aboard: eye, what you face, and how wide (on a wide screen, on a tall one). Metres forward of midships, up from the waterline, to starboard.
 const STANDS={deck:{eye:[-10.2,3.2,-2.2],to:[-4,2.3,.6],fov:[50,64],by:.45},inside:{eye:[-4.15,2.42,-.95],to:[-.9,2.30,1.55],fov:[54,66],by:1},helm:{eye:[.95,2.62,.85],to:[3.4,2.2,.8],high:[3.4,2.2,1.12],fov:[58,68],line:[.39,.41],by:1}}
 // In over her stern and through the open doors
@@ -115,4 +115,7 @@ const ready=(async()=>{
  boat=got.boat;boat?.vessel.colour(HULLS[0][1]);scene=got;wake();got.settle();setTimeout(()=>{if(i>0)paint(i);if(c>0)dress(c)},900);return{dock,line:{out:'Tap the hull, or step aboard.',inside:'Tap the sofa.',helm:'Turn the wheel.',deck:'Step inside.'}[where]}
 })()
 ui=quiet({name:'Boat designer',more:['#more'],wait:ready});ready.catch(e=>console.warn('Shown as a picture',e))
-if(asked.has('debug'))window.boat={go,paint,dress,lamps,tap,aim,stands:STANDS,get where(){return where},get trip(){return trip},get scene(){return scene},get m(){return m},look(o){Object.assign(view,o)},set(o){if('az'in o)az=o.az;if('el'in o)el=o.el;if('far'in o)far=o.far;if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch;if('wheel'in o)wheel=o.wheel;if('hold'in o)held=o.hold;if('turn'in o)view.turn=o.turn}}
+// The boat as it stands, in a link: its paint, its covers and where you are
+const here=()=>{const q=[];if(hull)q.push('hull='+encodeURIComponent(HULLS[hull][0]));if(cover)q.push('palette='+COVERS[cover][3]);if(where!=='out')q.push('view='+where);return location.origin+'/architecture/yacht/'+(q.length?'?'+q.join('&'):'')}
+document.getElementById('share').onclick=async e=>{const b=e.currentTarget,was='Copy a link to this boat';try{await navigator.clipboard.writeText(here());b.textContent='Copied'}catch{history.replaceState(null,'',here());b.textContent='It’s in the address bar'}setTimeout(()=>{b.textContent=was},2200)}
+if(asked.has('debug'))window.boat={go,here,paint,dress,lamps,tap,aim,stands:STANDS,get where(){return where},get trip(){return trip},get scene(){return scene},get m(){return m},look(o){Object.assign(view,o)},set(o){if('az'in o)az=o.az;if('el'in o)el=o.el;if('far'in o)far=o.far;if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch;if('wheel'in o)wheel=o.wheel;if('hold'in o)held=o.hold;if('turn'in o)view.turn=o.turn}}
