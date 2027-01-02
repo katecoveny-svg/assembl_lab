@@ -6,8 +6,8 @@ html,body{height:100%;overflow:hidden;background:#c9d9e4;color:var(--ink);font:5
 button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:none;padding:0;cursor:pointer}
 :focus-visible{outline:2.5px solid var(--plum);outline-offset:3px}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#stage{position:fixed;inset:0;background:#c9d9e4 url(pictures/lawn-wide.webp?v=1) center/cover no-repeat;user-select:none;-webkit-user-select:none}
-@media (max-aspect-ratio:4/5){#stage{background-image:url(pictures/lawn-tall.webp?v=1)}}
+#stage{position:fixed;inset:0;background:#c9d9e4 url(pictures/lawn-wide.webp?v=2) center/cover no-repeat;user-select:none;-webkit-user-select:none}
+@media (max-aspect-ratio:4/5){#stage{background-image:url(pictures/lawn-tall.webp?v=2)}}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .7s;cursor:none}
 .live #scene{opacity:1}
 #ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s}

@@ -32,7 +32,7 @@ export class Post {
   frame (draw, still, most = 48) {
     if (!still) { this.n = 0; this.held = false } else if (!this.held) { this.held = true; this.n = 0; [this.base, this.a] = [this.a, this.base] } else if (this.n >= most) return false
     const i = this.n, j = still ? [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5] : [0, 0], a = 2 * Math.PI * halton(i + 1, 5), q = Math.sqrt(halton(i + 1, 7)), r = this.r, l = still ? [Math.cos(a) * q, Math.sin(a) * q] : [0, 0]
-    draw(this.now, j, l); this.weight.value = 1 / (i + 1); this.tNow.value = this.now.texture; this.tOld.value = this.a.texture; r.setRenderTarget(this.b); this.add.render(r); [this.a, this.b] = [this.b, this.a]; this.n++
+    draw(this.now, j, l); this.weight.value = 1 / (most === Infinity ? Math.min(16, i + 1) : i + 1); this.tNow.value = this.now.texture; this.tOld.value = this.a.texture; r.setRenderTarget(this.b); this.add.render(r); [this.a, this.b] = [this.b, this.a]; this.n++
     const k = Math.min(1, Math.max(0, (this.n - 14) / 26)); this.veil.value = still ? k * k * (3 - 2 * k) : 1; this.show(); return true
   }
   show () { const r = this.r; let from = this.veil.value > .5 ? this.a : this.base; for (const g of this.glow) { this.tDown.value = from.texture; this.step.value.set(1.2 / from.width, 1.2 / from.height).multiplyScalar(from.width / g.width * .5); r.setRenderTarget(g); this.down.render(r); from = g } this.tIn.value = this.a.texture; this.tBase.value = this.base.texture; r.setRenderTarget(null); this.out.render(r) }

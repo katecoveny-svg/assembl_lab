@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu'
 import { LAWN, lerp } from './kit.js'
 const D = Math.PI / 180
 export const VIEWS = { garden: { at: [5, LAWN, 16.2], turn: 0, tip: 20.5, far: 18.4, up: 42, low: -.12 }, above: { at: [5, LAWN, 16.6], turn: 0, tip: 78, far: 21, up: 40, low: 0 }, stand: { at: [4.6, 1.02, 12], turn: -6, tip: 2.5, far: 11.5, up: 47, low: -.10 } }
-const TALL = { garden: { at: [5, LAWN, 16.4], turn: 0, tip: 34, far: 36, up: 56, low: .10 }, above: { at: [5, LAWN, 13.6], turn: 0, tip: 84, far: 39, up: 56, low: .10 }, stand: { at: [4.6, 1.0, 12], turn: -6, tip: 2, far: 11, up: 62, low: -.06 } }
+const TALL = { garden: { at: [5, LAWN, 16.4], turn: 0, tip: 27, far: 38.5, up: 56, low: .034 }, above: { at: [5, LAWN, 13.6], turn: 0, tip: 84, far: 39, up: 56, low: .10 }, stand: { at: [4.6, 1.0, 12], turn: -6, tip: 2, far: 11, up: 62, low: -.06 } }
 export class View {
   constructor () { this.cam = new THREE.PerspectiveCamera(40, 1.6, .12, 14000); this.name = 'garden'; this.v = null; this.to = null; this.lean = [0, 0]; this.aspect = 1.6 }
   best (name) { const b = (this.aspect < .8 ? TALL : VIEWS)[name]; return { ...b, at: [...b.at] } }
