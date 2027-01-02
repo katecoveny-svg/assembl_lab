@@ -23,7 +23,7 @@ export async function gather(base,low,issue=''){
  return {...head,light:[new Uint8Array(sky),new Uint8Array(lamp)],top}
 }
 export async function nearby(put,used,sky,{forms,glows=[],light,sky:SM,lamp:LM,hide},{up,glow,hearth,scan,about,spin,standing=[],slow=null},low,pause=()=>{}){
- const made=[],{made:lists,lamps}=await work('small',{forms,light,glows,off:low?.00022:.00012})
+ const made=[],{made:lists,lamps}=await work('small',{forms,light,glows,off:low?.00028:.00018})
  for(const{name,lists:l,index}of lists){const G=new T.BufferGeometry();for(const[n,[a,c,norm]]of Object.entries(l))G.setAttribute(n,new T.BufferAttribute(a,c,norm));G.setIndex(new T.BufferAttribute(index,1));used.push(G);made.push([name,G])}
  // --- what they are made of -----------------------------------------------------------------------------------------------------------------
  const p=up.place,noise=(u,l)=>texture(sky.noise,u).level(l),N=normalize(normalLocal),vw=normalize(cameraPosition.sub(positionWorld)),turn=(v,s)=>vec3(v.x.mul(cos(spin)).sub(v.z.mul(sin(spin)).mul(s)),v.y,v.x.mul(sin(spin)).mul(s).add(v.z.mul(cos(spin)))),V=turn(vw,1)

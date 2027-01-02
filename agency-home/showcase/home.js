@@ -104,7 +104,7 @@ async function open(explicit=false){
  if(low&&dropped()){why='the last visit was dropped while the scene came in';return}
  risky=true;keep()
  try{
-  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=add178b59fc5'),import('./boat.js?v=cb2385ede748')])
+  const[m,{boat}]=await Promise.all([import('./moonrise/moonrise.min.js?v=713be57fcb89'),import('./boat.js?v=cb2385ede748')])
   const s=await m.opening(canvas,low,{at:()=>at??0,boat:()=>boat(low)}),rest=s.settle();if(!s.ready)await rest
   scene=s;s.lost=()=>{fell('the graphics were taken back');scene=null;whole=false;hold.classList.remove('live');wake()};wake()
   await rest;for(const e of document.querySelectorAll('.choose,#trim'))e.hidden=false;measure();wake();setTimeout(safe,4000)

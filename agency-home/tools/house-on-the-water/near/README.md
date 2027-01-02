@@ -6,7 +6,7 @@ People zoom in. At 3.4 times, a mug with a six-sided handle stops being a mug. T
 ## The four ideas
 1. **Send the recipe, not the shape.** A mug is an outline spun round, a handle is a line with a thickness, a leaf is a curve folded along its
    middle. `showcase/moonrise/forms.js` turns those few numbers into a surface in the browser, never further from the real shape than it is told
-   (0.12 mm on a computer, 0.22 mm on a phone, more for what stands further off). Every edge gets a small round, because nothing real has an edge with no width.
+   (0.18 mm on a computer, 0.28 mm on a phone, more for what stands further off: about half a point of the screen at the closest anyone can look). Every edge gets a small round, because nothing real has an edge with no width.
 2. **Trace the light, but only at a few points.** Light changes slowly across a small thing, so each keeps it at a handful of crossings, traced in
    Blender's Cycles with the thing standing in the finished room. The browser reads it smoothly in between. Where a shadow is finer than that, give the
    surface a picture of its light (the table top) or work the shadow out (the spectacles on the book).
