@@ -2,7 +2,7 @@
 //
 // An enquiry is kept first (D1, "assembl-enquiries") and emailed second, so a mail that fails is a mail to send again and never a
 // lost enquiry. The form asks GET /api/enquiries whether mail is getting through. Until one has, and whenever one fails, it opens a
-// draft in the visitor's own email app instead, which is how it worked before. The clock (every half hour) sends what is waiting,
+// draft in the visitor's own email app instead, which is how it worked before. The clock (every ten minutes) sends what is waiting,
 // says hello the first time it can, and deletes anything older than a year, which is what the privacy page promises.
 //
 // Mail needs two things set once in Cloudflare, under Compute > Email Service: assembl.co.nz as a sending domain, and the inbox in

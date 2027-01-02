@@ -17,6 +17,6 @@
   "d1_databases": [{ "binding": "DB", "database_name": "assembl-enquiries", "database_id": "57fe0bf9-c6cd-4931-8245-7db5cce9e4fc" }],
   "send_email": [{ "name": "EMAIL" }],
   "ratelimits": [{ "name": "VISITOR", "namespace_id": "4201", "simple": { "limit": 5, "period": 60 } }],
-  "triggers": { "crons": ["*/30 * * * *"] },
+  "triggers": { "crons": ["*/10 * * * *"] },
   "observability": { "enabled": true }
 }
