@@ -3,7 +3,7 @@
 > Working 3D tools for New Zealand businesses, built by assembl in Tāmaki Makaurau Auckland. They all run in the browser, with nothing to install and no sign-in. assembl makes tools like these for clients.
 
 - Written in lower case: assembl
-- To ask about a project: https://lab.assembl.co.nz/brief/
+- To ask about a project: https://www.assembl.co.nz/#ask
 - About assembl: https://www.assembl.co.nz/llms.txt
 
 ## For your business

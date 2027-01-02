@@ -19,7 +19,7 @@ const offers = [
 ]
 const services = `<section class="services" aria-label="Agency services">
   <p class="service-intro">Based in Aotearoa, we help businesses use customer insight to decide what to build, how to market it and where AI can help.</p>
-  ${offers.map(([key,title,detail,action])=>`<article><h3>${title}</h3><p>${detail}</p><a href="/work/?service=${key}#plan">${action} ↗</a></article>`).join('')}
+  ${offers.map(([key,title,detail,action])=>`<article><h3>${title}</h3><p>${detail}</p><a href="/#ask">${action} ↗</a></article>`).join('')}
   <div class="service-footer"><button type="button" data-service="AI agents">Discuss an AI workflow ↗</button><a href="https://lab.assembl.co.nz/showrooms/grounds/?example=winter">Try the $120,000 outdoor brief ↗</a></div>
 </section>`
 

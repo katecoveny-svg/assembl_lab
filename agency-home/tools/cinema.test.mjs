@@ -226,7 +226,7 @@ const journey=async()=>{
    }
    test(lab.documentElement.scrollWidth<=width+1,'Lab overflow')
    labLink('#services','/catalogue/')
-   labLink('#services','/brief/')
+   labLink('#services','https://www.assembl.co.nz/#ask')
    test(!/\b(?:Ridge House|(?:Marine|Yacht) configurator)\b/i.test(lab.querySelector('main').textContent),'plain Lab names')
    labLink('#yacht','/architecture/yacht/?hero=1')
    const cameras=lab.querySelectorAll('#yacht a[data-camera]')

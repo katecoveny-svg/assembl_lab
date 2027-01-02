@@ -61,7 +61,7 @@ export function nav() {
   return `<header class="lib-nav">
   <div class="lib-nav__in">
     <a class="lib-word" href="/" aria-label="assembl lab, home"><span class="lib-mark">assembl.</span><span class="lib-word__lab">lab</span></a>
-    <a class="lib-btn" href="/brief/">Start a project</a>
+    <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Start a project</a>
   </div>
 </header>`;
 }
@@ -157,7 +157,7 @@ export function llms(data) {
 > Working 3D tools for New Zealand businesses, built by assembl in Tāmaki Makaurau Auckland. They all run in the browser, with nothing to install and no sign-in. assembl makes tools like these for clients.
 
 - Written in lower case: assembl
-- To ask about a project: ${SITE}/brief/
+- To ask about a project: https://www.assembl.co.nz/#ask
 - About assembl: https://www.assembl.co.nz/llms.txt
 
 ${data.groups.map((g) => { const l = data.tools.filter((t) => t.group === g.id); return l.length ? `## ${g.name}\n\n${l.map(line).join('\n')}\n` : ''; }).filter(Boolean).join('\n')}
@@ -175,7 +175,7 @@ ${data.groups.map((g) => { const l = data.tools.filter((t) => t.group === g.id);
 `;
 }
 export function sitemap(data) {
-  const urls = [...new Set(['/', '/catalogue/', '/brief/', ...data.tools.map((t) => t.url)].map(plain))];
+  const urls = [...new Set(['/', '/catalogue/', ...data.tools.map((t) => t.url)].map(plain))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 export const ROBOTS = `# assembl lab: everyone is welcome, search engines and AI assistants alike.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
@@ -185,7 +185,7 @@ const waterfrontCredit = '<p>Auckland waterfront photography adapted from <a hre
 
 const serviceBriefs = () => `<section id="services" class="lab-contact">
       <h2>What would you like to build?</h2>
-      <a class="lib-btn" href="/brief/">Start a project</a>
+      <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Start a project</a>
       <a href="/catalogue/">All tools</a>
     </section>`;
 
@@ -195,7 +195,7 @@ export function close(data, credits = '', homeArrow = '') {
   <div class="lib-close__in">
 ${homeArrow ? serviceBriefs(homeArrow) : `    <h2>What would you like to assembl?</h2>
     <p class="lib-close__p">A sentence is enough to start.</p>
-    <a class="lib-btn" href="/brief/">Start a project</a>`}
+    <a class="lib-btn" href="https://www.assembl.co.nz/#ask">Start a project</a>`}
     <details class="lib-fold"><summary>Data sources</summary>${credits}<p>${data.sources || ''}</p></details>
     <details class="lib-fold"><summary>More from the lab</summary><ul role="list">${credits ? '<li><a href="https://www.assembl.co.nz/">assembl.co.nz</a></li>' : ''}${more}</ul></details>
   </div>
