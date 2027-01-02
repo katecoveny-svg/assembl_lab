@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en-NZ" class="quiet" style="--still:url(/worlds/milford/open.webp?v=4);--tall:url(/worlds/milford/open-tall.webp?v=4)">
+<html lang="en-NZ" class="quiet" style="--still:url(/worlds/milford/open.webp?v=5);--tall:url(/worlds/milford/open-tall.webp?v=5)">
 <head>
 <meta charset="utf-8">
 <script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preload" as="image" href="/worlds/milford/open.webp?v=4" media="(min-aspect-ratio:4/5)" fetchpriority="high">
-<link rel="preload" as="image" href="/worlds/milford/open-tall.webp?v=4" media="(max-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/worlds/milford/open.webp?v=5" media="(min-aspect-ratio:4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="/worlds/milford/open-tall.webp?v=5" media="(max-aspect-ratio:4/5)" fetchpriority="high">
 <title>Fiordland at night | assembl lab</title>
 <meta name="description" content="Interactive 3D Milford Sound (Piopiotahi) bioluminescent fjord in Three.js: Mitre Peak, shader waterfalls, drifting mist, Matariki star dome, and pointer-reactive Noctiluca water wakes.">
 <style>
@@ -186,8 +186,8 @@ html.quiet .q-line{font-size:15px;bottom:calc(max(22px,env(safe-area-inset-botto
   <a href="" id="slow-retry" hidden>Try again</a>
 </div>
 <figure id="still">
-  <template id="still-image"><img src="/worlds/milford/open.webp?v=4" width="1600" height="1000" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon."></template>
-  <noscript><style>#launch{display:none}body:not(.fallback) #still{display:flex}</style><img src="/worlds/milford/open.webp?v=4" width="1600" height="1000" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon."></noscript>
+  <template id="still-image"><img src="/worlds/milford/open.webp?v=5" width="1600" height="1000" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon."></template>
+  <noscript><style>#launch{display:none}body:not(.fallback) #still{display:flex}</style><img src="/worlds/milford/open.webp?v=5" width="1600" height="1000" alt="A boat’s lantern glows on blue, luminous water beneath steep cliffs and a full moon."></noscript>
   <figcaption>
     <small>Fiordland at night · 3D still</small>
     <h1>Piopiotahi / Milford Sound</h1>
@@ -289,8 +289,8 @@ float f(vec2 q){
 }
 vec3 haze(){return mix(vec3(.235,.437,.60),vec3(.82,.815,.785),dawn);}
 vec3 forest(float k,float clump){
-  vec3 base=mix(vec3(.010,.031,.043),vec3(.026,.061,.065),dawn);
-  vec3 sun=mix(vec3(.078,.151,.157),vec3(.247,.316,.149),dawn);
+  vec3 base=mix(vec3(.010,.031,.043),vec3(.030,.072,.073),dawn);
+  vec3 sun=mix(vec3(.078,.151,.157),vec3(.268,.355,.155),dawn);
   return base*(.6+.8*clump)+sun*k;
 }
 vec3 air(vec3 col){
@@ -309,9 +309,12 @@ vec3 air(vec3 col){
   float cloud=f(q*vec2(2.91,1.92)+2.68*layer+vec2(t*.016,0.));
   float wisp=smoothstep(.395,.726,.63*cloud+.37*layer);
   float band=height-3.7-9.3*(layer-.4)-4.2*(cloud-.5);
-  float banks=exp(-abs(band)*.39)+.4*exp(-abs(band-6.-7.*layer)*.52);
+  float banks=exp(-abs(band)*.58)+.36*exp(-abs(band-7.-7.*layer)*.81);
+  // Thin cloud trails across the shoulder. Break it up before the saddle.
+  float cap=exp(-abs(height-17.4-3.8*(layer-.5)-1.1*(cloud-.5))*.58);
+  float streamers=smoothstep(.34,.66,.51*cloud+.49*layer)*cap;
   float edge=smoothstep(46.,116.,d);
-  float vapor=mist*edge*((.08+.39*farMix)*low+(.63*banks+.21*low)*wisp);
+  float vapor=mist*edge*((.08+.39*farMix)*low+(.65*banks+.125*low)*wisp+.40*streamers);
   vec3 light=mix(haze(),vec3(1.,.815,.691),dawn*(.36+farMix*.57));
   return mix(col,light,1.-exp(-vapor*1.48));
 }
@@ -429,7 +432,11 @@ function ridge(z,points,relief,lip){
     // Broken arêtes, not a continuous straight line between profile landmarks.
     const chipped=.48-Math.abs(vnoise(x*.51,z)-.46)*1.92;
     const skyline=(fbm(x*.213,z)-.49)*1.16+.31*chipped+.21*(vnoise(x*1.17,z)-.5);
-    const high=h+1+skyline*Math.min(far?3.7:near?3.9:2.95,Math.max(0,h*.17));
+    // On the lower edge of each forested spur, break up the straight
+    // horizon with stands of different heights. Leave waterfall lips alone.
+    const fringe=lip&&h>0&&h<15&&Math.abs(x-lip.x)>3.6
+      ? .14+.41*vnoise(x*1.53,z)+.28*(hash2(i,z)-.5) : 0;
+    const high=h+1+fringe+(z===-29 ? .60 : 1)*skyline*Math.min(far?3.7:near?3.9:2.95,Math.max(0,h*.17));
     const spur=fbm(x*.048,z+.84)-.46;
     const shelf=fbm(x*.052,z)*5;
     for(let l=0;l<=rows;l++){
@@ -442,6 +449,18 @@ function ridge(z,points,relief,lip){
       const ribs=4.7*(vnoise(u*.15+z,y*.091)-.5)+2.1*(vnoise(u*.26,y*.21+z)-.5);
       const buttress=near?0:(.26+v*.74)*(spur*8.+(far ? 8. : 4.)*cleft);
       let depth=z+relief*(shelf+buttress+5.6*cleft+1.28*seam+rough*.56-4.7*v+ribs*(near ? .36 : far ? .69 : .89));
+      // The high face drops behind an oblique, wooded spur. Tilt the open
+      // slabs towards the channel and break them at a few steep joint planes.
+      if(lip){
+        const side=z===-29 ? -1 : 1;
+        const along=x-side*.41*y+1.28*(vnoise(x*.23,y*.18)-.5);
+        const shoulder=Math.max(0,1-Math.abs((along*side-13.4)*.13));
+        const breakAt=y-4.5-.53*side*x-1.72*spur;
+        const toe=Math.max(0,Math.min(1,.52-breakAt*.29));
+        const ribs=1-Math.abs(vnoise(along*.36,z+.034*y)-.52)*2;
+        const block=2.8*Math.abs(vnoise(along*.117+z,y*.048)-.42);
+        depth+=toe*shoulder*(3.+3.1*ribs)+1.78*ribs+block-.98;
+      }
       // Shape a sheer, recessed face directly under the cascade.
       if(lip){
         const r=Math.min(1,Math.max(0,1.31-Math.abs(x-lip.x-channel(lip,1-y/lip.h))/3.3));
@@ -452,6 +471,26 @@ function ridge(z,points,relief,lip){
       pos.setXYZ(k,x+.15*rough,y,depth);
     }
   }
+  // Bake a soft horizon at each point in the rock mesh. Sample towards
+  // the sun in metres, converting back to the local uneven grid at every
+  // step. A shadow in the high notch must also appear in the reflection.
+  // The first UV channel is otherwise unused on these untextured cliffs.
+  const uv=geo.attributes.uv;
+  for(let k=0;k<pos.count;k++){
+    const i=k%columns,x=pos.getX(k),y=pos.getY(k),d=pos.getZ(k);
+    let occlusion=0;
+    for(const step of [1,3,7,14,22]){
+      if(i+step>=columns)break;
+      const j=i+step,dx=pos.getX(j)-x;
+      const height=pos.getY(j)+1,ray=y+dx*.61;
+      if(ray>=height-1||height<=0)continue;
+      const at=rows*(1-(ray+1)/height);
+      const a=Math.min(rows-1,Math.max(0,Math.floor(at))),lo=a*columns+j;
+      const wall=pos.getZ(lo)+(pos.getZ(lo+columns)-pos.getZ(lo))*(at-a);
+      occlusion=Math.max(occlusion,(wall-d-.12-dx*.09)/(.48+.38*dx));
+    }
+    uv.setX(k,Math.min(1,occlusion));
+  }
   geo.computeVertexNormals();
   if(lip)falls.push(lip);
   // Break the treeline with overlapping, feathered sprays. Their colours
@@ -459,98 +498,109 @@ function ridge(z,points,relief,lip){
   if(near){
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),y=pos.getY(i),depth=pos.getZ(i);
-      if(y<.28||y>18||Math.abs(x)>46||rng()<(nearPhone ? .64 : .41))continue;
+      if(y<.39||y>18||Math.abs(x)>46||rng()<(nearPhone ? .67 : .445))continue;
       const patch=vnoise(x*.27+z,y*.29);
       if(patch+geo.attributes.normal.getY(i)*.29<.23+y*.018)continue;
       const stand=vnoise(x*.79+depth*.27,y*.62);
-      const height=(.15+.46*rng())*(.41+.65*patch+1.19*stand*stand);
-      const spread=1.04+1.12*patch-.45*stand;
+      const shelter=.58+.42*Math.min(1,y*.42);
+      const height=shelter*(.15+.46*rng())*(.41+.65*patch+1.19*stand*stand);
+      const spread=1.32+1.32*patch-.37*stand;
       const offset=(rng()-.5)*.29,lean=(rng()-.5)*.47,level=(rng()-.5)*.26;
 
       const k=cover.length/3;
       for(let v=0;v<2;v++)for(let u=0;u<2;u++){
-        cover.push(x+offset+(u-.5+lean*v)*height*spread,y+level+height*(v*1.94-.57),depth+.045);
+        cover.push(x+offset+(u-.5+lean*v)*height*spread,y+level+height*(v*1.67-.47),depth+.045+(u-.5)*height*lean);
         tint.push(u,v);
       }
       edges.push(k,k+1,k+2,k+1,k+3,k+2);
     }
-    // Wind-shaped emergent trees break up the canopy. These tapered woody
-    // forks and overlapping fans share the understory's geometry and draw.
+    // The exposed side of the beech forks towards the water. Neighbouring
+    // trees fill the gaps below the flatter, more ragged emergent shelves.
+    // Taper each stem in a plane perpendicular to its axis, including limbs
+    // which reach out nearly horizontally.
     function stem(a,b,w){
       const k=cover.length/3;
-      const sides=w>.063?4:3;
-      for(const [p,r] of [[a,w],[b,w*.52]]){
-        for(let j=0;j<sides;j++){
-          const angle=j*2*Math.PI/sides;
-          cover.push(p.x+r*Math.cos(angle),p.y,p.z+r*Math.sin(angle));
+      const axis=b.clone().sub(a).normalize();
+      const across=new THREE.Vector3(axis.y,-axis.x,0).normalize();
+      const back=axis.clone().cross(across);
+      for(const [p,r] of [[a,w],[b,w*.59]]){
+        for(let j=0;j<3;j++){
+          const angle=j*2*Math.PI/3;
+          const q=p.clone().addScaledVector(across,r*Math.cos(angle)).addScaledVector(back,r*Math.sin(angle));
+          cover.push(q.x,q.y,q.z);
           tint.push(-1,0);
         }
       }
-      for(let j=0;j<sides;j++){
-        const lo=k+j,hi=k+(j+1)%sides;
-        edges.push(lo,hi,lo+sides,hi,hi+sides,lo+sides);
+      for(let j=0;j<3;j++){
+        const lo=k+j,hi=k+(j+1)%3;
+        edges.push(lo,hi,lo+3,hi,hi+3,lo+3);
       }
     }
-    function spray(x,y,d,w,h){
+    function spray(x,y,d,w,h,pitch){
       const k=cover.length/3;
+      const twist=(rng()-.5)*w*.81;
       for(let v=0;v<2;v++)for(let u=0;u<2;u++){
-        cover.push(x+(u-.5)*w,y+(v-.44)*h,d+(u-.5)*.14*w);
+        cover.push(x+(u-.5)*w,y+(v-.44)*h+(u-.5)*pitch,d+(u-.5)*twist);
         tint.push(u,v);
       }
       edges.push(k,k+1,k+2,k+1,k+3,k+2);
     }
     const grove=z===8
-      ? [[-39,2.8],[-35,2.3],[-33.7,1.25],[-31.65,2.95],[-30.7,1.75],[-28.2,1.5],
-         [-27.4,2.25],[-25.8,1.06],[-23.2,1.28],[-22.1,2.45],[-21.4,1.37],[-18.4,1.65],[-17.25,.75]]
-      : [[17.9,.8],[19.25,1.38],[21.7,2.86],[22.35,1.49],[23,2.17],[26.2,1.4],
-         [27.55,2.58],[28.7,1.55],[30.6,2.12],[32.1,3.19],[34.5,1.98],[37,2.6],[41,1.5]];
+      ? [[-39,2.8],[-35,2.3],[-33.7,1.25],[-31.65,3.22],[-30.3,2.21],[-28.2,1.5],
+         [-27.4,2.25],[-25.8,1.06],[-23.5,1.96],[-22.83,2.36],[-21.8,1.26],[-18.4,.71],[-17.25,.56]]
+      : [[17.9,.71],[19.25,1.31],[21.7,2.94],[22.35,1.74],[23.9,2.49],[26.2,1.4],
+         [27.55,2.81],[28.7,1.55],[30.6,2.12],[32.1,3.19],[34.5,1.98],[37,2.6],[41,1.5]];
     seed=5637+z;
+    const foot=x=>new THREE.Vector3().fromBufferAttribute(pos,Math.round((x-left)*(columns-1)/width));
     for(const [root,h] of grove){
-      const j=Math.round((root-left)*(columns-1)/width);
-      const a=new THREE.Vector3().fromBufferAttribute(pos,j);
+      const a=foot(root);
+      const out=-Math.sign(root);
       a.y-=.12;
-      const lean=(rng()-.5)*h*.55;
-      const b=a.clone().add(new THREE.Vector3(.53*lean,(.25+.16*rng())*h,.06));
-      stem(a,b,h*.036);
+      const lean=out*(.09+.52*rng());
+      const move=(p,x,y,z)=>p.clone().add(new THREE.Vector3(x*h,y*h,z*h));
+      const crook=move(a,lean*.45,.23,.04);
+      const b=move(a,lean*.32,.39+.09*rng(),.08);
+      stem(a,crook,h*.044);
+      stem(crook,b,h*.032);
       for(let i=0;i<5;i++){
-        const angle=i*2.39+root;
-        const reach=(.09+.41*i/4)*h;
-        const c=b.clone().add(new THREE.Vector3(lean*.5+Math.cos(angle)*reach,
-          (.66-.10*i+.21*rng())*h,Math.sin(angle)*reach));
-        const fork=b.clone().lerp(c,.55);
-        fork.x+=(rng()-.5)*.15*h;
-        stem(b,fork,h*.022);
-        stem(fork,c,h*.015);
-        const lower=fork.clone().add(new THREE.Vector3(
-          Math.sin(angle)*.23*h,(.09+.14*rng())*h,-Math.cos(angle)*.22*h));
-        stem(fork,lower,h*.011);
-        spray(lower.x,lower.y,lower.z,(.25+.31*rng())*h,(.24+.22*rng())*h);
-        for(let m=0;m<4;m++){
-          const side=(rng()-.5)*.29;
-          spray(c.x+h*side,c.y+h*(rng()*.19-.04),c.z+(rng()-.5)*.22*h,
-            h*(.23+.41*rng()),h*(.27+.32*rng()));
+        const side=out*(i%2?-1:1);
+        const run=side*(.07+.09*i+.15*rng());
+        const rise=.58-.089*i+.13*rng();
+        const fork=move(b,run*.55+.12*lean,rise*(.27+.36*rng()),(rng()-.43)*.34);
+        const crown=move(b,lean+run,rise,(rng()-.34)*.56);
+        stem(b,fork,h*.023);
+        stem(fork,crown,h*.013);
+        const spur=move(fork,side*(.13+.24*rng()),.08+.17*rng(),.18);
+        stem(fork,spur,h*.012);
+        // Frond-like tiers interlock in plan. The top of an exposed tree
+        // grows broad and shallow, with daylight below its spreading limbs.
+        const span=.46+.32*rng();
+        const tilt=out*(.19*rng()-.16);
+        for(let m=0;m<6;m++){
+          const tip=m<2?spur:crown;
+          const distance=m<2?m*.39-.13:(m-3.5)*.255;
+          const w=span*(.31+.51*rng());
+          const p=move(tip,distance*span,distance*tilt+.065*rng()-.089*Math.abs(distance),(rng()-.5)*.3);
+          spray(p.x,p.y,p.z,w*h,h*(.11+.2*rng()),h*(tilt*w+(rng()-.5)*.105));
         }
       }
-      // Short, offset neighbours root in the same shoreline surface. Keep
-      // openings between groups for glimpses of the rocks beyond.
-      const count=h<1.2?1:h<2?2:3;
-      for(let i=0;i<count;i++){
-        const side=i%2===0?-1:1;
-        const off=side*(.31+.23*rng()+i*.11)*h;
-        const anchor=Math.round((root+off-left)*(columns-1)/width);
-        const foot=new THREE.Vector3().fromBufferAttribute(pos,anchor);
-        if(foot.y<.18)continue;
-        foot.y-=.09;
-        const size=h*(.27+.42*rng());
-        const knot=foot.clone().add(new THREE.Vector3(.24*side*size,.38*size,.11));
-        stem(foot,knot,.034*size);
+      // Lower, rounded cohorts replace the exposed stems at the forest
+      // floor. Always root them in the actual displaced rock.
+      for(let j=0;j<3;j++){
+        const side=(j%2?-1:1)*out;
+        const low=foot(root+side*(.23+.23*rng()+j*.14)*h);
+        if(low.y<.3)continue;
+        low.y-=.09;
+        const size=h*(.28+.38*rng());
+        const knot=low.clone().add(new THREE.Vector3(.24*side*size,.38*size,.11));
+        stem(low,knot,.034*size);
         for(let m=0;m<2;m++){
           const end=knot.clone().add(new THREE.Vector3((m-.4)*size*.48,
-            size*(.35+.39*rng()),size*(rng()-.5)*.34));
+            size*(.28+.38*rng()),size*(rng()-.5)*.34));
           stem(knot,end,.021*size);
           for(let n=0;n<3;n++){
             spray(end.x+size*(rng()-.5)*.47,end.y+size*(rng()-.5)*.35,end.z,
-              size*(.41+.66*rng()),size*(.38+.49*rng()));
+              size*(.63+.65*rng()),size*(.31+.39*rng()),size*(rng()-.5)*.23);
           }
         }
       }
@@ -562,23 +612,28 @@ function ridge(z,points,relief,lip){
     surface(wood,`
       void main(){
         if(st.x<0.){
-          gl_FragColor=vec4(air(mix(vec3(.018,.031,.038),vec3(.106,.086,.065),dawn)),1.);
+          float bark=.51+.74*n(p.xy*14.+p.z);
+          gl_FragColor=vec4(air(bark*mix(vec3(.022,.035,.04),vec3(.182,.159,.118),dawn)),1.);
           return;
         }
-        // A layered broadleaf crown. Break the edge with leaf sprays, light
-        // the side facing open water and keep the lower canopy in shade.
-        vec2 d=(st-.5)*vec2(2.03,1.89);
-        float b=f(p.xy*vec2(9.,12.)+p.z*2.);
-        float l=f(p.xy*vec2(32.,42.)+p.z);
-        vec2 offset=d+vec2(.09*sin(7.*st.y+p.z),.1);
-        float profile=dot(offset,offset)+.24*max(0.,d.y);
-        if(profile>.48+.92*(b-.45)+.77*(l-.5))discard;
+        // A scalloped upper edge and loose hanging growth beneath it.
+        // Resolve small leaf highlights into larger sprays at distance.
+        float px=max(fwidth(p.x),fwidth(p.y));
+        vec2 d=(st-.5)*vec2(2.07,1.91);
+        vec2 q=p.xy+vec2(.56,.18)*p.z;
+        float b=f(q*vec2(6.,11.));
+        float l=mix(f(q*vec2(23.,38.)),b,smoothstep(.028,.105,px));
+        vec2 offset=d+vec2(.085*sin(7.*st.y+p.z),.03);
+        float profile=dot(offset,offset)+.34*max(0.,-d.y);
+        if(profile>.54+1.04*(b-.48)+.64*(l-.5))discard;
         float clump=f(p.xy*1.54+p.z*.24);
-        float light=f(p.xy*.56+p.z*.13);
-        float openSky=smoothstep(-.5,.95,d.y-.44*sign(p.x)*d.x+.61*(b-.5));
-        float leaf=.25+1.48*smoothstep(.31,.82,l);
-        float k=(.29+b)*leaf*(.14+openSky)*(.28+clump)*(.27+light);
-        vec3 col=forest(.035+k,clump)*(.59+.84*light);
+        float light=f(p.xy*vec2(.46,.74)+p.z*.13);
+        float openSky=smoothstep(-.53,.87,d.y-.46*sign(p.x)*d.x+.83*(b-.5));
+        float leaf=.38+1.15*smoothstep(.24,.74,l);
+        float sun=smoothstep(.19,.77,light+.19*(clump-.4))*(.52+.42*smoothstep(.25,4.,p.y));
+        float k=(.33+b)*leaf*(.18+openSky)*(.41+clump)*(.28+.85*sun);
+        vec3 col=forest(.05+k,clump)*(.70+.42*sun);
+        col+=dawn*vec3(.13,.08,.013)*sun*openSky*max(0.,b-.31);
         gl_FragColor=vec4(air(col),1.);
       }`,{},`
         float gust=.62*sin(.63*t+.57*p.x+.29*p.z)+.38*sin(1.73*t+.94*p.z);
@@ -590,45 +645,81 @@ function ridge(z,points,relief,lip){
     void main(){
       vec3 facet=normalize(cross(dFdx(p),dFdy(p)));
       vec3 N=normalize(mix(facet,gl_FrontFacing?slope:-slope,.86));
-      // Project rock down the fall line. A second direction cuts across
-      // the gullies so the fractures follow the mountain, not the screen.
-      vec2 q=vec2(p.x-clamp(p.x*.065,-1.,1.)*p.y*.29+.21*p.z,p.y-.11*p.x);
-      float px=max(fwidth(q.x),fwidth(q.y));
-      float folds=f(q*vec2(.48,.153)+p.z*.061);
-      float seams=f(q*vec2(4.18,.76)+folds*vec2(4.7,2.2));
-      float chips=f(vec2(q.x*3.32+q.y*5.38,q.y*2.7)+1.88*seams);
-      float grain=mix(f(q*22.+p.z),.5,smoothstep(.045,.15,px));
-      float cleft=abs(seams-.41);
-      float spur=smoothstep(.014,.227,cleft);
-      float rib=.6*seams+.4*chips;
-      N=normalize(N+vec3(1.46*(seams-.49),1.18*(chips-.49),grain*.29-.136));
-      float light=smoothstep(-.29,.89,dot(N,normalize(vec3(.86,.63,-.27))));
-      float shadow=.19+.81*smoothstep(.19,.74,folds+.21*N.y);
-      float crest=smoothstep(12.,34.,p.y+4.*folds-3.*seams);
-      float rift=(1.-smoothstep(.014,.12,cleft))*(1.-smoothstep(.08,.23,px));
-      float stone=(.13+.96*rib+.28*grain+.19*spur)*(1.-.48*rift);
-      float rock=stone*shadow*(.21+.88*light);
-      vec3 col=mix(vec3(.023,.046,.074),vec3(.062,.09,.125),dawn);
-      col+=rock*mix(vec3(.157,.219,.293),vec3(.354,.349,.325),dawn);
-      // The lip catches more sky than the recessed buttresses beneath it.
-      float rim=smoothstep(.72,1.,st.y)*(.25+light)*(.39+.9*rib)*crest;
-      col+=mix(vec3(.037,.06,.092),vec3(.204,.103,.041),dawn)*rim;
-      // Cold snow hangs in the gullies, with a wind-scoured rock spine.
-      float uphill=clamp(N.y,-.53,.8);
-      float shelter=1.-smoothstep(.012,.22,cleft);
-      float line=p.y+5.9*uphill+5.3*folds+6.*chips+4.7*shelter-4.2*seams;
-      float snow=smoothstep(29.2,35.,line)*smoothstep(18.,28.,p.y);
-      vec3 ice=mix(vec3(.33,.477,.661),vec3(.83,.817,.853),dawn);
-      col=mix(col,ice*(.31+.44*light+.18*shadow)*(.61+.79*chips),snow);
-      col+=dawn*vec3(.46,.214,.086)*crest*(rock+.37*snow*light);
-      float clump=f(p.xy*1.54+p.z*.24);
-      float leaf=f(p.xy*vec2(13.,17.)+p.z*2.1);
-      float shoulder=smoothstep(-14.,-7.,-abs(p.x+23.))*(1.-smoothstep(-27.,-14.,p.z));
-      float low=1.-smoothstep(5.,18.,p.y+7.*seams-5.*folds-3.*shoulder);
-      float grove=smoothstep(.19,.58,low*.74+.34*N.y+.61*(clump-.55)+.46*(leaf-.44));
-      grove=max(grove,smoothstep(-2.,7.,p.z)*low*(.43+.43*folds));
-      float crown=(.13+.77*light)*(.21+clump)*(.11+1.15*leaf)*(.32+grain);
-      col=mix(col,forest(crown,clump),grove);
+      // The open face of Rahotu has two families of joints. Long rain
+      // channels split the ledges. The intersecting planes are world-fixed.
+      float side=clamp(p.x*.105,-1.,1.);
+      vec2 face=vec2(p.x-.29*side*p.y+.075*p.z,p.y+.04*p.z);
+      float px=max(fwidth(face.x),fwidth(face.y));
+      float folds=f(face*vec2(.33,.113)+p.z*.04);
+      float slip=n(face*.85+31.)+.4*n(face*2.3);
+      vec2 q=face+vec2((folds-.5)*1.26+.16*slip,folds-.5);
+      float seams=f(q*vec2(1.26,.14));
+      float layers=f(vec2(q.y*.86+q.x*.56,q.x*.17)+slip*.27);
+      float chips=f(q*vec2(7.3,2.4)+layers*.61);
+      float detail=1.-smoothstep(.053,.21,px);
+      float grain=mix(.5,n(face*18.7+chips*.86),detail);
+      // Fine recesses in wet slate, iron-stained ledges and slivers of
+      // pale stone. Let the smaller cracks disappear below a pixel.
+      float crack=abs(.66*seams+.34*chips-.46);
+      float fissure=1.-smoothstep(.006,.035+px*.12,crack);
+      float joint=abs(layers+.1*chips-.59);
+      float stepEdge=1.-smoothstep(.013,.057+px*.15,joint);
+      float ribs=.51*seams+.24*layers+.25*chips;
+      float shear=seams-.5+.4*(chips-.5);
+      N=normalize(N+vec3(1.38*shear,.77*(layers-.5)+.68*(chips-.5),.22*(grain-.5)));
+      float sun=dot(N,normalize(vec3(.96,.55,.12)));
+      float light=smoothstep(.025,.93,sun);
+      float shadow=1.-.88*smoothstep(.03,.96,st.x);
+      float skyLight=clamp(.54+.34*N.y+.65*(folds-.5)-.22*st.x,.08,1.);
+      float stone=(.36+.78*ribs+.31*grain)*(1.-.36*fissure)*(1.-.28*stepEdge);
+      float rock=stone*(.48*skyLight+.88*light*shadow);
+      float crest=smoothstep(13.,28.,p.y+3.*layers-2.*seams);
+      float rim=crest*smoothstep(.62,.99,st.y+.09*(chips-.5));
+      vec3 cold=mix(vec3(.104,.168,.226),vec3(.325,.37,.434),dawn);
+      vec3 direct=mix(vec3(.143,.218,.317),vec3(.72,.57,.40),dawn);
+      vec3 col=mix(vec3(.016,.036,.064),vec3(.037,.061,.097),dawn);
+      col+=cold*stone*(.12+.52*skyLight);
+      col+=direct*light*shadow*stone*(.11+.24*crest+1.09*rim);
+      col+=dawn*vec3(.21,.093,.014)*layers*rock*crest;
+      // Damp, sky-facing silver seams catch low light between scree runs.
+      col+=cold*max(0.,N.y*.51+.42)*stepEdge*skyLight*(.09+.34*chips);
+      // Broken traces of snow on high ledges. Keep steep walls scoured.
+      float ice=smoothstep(31.6,34.1,p.y+5.1*N.y+4.2*(chips-.33)+2.6*(layers-.5));
+      col=mix(col,cold*(.7+.59*skyLight)+direct*.48*light*shadow,ice*.79);
+      // Rainforest occupies a connected lower shoulder. Slabs and narrow
+      // gullies cut through it all the way to the water. Let the shape of
+      // the spur set the upper edge, so the treeline never forms a band.
+      // The wall is a height field in XY. Project in that plane so a
+      // near-vertical fold in depth cannot stretch a whole tree into a streak.
+      vec2 slopeUV=p.xy+vec2(.085*folds,.064*chips);
+      float clump=f(slopeUV*1.72);
+      float slopeToe=exp(-abs(p.x+30.-.18*p.y)*.105);
+      float apron=exp(-abs(p.x+10.+.42*p.y)*.23);
+      float line=14.1+6.9*slopeToe+2.3*apron+1.5*side+6.*(folds-.5)+3.6*(clump-.5);
+      float low=1.-smoothstep(line-2.4,line+1.3,p.y);
+      float damp=1.-smoothstep(.0,.14,abs(seams-.39));
+      float ribBreak=f(vec2(face.x*.44,p.y*.064)+clump*.31);
+      float slab=smoothstep(.49,.69,.49*seams+.51*ribBreak+.062*st.x);
+      float cover=low-1.07*slab-.32*damp+.23*N.y+.63*(clump-.47);
+      // Break up the canopy into lit and shaded crowns, with smaller
+      // foliage than the trees on the near shore. Sample at rest positions.
+      vec2 canopy=slopeUV*vec2(3.2,3.1)+vec2(layers,clump)*.41;
+      float top=.65*n(canopy)+.35*n(2.11*canopy);
+      float leaf=mix(.5,n(canopy*3.28),detail);
+      float behind=n(canopy+vec2(.41,.68));
+      float twig=top*.59+leaf*.41;
+      float grove=smoothstep(.41,.64,cover+.44*(twig-.49));
+      grove=max(grove,smoothstep(-2.,7.,p.z)*low*(.52+.48*folds));
+      // Sky reaches successive stands differently. Keep a cool, continuous
+      // mass in shade and let the fine crowns catch light at its margins.
+      float exposure=smoothstep(.25,.76,.54*folds+.29*ribBreak+.17*layers);
+      float standLight=(.36+.67*clump)*(.47+.72*exposure);
+      float lit=.30+.66*smoothstep(-.18,.54,top-behind+.69*(leaf-.5));
+      float crown=standLight*(.21+twig)*lit*(.27+.33*skyLight+.68*light*shadow);
+      crown*=.72+.33*smoothstep(.04,.32,leaf-.38*top);
+      vec3 leaves=forest(crown,clump)*(.75+.45*top);
+      leaves+=dawn*vec3(.033,.027,.005)*lit*standLight*light*shadow;
+      col=mix(col,leaves,grove);
       float wet=1.-smoothstep(.02,.62,p.y-.16*seams);
       float stones=1.-smoothstep(.23,.64,p.y-.58*chips);
       col=mix(col,vec3(.031,.047,.06)+rock*vec3(.18,.20,.22),stones*.75);
@@ -644,8 +735,8 @@ ridge(-96,[[-158,34],[-83,29],[-49,28],[-33,19],[-24,21],[-15,18],[-11,14],[-6,1
 ridge(-62,[[-105,42],[-48,22],[-32,18],[-22,12],[-16,11],[-11,7],[-6,6],[-2,6.4],[3,3],[8,1.9],[16,-1],[24,-2]],1.55);
 ridge(-53,[[-6,-2],[3,1],[9,1.6],[13,4],[18,4.6],[21,7],[24,7.5],[28,13],[33,14],[40,21],[48,23],[58,24],[74,35],[126,40]],1.38);
 // Three overlapping shoulders below Rahotu's short summit ridge.
-ridge(-29,[[-102,36],[-65,25],[-50,22],[-43,21],[-37,18],[-34,18.9],[-32,19.4],[-29.5,22.8],[-27.9,25.3],[-26.3,25.15],[-24.9,25.9],[-22.4,28.9],[-20.8,29.75],[-19.6,29.3],[-17.4,27.4],[-15.5,25.15],[-13.8,21.6],[-12.7,17.8],[-10.5,15.7],[-9,14.9],[-6.7,10.3],[-4.6,8.7],[-2,6.35],[.5,3.2],[3,-1]],1.27,{x:-21.8,z:-21.6,h:18.3,w:5.25,bend:.77,ledge:.64});
-ridge(-19,[[7,-1],[10,1.3],[12,3.1],[15,3.4],[16.8,5.5],[19.6,7.8],[21,8.35],[22.7,10.5],[24,12],[28,13.7],[30,17.7],[34,19.2],[37,21],[41,19],[50,30],[59,27],[72,36],[111,39]],1.42,{x:22.4,z:-12.4,h:7.14,w:5.72,bend:-1.14,ledge:.39});
+ridge(-29,[[-102,36],[-65,25],[-50,22],[-43,21],[-37,17.6],[-35.8,17.3],[-33.5,19.1],[-32.4,19.0],[-30.9,20.6],[-29.7,22.7],[-28.4,23.4],[-27.2,23.1],[-26.7,22.9],[-24.5,25.6],[-23.5,26.1],[-21.4,29.8],[-20.8,30.4],[-20,30.0],[-19.3,30.6],[-18.5,30.25],[-18,29.25],[-17.3,29.2],[-16.3,27.0],[-15,25.8],[-13,22.3],[-11.6,20.8],[-10.2,16.9],[-8.8,16.3],[-7.2,13.7],[-5.2,11.7],[-4.2,9.3],[-1.9,7.4],[.1,2.2],[3,-1]],1.27,{x:-21.8,z:-21.6,h:18.3,w:5.25,bend:.77,ledge:.64});
+ridge(-19,[[7,-1],[10,1.3],[12,3.1],[15,3.4],[16.8,5.5],[19.6,7.8],[21,8.35],[22.7,10.5],[24,12.8],[26.6,17.6],[27.4,18.1],[29.3,20.7],[31,20.4],[32.3,20.6],[35,23.5],[37.6,23.9],[39.4,23],[42,21.6],[46,27],[50,30],[59,27],[72,36],[111,39]],1.42,{x:22.4,z:-12.4,h:7.14,w:5.72,bend:-1.14,ledge:.39});
 // A rocky point, a shallow saddle and a smaller outcrop across the channel.
 ridge(8,[[-90,35],[-54,24],[-38,15],[-34,10.3],[-31,7.8],[-29,7.4],[-27.5,7.9],[-26.3,6.4],[-25.6,4.6],[-23.8,3.6],[-22,4.2],[-20.6,3.4],[-19.6,1.5],[-18.1,1.3],[-16.4,.28],[-15.1,-.3],[-11,-1]],1.35);
 ridge(16,[[13,-1],[16,-.18],[17.8,.57],[18.7,1.4],[20.1,.7],[21.5,2.3],[23,2.8],[24.3,2.6],[26.3,5.4],[28.2,6.25],[29.1,7.9],[31.7,13],[36,16],[43,22],[58,26],[92,38]],1.17);
@@ -1110,7 +1201,7 @@ btnRec.addEventListener('click', () => {
 const pace=sharpness({full:Math.min(devicePixelRatio,2),card:cardWork(renderer),onChange:()=>{resize();dirty=true}});
 function resize(){
   camera.aspect=innerWidth/innerHeight;
-  camera.fov=camera.aspect<1 ? Math.min(69,44/camera.aspect) : 44;
+  camera.fov=camera.aspect<1 ? Math.min(77,44/camera.aspect) : 44;
   camera.updateProjectionMatrix();
   // The screen's own ratio up to two; a phone keeps its smaller budget.
   pace.limit(Math.min(devicePixelRatio,2,Math.sqrt((isPhone()?2300000:5300000)/(innerWidth*innerHeight))));
