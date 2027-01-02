@@ -16,7 +16,7 @@ export class Sun {
   look (q, s) { q.c.position.copy(q.mid).addScaledVector(s, q.deep * .5); q.c.up.set(0, Math.abs(s.y) > .98 ? 0 : 1, Math.abs(s.y) > .98 ? -1 : 0); q.c.lookAt(q.mid); q.c.updateMatrixWorld(); const gl = this.r.coordinateSystem === THREE.WebGLCoordinateSystem, m = q.m.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, gl ? .5 : 1, gl ? .5 : 0, 0, 0, 0, 1); m.multiply(q.c.projectionMatrix).multiply(q.c.matrixWorldInverse) }
   aim (a, b) {
     // a point on the sun's face, a quarter of a degree out at most, and rather more for the haze round it
-    const s = SUN.clone(), u = new THREE.Vector3(SUN.z, 0, -SUN.x).normalize(), v = u.clone().cross(s); s.addScaledVector(u, a * .0074).addScaledVector(v, b * .0074).normalize(); this.look(this.near, s); this.look(this.far, s) }
+    const s = SUN.clone(), u = new THREE.Vector3(SUN.z, 0, -SUN.x).normalize(), v = u.clone().cross(s); s.addScaledVector(u, a * .0074).addScaledVector(v, b * .0074).normalize(); this.look(this.near, s); if (this.old !== false) this.look(this.far, SUN) }
   // one more place in the sky, and how bright it is there
   part (i, n, sky) { const g = .7548776662466927, h = .5698402909980532, a = 2 * Math.PI * ((i + 1) * g % 1), y = .035 + .965 * ((.5 + (i + 1) * h) % 1), s = Math.sqrt(1 - y * y), d = new THREE.Vector3(s * Math.cos(a), y, s * Math.sin(a)); U.way.value.copy(d); const c = sky(d); U.sky.value.set(c[0] * 2 * .965, c[1] * 2 * .965, c[2] * 2 * .965); this.look(this.dome, d); this.draw(this.dome, this.scene) }
   draw (q, scene) { const r = this.r, t = r.getRenderTarget(), a = r.autoClear; r.autoClear = true; r.setRenderTarget(q.t); r.render(scene, q.c); r.setRenderTarget(t); r.autoClear = a }
@@ -28,4 +28,24 @@ export class Sun {
     return Fn(() => { const a = this.one(this.near, pos, nor, lift, U.sun, lift * .6, taps), b = this.one(this.far, pos, nor, lift * 6, U.sun, .12, 1), e = max(abs(a.p.x.sub(.5)), abs(a.p.y.sub(.5))), f = max(abs(b.p.x.sub(.5)), abs(b.p.y.sub(.5))); return mix(a.v, mix(b.v, float(1), smoothstep(.47, .495, f)), smoothstep(.455, .49, e)) })() }
   // and whether it can see the piece of sky we are looking from just now
   open (pos, nor, { lift = .02, taps = 1 } = {}) { return Fn(() => { const a = this.one(this.dome, pos, nor, lift, U.way, lift * .8, taps), e = max(max(abs(a.p.x.sub(.5)), abs(a.p.y.sub(.5))), abs(a.p.z.sub(.5))); return mix(a.v, float(1), smoothstep(.485, .497, e)) })() }
+}
+
+// Mature trees on the sunny boundary. The extra trunks stay behind the
+// fence. Their crowns enter the near shadow batch even when the camera is
+// turned away, so overlapping sprays shade the actual grass, beds and deck.
+// Use the existing kānuka meshes, atlas and instanced draw calls.
+export function shelter (f) {
+  const stand = [
+    // x, ground, z, height, spread, rotation, species, age marker
+    [-9.5, -.40, 12.7, 10.6, 3.05, 2.1, 1, -99],
+    [-8.6, -.40, 19.8, 10.3, 3.01, 5.9, 0, -99],
+    [-9.7, -.40, 23.1, 8.5, 2.48, 4.5, 3, -99],
+    [-8.3, -.40, 29.8, 12.7, 3.44, 1.0, 2, -99],
+    [-6.9, -.40, 32.3, 10.4, 3.20, 2.2, 1, -99]
+  ]
+  const rows = new Float32Array(f.old.length + 8 * stand.length)
+  stand.forEach((row, i) => rows.set(row, 8 * i))
+  rows.set(f.old, stand.length * 8)
+  f.old = rows
+  f.meta.old += stand.length
 }
