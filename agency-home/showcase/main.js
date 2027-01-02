@@ -9,7 +9,7 @@ import { createToolMoments } from './world/tool-embed.js?v=20261215r96';   // [t
 import { createCoast } from './world/coast-study.js?v=sun3';
 import { createViewControls } from './world/view-controls.js?v=orbit2';
 import { opening, slowOpening } from './world/first-light.js?v=inlet5';
-import { contact } from './world/brief.js?v=agency6';
+import { contact } from './world/brief.js?v=agency7';
 import { walk, reduced, returning } from './entry.js?v=ps7';
 import {createChapters} from './world/chapters.js?v=ps7'
 const BEATS=originalBeats.map(b=>({...b,...({
