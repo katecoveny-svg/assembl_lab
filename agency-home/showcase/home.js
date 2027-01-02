@@ -6,12 +6,13 @@ import {closer} from './closer.js?v=1'
 import {listen} from './click.js?v=2'
 import {sceneSharpness} from '/shared/sharp/sharp.mjs?v=1'
 import {peek} from './peek.js?v=3'
-import {contact} from './world/brief.js?v=work11'
+import {contact} from './world/brief.js?v=work12'
 const $=id=>document.getElementById(id),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 contact(()=>$('ask').scrollIntoView({block:'start'}))
 const offer=$('offer')
 $('services').onclick=()=>{offer.showModal();offer.scrollTop=0}
 offer.querySelector('.close').onclick=()=>offer.close()
+for(const a of offer.querySelectorAll('a[href^="#"]'))a.onclick=()=>offer.close()
 if(location.hash==='#what')$('services').click()
 
 const journey=$('intro'),hold=journey.querySelector('.hold'),canvas=$('threshold'),arrival=journey.querySelector('.arrival'),stops=[...journey.querySelectorAll('.stop')],sheet=$('useful'),end=$('last'),body=document.body

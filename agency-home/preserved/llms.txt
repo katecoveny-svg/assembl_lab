@@ -1,6 +1,6 @@
 # assembl
 
-> assembl makes working 3D and assistant tools for New Zealand businesses, from Tāmaki Makaurau Auckland: 3D showrooms, product configurators, instant quotes, 3D home tours, assistants that draft replies for a person to approve, and campaigns people can touch.
+> assembl is a full-service agentic agency for New Zealand businesses, in Tāmaki Makaurau Auckland. It does strategy and campaigns, builds AI agents that prepare work for a person to approve, sets sites up so AI assistants can read them, and makes 3D showrooms, configurators, instant quotes and home tours.
 
 - Founder: Kate Hudson
 - Location: Tāmaki Makaurau Auckland, Aotearoa New Zealand; works with clients throughout New Zealand
