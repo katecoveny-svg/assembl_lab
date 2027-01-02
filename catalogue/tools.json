@@ -123,7 +123,7 @@
   {
    "slug": "playable-ad",
    "title": "Playable ad",
-   "promise": "Turn your product photos into an ad people can touch.",
+   "promise": "Turn your product photos into an ad people can pour paint on.",
    "group": "business",
    "url": "/playable-ad/",
    "also": [],
@@ -148,7 +148,7 @@
    "compact": "/lab/ui/tiles/playable-ad-s.webp",
    "poster_w": 1600,
    "poster_h": 1000,
-   "alt": "Three ads for the same boat in three sizes, the middle one half wiped from pearl to navy"
+   "alt": "Three ads for the same boat in three sizes, the middle one with red paint running over a pearl hull"
   },
   {
    "slug": "summer-house",

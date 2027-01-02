@@ -10,7 +10,7 @@
 
 - [Enquiry assistant](https://lab.assembl.co.nz/assistant/): It reads the enquiry, builds what they asked for and drafts your reply.
 - [Client sign-off](https://lab.assembl.co.nz/sign-off/): Your client picks the finishes. Their answers come back to you.
-- [Playable ad](https://lab.assembl.co.nz/playable-ad/): Turn your product photos into an ad people can touch.
+- [Playable ad](https://lab.assembl.co.nz/playable-ad/): Turn your product photos into an ad people can pour paint on.
 
 ## Gardens and pools
 
