@@ -15,6 +15,8 @@ export async function onRequest({ request, next, env }) {
     return Response.redirect(new URL('/catalogue/', url), 302);
   }
 
+  // one enquiry form, on the homepage: the lab's own (to 2 January 2027) sends its old links there
+  if (/^\/brief(\/|\/index\.html)?$/.test(url.pathname)) return Response.redirect('https://www.assembl.co.nz/#ask', 302);
   // a tool that has been taken off: its old links open the plan it was a view of
   if (/^\/nothing-made-up(\/|$)/.test(url.pathname)) return Response.redirect(new URL('/plan-studio/twins/drop/', url), 302);
   // the first version of the coastal room, with its panels: its old links open the room you can touch

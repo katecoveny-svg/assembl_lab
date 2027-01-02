@@ -125,7 +125,7 @@ body[data-scene=pool] h1{position:absolute;width:1px;height:1px;padding:0;margin
     <a href="?scene=launch" data-place="launch">Wānaka</a>
   </nav>
   <aside>
-    <a id="plan" aria-label="Build a brief" href="https://lab.assembl.co.nz/brief/?sector=outdoor&amp;need=options#plan">Build a brief ↗</a>
+    <a id="plan" aria-label="Build a brief" href="https://www.assembl.co.nz/#ask">Build a brief ↗</a>
     <a href="https://lab.assembl.co.nz/">Lab <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <button id="frame" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
   </aside>
@@ -336,7 +336,6 @@ async function openScene(){
     const world=next.world=await createSummer({canvas,low:matchMedia('(pointer:coarse)').matches,reduced:reduced.matches})
     if(ticket!==serial){discard(next);return}
     world.restore(state)
-    $('plan').href='https://lab.assembl.co.nz/brief/?sector='+(id==='pool'?'outdoor':'marine')+'&need=options#plan'
     world.resize(stage.clientWidth,stage.clientHeight)
     clock=impulse=0
     world.render(0,1/30,0)

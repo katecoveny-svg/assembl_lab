@@ -80,7 +80,7 @@ test('under the journey is one wall of big, sharp pictures, each with its name o
 test('it ends where it began: the evening again behind one question, with a picture of the same view for when it can not be drawn', () => {
   const last = html.match(/<footer class="lib-close"[\s\S]*?<\/footer>/)[0];
   assert.match(last, /What would you like to assembl\?/);
-  assert.ok(hrefs(last).includes('/brief/'));
+  assert.ok(hrefs(last).includes('https://www.assembl.co.nz/#ask'));
   assert.match(last, /<picture class="still">[\s\S]*last-tall\.webp[\s\S]*last-wide\.webp/);
   assert.match(js, /sea\?0:at/);
   // The licences are on the page still.
@@ -138,4 +138,16 @@ test('everything the homepage offers opens something you can use', () => {
   const home = read('agency-home/showcase/tools.html'), list = home.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0]; assert.equal(hrefs(list).length, 6);
   for (const u of hrefs(list)) { assert.ok(u.startsWith('https://lab.assembl.co.nz/'), u); assert.ok(resolves(root.pathname, u.replace('https://lab.assembl.co.nz', '').replace(/&amp;/g, '&')), u); }
   assert.match(home, /Design reviews\.[\s\S]{0,260}href="https:\/\/lab\.assembl\.co\.nz\/sign-off\/"/);
+});
+test('there is one enquiry form, on the homepage, and every way in leads to it', async () => {
+  const ask = 'https://www.assembl.co.nz/#ask', { onRequest } = await import('../../functions/_middleware.js');
+  for (const u of ['/brief/', '/brief', '/brief/index.html', '/brief/?service=pitch#plan']) {
+    const r = await onRequest({ request: new Request('https://lab.assembl.co.nz' + u), next: () => new Response('the old page'), env: {} });
+    assert.equal(r.status, 302, u); assert.equal(r.headers.get('location'), ask, u);
+  }
+  for (const f of ['index.html', 'catalogue/index.html', 'assistant/index.html', 'sign-off/index.html', 'playable-ad/index.html']) { assert.ok(hrefs(read(f)).includes(ask), f); assert.doesNotMatch(read(f), /href="\/brief\//, f); }
+  const work = read('agency-home/preserved/work/index.html'); assert.ok(hrefs(work).includes('/#ask')); assert.doesNotMatch(work, /<textarea|mailto:/);
+  assert.match(read('agency-home/showcase/tools.html'), /id="ask"/);
+  // They all land below a whole 3D scene, so the picture behind the form has to come first for them.
+  assert.match(read('agency-home/showcase/tools.html'), /5-wide\.webp[^\n]*<\/picture>\n\s*<script>[^\n]*ask\|contact\|enquire[^\n]*loading='eager'/); assert.ok(hrefs(read('agency-home/preserved/404.html')).includes('/#ask'));
 });
