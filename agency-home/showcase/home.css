@@ -45,7 +45,7 @@ body.roam .journey{touch-action:pan-y}
 .arrival{position:relative;z-index:2;height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(98px,13.4svh) var(--edge) 0;font-size:clamp(16px,1.2vw,20px);opacity:var(--fade,1);pointer-events:none}
 h1{font-size:min(6.9vw,11.4svh);letter-spacing:-.052em;line-height:1}
 h1 span{white-space:nowrap}
-.arrival p{margin-top:clamp(12px,2svh,22px);max-width:56ch;line-height:1.45;text-wrap:balance}
+.arrival p{margin-top:clamp(12px,2svh,22px);max-width:52ch;font-size:clamp(18px,1.6vw,27px);line-height:1.38;letter-spacing:-.014em;text-wrap:balance}
 .arrival a,.arrival button{pointer-events:auto}
 #services{display:inline-flex;align-items:center;gap:.5em;min-height:44px;margin-top:.35em;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
 .go{position:absolute;left:50%;translate:-50% 0;bottom:var(--base);display:inline-flex;gap:.7em;align-items:center;min-height:48px;padding:0 1.35em;border-radius:99px;background:var(--key);box-shadow:var(--up);color:var(--ink);font-size:clamp(16px,1.15vw,19px);letter-spacing:-.012em;transition:box-shadow .16s,color .2s}
