@@ -138,11 +138,11 @@ test('everything the homepage offers opens something you can use', () => {
   const home = read('agency-home/showcase/tools.html'), list = home.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0]; assert.equal(hrefs(list).length, 7);
   for (const u of hrefs(list)) { assert.ok(u.startsWith('https://lab.assembl.co.nz/'), u); assert.ok(resolves(root.pathname, u.replace('https://lab.assembl.co.nz', '').replace(/&amp;/g, '&')), u); }
   assert.match(list, /href="https:\/\/lab\.assembl\.co\.nz\/sign-off\/"/);
-  // Kate, 2 January 2027: a full-service agentic agency, not a 3D studio. The first thing said, the first stop and the first line of the list all say so.
+  // Kate, 2 January 2027: a full-service agentic agency, not a 3D studio. Strategy leads, and AI is meant in general: never one product called AI agents.
   const text = m => m[1].replace(/<[^>]+>/g, ''), arrival = text(home.match(/<h1[\s\S]*?<\/h1>\s*<p>([\s\S]*?)<\/p>/));
   for (const w of ['agentic agency', 'Strategy', 'campaigns', 'AI', '3D']) assert.ok(arrival.includes(w), w);
-  assert.deepEqual([...home.matchAll(/<div class="say"><h2[^>]*>([^<]*)</g)].map(m => m[1]), ['Agentic AI.', '3D showrooms.', 'Strategy.', 'Campaigns.']);
-  assert.deepEqual([...list.matchAll(/<strong>([^<]*)</g)].slice(0, 2).map(m => m[1]), ['Agentic AI', 'Campaigns']);
+  assert.deepEqual([...home.matchAll(/<div class="say"><h2[^>]*>([^<]*)</g)].map(m => m[1]), ['Strategy.', '3D showrooms.', 'Agentic AI.', 'Campaigns.']);
+  assert.deepEqual([...list.matchAll(/<strong>([^<]*)</g)].slice(0, 2).map(m => m[1]), ['Campaigns', 'Agentic AI']);
   assert.doesNotMatch(home, /\bAssembl\b/);
 });
 test('there is one enquiry form, on the homepage, and every way in leads to it', async () => {
