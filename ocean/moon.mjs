@@ -10,7 +10,7 @@ export const moon={
 
 const vertex=`
   attribute vec3 tissue;
-  varying vec3 P,world,misc;
+  varying vec3 P,N,world,misc;
   varying vec2 tex;
   uniform float elapsed,current,drive;
   uniform float pulse;
@@ -24,7 +24,7 @@ const vertex=`
     float lift=max(0.,-p.y);
     // The crown leads the bell margin. A short power stroke draws the
     // fringe in. On relaxation the tissue and oral arms follow with delay.
-    float contract=pow(.5+.5*sin(f-r*1.06-lift*2.7+.14*sin(8.*a)),2.16);
+    float contract=pow(.5+.5*sin(f-r*1.06-lift*2.7+.14*sin(8.*a)*min(1.,r*3.)),2.16);
     float wave=sin(a*4.+t*1.73-3.*r);
     p.y+=.017*wave*r*r+.013*sin(16.*a-f)*r*r*r*r;
     p.xz*=1.+.024*sin(a*5.-t*.76)*r*r;
@@ -46,10 +46,11 @@ const vertex=`
     }
     world=(modelMatrix*vec4(p,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+    N=mat3(modelMatrix)*normal;
     P=p;tex=uv;misc=tissue;
   }`
 const fragment=`
-  varying vec3 P,world,misc;
+  varying vec3 P,N,world,misc;
   varying vec2 tex;
   uniform sampler2D behind,occlusion;
   uniform vec2 viewport;
@@ -64,12 +65,19 @@ const fragment=`
     vec2 f=fract(p),q=floor(p);f=f*f*(3.-2.*f);
     return mix(mix(hash(q),hash(q+vec2(1.,0.)),f.x),mix(hash(q+vec2(0.,1.)),hash(q+1.),f.x),f.y);
   }
-  float thread(float d,float size){return 1.-smoothstep(size,size+max(.00001,fwidth(d)),abs(d));}
+  // A line thinner than a point of the screen gets fainter. It never dots.
+  // step_ is how far the pattern moves in one point, before it is wrapped.
+  float thread(float d,float size,float step_){
+    float w=max(.00001,step_),s=max(size,.7*w);
+    return (1.-smoothstep(s-.5*w,s+w,abs(d)))*sat(.25+size/w);
+  }
   void main(){
     vec2 uv=gl_FragCoord.xy/viewport;
-    vec3 dx=dFdx(world),dy=dFdy(world);
-    vec3 normal=normalize(cross(dx,dy)+1.e-16);
+    // Which way the tissue faces is carried from the shape itself. Worked out
+    // triangle by triangle, a thin fold looks like broken glass.
     vec3 view=normalize(cameraPosition-world);
+    vec3 normal=normalize(N+1.e-16);
+    normal*=dot(normal,view)<0.?-1.:1.;
     float kind=misc.x;
     float q=tex.y;
     float a=tex.x*6.283185;
@@ -95,17 +103,18 @@ const fragment=`
       float edge=smoothstep(.93,.998,q);
       float vein=a*1.27323954+.13*sin(5.*q+3.*a)+.035*sin(8.*a+q*21.);
       float branch=smoothstep(.36,.85,q);
-      float canal=thread(fract(vein+.5)-.5,.007);
+      float across=fwidth(vein);
+      float canal=thread(fract(vein+.5)-.5,.007,across);
       float lumen=abs(fract(vein+.5)-.5)-branch*.237;
-      canal+=.59*thread(lumen,.0045)*branch;
+      canal+=.59*thread(lumen,.0045,across)*branch;
       float tip=abs(lumen)-smoothstep(.63,.96,q)*.119;
-      canal+=.38*thread(tip,.0035)*smoothstep(.63,.82,q);
+      canal+=.38*thread(tip,.0035,across)*smoothstep(.63,.82,q);
       canal*=smoothstep(.12,.36,q);
       float spokes=.5+.5*sin(113.*a+q*9.+3.1*fold);
       float fibre=pow(spokes,5.)*smoothstep(.67,.98,q);
-      float band=thread(q-.973,.006)+.64*thread(q-.929,.002);
+      float band=thread(q-.973,.006,fwidth(q))+.64*thread(q-.929,.002,fwidth(q));
       float spec=pow(glint,57.)*.84+pow(glint,8.)*.36;
-      float spots=smoothstep(.76,.92,mote)*smoothstep(.39,.66,ice);
+      float spots=.34*smoothstep(.7,.95,mote)*smoothstep(.39,.75,ice);
       vec2 shift=(mat3(viewMatrix)*normal).xy*vec2(viewport.y/viewport.x,1.);
       vec2 lookup=uv+shift*(.012+.012*fold)+.0016*(ice-.5);
       vec3 refractColour=texture2D(behind,lookup).rgb;
@@ -121,21 +130,31 @@ const fragment=`
       if(kind<.5)alpha*=.54;
     }else if(kind<2.5){
       // Four horseshoes under the exumbrella, double folded and translucent.
-      float foldLines=.78+.21*sin(q*209.+sin(a*3.)*2.);
-      col=mix(vec3(.555,.253,.413),vec3(1.,.784,.772),sat(.19+.59*foldLines+.51*rim+.12*ice));
+      float pleat=q*209.+sin(a*3.)*2.,fine=1.-smoothstep(.6,2.2,fwidth(pleat));
+      float foldLines=.78+.21*sin(pleat)*fine;
+      col=mix(vec3(.5,.2,.37),vec3(.98,.74,.76),sat(.02+.5*foldLines+.62*pow(1.-abs(dot(view,normal)),1.3)+.12*ice));
       col=mix(col,vec3(.54,.52,.93)+vec3(.35,.34,.18)*foldLines+.22*glow*crest,.81*luminescence);
-      alpha=.56+.27*rim;
+      alpha=(.3+.5*pow(1.-abs(dot(view,normal)),1.3)+.1*(foldLines-.78)+.1*ice)*smoothstep(0.,.05,q)*smoothstep(1.,.95,q);
     }else if(kind<3.5){
       col=mix(vec3(.63,.426,.47),milk,.73+.24*cos(q*8.+misc.z));
       col+=glow*fire*(.45+.7*q);
       alpha=(.68-.5*q)*(.68+.32*ice)+.12*fire;
     }else{
-      float lace=smoothstep(.08,.5,abs(tex.x-.5));
-      float grain=smoothstep(.26,.83,mote);
-      float line=pow(.5+.5*cos(tex.x*47.+q*22.+sin(q*33.)),4.);
-      col=mix(vec3(.39,.51,.61),vec3(.98,.876,.775),sat(.17+.38*lace+.23*rim+.3*grain+.13*line));
-      col+=.18*milk*pow(glint,11.)+glow*fire*(.17+.54*lace+.29*line);
-      alpha=(.18+.28*rim+.25*lace+.18*grain+.12*line)*(1.-.72*smoothstep(.82,1.,q));
+      // An oral arm: a clear ribbon folded along its rib, its two edges
+      // ruffled, thickened and fringed. Seen edge on there is more of it.
+      float out_=abs(tex.x*2.-1.);
+      float turn=pow(1.-abs(dot(view,normal)),1.6);
+      float rib=exp(-out_*out_*46.)*(1.-.6*q);
+      float hem=smoothstep(.8,.97,out_);
+      float comb=q*760.+misc.z*9.,seen=1.-smoothstep(.7,2.4,fwidth(comb));
+      float fringe=mix(.6,pow(.5+.5*sin(comb),2.),seen);
+      float threads=q*24.+out_*15.,clear=1.-smoothstep(.7,2.4,fwidth(threads));
+      float canals=pow(.5+.5*cos(threads),9.)*clear*(1.-hem)*smoothstep(.08,.3,out_);
+      float eggs=smoothstep(.74,.95,mote)*smoothstep(.45,.9,out_);
+      col=mix(vec3(.62,.72,.79),vec3(1.,.925,.865),sat(.3+.5*turn+.42*hem+.3*rib+.2*fold));
+      col=mix(col,vec3(.9,.66,.66),.26*eggs+.16*rib);
+      col+=.3*milk*pow(glint,24.)+glow*fire*(.14+.5*hem+.3*turn+.2*canals);
+      alpha=(.085+.4*turn+.3*hem*(.45+.55*fringe)+.26*rib+.1*canals+.16*eggs)*(1.-smoothstep(.86,1.,q))*smoothstep(0.,.05,q);
     }
     if(texture2D(occlusion,uv).r+1.e-6<gl_FragCoord.z)discard;
     float fog=exp(-max(0.,length(cameraPosition-world)-.52)*.68);
@@ -152,30 +171,39 @@ export function jelly(T,shared,compact,wide=false){
     vertexShader:vertex,fragmentShader:fragment,uniforms,
     transparent:true,depthTest:false,depthWrite:false,side,forceSinglePass:true
   })
-  let pos=[],uv=[],kinds=[],index=[]
+  let pos=[],uv=[],kinds=[],index=[],face=[]
+  // How the surface faces at a point: how it changes a little either way.
+  function facing(sample,u,v,n,m){
+    const e=.3/n,f=.3/m,at=(a,b)=>sample(a,Math.min(1,Math.max(0,b)))
+    const a=at(u+e,v),b=at(u-e,v),c=at(u,v+f),d=at(u,v-f)
+    const x=a.map((w,i)=>w-b[i]),y=c.map((w,i)=>w-d[i])
+    const o=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...o)
+    return l>1e-14?o.map(w=>w/l):[0,1,0]
+  }
   function grid(n,m,kind,seed,sample){
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
       const k=pos.length/3,u=i/n,v=j/m
-      pos.push(...sample(u,v));uv.push(u,v);kinds.push(kind,0,seed)
+      pos.push(...sample(u,v));face.push(...facing(sample,u,v,n,m));uv.push(u,v);kinds.push(kind,0,seed)
       if(i*j)index.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
     }
   }
   function finish(order,side){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setAttribute('normal',new T.Float32BufferAttribute(face,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     geo.setAttribute('tissue',new T.Float32BufferAttribute(kinds,3))
     geo.setIndex(index)
     const mesh=new T.Mesh(geo,surface(side))
     mesh.renderOrder=order;mesh.frustumCulled=false
-    root.add(mesh);pos=[];uv=[];kinds=[];index=[]
+    root.add(mesh);pos=[];uv=[];kinds=[];index=[];face=[]
     return mesh
   }
-  const nx=wide?64:compact?80:160,ny=wide?12:compact?18:34
+  const nx=wide?80:compact?224:288,ny=wide?14:compact?22:40
   function bell(u,v){
     const a=u*TAU,b=v*1.565,lobe=cos(a*16)
     const r=.5*sin(b)*(1.+.027*pow(v,6)*lobe+.012*sin(7*a)*v*v)
-    return [r*cos(a),.251*cos(b)+.018*lobe*pow(v,4)+.006*sin(4*a)*v-.027,r*sin(a)]
+    return [r*cos(a),.251*cos(b)+.018*lobe*pow(v,4)+.006*sin(4*a)*v*v-.027,r*sin(a)]
   }
   // Interior bell surface faces away from the lens. Render tissues between
   // the two shells, without sorting individual glints in screen space.
@@ -191,24 +219,37 @@ export function jelly(T,shared,compact,wide=false){
     })
   }
   finish(3)
+  // Four arms. Each is a ribbon that hangs from the mouth, folded along its
+  // rib. Its edges are longer than its rib, so they have to ruffle.
+  const waves=wide?5:compact?7.5:8.5
   for(let i=0;i<4;i++){
-    const phi=i*PI*.5+.48
-    for(let j=0;j<2;j++)grid(wide?4:compact?6:12,wide?23:compact?36:68,4,phi,(u,v)=>{
-      const d=u*2-1,theta=phi+sin(v*4.3+phi)*.58+2.75*v+j*.93
-      const size=(.67+.33*sin(v*PI))*(1.-.75*v**7)
-      const spread=(.055+.042*v)*size*d
-      const frill=d*d*sin(v*61+phi+j*3.4+1.4*d)
-      const arc=.044+.088*v+.04*sin(v*10+phi)*v+.023*frill
-      const reach=(.52+.043*sin(phi*4.7))*(.91+j*.11)
-      return [cos(phi)*arc+cos(theta)*spread,.155-v*reach+.021*frill,sin(phi)*arc+sin(theta)*spread]
-    })
+    const phi=i*PI*.5+.48,ex=cos(phi),ez=sin(phi)
+    for(let j=0;j<(wide?1:2);j++){
+      const wider=j?.56:1,way=phi+j*1.9
+      grid(wide?6:compact?12:20,wide?40:compact?104:176,4,way,(u,v)=>{
+        const d=u*2-1,o=Math.abs(d),side=d<0?-1:1
+        const turn=(j?.9:0)+.75*sin(v*2.6+phi)+.5*v
+        // across the ribbon, and out of its face
+        const ax=-ez*cos(turn)+ex*sin(turn),az=ex*cos(turn)+ez*sin(turn)
+        const fx=ez*sin(turn)+ex*cos(turn),fz=-ex*sin(turn)+ez*cos(turn)
+        const w=wider*(.016+.062*pow(sin(PI*pow(Math.min(1,v*.97+.03),.62)),.8))*(1-.45*v)
+        const shut=.95-.5*v
+        const swell=pow(o,1.5)*w*(.36+.12*sin(v*19+way*3+side))*Math.min(1,v*3.4)
+        const beat=v*TAU*waves*(j?1.27:1)+way+side*1.1+.9*sin(v*13+way+side*2)
+        const ruffle=swell*(sin(beat)+.3*sin(beat*1.73+way)),curl=swell*.24*cos(beat)
+        const rib=.022+.1*v*v+.045*v+.02*sin(v*5+phi)*v
+        const reach=(.5+.045*sin(phi*4.7))*(1-.12*j)
+        const across=d*w*cos(shut)+side*curl,outward=o*w*sin(shut)+ruffle
+        return [ex*rib+ax*across+fx*outward,.15-v*reach+.16*ruffle,ez*rib+az*across+fz*outward]
+      })
+    }
   }
   finish(2)
   const count=wide?68:compact?106:212
   for(let i=0;i<count;i++){
     const a=i/count*TAU,base=bell(i/count,1),l=.077+.08*(.5+.5*cos(14.46*i))+.029*sin(i*5.2)
-    grid(1,wide?4:compact?5:8,3,a,(u,v)=>{
-      const w=(u-.5)*.004*(1.-v*.58)
+    grid(1,wide?5:compact?14:22,3,a,(u,v)=>{
+      const w=(u-.5)*.0034*(1.-v*.72)
       const r=.019*sin(v*3.4)+.007*v*sin(8*v+13*a)
       return [base[0]+cos(a)*r+w*sin(a),base[1]-l*v,base[2]+sin(a)*r-w*cos(a)]
     })
