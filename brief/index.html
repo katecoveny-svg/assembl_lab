@@ -76,8 +76,8 @@ button[hidden]{display:none}
 <div>
 <label for="pitch">Tell us what you have in mind</label>
 <textarea id="pitch" rows="7" autocomplete="off" maxlength="1200" placeholder="A few sentences about your idea and who it’s for." aria-describedby="note"></textarea>
-<div class="actions"><a class="send" id="email" href="mailto:assembl@assembl.co.nz">Open email draft ↗</a><button type="button" hidden id="copy">Copy text</button></div>
-<p class="note" id="note">You’ll review the email before sending it to <a href="mailto:assembl@assembl.co.nz">assembl@assembl.co.nz</a>. This page doesn’t save your draft.</p>
+<div class="actions"><a class="send" id="email" href="mailto:assemblnz@outlook.com">Open email draft ↗</a><button type="button" hidden id="copy">Copy text</button></div>
+<p class="note" id="note">You’ll review the email before sending it to <a href="mailto:assemblnz@outlook.com">assemblnz@outlook.com</a>. This page doesn’t save your draft.</p>
 <noscript>Copy your text before opening your email app.</noscript>
 <p id="status" role="status"></p>
 </div>
@@ -97,10 +97,10 @@ button[hidden]{display:none}
  if(prompt)el('prompt').textContent=prompt
  const input=el('pitch'),status=el('status'),copy=el('copy'),email=el('email')
  const update=()=>{
-   const body=input.value.trim(),url='mailto:assembl@assembl.co.nz?subject=Project%20enquiry&body='+encodeURIComponent(body)
+   const body=input.value.trim(),url='mailto:assemblnz@outlook.com?subject=Project%20enquiry&body='+encodeURIComponent(body)
    copy.disabled=!body
    status.textContent=url.length>1900?'Copy your text and paste it into the email. This draft is too long for some email apps.':''
-   email.href=url.length>1900?'mailto:assembl@assembl.co.nz?subject=Project%20enquiry':url
+   email.href=url.length>1900?'mailto:assemblnz@outlook.com?subject=Project%20enquiry':url
  }
  copy.hidden=false
  copy.onclick=async()=>{
