@@ -620,7 +620,7 @@ for (const img of document.querySelectorAll('img[data-shot]')) {
 // the close: "What should we assembl?" — the chosen chips go into the email the button opens
 {
   const chips = [...document.querySelectorAll('.pick-chip')], btn = document.getElementById('start-btn');
-  const base = 'mailto:assembl@assembl.co.nz?subject=Start%20a%20project';
+  const base = 'mailto:assemblnz@outlook.com?subject=Start%20a%20project';
   const sync = () => {
     const picked = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent.trim());
     btn.href = picked.length ? `${base}&body=${encodeURIComponent(`We'd like you to assembl: ${picked.join(', ')}.\n\n`)}` : base;

@@ -208,7 +208,7 @@ const journey=async()=>{
    q('#ask-text').value='Test only · Tāmaki Makaurau & 3D'
    q('#ask').requestSubmit()
    const body=q('#copy-body').value
-   test(new URL(q('#mail-link').href).pathname==='assembl@assembl.co.nz','legacy enquiry recipient')
+   test(new URL(q('#mail-link').href).pathname==='assemblnz@outlook.com','legacy enquiry recipient')
    test(q('#draft').open&&body.includes('an architectural walkthrough'),'project intent')
    test(body.includes('Tāmaki Makaurau & 3D'),'NZ email accents')
    test(new URL(q('#mail-link').href).searchParams.get('body')===body,'draft encoding')
