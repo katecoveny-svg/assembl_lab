@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-NZ" style="--still:url(/ocean/open.webp?v=1);--tall:url(/ocean/open-tall.webp?v=1)">
+<html lang="en-NZ" style="--still:url(/ocean/open.webp?v=2);--tall:url(/ocean/open-tall.webp?v=2)">
 <head>
 <script>if(location.search.length>1)document.documentElement.style.removeProperty('--still'),document.documentElement.style.removeProperty('--tall')</script>
 <meta charset="utf-8">
@@ -228,11 +228,11 @@
   const p=new URLSearchParams(location.search),mode=p.get('mode')
   const shore=mode!=='reef'&&(mode==='shore'||mode==='film'||p.has('at'))
   const modules=shore?['./shore.mjs?v=sharp1','../waitemata-tides/tide.js','../waitemata-tides/watch.js?v=water3','../waitemata-tides/gauge.js?v=windows2']:
-    ['./explore.mjs?v=sharp1','./reef-scene.mjs?v=shoal7','./reef-world.mjs?v=tidelight3','./moon.mjs?v=shoal6']
+    ['./explore.mjs?v=arms1','./reef-scene.mjs?v=arms1','./reef-world.mjs?v=tidelight3','./moon.mjs?v=arms5']
   if(!shore&&p.get('still')!=='1')modules.push('/lab/v3/r187/three.mjs')
   // Static preload links can become HTTP Link headers, which Chrome can
   // process before the import map. Schedule them here after the map.
-  modules.unshift('./enter.mjs?v=sharp1','./modes.mjs?v=4')
+  modules.unshift('./enter.mjs?v=arms1','./modes.mjs?v=4')
   for(const href of modules){
     const link=document.createElement('link')
     link.rel='modulepreload';link.href=href
@@ -359,7 +359,7 @@ html.quiet #scene,html.quiet #c{position:fixed!important;inset:0!important;width
     <a href="../waitemata-tides/tables/">Auckland tide tables ↗</a>
   </section>
 </noscript>
-<script type="module" src="enter.mjs?v=sharp1"></script>
+<script type="module" src="enter.mjs?v=arms1"></script>
 <script type="module" src="../shared/design/clip.mjs"></script>
 <script type="module" src="/showrooms/shared/return.mjs"></script>
 <script type="module">
@@ -367,7 +367,7 @@ if(document.documentElement.classList.contains('quiet')){
 const {quiet}=await import('/shared/quiet/quiet.mjs?v=2')
 const $=s=>document.querySelector(s),links=document.createElement('div');links.className='q-links';links.innerHTML='<a href="/waitemata-tides/">Tides on a real beach</a><a href="?mode=shore">The shore study</a>'
 const up=new Promise(ok=>{const t=setInterval(()=>{if(document.querySelectorAll('#swimmers button').length>2&&!$('#dive').hidden){clearInterval(t);ok()}},150)})
-const q=quiet({name:'Hauraki Gulf reef',line:'Tap a fish to swim with it.',about:'An illustrative reef, drawn live in your browser. The fish are modelled and where they swim is made up.',wait:up.then(()=>({more:['#games',links],dock:[...document.querySelectorAll('#swimmers button')].map(b=>({label:b.getAttribute('aria-label')||b.textContent.trim(),pic:'/ocean/dock-'+(b.id||b.dataset.id||b.textContent.trim().toLowerCase().replace(/[^a-z]+/g,'-'))+'.webp?v=1',go:()=>b.click(),is:()=>b.getAttribute('aria-pressed')==='true'}))}))})
+const q=quiet({name:'Hauraki Gulf reef',line:'Tap a fish to swim with it.',about:'An illustrative reef, drawn live in your browser. The fish are modelled and where they swim is made up.',wait:up.then(()=>({more:['#games',links],dock:[...document.querySelectorAll('#swimmers button')].map(b=>({label:b.getAttribute('aria-label')||b.textContent.trim(),pic:'/ocean/dock-'+(b.id||b.dataset.id||b.textContent.trim().toLowerCase().replace(/[^a-z]+/g,'-'))+'.webp?v=2',go:()=>b.click(),is:()=>b.getAttribute('aria-pressed')==='true'}))}))})
 }
 </script>
 </body>
