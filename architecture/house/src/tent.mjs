@@ -121,7 +121,7 @@ function forestFloor(s,sites,fireX,fireZ){
   return material
 }
 
-export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting}){
+export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting,invalidate}){
   const {width:w,length:d,height:h,projection:p,deck}=s
   const {front:f,back,deckWidth:b,loftDepth:l,loftWidth:q,heightAt,axis,tail}=g
   const half=w/2, radius=z=>half*taper(z,d)
@@ -489,7 +489,7 @@ export function drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell
     slot(1,far+.15,far+.38,.24,.72)
     slot(1,far-1.53,far-1.27,.16,.79)
   }
-  const {living,lx,lz}=loungeSuite({add,rod,room,s,cream,black,finish,radius,heightAt,loftDepth:l})
+  const {living,lx,lz}=loungeSuite({add,rod,room,s,cream,black,finish,radius,heightAt,loftDepth:l,invalidate})
   diningSuite({add,room,cream,s})
   for(const side of [-1,1])add(new T.CylinderGeometry(.102,.102,.007,48),white,.715*side,2.875,-l/2)
   // Mitre each course against both raking edges. Batch the boards in one draw.

@@ -22,7 +22,7 @@
     if (tent) document.documentElement.classList.add('tent-house')
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=95632fafef04' : 'src/app.mjs?v=tentwind1'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=4e93dbb99323' : 'src/app.mjs?v=tentwind1'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed

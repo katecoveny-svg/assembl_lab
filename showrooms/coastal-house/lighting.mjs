@@ -113,8 +113,12 @@ const chunk=/* glsl */`
       secondary*=mix(vec3(1.),mix(vec3(.94,.94,.93),vec3(1.33,1.41,1.47),aperture),day);
     #endif
   #endif
+  // A rounded edge thinner than a point of the screen would catch the whole window in one
+  // pixel and nothing in the next: a dashed white line. Spread it over what it covers.
+  float turning=length(fwidth(normalize(vNormal)));
   reflectedLight.indirectDiffuse *= mix(vec3(1.),secondary,blend);
   reflectedLight.indirectSpecular += (1.-smoothstep(-.03,.37,point.z))*reflected;
+  reflectedLight.indirectSpecular /= 1.+24.*turning*turning;
 }
 `
 function grid(bytes,x,y,z){
@@ -135,7 +139,7 @@ export function lighting(scene,invalidate,embedded=false){
     const metal=m.metalness>.19
     const gallery=m.userData.gallery
     const floor=m.userData.spec===1
-    const fabric=m.isMeshPhysicalMaterial&&m.bumpMap&&m.sheen>0
+    const fabric=m.isMeshPhysicalMaterial&&(m.bumpMap||m.userData.cloth)&&m.sheen>0
     const detail=embedded?'#define COASTAL_DAYLIGHT\n'
       +(floor?'#define COASTAL_OAK_FLOOR\n':'')+(fabric?'#define COASTAL_FABRIC\n':''):''
     m.customProgramCacheKey=()=>key+'-coastal-irradiance'+(metal?'-metal':'')+(gallery?'-gallery':'')+detail

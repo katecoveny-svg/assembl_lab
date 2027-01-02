@@ -3,43 +3,10 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {oak,jute} from './loft.mjs?v=linen5'
+import {close} from '../../../shared/close-up/cloth.mjs?v=1'
 const {sin,cos,PI,min,max,abs,exp}=Math
 const v=(...args)=>new T.Vector3(...args)
 const named=(mesh,name)=>{mesh.name=name;return mesh}
-
-// Generate a tile of fine pebbled grain. Two nearest distances give a
-// fine recessed network between softly rounded, irregular leather cells.
-// The same linear data drives the albedo, relief and specular roughness.
-let pebble
-function grain(){
-  if(pebble)return pebble
-  const size=256,grid=48,bytes=new Uint8Array(size*size*4)
-  let seed=812
-  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-  const dots=Float32Array.from({length:grid*grid*2},()=>.08+random()*.84)
-  for(let j=0,k=0;j<size;j++)for(let i=0;i<size;i++){
-    const x=i/size*grid,y=j/size*grid
-    let d0=10,d1=10
-    for(let row=Math.floor(y)-1;row<=Math.floor(y)+1;row++){
-      for(let col=Math.floor(x)-1;col<=Math.floor(x)+1;col++){
-        const n=2*((col+grid)%grid+grid*((row+grid)%grid))
-        const dist=(x-col-dots[n])**2+(y-row-dots[n+1])**2
-        if(dist<d0){d1=d0;d0=dist}
-        else if(dist<d1)d1=dist
-      }
-    }
-    const g=211+27*Math.min(1,(d1-d0)*5)+15*random()
-    bytes[k++]=g;bytes[k++]=g;bytes[k++]=g;bytes[k++]=255
-  }
-  pebble=new T.DataTexture(bytes,size,size)
-  pebble.wrapS=pebble.wrapT=T.RepeatWrapping
-  pebble.minFilter=T.LinearMipmapLinearFilter
-  pebble.generateMipmaps=true
-  pebble.magFilter=T.LinearFilter
-  pebble.anisotropy=4
-  pebble.needsUpdate=true
-  return pebble
-}
 
 // Horizontal rings with a rounded rectangle plan. A small number of rings
 // can trace a rolled edge or the chamfer under a solid slab without CSG.
@@ -248,11 +215,11 @@ function hideRug(add,living,centre,length,loftDepth){
   cast.castShadow=cast.receiveShadow=false
 }
 
-export function loungeSuite({add,room,s,finish,radius,heightAt,loftDepth}){
+export function loungeSuite({add,room,s,finish,radius,heightAt,loftDepth,invalidate}){
   const length=min(2.164,loftDepth-.365),rear=-.531-length,centre=rear+length*.5
   const living=min(s.width*.302,radius(rear)*(1-1.06/heightAt(rear))-.456+.1*(-rear))
   const leather=s.fabric==='Espresso leather'
-  const skin=leather?new T.MeshStandardMaterial({color:0x503024,roughness:.49,map:grain(),bumpMap:grain(),roughnessMap:grain(),bumpScale:.00067}):room.fabric.clone()
+  const skin=leather?close(new T.MeshPhysicalMaterial({color:0x4b2b20,roughness:.46,clearcoat:.16,clearcoatRoughness:.38}),'leather',{strength:1.9,draw:invalidate}):room.fabric.clone()
   if(!leather)skin.color.set(s.fabric==='Sage linen'?0x92a187:0xf5f2e8)
   const welt=skin.clone()
   welt.color.multiplyScalar(.62)

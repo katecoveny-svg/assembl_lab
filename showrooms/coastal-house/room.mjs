@@ -1,7 +1,7 @@
 // Metres. Keep each selectable product independent from the shell so both
 // the design studio and the furniture-only delivery view use the same model.
 import {workshop} from './workshop.mjs'
-import {subfloor,pavilion,reed} from './pavilion.mjs?v=depth5'
+import {subfloor,pavilion,reed} from './pavilion.mjs?v=depth6'
 import {seating} from './upholstery.mjs'
 import {setting} from './setting.mjs'
 import {gallery} from './gallery.mjs'
@@ -12,7 +12,7 @@ import {surfaces} from '../../architecture/house/src/coastal-surfaces.mjs'
 import {joinery} from './joinery.mjs'
 import {products} from '../shared/coastal.mjs'
 import {coast} from './coast.mjs?v=grove3'
-import {lighting as roomLighting} from './lighting.mjs?v=depth5'
+import {lighting as roomLighting} from './lighting.mjs?v=depth6'
 
 const v=(...xyz)=>new T.Vector3(...xyz), up=v(0,1,0)
 const keys=['sofa','chair','rug','table','throw','lamp']
