@@ -1,6 +1,6 @@
 import {sharpness,cardWork,isPhone} from '../../shared/sharp/sharp.mjs?v=1'
 import * as T from 'three'
-import {buildRoom,points} from './room.mjs?v=depth5'
+import {buildRoom,points} from './room.mjs?v=depth6'
 import {clamp} from '../shared/decision.mjs'
 import {delivery} from './delivery.mjs'
 

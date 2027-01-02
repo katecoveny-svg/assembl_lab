@@ -6,6 +6,7 @@ import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniform
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {eased} from './tailoring.mjs'
 import {fine} from './fine.mjs'
+import {close} from '../../../shared/close-up/cloth.mjs?v=1'
 
 const {PI,sin,cos,abs,max,min}=Math
 const v=(...p)=>new T.Vector3(...p)
@@ -40,7 +41,7 @@ function textile(heavy){
 }
 
 let areas=false
-export function waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,scene}){
+export function waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,scene,invalidate}){
   if(!areas){RectAreaLightUniformsLib.init();areas=true}
   const {width:w,length:d,height:h,lights}=s
   const {veneer,slab,pitch,stonePitch}=finishes
@@ -58,14 +59,15 @@ export function waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,sce
   const ink=satin(0x231e1a,.72),paper=satin(0xd8ccb0,.85)
   const clay=satin(0x9c5942,.73),jade=satin(0x47574c,.36),oat=satin(0xd0b99a,.69)
   const glass=new T.MeshPhysicalMaterial({color:0x435648,roughness:.29,clearcoat:.58})
-  const wool=(color,heavy=false)=>{
+  // yarn: what it is woven from, when people can come close to it. Without one it keeps its flat picture.
+  const wool=(color,heavy=false,yarn)=>{
     const m=room.bone.clone()
     m.color.setHex(color)
     m.sheenColor.copy(m.color).lerp(new T.Color(0xffe3c2),.24)
     m.sheen=.29;m.sheenRoughness=.79
     m.bumpScale=heavy?.00082:.00062
     m.map=m.bumpMap=textile(heavy)
-    return m
+    return yarn?close(m,yarn,{level:.78,strength:yarn==='boucle'?.8:1.25,draw:invalidate}):m
   }
   const lamp=(level,color=warm)=>new T.MeshStandardMaterial({color:0xc6b89e,
     emissive:color,emissiveIntensity:level,roughness:.52})
@@ -364,7 +366,7 @@ export function waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,sce
     const nx=44,nz=46
     const g=new T.PlaneGeometry(1,1,nx,nz),{position:p,uv}=g.attributes
     const samples=guide.getSpacedPoints(nx)
-    const colors=[],cover=wool(0x69714e,true)
+    const colors=[],cover=wool(0x69714e,true,'wool')
     cover.vertexColors=true;cover.side=T.DoubleSide
     for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
       const k=i+j*(nx+1),t=i/nx,u=j/nz,node=samples[i]
@@ -411,7 +413,7 @@ export function waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,sce
     const top=turn(x,.346,z,[[0,0],[.452,0],[.497,.012],[.519,.025],[.523,.032],
       [.522,.044],[.519,.049],[.512,.052],[.467,.052],[0,.052]],slab,100)
     tag(top,'turned stone table')
-    const dusty=wool(0x8b5f45),green=wool(0x4b5143)
+    const dusty=wool(0x8b5f45,false,'linen'),green=wool(0x4b5143,false,'linen')
     room.shade(x-.132,.398,z+.05,.472,.398,.61)
     for(let n=0;n<2;n++){
       const b=n?.214:.259,l=n?.156:.195,t=n?.024:.031,y=.398+(n?.031:0)
@@ -452,9 +454,9 @@ export function waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,sce
       edge.rotation.x=PI/2
     }
     lowTable(tx,tz)
-    const cloth=wool(s.fabric==='Sage linen'?0x899579:0xe5dbcb)
-    const flank=wool(s.fabric==='Sage linen'?0x7f8a70:0xd6c8b3)
-    const forest=wool(0x394b44,true),rust=wool(0xa86239,true),pale=wool(0xf3e3c8,true)
+    const sage=s.fabric==='Sage linen',cloth=wool(sage?0x899579:0xe5dbcb,false,sage?'linen':'boucle')
+    const flank=wool(sage?0x7f8a70:0xd6c8b3,false,sage?'linen':'boucle')
+    const forest=wool(0x394b44,true,'linen'),rust=wool(0xa86239,true,'linen'),pale=wool(0xf3e3c8,true,'linen')
     const onRug=(x,z)=>Math.hypot(x-tx,z-tz)<r?.015:0
     room.shade(x,0,z,b*1.49,1.93,.71)
     room.shade(x,.015,z+.458,b*1.04,.352,.47)

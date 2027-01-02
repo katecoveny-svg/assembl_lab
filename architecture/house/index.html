@@ -2,7 +2,7 @@
 <html lang="en-NZ" class="quiet">
 <meta charset="utf-8">
 <script>{const k='again'+location.pathname;window.again=()=>{try{const n=+sessionStorage[k]||0;if(n>2)return false;sessionStorage[k]=n+1;setTimeout(()=>location.reload(),[900,3000,9000][n]);return true}catch{return false}};addEventListener('error',e=>{const t=e.target,u=t&&(t.src||t.href)||'';if(/^(SCRIPT|LINK)$/.test(t.tagName)&&/^$|stylesheet|module/.test(t.rel||'')&&u.startsWith(location.origin)&&!u.includes('/cdn-cgi/'))window.again()},true);addEventListener('load',()=>setTimeout(()=>{try{delete sessionStorage[k]}catch{}},2e4))}</script>
-<script>{const q=new URLSearchParams(location.search),v=(q.get('view')||'').toLowerCase(),k=q.get('study')==='lighting'?'lamp':q.get('study')||['coastal','pavilion'].includes(q.get('house'))||(v&&v!=='exterior')?'':q.get('time')==='dusk'?'tent-dusk':'tent';if(k)for(const [n,f,m] of [['--still','','min'],['--tall','-tall','max']]){const u='/architecture/house/dock/open-'+k+f+'.webp?v=1',l=document.createElement('link');document.documentElement.style.setProperty(n,'url('+u+')');l.rel='preload';l.as='image';l.href=u;l.media='('+m+'-aspect-ratio:4/5)';l.fetchPriority='high';document.head.append(l)}}</script>
+<script>{const q=new URLSearchParams(location.search),v=(q.get('view')||'').toLowerCase(),k=q.get('study')==='lighting'?'lamp':q.get('study')||['coastal','pavilion'].includes(q.get('house'))||(v&&v!=='exterior')?'':q.get('time')==='dusk'?'tent-dusk':'tent';if(k)for(const [n,f,m] of [['--still','','min'],['--tall','-tall','max']]){const u='/architecture/house/dock/open-'+k+f+'.webp?v=2',l=document.createElement('link');document.documentElement.style.setProperty(n,'url('+u+')');l.rel='preload';l.as='image';l.href=u;l.media='('+m+'-aspect-ratio:4/5)';l.fetchPriority='high';document.head.append(l)}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House designer | assembl lab</title>
 <link rel="preload" href="/lab/v3/instrument.woff" as="font" type="font/woff" crossorigin>
@@ -22,7 +22,7 @@
     if (tent) document.documentElement.classList.add('tent-house')
     const entry = document.getElementById('studio-entry')
     const packed = tent && !params.has('modules')
-    entry.href = packed ? 'src/tent-runtime.mjs?v=95632fafef04' : 'src/app.mjs?v=tentwind1'
+    entry.href = packed ? 'src/tent-runtime.mjs?v=4e93dbb99323' : 'src/app.mjs?v=tentwind1'
     // Preload direct imports in parallel with the packed scene. The other
     // house routes continue to warm their individual source modules.
     const dependencies = packed

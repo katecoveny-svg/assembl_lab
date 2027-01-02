@@ -463,12 +463,12 @@ export function createHouse({previewPlanting}={}){
       ambient.groundColor.set(0xc9ba9e)
       scene.environmentIntensity=1.08
     }
-    if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting})
+    if(a)return drawTent(s,{root,add,rod,box,finish,slab,frame,white,stone,shell,oak,fabric,g,room,planting,previewPlanting,invalidate})
     // The glazing and perimeter are measured on centre lines.
     const coast=coastal(s)
     const pavilion=s.type==='Waiheke Pavilion'&&!previewPlanting
     const finishes=coast||pavilion?surfaces(s,invalidate):null
-    const studio=pavilion?waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,scene}):null
+    const studio=pavilion?waiheke(s,{root,room,add,box,rod,finish,finishes,sun,ambient,scene,invalidate}):null
     // Low raking light reaches the interior through the real front glazing.
     // Restore the normal exterior light on view change; the summer study
     // keeps its own camera and sun calibration.

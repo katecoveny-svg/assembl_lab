@@ -2,6 +2,7 @@
 // are in metres. The timber uses the House studio's existing CC0 oak.
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {close} from '../../shared/close-up/cloth.mjs?v=1'
 const {abs,cos,sin,PI}=Math
 const TAU=PI*2
 export const vec=(...p)=>new T.Vector3(...p)
@@ -50,7 +51,7 @@ export function workshop({root,add,box,rod,kit,palette,part,invalidate}){
   const {pitch}=palette
   const painted={}
   const pending=[]
-  for(const [name,seed] of Object.entries({marl:'#dddddd',saddle:'#e1e1e1',shale:'#eeeeee',tidal:'#d3d3d3',estuary:'#ab9e87'})){
+  for(const [name,seed] of Object.entries({shale:'#eeeeee',tidal:'#d3d3d3',estuary:'#ab9e87'})){
     const {map,done}=pattern(name,seed,invalidate)
     painted[name]=map
     pending.push(done)
@@ -64,14 +65,14 @@ export function workshop({root,add,box,rod,kit,palette,part,invalidate}){
   wood.color.setHex(0xbaa38d)
   const metal=mat(0xba9161,.36,.81),felt=mat(0x302720,.89)
   const trim=mat(0x2d2823,.37,.62)
+  // Threads and grain are drawn by where a point is, not by how the shape was unrolled (shared/close-up).
   function cloth(color,leather=false){
-    const texture=leather?painted.saddle:painted.marl
     const surface=new T.MeshPhysicalMaterial({
-      color,map:texture,bumpMap:texture,bumpScale:leather?.00033:.00079,
+      color,
       roughness:leather?.47:.88,sheen:leather?.08:.31,sheenRoughness:leather?.49:.79,
       sheenColor:new T.Color(color).lerp(new T.Color(0xffefcf),.23).multiplyScalar(.72)
     })
-    return surface
+    return close(surface,leather?'leather':'linen',{level:leather?.728:.681,strength:leather?1:1.35,draw:invalidate})
   }
   function pot(color,rough=.48){
     return new T.MeshStandardMaterial({color,map:painted.shale,roughness:rough,bumpMap:painted.shale,bumpScale:.00069})
@@ -101,7 +102,7 @@ export function workshop({root,add,box,rod,kit,palette,part,invalidate}){
   function panel(x,y,z,w,h,d,m,r=.004,axis,p=0){
     const g=r>0?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(w,h,d)
     if(m.map){
-      const size=p||(m.map===painted.marl?.15:m.map===painted.shale?.30:m===palette.slab?palette.stonePitch:pitch)
+      const size=p||(m.map===painted.shale?.30:m===palette.slab?palette.stonePitch:pitch)
       const {position:a,normal:n,uv}=g.attributes
       const dims=[w,h,d],offset=++stock
       const long=axis??dims.indexOf(Math.max(...dims))
@@ -121,7 +122,7 @@ export function workshop({root,add,box,rod,kit,palette,part,invalidate}){
   function lathe(x,y,z,profile,m,segments=44,p=0){
     const g=new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a,b)),segments)
     if(m.map){
-      const size=p||(m.map===painted.shale?.3:m.map===painted.marl?.15:pitch)
+      const size=p||(m.map===painted.shale?.3:pitch)
       const {position:a,normal:n,uv}=g.attributes
       const radius=Math.max(...profile.map(p=>p[0]))
       const turns=Math.max(1,Math.round(TAU*radius/size))
@@ -143,7 +144,7 @@ export function workshop({root,add,box,rod,kit,palette,part,invalidate}){
     const path=new T.CatmullRomCurve3(points.map(p=>p.isVector3?p:vec(...p)),closed)
     const total=path.getLength(),a=[],uv=[],idx=[]
     const n=vector.clone().normalize(),cross=vec()
-    const size=m.map===painted.marl?.15:m.map===painted.saddle?.15:pitch
+    const size=m.userData.cloth?.15:pitch
     for(let i=0;i<=segments;i++){
       const t=i/segments,c=path.getPointAt(t),d=path.getTangentAt(t)
       n.addScaledVector(d,-n.dot(d))
