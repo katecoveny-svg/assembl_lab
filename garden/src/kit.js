@@ -28,7 +28,7 @@ export async function picture (name, { srgb = true, repeat = true, mirror = fals
 export const table = (data, w, h, type = THREE.FloatType, format = THREE.RGBAFormat) => { const t = new THREE.DataTexture(data, w, h, format, type); t.wide = uniform(w, 'int'); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t }
 export const look = (t, i) => { const k = int(i); return textureLoad(t, ivec2(k.mod(t.wide), k.div(t.wide))) }
 // half past nine on a midsummer morning: the sun over the left-hand fence. x across the section, y up, z from the house down the garden
-export const SUN = new THREE.Vector3(-.62, .62, .48).normalize(), SUNLIGHT = new THREE.Vector3(3.05, 2.80, 2.36), LAWN = -.40
+export const SUN = new THREE.Vector3(-.62, .62, .48).normalize(), SUNLIGHT = new THREE.Vector3(3.40, 2.98, 2.29), LAWN = -.40
 export const U = { time: uniform(0), clock: uniform(0), year: uniform(8), exposure: uniform(1.), sun: uniform(SUN.clone()), wind: uniform(1), turn: uniform(0),
   // while the view is still each frame looks for one more piece of the sky: which way it lies, how bright it is, and whether we are doing that at all
   still: uniform(0), frame: uniform(0), over: uniform(0), near: uniform(16), way: uniform(new THREE.Vector3(0, 1, 0)), sky: uniform(new THREE.Vector3(1, 1, 1)) }
@@ -37,7 +37,7 @@ export const noise = Fn(([p]) => { const i = floor(p), f = fract(p), u = f.mul(f
 export const fbm = Fn(([p]) => { const q = p.toVar(), s = float(0).toVar(); s.addAssign(noise(q).mul(.5)); q.assign(q.mul(2.03).add(17.1)); s.addAssign(noise(q).mul(.25)); q.assign(q.mul(2.01).add(9.7)); s.addAssign(noise(q).mul(.125)); q.assign(q.mul(2.02).add(3.3)); s.addAssign(noise(q).mul(.0625)); return s.div(.9375) })
 export const turn = (q, v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2))
 // a clear morning, with just enough air in it to part the near trees from the far
-export const haze = (c, pos) => { const d = max(length(pos.sub(cameraPosition)).sub(U.near), 0), k = float(1).sub(exp(d.mul(-.0032))); return mix(c, vec3(.60, .74, .92), k.mul(.92)) }
+export const haze = (c, pos) => { const d = max(length(pos.sub(cameraPosition)).sub(U.near), 0), k = float(1).sub(exp(d.mul(-.0037))); return mix(c, vec3(.60, .74, .92), k.mul(.92)) }
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 export const lerp = (a, b, t) => a + (b - a) * t
 // a tile laid down without its repeat showing
