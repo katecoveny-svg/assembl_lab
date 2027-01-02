@@ -1,7 +1,7 @@
 // What wood, cloth, leather and concrete look like close up. Everything here is drawn only as fine as the screen can show at that
 // distance, so it never shimmers from far off and never smears from near.
 import {Texture,ImageLoader,SRGBColorSpace,NoColorSpace,RepeatWrapping,LinearMipmapLinearFilter} from 'three/webgpu'
-import {vec2,vec3,float,texture,uniform,abs,max,mix,pow,step,length,dFdx,dFdy,cross,dot,sign,normalize} from 'three/tsl'
+import {vec2,vec3,float,texture,uniform,abs,max,mix,pow,step,length,dFdx,dFdy,cross,dot,sign,normalize,smoothstep} from 'three/tsl'
 
 // p: where a point is, in metres. n: which way its face looks. Both as the thing was made, before anything is turned.
 export function close(map,p,n){
@@ -27,6 +27,14 @@ export async function photographed(base,low,issue=''){
 const flat_=(p,n)=>{const N=abs(n);return mix(mix(p.xy,p.zy,step(N.z,N.x)),p.xz,step(max(N.x,N.z),N.y))}
 // Relief. A surface leans by as much as its height changes from one point of the screen to the next (after Mikkelsen). p: where, n: which way it faces.
 export const raised=(p,n,high)=>{const x=dFdx(p),y=dFdy(p),a=cross(y,n),b=cross(n,x),d=dot(x,a);return normalize(n.mul(abs(d).max(1e-12)).sub(sign(d).mul(a.mul(dFdx(high)).add(b.mul(dFdy(high))))))}
+// Travertine, honed: beds of colour laid down one on another, hair-thin ones between them, and the small holes that springs left in it. p, n: as above.
+// Gives its colour against its own average, how much of a hole there is here, and how evenly it is polished.
+export function travertine(map,p,n){
+ // One block of stone, whichever way it is cut: t runs across its beds, which lie nearly level and dip towards the back, and s along them.
+ const {span}=close(map,p,n),lie=smoothstep(.3,.8,abs(n.y)),at=(u,k)=>texture(map,u).level(span.mul(512*k).max(1).log2()),s=p.x.mul(.94).sub(p.z.mul(.33)).add(p.y.mul(.06)),t=p.x.mul(.16).add(p.y.mul(.60)).add(p.z.mul(.78)).add(at(vec2(s.mul(.9),p.z.mul(.7)),.9).r.sub(.5).mul(.06)),far=vec2(s,t)
+ const l1=at(vec2(t.mul(1.9),s.mul(.23)),1.9).r.sub(.5),l2=at(vec2(t.mul(6.1),s.mul(.61)),6.1).g.sub(.5),l3=at(vec2(t.mul(23),s.mul(1.7)),23).b.sub(.5),hole=at(vec2(t.mul(7.7).add(.3),s.mul(2.9)),7.7).b,pit=smoothstep(.70,.80,hole.add(l2.mul(.22))).mul(smoothstep(.0045,.0012,span)).mul(smoothstep(.75,.97,lie)),grit=at(far.mul(37),37).r.sub(.5)
+ return {pit,tone:l1.mul(.34).add(l2.mul(.26)).mul(lie.mul(.5).add(.5)).add(l3.mul(.16)).add(grit.mul(.10)).add(1).mul(mix(vec3(1),vec3(1.05,.95,.83),smoothstep(-.12,.16,l1.add(l2.mul(.5))))).mul(mix(vec3(1),vec3(.66,.58,.50),pit)),sheen:mix(float(1),float(.15),pit).mul(l2.mul(.5).add(1))}
+}
 export function scans(){
  const here=uniform(0),maps={};for(const n of Object.keys(MEAN)){const t=maps[n]=new Texture();t.colorSpace=HEIGHTS.includes(n)?NoColorSpace:SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.flipY=false;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=LinearMipmapLinearFilter}
  const of=(n,u,k)=>{const x=texture(maps[n],u).rgb,m=MEAN[n];if(HEIGHTS.includes(n))return pow(x.r.mul(.86).add(.14).div(m[0]*.86+.14),k);return m[2]?pow(x.div(vec3(...m)),vec3(k)):pow(x.r.div(m[0]),k)}

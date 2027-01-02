@@ -5,13 +5,25 @@ const key=(a,b,n)=>a<b?a*n+b:b*n+a
 
 // xyz: three whole numbers for each point (points that were kept apart along a seam still lie in the same place). look: lists that go with the
 // points, {name:[values, how many each]}. Gives back the same lists for the finer surface, with which way it faces.
-export function finer(xyz,wide,index,look,scale,origin,{cord=0,sides=6}={}){
+export function finer(xyz,wide,index,look,scale,origin,{cord=0,sides=6,calm=false}={}){
  const n=xyz.length/wide|0,T=index.length/3,joined=new Uint32Array(n),seen=new Map();let m=0;const first=[]
  for(let i=0;i<n;i++){const a=i*wide,k=((xyz[a]+32768)*65536+(xyz[a+1]+32768))*65536+(xyz[a+2]+32768);let j=seen.get(k);if(j===undefined){seen.set(k,j=m++);first.push(i)}joined[i]=j}
  const P=new Float32Array(m*3);for(let j=0;j<m;j++)for(let c=0;c<3;c++)P[j*3+c]=xyz[first[j]*wide+c]*scale+origin[c]
  // Every edge: its two ends, and the corners that look at it from either side.
  const edges=new Map(),ends=[],across=[],faces=[],E=new Uint32Array(T*3)
  for(let t=0;t<T;t++)for(let c=0;c<3;c++){const a=joined[index[t*3+c]],b=joined[index[t*3+(c+1)%3]],o=joined[index[t*3+(c+2)%3]],k=key(a,b,m);let e=edges.get(k);if(e===undefined){edges.set(k,e=ends.length/2);ends.push(a,b);across.push(o,-1);faces.push(t*3+c,-1)}else{across[e*2+1]=o;faces[e*2+1]=t*3+c}E[t*3+c]=e}
+ // Where the cloth was caught in a knot, as at the corner of a cushion, it is teased out: a point that lies far from the middle of its neighbours
+ // moves towards it, over and over, until the corner is only a corner.
+ if(calm){
+  const near=new Uint16Array(m),sum=new Float32Array(m*3),long=new Float32Array(m);let hot=null
+  for(let step=0;step<40;step++){
+   near.fill(0);sum.fill(0);long.fill(0);for(let i=0;i<ends.length;i+=2){const a=ends[i],b=ends[i+1];near[a]++;near[b]++;let l=0;for(let k=0;k<3;k++){sum[a*3+k]+=P[b*3+k];sum[b*3+k]+=P[a*3+k];l+=(P[a*3+k]-P[b*3+k])**2}l=Math.sqrt(l);long[a]+=l;long[b]+=l}
+   if(!hot){hot=new Uint8Array(m);for(let i=0;i<m;i++){const w=near[i]||1;let d=0;for(let k=0;k<3;k++)d+=(sum[i*3+k]/w-P[i*3+k])**2;if(Math.sqrt(d)>long[i]/w*.42)hot[i]=1}
+    // with a little of the cloth round each, so there is no edge to what was smoothed
+    for(let r=0;r<2;r++){const h=hot.slice();for(let i=0;i<ends.length;i+=2)if(h[ends[i]]||h[ends[i+1]])hot[ends[i]]=hot[ends[i+1]]=1}}
+   for(let i=0;i<m;i++)if(hot[i])for(let k=0;k<3;k++)P[i*3+k]+=(sum[i*3+k]/near[i]-P[i*3+k])*.5
+  }
+ }
  const e=ends.length/2,Q=new Float32Array((m+e)*3),sum=new Float32Array(m*3),near=new Uint16Array(m),rim=new Uint8Array(m)
  for(let i=0;i<e;i++){const a=ends[i*2],b=ends[i*2+1],c=across[i*2],d=across[i*2+1];near[a]++;near[b]++;for(let k=0;k<3;k++){sum[a*3+k]+=P[b*3+k];sum[b*3+k]+=P[a*3+k];Q[(m+i)*3+k]=d<0?(P[a*3+k]+P[b*3+k])/2:(P[a*3+k]+P[b*3+k])*.375+(P[c*3+k]+P[d*3+k])*.125}if(d<0)rim[a]=rim[b]=1}
  for(let i=0;i<m;i++){const w=near[i],b=rim[i]||!w?0:w===3?.1875:.375/w;for(let k=0;k<3;k++)Q[i*3+k]=P[i*3+k]*(1-w*b)+sum[i*3+k]*b}

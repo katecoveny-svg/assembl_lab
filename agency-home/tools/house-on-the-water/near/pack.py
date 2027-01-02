@@ -27,9 +27,16 @@ for f,o,k,nu,nv in A['about']:
 at={}
 for f,o,k,nu,nv in A['about']:at.setdefault(f,[]).append((o,k))
 for f,q in enumerate(F):
-    if q['op']!='heart':continue
+    if q['op'] not in('heart','greens','frond'):continue
     (a,k),(b,_)=at[f]
     for x in(sky,lamp):u,v=x[a:a+k].copy(),x[b:b+k].copy();x[a:a+k]=u+v*[.42,.40,.16];x[b:b+k]=v+u*[.50,.48,.18]
+# How deep in a fern or a flower each point is: what is near the heart of it, or under the fronds above, sees less.
+near_={}
+for f,q in enumerate(F):
+    if q['op'] in('frond','brush'):near_.setdefault(q['op'] if q['op']=='frond' else (q['op'],f),[]).append(f)
+for l in near_.values():
+    i=np.concatenate([np.arange(o,o+k) for f in l for o,k in at[f]]);p_=P[i];lo,hi=p_.min(0),p_.max(0);h=(p_[:,2]-lo[2])/max(hi[2]-lo[2],1e-6);c=(lo+hi)/2;r=np.hypot(p_[:,0]-c[0],p_[:,1]-c[1])/max(hi[0]-lo[0],hi[1]-lo[1],1e-6)*2;k=np.clip(.34+.50*h+.42*np.clip(r,0,1)**1.3,.3,1.)*np.where(N[i][:,2]<0,.72,1.)
+    for x in(sky,lamp):x[i]*=k[:,None]
 # --- which way most of the light comes from: what a face gets, against the way it looks ------------------------------------------------------
 E=(sky+lamp)@[.3,.55,.15];strong=[]
 for f,q in enumerate(F):
@@ -67,5 +74,5 @@ enc=lambda a,M,k:np.minimum(255,np.round(np.sqrt(np.clip(a/M,0,1))*255/k)*k).ast
 for q in F:
     q.pop('in',None);q.pop('given',None)
     for k in('rough','metal'):q[k]=round(q[k],2)
-head=json.dumps({'points':n,'sky':SM,'lamp':LM,'hide':HIDE,'glows':json.load(open(HERE+'glows.json')),'slate':{'range':[round(R['sky'],4),round(R['lamp'],4)],'about':T['about'].round(4).tolist()},'forms':F},separators=(',',':')).encode();body=struct.pack('<I',len(head))+head;body+=bytes(-len(body)%4);o1=len(body);body+=l1;body+=bytes(-len(body)%4);o2=len(body);body+=l2
+head=json.dumps({'points':n,'sky':SM,'lamp':LM,'hide':HIDE,**({'laid':json.load(open(HERE+'laid.json'))} if os.path.exists(HERE+'laid.json') else {}),'glows':json.load(open(HERE+'glows.json')),'slate':{'range':[round(R['sky'],4),round(R['lamp'],4)],'about':T['about'].round(4).tolist()},'forms':F},separators=(',',':')).encode();body=struct.pack('<I',len(head))+head;body+=bytes(-len(body)%4);o1=len(body);body+=l1;body+=bytes(-len(body)%4);o2=len(body);body+=l2
 body=struct.pack('<III',o1,o2,n)+body;open(D+'near.pack','wb').write(gzip.compress(body,9,mtime=0));print('near.pack',os.path.getsize(D+'near.pack')//1024,'KB','numbers',len(gzip.compress(head,9))//1024,'light',len(gzip.compress(l1+l2,9))//1024,'hides',had)

@@ -28,7 +28,11 @@ def near_mesh(name,TRI):
 # What casts no shadow here (list.py calls it a ghost) stands in the light without being in its way.
 FORMS_=json.load(open(HERE+'forms.json'));GH=np.zeros(COUNT_,bool)
 for f_i,o_i,k_i,_a,_b in about['about']:GH[o_i:o_i+k_i]=bool(FORMS_[f_i].get('ghost'))
-NEAR,GHOST=near_mesh('near',TRI[~GH[TRI[:,0]]]),near_mesh('ghost',TRI[GH[TRI[:,0]]]);log('near',COUNT_,'ghosts',int(GH.sum()))
+# Ferns and flowers are mostly air. Drawn as coarsely as light is kept, they would lie in their own shade, so they get their light as if each crossing were a
+# crumb standing there alone, and how deep in the plant it is is worked out after. To everything else they are in the way as usual.
+AIR=np.zeros(COUNT_,bool)
+for f_i,o_i,k_i,_a,_b in about['about']:AIR[o_i:o_i+k_i]=FORMS_[f_i]['op'] in('frond','brush')
+NEAR,GHOST,AIRY=near_mesh('near',TRI[~(GH|AIR)[TRI[:,0]]]),near_mesh('ghost',TRI[GH[TRI[:,0]]]),near_mesh('airy',TRI[AIR[TRI[:,0]]]);log('near',COUNT_,'ghosts',int(GH.sum()))
 if MODE_=='look':exec(compile(tail,'look','exec'));sys.exit()
 # --- the top of the coffee table, as a flat picture -------------------------------------------------------------------------------------------
 TOP=dict(x=1.05,y=.35,r=.56,z=F+.36);SIZE=int(os.environ.get('TOP',640))
@@ -42,13 +46,23 @@ CY=S.cycles;CY.use_denoising=False;CY.use_adaptive_sampling=False;CY.sample_clam
 RAYS=int(os.environ.get('RAYS',256));SPP=int(os.environ.get('SPP',96));
 for o_ in(NEAR,GHOST):nm=o_.data;nm.color_attributes.new('bake','FLOAT_COLOR','POINT');nm.color_attributes.active_color=nm.color_attributes['bake'];nm.color_attributes.render_color_index=list(nm.color_attributes.keys()).index('bake')
 GHOST.visible_diffuse=GHOST.visible_shadow=GHOST.visible_glossy=False;Q={};T={}
+AIRY.data.color_attributes.new('bake','FLOAT_COLOR','POINT')
+def crumbs():
+    i=np.nonzero(AIR)[0];n_=NOR[i]/np.maximum(np.linalg.norm(NOR[i],axis=1,keepdims=True),1e-6);a=np.cross(n_,np.where(np.abs(n_[:,2:])<.9,[[0,0,1.]],[[1.,0,0]]));a/=np.linalg.norm(a,axis=1,keepdims=True);b=np.cross(n_,a);c=PTS[i]+n_*.0025;r=.0012
+    v=np.stack([c+a*r,c-a*r*.5+b*r*.87,c-a*r*.5-b*r*.87],1).reshape(-1,3);m=bpy.data.meshes.new('crumbs');m.from_pydata(v.tolist(),[],np.arange(len(v)).reshape(-1,3).tolist());m.update();m.materials.append(NEAR.data.materials[0]);m.color_attributes.new('tone','FLOAT_COLOR','POINT').data.foreach_set('color',np.ones(len(v)*4,np.float32));m.color_attributes.new('bake','FLOAT_COLOR','POINT');m.color_attributes.active_color=m.color_attributes['bake'];m.color_attributes.render_color_index=1
+    o=bpy.data.objects.new('crumbs',m);S.collection.objects.link(o);o.visible_diffuse=o.visible_shadow=o.visible_glossy=False;return i,o
+AI_,CRUMB=crumbs();PARTS=os.environ.get('ONLY','all')
+if PARTS=='air':Q_=dict(np.load(HERE+'light.npz'))
 def only(o):
     for x in bpy.context.selected_objects:x.select_set(False)
     o.select_set(True);bpy.context.view_layer.objects.active=o
 for name,on in(('sky',False),('lamp',True)):
     lamps(on);bg.inputs[1].default_value=0 if on else EV
-    B.target='VERTEX_COLORS';CY.samples=RAYS;Q[name]=np.zeros((COUNT_,3),np.float32)
+    B.target='VERTEX_COLORS';CY.samples=RAYS//2;AIRY.hide_render=True;only(CRUMB);bpy.ops.object.bake(type='DIFFUSE');a=np.empty(len(AI_)*12,np.float32);CRUMB.data.color_attributes['bake'].data.foreach_get('color',a);air=a.reshape(-1,3,4)[:,:,:3].mean(1);AIRY.hide_render=False;log(name,'air',np.percentile(air,[5,50,95]).round(3))
+    if PARTS=='air':Q_[name][AI_]=air;continue
+    CRUMB.hide_render=True;CY.samples=RAYS;Q[name]=np.zeros((COUNT_,3),np.float32)
     for o_,mine in((NEAR,~GH),(GHOST,GH)):only(o_);bpy.ops.object.bake(type='DIFFUSE');a=np.empty(COUNT_*4,np.float32);o_.data.color_attributes['bake'].data.foreach_get('color',a);Q[name][mine]=a.reshape(-1,4)[mine][:,:3]
-    log(name,np.percentile(Q[name],[5,50,95]).round(3))
+    Q[name][AI_]=air;CRUMB.hide_render=False;log(name,np.percentile(Q[name],[5,50,95]).round(3))
     B.target='IMAGE_TEXTURES';CY.samples=SPP;only(disc);img.pixels.foreach_set(np.zeros(SIZE*SIZE*4,np.float32));bpy.ops.object.bake(type='DIFFUSE',use_clear=True);a=np.empty(SIZE*SIZE*4,np.float32);img.pixels.foreach_get(a);T[name]=a.reshape(SIZE,SIZE,4)[:,:,:3].copy();log(name,'top',np.percentile(T[name],[5,50,95]).round(3))
+if PARTS=='air':np.savez(HERE+'light.npz',**Q_);log('saved the air');sys.exit()
 np.savez(HERE+'light.npz',**Q);np.savez(HERE+'top.npz',**T,about=np.array([TOP['x'],TOP['y'],TOP['r'],TOP['z']]));log('saved')

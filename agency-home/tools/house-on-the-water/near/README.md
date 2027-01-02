@@ -20,20 +20,23 @@ Needs the house scripts beside it (`../README.md`), laid out as they say, and th
 2. `node points.mjs forms.json points.bin points.json` lays out the points light is kept at.
 3. `RAYS=256 SPP=110 python3 light.py bake` traces the evening, then the lamps. Twelve minutes on two cores.
    `python3 light.py look out.jpg 700 900 24 "[((4.0,-1.7,2.50),(.95,.75,1.46),21,.5)]"` traces a picture instead (run `points.mjs` with `.00012` on the end first): that is the target to match.
-4. `python3 pack.py` cleans the light, finds which side most of it comes from, and writes `near.pack`, `top.webp` and `top-s.webp`.
-5. `python3 yarn.py` makes the bouclé and the linen, curl by curl and thread by thread.
-6. Build `moonrise.min.js` and `shape.min.js` (the helper that does the shaping beside the page, so a phone never stops for it), then change `ISSUE` and the `?v=` keys.
+   `ONLY=air python3 light.py bake` does ferns and flowers again by themselves, in half a minute.
+4. `python3 laid.py` adds the table laid for dinner. Those things were lit before, in the same room, so they take the light of their plain versions and need no trace.
+   It writes everything to `near/laid/`, so the next step is `NEAR=.../near/laid/ python3 pack.py`.
+5. `python3 pack.py` cleans the light, finds which side most of it comes from, and writes `near.pack`, `top.webp` and `top-s.webp`.
+6. `python3 yarn.py` makes the bouclé and the linen, curl by curl and thread by thread.
+7. Build `moonrise.min.js` and `shape.min.js` (the helper that does the shaping beside the page, so a phone never stops for it), then change `ISSUE` and the `?v=` keys: `check/release.sh` does both bundles and the keys.
 
 Nothing in the house's own files changes. If `near.pack` can't be had, the plain versions stay.
 
 ## In the browser
 | File | What it does |
 |---|---|
-| `forms.js` | Recipes to surfaces: `lathe`, `tube`, `block`, `book`, `heart`, `pages`. No three.js, no house: use it anywhere |
+| `forms.js` | Recipes to surfaces: `lathe`, `tube`, `block`, `slab`, `book`, `pages`, `heart`, `greens`, `frond`, `brush`, `napkin`, `loaf`, `label`. No three.js, no house: use it anywhere |
 | `small.js`, `shape.js` | Every small thing as lists for the graphics card, made in a helper beside the page |
 | `near.js` | One material for all of them, so one shader to wait for. `SKINS` in `small.js` names what it can be made of |
 | `soft.js` | Divides a cushion again so it is smooth, and sews the cord into its seam |
-| `weave.js` | `lean()` gives cloth and leather real relief; `raised()` does it for anything with a height |
+| `weave.js` | `lean()` gives cloth and leather real relief; `raised()` does it for anything with a height; `travertine()` is one block of stone, whichever way it is cut |
 
 ## The close-up check
 Before anything 3D goes live, look at it the way a visitor can:
@@ -43,3 +46,16 @@ Before anything 3D goes live, look at it the way a visitor can:
 - Light: everything that rests on something has a shadow where they touch. Nothing glows that shouldn't.
 - Put the live picture beside a traced one, and beside the one before.
 - If it can't hold at the zoom allowed, allow less zoom until it can.
+
+`node check/shot.mjs out '[{"n":"salad","u":3,"x":0.3,"y":0.62,"zoom":3.4}]' 402x760 low` takes that picture. `u` is how far down the page (0 to 4), `x` and `y` where to look, `zoom` how close.
+Use `gl` in place of `low` for browsers without WebGPU, and `DPR=2` in front for a phone's sharpness.
+
+## Faults that came up, and the cause
+- **Streaks across a round pot:** its grain was read along one slanting line. Read it from three sides and blend (`n3` in `near.js`).
+- **Smears on turned stone:** two ways of measuring it were mixed halfway round. Treat it as one solid block and cut it.
+- **A dashed white line under a shelf:** the brightest face in the room, seen edge on and thinner than a point of the screen. Dim it as it turns edge on.
+- **Dashes along a shiny tube:** which way it faces was kept in too few steps for a highlight that sharp. Sixteen bits, not eight.
+- **A black fern:** drawn as coarsely as light is kept, its leaves sealed each other in. Light airy things point by point.
+- **A label that vanished:** the curve behind it bulged past it. Long straight sides need a point near each end.
+- **A bright rim round wood and leaves:** everything mirrors at its edge, but rough things much less. Scale that by roughness.
+- **A knot in a cushion's corner:** left by the cloth simulation. `soft.js` teases it out before it divides the cloth.
